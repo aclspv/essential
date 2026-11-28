@@ -255,6 +255,7 @@ static aclspv_bool_t s_carve(
 						rdwr_data
 						, rdwr_prv_idval
 						, rdwr_prv_extra
+						, LST_SCALE_BUF
 						, LST_EXTRA
 						));
 

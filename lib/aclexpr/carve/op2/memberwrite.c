@@ -267,12 +267,18 @@ static enum CXChildVisitResult s_memberwrite_cnt(
 						const aclty_t* ae2f_restrict P_ARR
 							= aclty_find(p_arr->m_ty, rdwr_data->m_ctx);
 
-						unless(P_ARR && P_ARR->m_class == ACLTY_ARR) {
-							err_puts("[carve2::memberwrite] the base is not an array\n");
+						/** `p[i].x = v`: a POINTER base steps, an array one
+						 * decays; `p[0]` is a no-op step, so the element is
+						 * the pointee. */
+						if(P_ARR && P_ARR->m_class == ACLTY_ARR)
+							TY_ELM = P_ARR->m_info.m_arr.m_type;
+						else if(P_ARR && P_ARR->m_class == ACLTY_PTR)
+							TY_ELM = P_ARR->m_info.m_ptr.m_type;
+						else {
+							err_puts("[carve2::memberwrite] the base is "
+									"neither an array nor a pointer\n");
 							return ACLEXPR_CARVE_NO;
 						}
-
-						TY_ELM = P_ARR->m_info.m_arr.m_type;
 					}
 
 					ae2f_ifezerr(IDX_ID = aclexpr_elem_index_id(B, rdwr_data->m_ctx))

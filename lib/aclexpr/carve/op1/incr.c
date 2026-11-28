@@ -62,6 +62,77 @@
 			return ACLEXPR_CARVE_NO;
 		}
 
+		/** `++p` | `--p` on a POINTER: a step by ONE element, which only a
+		 * physical model defines (the logical one refused above). */
+		{
+			const aclty_t* ae2f_restrict p_ty
+				= aclty_find(rdwr_lst_extra->m_type_original, rdwr_data->m_ctx);
+
+			if(p_ty && p_ty->m_class == ACLTY_PTR) {
+				aclspv_id_t		ONE;
+				aclspv_id_t		TY_I32;
+				aclspv_id_t		P;
+
+				ae2f_ifezerr(TY_I32 = aclty_mk_default(ACLSPV_ID_I32
+							, rdwr_data->m_ctx))
+					return ACLEXPR_CARVE_NO;
+
+				ae2f_ifezerr(ONE = aclutil_mk_constant_val_id(1u
+							, rdwr_data->m_ctx))
+					return ACLEXPR_CARVE_NO;
+
+				switch(O) {
+					case ACLEXPR_OP1_PREINC:
+					case ACLEXPR_OP1_POSTINC:
+						break;
+
+					case ACLEXPR_OP1_PREDEC:
+					case ACLEXPR_OP1_POSTDEC:
+						ae2f_ifezerr(ONE = aclcur_cfg_op1(
+									0, SpvOpSNegate, TY_I32, ONE
+									, rdwr_data->m_ctx))
+							return ACLEXPR_CARVE_NO;
+						break;
+
+					default:
+						return ACLEXPR_CARVE_NO;
+				}
+
+				ae2f_ifezerr(V = aclcur_load_reg(REG, rdwr_data->m_ctx, &LTRL)) {
+					err_puts("[carve1::incr] reading the lvalue has been failed.");
+					return ACLEXPR_CARVE_NO;
+				}
+
+				ae2f_ifezerr(P = aclcur_cfg_op2(
+							0
+							, SpvOpPtrAccessChain
+							, rdwr_lst_extra->m_type_original
+							, V
+							, ONE
+							, rdwr_data->m_ctx))
+					return ACLEXPR_CARVE_NO;
+
+				*rdwr_prv_extra = *rdwr_lst_extra;
+				rdwr_prv_extra->m_mask_literal = ACLTRL_MASK_RT;
+
+				switch(O) {
+					case ACLEXPR_OP1_PREINC:
+					case ACLEXPR_OP1_PREDEC:
+						*rdwr_prv_idval = P;
+						break;
+
+					default:
+						*rdwr_prv_idval = V;
+						break;
+				}
+
+				ae2f_ifezerr(aclcur_store_reg(REG, P, rdwr_data->m_ctx))
+					return ACLEXPR_CARVE_NO;
+
+				return ACLEXPR_CARVE_OK;
+			}
+		}
+
 		/** `++` | `--` need an INTEGER SCALAR l-value: c has no increment for
 		 * a float, and none for a VECTOR either — `++v` and `++a[i]` on a
 		 * vector are both rejected by the frontend. the increment lane is the

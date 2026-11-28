@@ -1765,12 +1765,15 @@ ____
 
 * either model:
 ** `p = &a[i]` — the address of a subscripted element — is kept in a pointer variable like any other value, and a subscript through it works. a chain over such a variable roots on the pointer it carries, so the variable itself needs no storage.
+** `p[0].c[i]` — a member of a SUBSCRIPTED element, read and written — works: `p[0]` is a no-op step and the member is selected on the element the view names.
 ** `p = &a[i][j]` — the address of a subscript of a SUBSCRIPT — works: the flag that makes a subscript hand back an address is carried past the operand's own write-back, so EVERY level of the chain is an address and a run-time index is fine at any of them.
 ** `p = &b->m[i][j]` — the same over a MEMBER's array — is refused, and named: the element lives in the member's storage class, and spir-v re-types no pointer, so a `StorageBuffer` pointer cannot be held in a Function variable (`i32*`). index the buffer directly, or pass the pointer as a parameter.
 * `Logical` (the default):
 ** indexing a pointer past its first element (`p[1]`) is refused rather than emitted as the pointee's component: a logical pointer has no size, and `spir-v` spells no step. `p[0]` IS `p` and needs no instruction, and a step is arithmetic only by a value that is not a known zero.
+** POINTER ARITHMETIC and COMPARISON are refused with `ACLSPV_COMPILE_POINTER_ARITHMETIC`: `p + n`, `p - n`, `p - q`, `p += n`, `++p`, `p == q`, `p < q` all assume an address, and a logical pointer is an abstract handle with none.
 ** an ENTRY POINT's own buffer argument is not this shape: it names its interface BLOCK, so `in[i]` descends to the block's member first and then to element `i`, and any index works.
 * `Physical32` | `Physical64` | `PhysicalStorageBuffer64`:
 ** `p[i]` becomes `OpPtrAccessChain`, scaled by the `ArrayStride` the pointer type carries — derived from the pointee's size under the declaration's layout, never spelled by the user, so one pointer type has exactly one.
 ** `ACLSPV_COMPILE_PHYSICAL_PTR_ARITH_UNSUPPORTED` when the pointee's size only a specialization constant knows, or — under `PhysicalStorageBuffer64` — when the pointer names any storage class but `PhysicalStorageBuffer`.
 ** a pointer VARIABLE (`i32* q = &a[i]`) is a VALUE: a chain over it roots on the pointer it carries, so any index — constant or run-time — steps that pointer, and the variable itself needs no storage.
+** POINTER ARITHMETIC works: `p + n`, `n + p` and `p - n` are `OpPtrAccessChain` (scaled by the pointee's own `ArrayStride`), `p - q` is `OpPtrDiff`, `p += n` | `p -= n` store the step back, `++p` | `--p` step by one, and `p == q` | `p != q` are `OpPtrEqual` | `OpPtrNotEqual` while an ORDER compares `OpPtrDiff`. a pointer VALUE may be dereferenced (`*(q + 1)`) like a named one.

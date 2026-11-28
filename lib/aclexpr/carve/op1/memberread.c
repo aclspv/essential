@@ -236,13 +236,20 @@ aclspv_bool_t aclexpr_carve1_memberread(
 				const aclty_t* ae2f_restrict P_ARR
 					= aclty_find(p_arr->m_ty, CTX(rdwr_data));
 
-				unless(P_ARR && P_ARR->m_class == ACLTY_ARR) {
-					err_puts("[carve1::memberread] the base is not an array");
+				/** `p[i].x`: the base may be a POINTER instead of an array —
+				 * the subscript steps it and the member is selected on the
+				 * element. `p[0]` is a no-op step, so the element is the
+				 * pointee; a step by anything else is pointer arithmetic, and
+				 * the view lane refuses it where the model has no step. */
+				if(P_ARR && P_ARR->m_class == ACLTY_ARR)
+					TY_ELM = P_ARR->m_info.m_arr.m_type;
+				else if(P_ARR && P_ARR->m_class == ACLTY_PTR)
+					TY_ELM = P_ARR->m_info.m_ptr.m_type;
+				else {
+					err_puts("[carve1::memberread] the base is neither an array nor a pointer");
 					_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
 					return ACLEXPR_CARVE_NO;
 				}
-
-				TY_ELM = P_ARR->m_info.m_arr.m_type;
 			}
 
 			ae2f_ifezerr(IDX_ID = aclexpr_elem_index_id(

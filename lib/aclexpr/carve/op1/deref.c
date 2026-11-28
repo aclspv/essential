@@ -42,6 +42,7 @@
 			struct aclexpr_visit_data	ae2fcc_arg_sarr_restrict(rdwr_data, 1),
 			aclspv_wrd_t			ae2fcc_arg_sarr_restrict(rdwr_prv_idval, 1),
 			aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_prv_extra, 1),
+			aclspv_wrd_t			ae2fcc_arg_sarr_restrict(rdwr_lst_scale_buf, ACLEXPR_OPBINCFG_END + 1),
 			aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_lst_extra, 1)
 			)  {
 		const CXCursor DC = rdwr_lst_extra[0].m_cursor;
@@ -50,9 +51,28 @@
 		aclspv_id_t PTR;
 		aclspv_id_t GHOST;
 
-		ae2f_ifnezerr_strict(!REG) {
-			err_puts("[carve1::deref] no register for the deref operand");
-			return ACLEXPR_CARVE_NO;
+		/** the operand may name NO register at all: an EXPRESSION whose value
+		 * is a pointer — `*(q + 1)`, `*aclspv_...()`. its type and value are
+		 * what the cascade collected, and a ghost over that value is the same
+		 * l-value a named pointer would give. */
+		if(!REG) {
+			const aclspv_id_t		TY_OPND
+				= rdwr_lst_extra[0].m_type_original;
+			const aclty_t* ae2f_restrict	p_opnd
+				= TY_OPND ? aclty_find(TY_OPND, CTX(rdwr_data)) : 0;
+
+			unless(p_opnd && p_opnd->m_class == ACLTY_PTR) {
+				err_puts("[carve1::deref] no register for the deref operand, "
+						"and its value is not a pointer either");
+				return ACLEXPR_CARVE_NO;
+			}
+
+			ae2f_ifezerr(PTR = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END])
+				return ACLEXPR_CARVE_NO;
+
+			TY_POI = p_opnd->m_info.m_ptr.m_type;
+
+			goto LBL_GHOST;
 		}
 
 		/** classify before using it: an array here means decay has not run,
@@ -73,6 +93,8 @@
 			err_puts("[carve1::deref] no pointer value for the operand");
 			return ACLEXPR_CARVE_NO;
 		}
+
+LBL_GHOST:
 
 		/** D6/D7: a bare dereference is a ghost, a parentless DEREF view
 		 * rooted on the pointer value (aclcur_reg_ghost). its load goes

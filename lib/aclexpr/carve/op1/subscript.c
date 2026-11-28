@@ -943,6 +943,13 @@ static aclspv_bool_t s_mat_ptr_col_write(
 
 static aclspv_id_t s_subscript_view(CXCursor c_sub, h_aclspv_ctx_t h_ctx);
 
+static aclspv_id_t s_member_view_over(
+		const CXCursor		c_mref,
+		const aclspv_id_t	c_base_view,
+		const aclspv_id_t	c_ty_mbr,
+		h_aclspv_ctx_t		h_ctx
+		);
+
 /** the index VALUE a subscript's own cursor names.
  *
  * two forms are recoverable: an integer literal is minted as a constant, and a
@@ -1111,8 +1118,28 @@ static aclspv_bool_t s_subscript_resolve(
 						, h_ctx))
 				TY_M = 0;
 
-			if(TY_M)
+			if(TY_M) {
 				REG = s_mat_member_view(C_BASE, TY_M, h_ctx);
+
+				/** the member may sit on a SUBSCRIPTED element (`p[0].c`):
+				 * that element has a view, not a register, so the member view
+				 * is built over it. */
+				if(!REG) {
+					aclexpr_opnd_t A
+						= aclexpr_opnd_first_child(C_BASE);
+
+					if(A.m_has
+							&& clang_getCursorKind(aclexpr_expr_unwrap(A.m_c))
+								== CXCursor_ArraySubscriptExpr) {
+						const aclspv_id_t V = s_subscript_view(
+								aclexpr_expr_unwrap(A.m_c), h_ctx);
+
+						if(V)
+							REG = s_member_view_over(
+									C_BASE, V, TY_M, h_ctx);
+					}
+				}
+			}
 		}
 	}
 
@@ -1131,6 +1158,56 @@ static aclspv_bool_t s_subscript_resolve(
 		return 0;
 
 	return 1;
+}
+
+/** the MEMBER view of `c_mref` over a base VIEW — `p[0].c` names the member of
+ * the element a subscript produced, and the element has no register of its
+ * own, only that view.
+ *
+ * @return the view register, or 0.
+ * */
+static aclspv_id_t s_member_view_over(
+		const CXCursor		c_mref,
+		const aclspv_id_t	c_base_view,
+		const aclspv_id_t	c_ty_mbr,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	const CXCursor	FD = clang_getCursorReferenced(c_mref);
+	s_member_ord_t	ORD;
+	h_aclcur_t	p_base;
+	aclspv_id_t	IDX;
+
+	if(clang_getCursorKind(FD) != CXCursor_FieldDecl)
+		return 0;
+
+	ORD.m_target	= FD;
+	ORD.m_idx	= 0;
+	ORD.m_found	= 0;
+
+	clang_visitChildren(clang_getCursorSemanticParent(FD), s_member_ord, &ORD);
+
+	unless(ORD.m_found)
+		return 0;
+
+	ae2f_ifezerr(p_base = aclcur_get_node(c_base_view, h_ctx))
+		return 0;
+
+	ae2f_ifezerr(IDX = aclutil_mk_constant_val_id(
+				(aclspv_wrd_t)ORD.m_idx, h_ctx))
+		return 0;
+
+	/** the base may have been reallocated by the constants above. */
+	ae2f_ifezerr(p_base = aclcur_get_node(c_base_view, h_ctx))
+		return 0;
+
+	return aclcur_reg_view(
+			c_mref
+			, c_base_view
+			, c_ty_mbr
+			, IDX
+			, p_base->m_d.m_reg.m_storage_class
+			, ACLCUR_REGVIEW_STEP_MEMBER
+			, h_ctx);
 }
 
 /** the VIEW a subscript l-value names.

@@ -17,6 +17,8 @@
  */
 
 #include "./cmp.h"
+
+#include <aclexpr/carve/ptr.h>
 #include <aclctx/err.h>
 
 #include <aclty.h>
@@ -162,6 +164,109 @@ aclspv_bool_t aclexpr_carve2_cmp(
 		aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_lst_extra, 2),
 		ae2f_unused acltrl_t	ae2fcc_arg_sarr_restrict(r_ltrl, 1)
 		) {
+
+	/** POINTER comparison under a physical model: two ADDRESSES compare with
+	 * `OpPtrEqual` | `OpPtrNotEqual`, and an ORDER compares the element
+	 * distance `OpPtrDiff` gives. a logical pointer is an abstract handle
+	 * with no order, and `aclexpr_ptr_arith_fatal` refuses it there. */
+	{
+		const aclty_t* ae2f_restrict p_a = aclty_find(
+				rdwr_lst_extra[0].m_type_original, CTX(rdwr_data));
+		const aclty_t* ae2f_restrict p_b = aclty_find(
+				rdwr_lst_extra[1].m_type_original, CTX(rdwr_data));
+		const aclspv_bool_t BOTH_PTR
+			= (aclspv_bool_t)(p_a && p_b
+				&& p_a->m_class == ACLTY_PTR
+				&& p_b->m_class == ACLTY_PTR);
+
+		if(BOTH_PTR) {
+			const aclspv_wrd_t OP
+				= rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_OPCODE];
+			aclspv_id_t ID = 0;
+			aclspv_id_t TY_BOOL;
+			aclspv_id_t TY_I32;
+
+			if(aclexpr_ptr_arith_fatal(
+						rdwr_lst_extra[0].m_type_original
+						, CTX(rdwr_data)))
+				return ACLEXPR_CARVE_NO;
+
+			ae2f_ifezerr(TY_BOOL = aclty_mk_default(ACLSPV_ID_BOOL
+						, CTX(rdwr_data)))
+				return ACLEXPR_CARVE_NO;
+
+			ae2f_ifezerr(TY_I32 = aclty_mk_default(ACLSPV_ID_I32
+						, CTX(rdwr_data)))
+				return ACLEXPR_CARVE_NO;
+
+			switch(OP) {
+				case ACLEXPR_OP2_EQ:
+				case ACLEXPR_OP2_NE:
+					ae2f_ifezerr(ID = aclcur_cfg_op2(
+								0
+								, (enum SpvOp_)(OP == (aclspv_wrd_t)ACLEXPR_OP2_EQ
+									? SpvOpPtrEqual : SpvOpPtrNotEqual)
+								, TY_BOOL
+								, rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END]
+								, rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + 1]
+								, CTX(rdwr_data)))
+						return ACLEXPR_CARVE_NO;
+					break;
+
+				case ACLEXPR_OP2_SLT:
+				case ACLEXPR_OP2_SLE:
+				case ACLEXPR_OP2_SGT:
+				case ACLEXPR_OP2_SGE:
+					{
+						aclspv_id_t DIFF;
+						enum SpvOp_ C;
+
+						switch(OP) {
+							default:
+							case ACLEXPR_OP2_SLT:
+								C = SpvOpSLessThan;
+								break;
+							case ACLEXPR_OP2_SLE:
+								C = SpvOpSLessThanEqual;
+								break;
+							case ACLEXPR_OP2_SGT:
+								C = SpvOpSGreaterThan;
+								break;
+							case ACLEXPR_OP2_SGE:
+								C = SpvOpSGreaterThanEqual;
+								break;
+						}
+
+						ae2f_ifezerr(DIFF = aclcur_cfg_op2(
+									0, SpvOpPtrDiff, TY_I32
+									, rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END]
+									, rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + 1]
+									, CTX(rdwr_data)))
+							return ACLEXPR_CARVE_NO;
+
+						ae2f_ifezerr(ID = aclcur_cfg_op2(
+									0, C, TY_BOOL
+									, DIFF
+									, aclutil_mk_constant_val_id(0, CTX(rdwr_data))
+									, CTX(rdwr_data)))
+							return ACLEXPR_CARVE_NO;
+					}
+					break;
+
+				default:
+					err_puts("[carve2::cmp] a pointer compares with ==, !=, "
+							"<, <=, > and >= only");
+					_aclctx_err(CTX(rdwr_data)
+							, ACLSPV_COMPILE_POINTER_ARITHMETIC);
+					return ACLEXPR_CARVE_NO;
+			}
+
+			rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_RESID]	= *rdwr_prv_idval = ID;
+			rdwr_prv_extra->m_type_original		= TY_BOOL;
+			rdwr_prv_extra->m_mask_literal		= ACLTRL_MASK_RT;
+			return ACLEXPR_CARVE_OK;
+		}
+	}
 
 	rdwr_prv_extra->m_type_original = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_RESTYID] = s_decide_cast(
 			rdwr_lst_extra[0].m_type_original

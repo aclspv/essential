@@ -152,18 +152,17 @@ aclspv_id_t aclty_mk_ptr(
 		 * id is its type — so a null `p_elm` is the plain, steppable case, and
 		 * `aclty_getsize` answers for it anyway. */
 		if(s_aclcfg_get_ptrsz(h_ctx)) {
-			const aclty_t* ae2f_restrict p_elm
-				= aclty_find(c_type_elm, h_ctx);
-			const aclspv_bool_t		c_plain
-				= (aclspv_bool_t)(!p_elm
-					|| (p_elm->m_class != ACLTY_STRUCT
-						&& p_elm->m_class != ACLTY_ARR));
+			/** every pointee with a known size carries the step: `p[i]` into
+			 * an AGGREGATE indexes the pointee and never reads it, but
+			 * `p + 1` on a pointer to a struct or an array is a step by that
+			 * aggregate's own size, and `OpPtrAccessChain` scales by exactly
+			 * this decoration. */
 			const aclconst_specsz		SZ
 				= aclty_getsize(c_type_elm, h_ctx);
 
 			unless(!SZ.m_id) {
 				/** a size that only specialization knows names no stride. */
-			} else if(c_plain && SZ.m_lit.m_wrd) {
+			} else if(SZ.m_lit.m_wrd) {
 				ae2f_ifezerr(h_ctx->m_count.m_decorate = aclutil_emitx_4(
 							&h_ctx->m_section.m_decorate
 							, h_ctx->m_count.m_decorate
