@@ -66,6 +66,9 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 	aclspv_id_t id_base;
 	aclspv_wrd_t i;
 	aclspv_wrd_t storage;
+	/** the descent the argument plumbing recorded from its interface BLOCK,
+	 * if any — see `aclcur_reg_t::m_id_native`. */
+	aclspv_id_t id_native;
 	const aclty_t* ae2f_restrict p_root_ty = 0;
 
 	/** the view register whose address is requested. */
@@ -134,11 +137,15 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 	 * to do — the request is now made exactly where the storage is
 	 * actually needed. the node pointer above is re-fetched because the
 	 * chain mint below allocates. */
+	id_native = 0;
+
 	{
 		h_aclcur_t p_root = aclcur_get_node(id_cur, h_ctx);
 
-		if(p_root)
+		if(p_root) {
 			p_root->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALLOCATED);
+			id_native = p_root->m_d.m_reg.m_id_native;
+		}
 
 		p_root_ty = aclty_find(p_root ? p_root->m_ty : 0, h_ctx);
 	}
@@ -228,8 +235,15 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 					c_zero = 1;
 
 				/** `p[0]` IS `p`: no instruction at all, and the chain
-				 * continues from the parameter's own pointer. */
-				if(p_ptee
+				 * continues from the parameter's own pointer.
+				 *
+				 * not for a NATIVE-rooted chain, though: there the root names
+				 * the interface BLOCK, and the level before this one is the
+				 * descent to its member 0 — `p[0]` still has to take the
+				 * ELEMENT index, since the member alone names the array and
+				 * not its first element. */
+				if(!id_native
+						&& p_ptee
 						&& p_ptee->m_class != ACLTY_STRUCT
 						&& p_ptee->m_class != ACLTY_ARR
 						&& c_zero) {
@@ -237,7 +251,10 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 					continue;
 				}
 
-				if(p_ptee
+				/** a native-rooted chain indexes the BLOCK here, not a bare
+				 * pointer: see the shortcut above. */
+				if(!id_native
+						&& p_ptee
 						&& p_ptee->m_class != ACLTY_STRUCT
 						&& p_ptee->m_class != ACLTY_ARR) {
 					err_puts("[aclcur::regview] this pointer's pointee is not an "
