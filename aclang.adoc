@@ -1765,7 +1765,8 @@ ____
 
 * either model:
 ** `p = &a[i]` — the address of a subscripted element — is kept in a pointer variable like any other value, and a subscript through it works. a chain over such a variable roots on the pointer it carries, so the variable itself needs no storage.
-** `p = &a[i][j]` — the address of a subscript of a SUBSCRIPT — is refused: the address-of flag reaches the inner level, so the outer one types its element one step short.
+** `p = &a[i][j]` — the address of a subscript of a SUBSCRIPT — works: the flag that makes a subscript hand back an address is carried past the operand's own write-back, so EVERY level of the chain is an address and a run-time index is fine at any of them.
+** `p = &b->m[i][j]` — the same over a MEMBER's array — is refused: the element's address names the member's storage class and the assignment does not yet agree with it.
 * `Logical` (the default):
 ** indexing a pointer past its first element (`p[1]`) is refused rather than emitted as the pointee's component: a logical pointer has no size, and `spir-v` spells no step. `p[0]` IS `p` and needs no instruction, and a step is arithmetic only by a value that is not a known zero.
 ** an ENTRY POINT's own buffer argument is not this shape: it names its interface BLOCK, so `in[i]` descends to the block's member first and then to element `i`, and any index works.

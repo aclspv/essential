@@ -378,7 +378,20 @@ enum CXChildVisitResult aclexpr_visit(
 					PRV_EXTRA.m_state0 = (PRV_EXTRA.m_state0 & ~(aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_NOPURE) | NOPURE;
 				}
 
-				LST_EXTRA[GETLASTEL_CMDCOUNTERSTCK(a).m_count_oprnd] = PRV_EXTRA;
+				/** `&a[i][j]`: the address-of flag was set on the OPERAND slot
+				 * when this op was visited, and the operand's own carve writes
+				 * its extra over that slot wholesale. the flag is what makes
+				 * the subscript hand back an ADDRESS, so it is carried over —
+				 * the same reasoning the NOPURE propagation above follows. */
+				{
+					aclexpr_opbincfg_extra* ae2f_restrict const SLOT
+						= &LST_EXTRA[GETLASTEL_CMDCOUNTERSTCK(a).m_count_oprnd];
+					const aclspv_wrd_t ST0_OPND
+						= SLOT->m_state0 & (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_ADDR_OF_ELM;
+
+					*SLOT = PRV_EXTRA;
+					SLOT->m_state0 |= ST0_OPND;
+				}
 
 				ID_REQ = LST_SCALE_BUF[GETLASTEL_CMDCOUNTERSTCK(a).m_count_oprnd + ACLEXPR_OPBINCFG_END] = IDVAL_PRV;
 				BASE->m_tyid_current = PRV_EXTRA.m_type_original;
