@@ -1065,6 +1065,18 @@ you cannot specify this with <<aclspv_bltin,aclspv_bltin>>
 </div>
 ++++
 
+==== nested arrays
+
+[quote]
+____
+`T a[N][M]` — and deeper — is an array whose element is an array. +
+A subscript of a subscript is one `OpAccessChain` per level, in source order, and every array carries its own `ArrayStride`, the inner ones included, so `a[i][j]` lands where the host side put it.
+____
+
+* the first level starts where the base says: a variable's storage, a member named through a pointer (`b->m[i][j]`, `(*p).m[i][j]`), or an array the pointer itself names (`T (*p)[N]` — the pointee IS the array, so no pointer arithmetic is involved).
+* each level keeps its own index: a run-time index is an instruction of its own, ordered before the chain that names it, and a constant costs no instruction.
+* the write path recovers an index from the cursor, so it takes a literal or a plain variable; an arbitrary index EXPRESSION at a level the cascade did not evaluate is refused rather than guessed.
+
 ==== aclspv_mat_coop
 
 [quote]
@@ -1740,5 +1752,6 @@ Some statements / extensions may not be planned to be supported for now.
 * a COOPERATIVE matrix anywhere but Function | Private storage or a function parameter — a buffer member or an interface variable of its own. spir-v fixes that, see <<aclspv_mat_coop,aclspv_mat_coop>>.
 * reading or writing the columns of a cooperative matrix from c: the type is opaque, so `m.<member>[i]` names nothing. load it, or store it, see <<aclspv_mat_coopload,aclspv_mat_coopload>>.
 * a component conversion that changes only the SIGNEDNESS of an integer cooperative matrix AND moves its `Use` (or transposes): `OpBitcast` carries the signedness change, and it is not one of the conversions <<aclspv_matcvrt,`aclspv_matcvrt`>> relaxes — the tile keeps its `Use`. a signedness change of one width with the `Use` in place IS allowed.
+* the ADDRESS of a subscripted element as a stored pointer value (`p = &a[i]` where `p` is a pointer variable): the element's address is an `OpAccessChain`, and assigning it to a pointer names a pointer-to-element type the assignment does not yet agree with. the subscript itself, its value and its store all work, see <<aclspv_arr_stride,`aclspv_arr_stride`>> and the nested arrays section.
 * `bf16` and `fp8` block-scope variables: those types exist as parameters, pointees, function results and expression values, see <<narrow-float,narrow float types>>.
 * arithmetic, comparison and math on `fp8`: the encodings define no such instructions, see <<narrow-float,narrow float types>>.

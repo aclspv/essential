@@ -941,70 +941,35 @@ static aclspv_bool_t s_mat_ptr_col_write(
 	return 1;
 }
 
-/** resolve the array register and the index value for a subscript cursor.
+static aclspv_id_t s_subscript_view(CXCursor c_sub, h_aclspv_ctx_t h_ctx);
+
+/** the index VALUE a subscript's own cursor names.
  *
- * the index is normally already evaluated and handed in as c_idx_val (the
- * read path cascades both children). for the write path there is no cascade
- * — the lvalue short-circuited — so the index is recovered here, and only
- * when it is a literal or a plain variable: an arbitrary index expression
- * cannot be evaluated from inside a carve, and guessing would silently
- * produce the wrong element.
+ * two forms are recoverable: an integer literal is minted as a constant, and a
+ * plain variable is loaded from its register. an arbitrary index EXPRESSION
+ * cannot be evaluated from inside a carve, and guessing would silently produce
+ * the wrong element — so it is refused.
  *
- * @return non-zero on success.
+ * a plain load, NOT the explicit one: load.c refuses an explicit load of a
+ * register that already carries a value, which is exactly the assigned case.
+ * plain handles both — tracked registers return their value, untracked ones
+ * take the seed load. ptr_taken first: the variable's OpVariable must exist
+ * for the index to be a defined id.
  * */
-static aclspv_bool_t s_subscript_resolve(
-		CXCursor			c_sub,
-		aclspv_id_t			c_idx_val,
-		h_aclspv_ctx_t			h_ctx,
-		aclspv_id_t* ae2f_restrict	rdwr_reg,
-		aclspv_id_t* ae2f_restrict	rdwr_idx
-		) {
-	s_subscript_opnd_t O;
-	aclspv_id_t REG;
-	CXCursor C_IDX;
+static aclspv_id_t s_subscript_index_of(CXCursor c_sub, h_aclspv_ctx_t h_ctx) {
+	s_subscript_opnd_t	O;
+	CXCursor		C_IDX;
 
 	O.m_c_arr = clang_getNullCursor();
 	O.m_c_idx = clang_getNullCursor();
 	O.m_has = 0;
 	O.m_two = 0;
 
-	clang_visitChildren(c_sub, s_subscript_opnd, &O);
+	clang_visitChildren(aclexpr_expr_unwrap(c_sub), s_subscript_opnd, &O);
 
-	if(!O.m_has || !O.m_two)
+	unless(O.m_has && O.m_two)
 		return 0;
 
-	ae2f_ifezerr(REG = aclexpr_opnd_reg(aclexpr_expr_unwrap(O.m_c_arr), h_ctx))
-		REG = 0;
-
-	/** a matrix column written through the column member names the matrix
-	 * variable itself: the member does not exist in the SPIR-V type. */
-	if(!REG)
-		REG = s_mat_base_reg(O.m_c_arr, h_ctx);
-
-	if(!REG)
-		return 0;
-
-	*rdwr_reg = REG;
-
-	if(c_idx_val) {
-		*rdwr_idx = c_idx_val;
-		return 1;
-	}
-
-	/** no cascade ran: the index must come off the cursor.
-	 *
-	 * two forms are recoverable here. a plain variable is loaded from its
-	 * register; an integer literal is minted as a constant. an arbitrary
-	 * index expression cannot be evaluated from inside a carve, and
-	 * guessing would silently produce the wrong element — so it is refused.
-	 *
-	 * a plain load, NOT the explicit one: load.c refuses an explicit load
-	 * of a register that already carries a value, which is exactly the
-	 * assigned case. plain handles both — tracked registers return their
-	 * value, untracked ones take the seed load.
-	 *
-	 * ptr_taken first: the variable's OpVariable must exist for the index
-	 * to be a defined id. */
 	C_IDX = aclexpr_expr_unwrap(O.m_c_idx);
 
 	switch((aclspv_cxcurkind_t)C_IDX.kind) {
@@ -1024,30 +989,212 @@ static aclspv_bool_t s_subscript_resolve(
 
 				clang_EvalResult_dispose(EVAL);
 
-				*rdwr_idx = ID;
-
-				return 0 != ID;
+				return ID;
 			}
 
 		case CXCursor_DeclRefExpr:
 			{
-				const aclspv_id_t IREG = aclexpr_opnd_reg(C_IDX, h_ctx);
+				const aclspv_id_t	IREG = aclexpr_opnd_reg(C_IDX, h_ctx);
+				aclspv_id_t		IDX;
 
-				if(0 == IREG)
+				unless(IREG)
 					return 0;
 
 				aclexpr_ptr_taken(IREG, h_ctx);
 
-				ae2f_ifezerr(*rdwr_idx = aclcur_load_reg(IREG, h_ctx, 0))
-					*rdwr_idx = 0;
+				ae2f_ifezerr(IDX = aclcur_load_reg(IREG, h_ctx, 0))
+					return 0;
 
-				return 0 != *rdwr_idx;
+				return IDX;
 			}
 
 		default:
 			err_puts("[carve1::subscriptwrite] index is neither a literal nor a variable");
 			return 0;
 	}
+}
+
+/** resolve the array register and the index value for a subscript cursor.
+ *
+ * the index is normally already evaluated and handed in as c_idx_val (the
+ * read path cascades both children). for the write path there is no cascade
+ * — the lvalue short-circuited — so the index is recovered here, and only
+ * when it is a literal or a plain variable: an arbitrary index expression
+ * cannot be evaluated from inside a carve, and guessing would silently
+ * produce the wrong element.
+ *
+ * @return non-zero on success.
+ * */
+static aclspv_bool_t s_subscript_resolve(
+		CXCursor			c_sub,
+		aclspv_id_t			c_reg_opt,
+		aclspv_id_t			c_idx_val,
+		h_aclspv_ctx_t			h_ctx,
+		aclspv_id_t* ae2f_restrict	rdwr_reg,
+		aclspv_id_t* ae2f_restrict	rdwr_idx
+		) {
+	s_subscript_opnd_t O;
+	aclspv_id_t REG;
+
+	O.m_c_arr = clang_getNullCursor();
+	O.m_c_idx = clang_getNullCursor();
+	O.m_has = 0;
+	O.m_two = 0;
+
+	clang_visitChildren(aclexpr_expr_unwrap(c_sub), s_subscript_opnd, &O);
+
+	if(!O.m_has || !O.m_two)
+		return 0;
+
+	/** the caller may already know the base's storage — the l-value a
+	 * member read or an inner subscript left in the operand's extra. */
+	REG = c_reg_opt;
+
+	unless(REG)
+		ae2f_ifezerr(REG = aclexpr_opnd_reg(
+					aclexpr_expr_unwrap(O.m_c_arr), h_ctx))
+			REG = 0;
+
+	/** a matrix column written through the column member names the matrix
+	 * variable itself: the member does not exist in the SPIR-V type. */
+	if(!REG)
+		REG = s_mat_base_reg(O.m_c_arr, h_ctx);
+
+	/** a NESTED subscript (`a[i][j] = v`): the base is an l-value of its own,
+	 * so it is resolved — recursively — into the view it names, and this
+	 * level layers its own step on top of that one. */
+	if(!REG && aclexpr_expr_unwrap(O.m_c_arr).kind
+			== CXCursor_ArraySubscriptExpr)
+		REG = s_subscript_view(aclexpr_expr_unwrap(O.m_c_arr), h_ctx);
+
+	/** a MEMBER base (`b->m[i]`, `(*p).m[i]`): the array lives in the storage
+	 * the member names, so its view is the one the member lanes build — the
+	 * same node, because both go through `aclexpr_member_view`. */
+	if(!REG) {
+		const CXCursor C_BASE = aclexpr_expr_unwrap(O.m_c_arr);
+
+		if(clang_getCursorKind(C_BASE) == CXCursor_MemberRefExpr) {
+			aclspv_id_t TY_M;
+
+			ae2f_ifezerr(TY_M = aclty_mk_by_cursor_default(
+						C_BASE
+						, clang_getCursorType(C_BASE)
+						, h_ctx))
+				TY_M = 0;
+
+			if(TY_M)
+				REG = s_mat_member_view(C_BASE, TY_M, h_ctx);
+		}
+	}
+
+	if(!REG)
+		return 0;
+
+	*rdwr_reg = REG;
+
+	if(c_idx_val) {
+		*rdwr_idx = c_idx_val;
+		return 1;
+	}
+
+	/** no cascade ran: the index must come off the cursor. */
+	ae2f_ifezerr(*rdwr_idx = s_subscript_index_of(c_sub, h_ctx))
+		return 0;
+
+	return 1;
+}
+
+/** the VIEW a subscript l-value names.
+ *
+ * one level is the common case: resolve the base to a register and layer one
+ * `ELEMENT` step on it. a NESTED subscript has no such register — its base is
+ * another subscript — so that base is resolved first, recursively, and this
+ * level's step lands on the view it produced. the recursion is what turns
+ * `a[i][j]` (or any deeper shape) into one chain of `OpAccessChain`s, one per
+ * level, in the order the source writes them.
+ *
+ * the index is recovered from the cursor, so an arbitrary index EXPRESSION is
+ * refused at the level it appears on: this helper is the write path's, which
+ * never cascaded a value for it.
+ *
+ * @return the view register, or 0 on failure.
+ * */
+/** the VIEW a subscript l-value names.
+ *
+ * one level is the common case: resolve the base to a register and layer one
+ * `ELEMENT` step on it. a NESTED subscript has no such register — its base is
+ * another subscript — so that base is resolved first, recursively, and this
+ * level's step lands on the view it produced. that is what turns `a[i][j]`,
+ * and any deeper shape, into one `OpAccessChain` per level, in source order.
+ *
+ * the index is recovered from the cursor, so an arbitrary index EXPRESSION is
+ * refused at the level it appears on: this is the write path's helper, which
+ * never cascaded a value for it.
+ *
+ * @return the view register, or 0 on failure.
+ * */
+static aclspv_id_t s_subscript_view(CXCursor c_sub, h_aclspv_ctx_t h_ctx) {
+	aclspv_id_t	REG;
+	aclspv_id_t	IDX;
+	aclspv_id_t	TY_ELM;
+	aclspv_id_t	TY_MID;
+	aclspv_wrd_t	STORAGE;
+	h_aclcur_t	P_REG;
+
+	unless(s_subscript_resolve(c_sub, 0, 0, h_ctx, &REG, &IDX))
+		return 0;
+
+	unless(REG && IDX)
+		return 0;
+
+	ae2f_ifezerr(TY_ELM = aclexpr_sub_elm_ty(REG, h_ctx, &TY_MID))
+		return 0;
+
+	ae2f_ifezerr(P_REG = aclcur_get_node(REG, h_ctx))
+		return 0;
+
+	STORAGE = P_REG->m_d.m_reg.m_storage_class;
+
+	/** a wrapper's member-0 select is a step of its own, exactly as in the
+	 * two callers below. */
+	if(TY_MID) {
+		aclspv_id_t VIEW_MID;
+
+		ae2f_ifezerr(IDX = aclutil_mk_constant_val_id(0, h_ctx))
+			return 0;
+
+		ae2f_ifezerr(VIEW_MID = aclcur_reg_view(
+					clang_getNullCursor()
+					, REG
+					, TY_MID
+					, IDX
+					, STORAGE
+					, ACLCUR_REGVIEW_STEP_ELEMENT
+					, h_ctx))
+			return 0;
+
+		REG = VIEW_MID;
+
+		ae2f_ifezerr(IDX = s_subscript_index_of(c_sub, h_ctx))
+			return 0;
+	}
+
+	/* the index the outer level uses: recovered again, because the member-0
+	 * select above replaced the local one. */
+	ae2f_ifezerr(IDX = s_subscript_index_of(c_sub, h_ctx))
+		return 0;
+
+	ae2f_ifezerr(REG = aclcur_reg_view(
+				c_sub
+				, REG
+				, TY_ELM
+				, IDX
+				, STORAGE
+				, ACLCUR_REGVIEW_STEP_ELEMENT
+				, h_ctx))
+		return 0;
+
+	return REG;
 }
 
 /** `a[i]` — build the view, then read through it.
@@ -1205,11 +1352,21 @@ aclspv_bool_t aclexpr_carve2_subscript(
 	 * cascade rewrites that slot per operand, so by now it names the
 	 * array, not the subscript. (the write path never cascaded, so it
 	 * re-derives from the subscript cursor instead — see below.) */
-	ae2f_ifezerr(REG = aclexpr_opnd_reg(
-				aclexpr_expr_unwrap(rdwr_lst_extra[0].m_cursor)
-				, CTX(rdwr_data)
-				))
-		REG = 0;
+	/** a NESTED subscript (`a[i][j]`): the inner level is an l-value of its
+	 * own, and the cascade hands the view it named over in the operand's
+	 * extra. layering this level on that view is what makes the chain two
+	 * `OpAccessChain`s instead of one over the wrong base. */
+	REG = (rdwr_lst_extra[0].m_state0
+				& (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_LVALUE_VIEW)
+			? rdwr_lst_extra[0].m_extra.m_view.m_reg
+			: 0;
+
+	unless(REG)
+		ae2f_ifezerr(REG = aclexpr_opnd_reg(
+					aclexpr_expr_unwrap(rdwr_lst_extra[0].m_cursor)
+					, CTX(rdwr_data)
+					))
+			REG = 0;
 
 	IDX	= rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + 1];
 
@@ -1568,6 +1725,10 @@ aclspv_bool_t aclexpr_carve2_subscriptwrite(
 
 	ae2f_ifnezerr_strict(!s_subscript_resolve(
 				SUB
+				, (rdwr_lst_extra[0].m_state0
+						& (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_LVALUE_VIEW)
+					? rdwr_lst_extra[0].m_extra.m_view.m_reg
+					: 0
 				, 0
 				, CTX(rdwr_data)
 				, &REG
