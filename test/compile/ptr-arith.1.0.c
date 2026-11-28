@@ -89,6 +89,8 @@ static const char* const K_VALUE[] = {
 "    io[0] = *(&a[1]);\n",
 "    io[1] = (p + 1)->x;\n",
 "    io[2] = (*(p + 1)).y;\n",
+"    (p + 1)->x = 9;\n",
+"    io[3] = s[1].x;\n",
 "}\n",
 };
 

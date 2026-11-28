@@ -101,6 +101,136 @@ static enum CXChildVisitResult s_memberwrite_cnt(
 				return ACLEXPR_CARVE_NO;
 			}
 
+			/** a base whose EXPRESSION is a pointer (`(p + 1)->x = v`): an
+			 * l-value operand is not cascaded, so nothing evaluated the base on
+			 * the way in — and there is no value to ghost over. it is a value
+			 * of its own, so it is EVALUATED here, and the member view is then
+			 * rooted on the address it gives, exactly as for a named pointer. */
+			{
+				CXCursor	CB = clang_getNullCursor();
+				struct aclattr_getkinder	K;
+				CXType		TY_CB;
+
+				/** BOTH the scale buffer and the operand extras point INSIDE
+				 * the arena, which the nested evaluation below may grow: the
+				 * rhs is read out BEFORE it runs, and the extra is copied by
+				 * value. every later use is the copy. */
+				aclexpr_opbincfg_extra RHS_EXTRA = rdwr_lst_extra[1];
+				aclspv_id_t		X_RHS
+					= rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + 1];
+
+				K.m_cursor		= &CB;
+				K.m_res			= CXChildVisit_Break;
+				K.m_num_wanted		= 1;
+				K.m_num_grepped		= 0;
+
+				clang_visitChildren(MREF, s_aclattr_getkinder_visit, &K);
+
+				CB = aclexpr_expr_unwrap(CB);
+				TY_CB = CB.kind ? clang_getCursorType(CB) : clang_getCursorType(MREF);
+
+				if(K.m_num_grepped
+						&& CB.kind != CXCursor_DeclRefExpr
+						&& TY_CB.kind == CXType_Pointer) {
+					aclspv_id_t	TY_CB_ID;
+					aclspv_id_t	V_B;
+					acltrl_t	LIT;
+					aclspv_id_t	GHOST;
+					aclspv_id_t	IDX0;
+					aclspv_id_t	TY_M;
+					aclspv_id_t	VIEW;
+					aclspv_id_t	X;
+					h_aclcur_t	p_ghost;
+
+					ae2f_ifezerr(TY_CB_ID = aclty_mk_by_cursor_default(
+								CB, TY_CB, rdwr_data->m_ctx))
+						return ACLEXPR_CARVE_NO;
+
+					LIT.m_api_uintmax = 0;
+					V_B = 0;
+
+					switch(aclexpr_eval(&V_B, TY_CB_ID, CB, &LIT
+								, rdwr_data->m_ctx)) {
+						case ACLEXPR_RET_SUCCESS:
+						case ACLEXPR_RET_SUCCESS_CONSTANT:
+						case ACLEXPR_RET_SUCCESS_LITERAL:
+							break;
+
+						case ACLEXPR_RET_NOT_THE_CASE:
+						case ACLEXPR_RET_FAILURE:
+						default:
+							err_puts("[carve2::memberwrite] the pointer base "
+									"expression could not be evaluated\n");
+							return ACLEXPR_CARVE_NO;
+					}
+
+					ae2f_ifnezerr_strict(!V_B) {
+						err_puts("[carve2::memberwrite] the pointer base "
+								"expression gave no value\n");
+						return ACLEXPR_CARVE_NO;
+					}
+
+					ae2f_ifezerr(GHOST = aclcur_reg_ghost(V_B, rdwr_data->m_ctx))
+						return ACLEXPR_CARVE_NO;
+
+					ae2f_ifezerr(IDX0 = aclutil_mk_constant_val_id(
+								(aclspv_wrd_t)CNT.m_idx, rdwr_data->m_ctx))
+						return ACLEXPR_CARVE_NO;
+
+					ae2f_ifezerr(TY_M = aclty_mk_by_cursor_default(
+								MREF, clang_getCursorType(MREF)
+								, rdwr_data->m_ctx))
+						return ACLEXPR_CARVE_NO;
+
+					ae2f_ifezerr(p_ghost = aclcur_get_node(
+								GHOST, rdwr_data->m_ctx))
+						return ACLEXPR_CARVE_NO;
+
+					ae2f_ifezerr(VIEW = aclcur_reg_view(
+								MREF
+								, GHOST
+								, TY_M
+								, IDX0
+								, p_ghost->m_d.m_reg.m_storage_class
+								, ACLCUR_REGVIEW_STEP_MEMBER
+								, rdwr_data->m_ctx))
+						return ACLEXPR_CARVE_NO;
+
+					X = X_RHS;
+
+					/** a LITERAL rhs carries no value id: mint it so the cast
+					 * and the store have something to name. */
+					if(!X
+							&& (RHS_EXTRA.m_mask_literal
+								& (aclspv_wrd_t)ACLTRL_MASK_LTRL))
+						ae2f_ifezerr(X = aclutil_mk_constant_val_id(
+									(aclspv_wrd_t)RHS_EXTRA.m_literal.m_wrd
+									, rdwr_data->m_ctx))
+							return ACLEXPR_CARVE_NO;
+
+					ae2f_ifnezerr_strict(!X) {
+						err_puts("[carve2::memberwrite] rhs missing\n");
+						return ACLEXPR_CARVE_NO;
+					}
+
+					ae2f_ifnezerr_strict(aclexpr_carve_cast_to_reg(
+								VIEW, &X, &RHS_EXTRA
+								, rdwr_data->m_ctx)) {
+						err_puts("[carve2::memberwrite] rhs cast failed\n");
+						return ACLEXPR_CARVE_NO;
+					}
+
+					ae2f_ifezerr(*rdwr_prv_idval = aclcur_store_reg(
+								VIEW, X, rdwr_data->m_ctx))
+						return ACLEXPR_CARVE_NO;
+
+					*rdwr_prv_extra = RHS_EXTRA;
+					rdwr_prv_extra->m_literal = *r_ltrl;
+
+					return ACLEXPR_CARVE_OK;
+				}
+			}
+
 			/** ghost view lane (D6/D7): `p->b = x` / `(*p).b = x` is a store
 			 * into the storage the pointer names. build the SAME view the member
 			 * read builds and store through it (aclcur_store_reg), instead of
@@ -128,6 +258,7 @@ static enum CXChildVisitResult s_memberwrite_cnt(
 						err_puts("[carve2::memberwrite] the member view could not be built\n");
 						return ACLEXPR_CARVE_NO;
 					}
+
 
 					ae2f_ifnezerr_strict(!X) {
 						err_puts("[carve2::memberwrite] rhs missing\n");
