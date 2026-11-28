@@ -145,6 +145,10 @@ enum ACLEXPR_OP_ {
 	 * OpCooperativeMatrixGetCoordinateEXT. */
 	ACLEXPR_OP2_COOPCOORD,
 
+	/** cooperative matrix reduction (`aclspv_mat_coop_reduce`):
+	 * OpCooperativeMatrixReduceEXT, whose combiner is a function ID. */
+	ACLEXPR_OPN_COOPREDUCE,
+
 	/** diagonal matrix build (`aclspv_matdiag`): the operand's components
 	 * fill the diagonal of the result matrix. */
 	ACLEXPR_OP1_MATDIAG,

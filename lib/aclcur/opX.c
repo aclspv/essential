@@ -226,6 +226,37 @@ aclspv_id_t aclcur_cfg_opx(
 	return s_cfg_opx(c_newid_opt, c_op, c_ty, 0, 0, c_os, c_num, h_ctx);
 }
 
+aclcur_vid_t aclcur_cfg_opxr(
+		aclspv_id_reserved_t	c_newid_opt,
+		enum SpvOp_	c_op,
+		aclty_id_t	c_ty,
+		const aclspv_vid_t	c_os[],
+		aclspv_wrd_t	c_num,
+		aclspv_wrd_t	c_num_val,
+		h_aclspv_ctx_t	h_ctx
+		) {
+	aclspv_wrd_t i;
+
+	unless(c_num) {
+		err_puts("opxr needs at least 1 operand.");
+		return 0;
+	}
+
+	if(c_num > __ACLSPV_MAX_OPRND || c_num_val > c_num)
+		return 0;
+
+	/** the VALUE operands are resolved and referenced; the tail is raw. */
+	for(i = 0; i < c_num_val; ++i) {
+		const aclcur_t b = aclcur_get_load(c_os[i], h_ctx);
+
+		ae2f_ifezerr(b.m_val) return 0;
+	}
+
+	return s_cfg_opx_build(
+			c_newid_opt, c_op, c_ty, 0, 0
+			, c_os, c_num, c_num_val, 0, 1, h_ctx);
+}
+
 aclspv_id_t aclcur_cfg_extinst(
 		aclspv_id_reserved_t	c_newid_opt,
 		aclty_id_t		c_ty,

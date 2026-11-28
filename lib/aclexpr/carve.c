@@ -49,6 +49,7 @@
 #include "./carve/op2/matmul.h"
 #include "./carve/op2/matadd.h"
 #include "./carve/op2/coopcoord.h"
+#include "./carve/opn/coopreduce.h"
 #include "./carve/op2/comma.h"
 
 #include <aclexpr.h>
@@ -366,6 +367,16 @@ static aclspv_bool_t s_carve(
 
 		case ACLEXPR_OP2_MATMUL:
 			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve2_matmul(
+						rdwr_data
+						, rdwr_prv_idval
+						, rdwr_prv_extra
+						, LST_SCALE_BUF
+						, LST_EXTRA
+						, RET_LITERAL
+						));
+
+		case ACLEXPR_OPN_COOPREDUCE:
+			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve_opn_coopreduce(
 						rdwr_data
 						, rdwr_prv_idval
 						, rdwr_prv_extra
