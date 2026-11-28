@@ -84,8 +84,10 @@ static const char* const K_ELEM[] = {
 "}\n",
 };
 
+/** the function takes four parameters but the call passes nothing through:
+ * its parameters do not match the operands. */
 static const char* const K_EXTRA[] = {
-"coop_acc aclspv_mat_coop_perelm(coop_acc m, f32 (*f)(i32, i32, f32)) __attribute__((overloadable));\n",
+"coop_acc aclspv_mat_coop_perelm(coop_acc m, f32 (*f)(i32, i32, f32, f32)) __attribute__((overloadable));\n",
 "    r = aclspv_mat_coop_perelm(m, extra);\n",
 "    r = r;\n",
 "}\n",
@@ -173,11 +175,11 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	RET = s_build(K_EXTRA, (unsigned)(sizeof(K_EXTRA) / sizeof(K_EXTRA[0])), 1);
+	RET = s_build(K_EXTRA, (unsigned)(sizeof(K_EXTRA) / sizeof(K_EXTRA[0])), 0);
 	printf("aclspv_compile pass-through: %d\n", (int)RET);
 
 	if(!RET) {
-		fputs("[matrix-coop-perelm-fail] a four-parameter function was accepted\n", stderr);
+		fputs("[matrix-coop-perelm-fail] a function with an unbound parameter was accepted\n", stderr);
 		return EXIT_FAILURE;
 	}
 

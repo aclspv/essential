@@ -1337,7 +1337,13 @@ ____
       __attribute__((overloadable));
   ```
   the first two parameters are 32-bit integers, the third is the component, and the result is the component. naming it is a USE: its body is emitted, and emitted BEFORE the body that names it, as a call's is.
-* the extension also allows further parameters fed by pass-through operands; those are NOT accepted yet, so a function taking any is refused rather than called with nothing bound.
+* a call with pass-through operands names a wider function:
+  ```
+  f32 scaled(i32 row, i32 col, f32 v, f32 w) { return v * w; }
+  coop_acc aclspv_mat_coop_perelm(coop_acc m, f32 (*f)(i32, i32, f32, f32), f32 w)
+      __attribute__((overloadable));
+  ```
+* further operands are passed through to the function's own extra parameters, in order. a value stays a value; a COOPERATIVE MATRIX passes its element, and its component must then match the parameter. the count must match: a function with an unbound parameter, or an operand with no parameter, is refused.
 * the module gains `OpCapability CooperativeMatrixPerElementOperationsEXT` and `OpExtension "SPV_EXT_cooperative_matrix_maintenance1"` on first use.
 
 ++++

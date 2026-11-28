@@ -42,9 +42,9 @@
  * value — so it is not cascaded; the carve resolves it, and the body scheduler
  * counts the reference as a use.
  *
- * the extension also admits extra operands passed through to further
- * parameters of `f`; those are not accepted yet and are refused rather than
- * dropped.
+ * the extension also admits further operands, handed to the function's own
+ * extra parameters in order: they are VALUES, so they join the cascade, while
+ * the function itself stays a raw id.
  * */
 ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_coopperelm(
 		const CXCursor				c_cur,
@@ -57,6 +57,9 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_coopperelm(
 	aclspv_wrd_t* ae2f_restrict	VEC;
 	CXString			SPL;
 	CXCursor			ARG_MAT;
+	int				NARG;
+	int				I;
+	aclspv_wrd_t			NUM;
 
 	if(c_cur.kind != CXCursor_CallExpr)
 		return c_lbl_pass;
@@ -70,18 +73,19 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_coopperelm(
 
 	clang_disposeString(SPL);
 
-	/** the matrix and the function; the pass-through operands are not
-	 * accepted yet. */
-	ae2f_ifnezerr_strict(clang_Cursor_getNumArguments(c_cur) != 2) {
-		err_puts("[visit::coopperelm] pass-through operands are not supported yet");
-		_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
+	/** the matrix, the function, and however many pass-through operands. */
+	NARG = clang_Cursor_getNumArguments(c_cur);
+	ae2f_ifnezerr_strict(NARG < 2)
 		return c_lbl_fail;
-	}
+
+	/** the function is not a value: the cascade sees the matrix and the
+	 * pass-through operands. */
+	NUM = (aclspv_wrd_t)(NARG - 1);
 
 	NEW_SCALE = mk_scale_from_vec(
 			&rdwr_data->m_ctx->m_body.m_bootscale
-			, aclutil_count_to_sz(ACLEXPR_OPBINCFG_END + 1)
-			+ (sizeof(aclexpr_opbincfg_extra) << 1)
+			, aclutil_count_to_sz(ACLEXPR_OPBINCFG_END + NUM)
+			+ (aclspv_wrd_t)(sizeof(aclexpr_opbincfg_extra) * ((size_t)NUM + 1u))
 			);
 	ae2f_ifezerr(NEW_SCALE)
 		return c_lbl_fail;
@@ -94,16 +98,18 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_coopperelm(
 	ae2f_ifezerr(VEC)
 		return c_lbl_fail;
 
-	VEC[ACLEXPR_OPBINCFG_NUMOPRND]	= 1;
+	VEC[ACLEXPR_OPBINCFG_NUMOPRND]	= NUM;
 	VEC[ACLEXPR_OPBINCFG_OPCODE]	= ACLEXPR_OPN_COOPPERELM;
 
-	aclmemzero(&VEC[ACLEXPR_OPBINCFG_END + 1], sizeof(aclexpr_opbincfg_extra) << 1);
+	aclmemzero(
+			&VEC[ACLEXPR_OPBINCFG_END + NUM]
+			, (aclspv_wrd_t)(sizeof(aclexpr_opbincfg_extra) * ((size_t)NUM + 1u)));
 
 	/** the function rides the extra slot: it is an operand of the
 	 * instruction, but not a VALUE, so it does not join the cascade. */
 	((aclexpr_opbincfg_extra* ae2f_restrict)(void*)
-	 &VEC[ACLEXPR_OPBINCFG_END + 1])
-		[1].m_cursor = clang_Cursor_getArgument(c_cur, 1);
+	 &VEC[ACLEXPR_OPBINCFG_END + NUM])
+		[NUM].m_cursor = clang_Cursor_getArgument(c_cur, 1);
 
 	ae2f_ifezerr(VEC[ACLEXPR_OPBINCFG_RESTYID] = aclty_mk_by_cursor_default2(
 				c_cur
@@ -130,6 +136,19 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_coopperelm(
 
 	aclctx_err_check(rdwr_data->m_ctx)
 		return c_lbl_fail;
+
+	/** the pass-through operands, in order. */
+	for(I = 2; I < NARG; ++I) {
+		const CXCursor A = clang_Cursor_getArgument(c_cur, (unsigned)I);
+
+		ae2f_ifnezerr_strict(clang_Cursor_isNull(A))
+			return c_lbl_fail;
+
+		(void)aclutil_visitfromroot(A, aclexpr_visit, rdwr_data);
+
+		aclctx_err_check(rdwr_data->m_ctx)
+			return c_lbl_fail;
+	}
 
 	return c_lbl_success;
 }

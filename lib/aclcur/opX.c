@@ -42,6 +42,7 @@ static aclspv_id_t s_cfg_opx_build(
 		aclspv_wrd_t	c_num,
 		aclspv_wrd_t	c_num_val,
 		aclspv_wrd_t	c_idx_val_from,
+		const unsigned char*	c_is_val,
 		aclspv_bool_t	c_dedup,
 		h_aclspv_ctx_t	h_ctx
 		) {
@@ -165,9 +166,17 @@ static aclspv_id_t s_cfg_opx_build(
 		}
 
 		/** member links may have regrown (realloc'd) the buffer: re-resolve.
-		 * only the value operands carry a reference. */
-		for(i = c_idx_val_from; i < c_num_val; ++i) {
-			h_aclcur_t p_os_i = aclcur_get_node(c_os[i], h_ctx);
+		 * only the VALUE operands carry a reference: `c_is_val` names them
+		 * one by one when they are not contiguous, otherwise the range does. */
+		for(i = 0; i < c_num; ++i) {
+			const aclspv_bool_t IS_VAL = c_is_val
+				? (aclspv_bool_t)!!c_is_val[i]
+				: (aclspv_bool_t)(i >= c_idx_val_from && i < c_num_val);
+			h_aclcur_t p_os_i;
+
+			if(!IS_VAL)	continue;
+
+			p_os_i = aclcur_get_node(c_os[i], h_ctx);
 			if(p_os_i)	(void)++p_os_i->m_num_ref;
 		}
 
@@ -212,7 +221,7 @@ static aclspv_id_t s_cfg_opx(
 
 	return s_cfg_opx_build(
 			c_newid_opt, c_op, c_ty, c_set, c_inst
-			, c_os, c_num, c_num, 0, 1, h_ctx);
+			, c_os, c_num, c_num, 0, 0, 1, h_ctx);
 }
 
 aclspv_id_t aclcur_cfg_opx(
@@ -254,7 +263,40 @@ aclcur_vid_t aclcur_cfg_opxr(
 
 	return s_cfg_opx_build(
 			c_newid_opt, c_op, c_ty, 0, 0
-			, c_os, c_num, c_num_val, 0, 1, h_ctx);
+			, c_os, c_num, c_num_val, 0, 0, 1, h_ctx);
+}
+
+aclcur_vid_t aclcur_cfg_opxv(
+		aclspv_id_reserved_t	c_newid_opt,
+		enum SpvOp_	c_op,
+		aclty_id_t	c_ty,
+		const aclspv_vid_t	c_os[],
+		aclspv_wrd_t	c_num,
+		const unsigned char*	c_is_val,
+		h_aclspv_ctx_t	h_ctx
+		) {
+	aclspv_wrd_t i;
+
+	unless(c_num || !c_is_val) {
+		err_puts("opxv needs at least 1 operand.");
+		return 0;
+	}
+
+	if(c_num > __ACLSPV_MAX_OPRND)
+		return 0;
+
+	/** every VALUE operand must resolve; the others are emitted as written. */
+	for(i = 0; i < c_num; ++i) {
+		const aclcur_t b = aclcur_get_load(c_os[i], h_ctx);
+
+		if(!c_is_val || !c_is_val[i])	continue;
+
+		ae2f_ifezerr(b.m_val) return 0;
+	}
+
+	return s_cfg_opx_build(
+			c_newid_opt, c_op, c_ty, 0, 0
+			, c_os, c_num, c_num, 0, (const unsigned char*)c_is_val, 1, h_ctx);
 }
 
 aclspv_id_t aclcur_cfg_extinst(
@@ -309,6 +351,7 @@ aclspv_id_t aclcur_cfg_shuffle(
 			, (aclspv_wrd_t)2 + c_num
 			, 2
 			, 0
+			, 0
 			, 1
 			, h_ctx);
 }
@@ -350,6 +393,7 @@ aclspv_id_t aclcur_cfg_call(
 					, (aclspv_wrd_t)1 + c_num
 					, (aclspv_wrd_t)1 + c_num
 					, 1
+					, 0
 					, 0
 					, h_ctx))
 			return 0;

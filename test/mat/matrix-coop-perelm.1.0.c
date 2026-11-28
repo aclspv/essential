@@ -33,6 +33,10 @@
  * the function is an `OpFunction` id, so the declaration spells it as a
  * function pointer and the argument is a plain name. naming it is a USE: its
  * body is emitted before the body that names it, as a call's would be.
+ *
+ * further operands are passed through to the function's own extra parameters
+ * in order — a value stays a value, and a cooperative matrix passes its
+ * element.
  * */
 static const char* const s_lines[] = {
 "typedef float f32;\n",
@@ -44,7 +48,10 @@ static const char* const s_lines[] = {
 "void aclspv_coopstore_acc(f32* p, coop_acc m) __attribute__((overloadable));\n",
 "coop_acc aclspv_mat_coop_perelm(coop_acc m, f32 (*f)(i32, i32, f32))\n",
 "    __attribute__((overloadable));\n",
+"coop_acc aclspv_mat_coop_perelm(coop_acc m, f32 (*f)(i32, i32, f32, f32), f32 w)\n",
+"    __attribute__((overloadable));\n",
 "f32 weight(i32 row, i32 col, f32 v);\n",
+"f32 scaled(i32 row, i32 col, f32 v, f32 w);\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
 "void t(\n",
@@ -56,8 +63,11 @@ static const char* const s_lines[] = {
 "    m = aclspv_coopload_acc(in);\n",
 "    r = aclspv_mat_coop_perelm(m, weight);\n",
 "    aclspv_coopstore_acc(out, r);\n",
+"    r = aclspv_mat_coop_perelm(m, scaled, in[1]);\n",
+"    aclspv_coopstore_acc(out, r);\n",
 "}\n",
 "f32 weight(i32 row, i32 col, f32 v) { return v + (f32)(row + col); }\n",
+"f32 scaled(i32 row, i32 col, f32 v, f32 w) { return v * w; }\n",
 };
 static char s_src[2048];
 
@@ -142,7 +152,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	if(s_count_op(spirv, count, (unsigned)SpvOpCooperativeMatrixPerElementOpEXT) != 1) {
+	if(s_count_op(spirv, count, (unsigned)SpvOpCooperativeMatrixPerElementOpEXT) != 2) {
 		fputs("[matrix-coop-perelm] the per-element op is missing\n", stderr);
 		free(spirv);
 		return EXIT_FAILURE;

@@ -31,22 +31,25 @@
 
 #include <util/log.h>
 
-/** the parameters `Func` is spelled with: the row, the column, the element. */
+/** the parameters `Func` always has: the row, the column, the element. */
 enum {
 	S_PERELM_NPARAM		= 3,
 	S_PERELM_IDX		= 2
 };
 
-/** 1 when `f` has the shape the instruction fixes.
+/** 1 when `f` has the shape the instruction fixes, and its extra parameters
+ * line up with the pass-through operands.
  *
  * first two parameters 32-bit integers, third the component, result the
- * component. the extension also allows further parameters fed by pass-through
- * operands; those are not accepted yet, so a function that takes any is
- * refused rather than called with nothing bound.
+ * component. every further parameter is fed by one pass-through operand: a
+ * cooperative matrix passes its ELEMENT, so its component must match the
+ * parameter; anything else passes its whole value, so its type must.
  * */
 static aclspv_bool_t s_fn_ok(
 		const CXCursor			c_arg,
 		const aclspv_id_t		c_comp,
+		const aclspv_wrd_t		c_num_extra,
+		const aclspv_id_t		c_extra_ty[],
 		const h_aclspv_ctx_t		h_ctx
 		) {
 	const CXType	TY = clang_getCursorType(c_arg);
@@ -62,8 +65,8 @@ static aclspv_bool_t s_fn_ok(
 		return 0;
 	}
 
-	if(clang_getNumArgTypes(PT) != S_PERELM_NPARAM) {
-		err_puts("[carve::coopperelm] the function takes (row, column, element) and nothing else yet");
+	if(clang_getNumArgTypes(PT) != (int)(S_PERELM_NPARAM + c_num_extra)) {
+		err_puts("[carve::coopperelm] the function's parameters do not match the operands");
 		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
 		return 0;
 	}
@@ -109,6 +112,30 @@ static aclspv_bool_t s_fn_ok(
 		return 0;
 	}
 
+	/** the pass-through parameters, in order. */
+	for(I = 0; I < c_num_extra; ++I) {
+		const aclty_t* ae2f_restrict P_E
+			= aclty_find(c_extra_ty[I], h_ctx);
+		aclspv_id_t WANT = c_extra_ty[I];
+
+		/** a cooperative matrix passes its element: the parameter is the
+		 * COMPONENT. */
+		if(P_E && P_E->m_class == ACLTY_MAT && P_E->m_info.m_mat.m_coop)
+			WANT = P_E->m_info.m_mat.m_type;
+
+		ae2f_ifezerr(TY_T = aclty_mk_by_cursor_default(
+					c_arg
+					, clang_getArgType(PT, (unsigned)(S_PERELM_NPARAM + I))
+					, h_ctx))
+			return 0;
+
+		if(TY_T != WANT) {
+			err_puts("[carve::coopperelm] a pass-through operand does not match its parameter");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return 0;
+		}
+	}
+
 	return 1;
 }
 
@@ -120,17 +147,25 @@ aclspv_bool_t aclexpr_carve_opn_coopperelm(
 		aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_lst_extra, 2),
 		ae2f_unused acltrl_t		ae2fcc_arg_sarr_restrict(r_ltrl, 1)
 		) {
-	aclspv_id_t				OPS[2];
-	aclexpr_opbincfg_extra* ae2f_restrict	XTRA
-		= (aclexpr_opbincfg_extra*)(void*)
-		&rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + 1];
+	aclspv_id_t				OPS[__ACLSPV_MAX_OPRND];
+	unsigned char				IS_VAL[__ACLSPV_MAX_OPRND];
+	aclspv_id_t				EXTRA_TY[__ACLSPV_MAX_OPRND];
+	const aclspv_wrd_t			NUM_VAL
+		= rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_NUMOPRND];
+	const aclspv_wrd_t			NUM_EXTRA = NUM_VAL - 1u;
+	aclspv_wrd_t				i;
 	const aclspv_id_t			TY_RES = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_RESTYID];
 	const aclspv_id_t			TY_MAT = rdwr_lst_extra[0].m_type_original;
 	const aclspv_id_t			MAT = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END];
 	const aclspv_id_t			ID_FN = aclutil_fnref_id(
-			XTRA[1].m_cursor, CTX(rdwr_data));
+			rdwr_lst_extra[NUM_VAL].m_cursor, CTX(rdwr_data));
 	const aclty_t* const ae2f_restrict	P_MAT = aclty_find(TY_MAT, CTX(rdwr_data));
 	aclspv_id_t				ID;
+
+	unless(NUM_VAL && NUM_VAL <= __ACLSPV_MAX_OPRND / 2u) {
+		err_puts("[carve::coopperelm] too many pass-through operands");
+		return ACLEXPR_CARVE_NO;
+	}
 
 	unless(P_MAT && P_MAT->m_class == ACLTY_MAT && P_MAT->m_info.m_mat.m_coop) {
 		err_puts("[carve::coopperelm] the operand is not a cooperative matrix");
@@ -150,7 +185,15 @@ aclspv_bool_t aclexpr_carve_opn_coopperelm(
 		return ACLEXPR_CARVE_NO;
 	}
 
-	unless(s_fn_ok(XTRA[1].m_cursor, P_MAT->m_info.m_mat.m_type, CTX(rdwr_data)))
+	for(i = 0; i < NUM_EXTRA; ++i)
+		EXTRA_TY[i] = rdwr_lst_extra[1u + i].m_type_original;
+
+	unless(s_fn_ok(
+				rdwr_lst_extra[NUM_VAL].m_cursor
+				, P_MAT->m_info.m_mat.m_type
+				, NUM_EXTRA
+				, EXTRA_TY
+				, CTX(rdwr_data)))
 		return ACLEXPR_CARVE_NO;
 
 	unless(MAT) {
@@ -158,18 +201,26 @@ aclspv_bool_t aclexpr_carve_opn_coopperelm(
 		return ACLEXPR_CARVE_NO;
 	}
 
-	/** [result type][result][matrix][function] — the function is an id, not
-	 * a value, so only the matrix is referenced. */
+	/** [result type][result][matrix][function][pass-through...]: the matrix
+	 * and the pass-through operands are values, the function is an id. */
 	OPS[0] = MAT;
-	OPS[1] = ID_FN;
+	IS_VAL[0] = 1;
 
-	ae2f_ifezerr(ID = aclcur_cfg_opxr(
+	OPS[1] = ID_FN;
+	IS_VAL[1] = 0;
+
+	for(i = 1; i < NUM_VAL; ++i) {
+		OPS[i + 1u] = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + i];
+		IS_VAL[i + 1u] = 1;
+	}
+
+	ae2f_ifezerr(ID = aclcur_cfg_opxv(
 				0
 				, SpvOpCooperativeMatrixPerElementOpEXT
 				, TY_RES
 				, OPS
-				, 2
-				, 1
+				, NUM_VAL + 1u
+				, IS_VAL
 				, CTX(rdwr_data))) {
 		err_puts("[carve::coopperelm] the per-element op could not be emitted");
 		return ACLEXPR_CARVE_NO;
