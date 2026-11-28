@@ -146,23 +146,24 @@ aclspv_id_t aclty_mk_ptr(
 		 *
 		 * an AGGREGATE pointee is left alone: `p[i]` into a struct or an array
 		 * indexes the pointee (`OpAccessChain`), it does not step the pointer.
-		 * an opaque one (a cooperative matrix) has no size to step by. */
+		 * an opaque one (a cooperative matrix) has no size to step by.
+		 *
+		 * a DEFAULT scalar pointee (`i32`, `f32`, ...) has no type NODE — its
+		 * id is its type — so a null `p_elm` is the plain, steppable case, and
+		 * `aclty_getsize` answers for it anyway. */
 		if(s_aclcfg_get_ptrsz(h_ctx)) {
 			const aclty_t* ae2f_restrict p_elm
 				= aclty_find(c_type_elm, h_ctx);
-			aclconst_specsz SZ;
-
-			aclmemzero(&SZ, sizeof(SZ));
-
-			if(p_elm)
-				SZ = aclty_getsize(c_type_elm, h_ctx);
+			const aclspv_bool_t		c_plain
+				= (aclspv_bool_t)(!p_elm
+					|| (p_elm->m_class != ACLTY_STRUCT
+						&& p_elm->m_class != ACLTY_ARR));
+			const aclconst_specsz		SZ
+				= aclty_getsize(c_type_elm, h_ctx);
 
 			unless(!SZ.m_id) {
 				/** a size that only specialization knows names no stride. */
-			} else if(p_elm
-					&& p_elm->m_class != ACLTY_STRUCT
-					&& p_elm->m_class != ACLTY_ARR
-					&& SZ.m_lit.m_wrd) {
+			} else if(c_plain && SZ.m_lit.m_wrd) {
 				ae2f_ifezerr(h_ctx->m_count.m_decorate = aclutil_emitx_4(
 							&h_ctx->m_section.m_decorate
 							, h_ctx->m_count.m_decorate

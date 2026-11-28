@@ -236,8 +236,18 @@ ae2f_inline_f static aclspv_id_t aclexpr_sub_elm_ty(
 
 			case ACLTY_PTR:
 				{
-					const aclty_t* const ae2f_restrict P_POI
-						= aclty_find(P_TY->m_info.m_ptr.m_type, h_ctx);
+					const aclspv_id_t		TY_POI
+						= P_TY->m_info.m_ptr.m_type;
+					const aclty_t* ae2f_restrict	P_POI
+						= TY_POI >= (aclspv_id_t)ACLSPV_ID_END
+							? aclty_find(TY_POI, h_ctx)
+							: 0;
+
+					/** a DEFAULT scalar (`i32`, `f32`, ...) is not a node: it
+					 * has no unique entry to find, and its id IS the element a
+					 * pointer to it names. */
+					if(!P_POI && TY_POI < (aclspv_id_t)ACLSPV_ID_END)
+						return TY_POI;
 
 					ae2f_ifezerr(P_POI)
 						return 0;

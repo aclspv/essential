@@ -224,13 +224,18 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 			/** the landing type tells the two readings apart: a step lands on
 			 * the pointer's OWN pointee, while indexing INTO the pointee —
 			 * a vector's component, a matrix's column — lands on something
-			 * else. */
+			 * else.
+			 *
+			 * a DEFAULT scalar pointee (`i32`, `f32`, ...) has no type NODE:
+			 * its id is its type, so a null `p_ptee` here is the plain,
+			 * steppable case and not a failure. */
 			if(!id_native
-					&& p_ptee
+					&& id_ptee
 					&& steps[J] == ACLCUR_REGVIEW_STEP_ELEMENT
 					&& tys[J] == id_ptee
-					&& p_ptee->m_class != ACLTY_STRUCT
-					&& p_ptee->m_class != ACLTY_ARR) {
+					&& (!p_ptee
+						|| (p_ptee->m_class != ACLTY_STRUCT
+							&& p_ptee->m_class != ACLTY_ARR))) {
 				aclcur_t	L;
 				aclspv_bool_t	c_zero = 0;
 
