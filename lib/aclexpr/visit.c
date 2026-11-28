@@ -50,6 +50,7 @@
 #include "./visit/op3/cond.h"
 #include "./visit/op1/glslmath.h"
 #include "./visit/op1/matdiag.h"
+#include "./visit/op1/mattranspose.h"
 #include "./visit/op1/matcvrt.h"
 #include "./visit/matptr.h"
 #include "./visit/opn/coop.h"
@@ -455,6 +456,16 @@ enum CXChildVisitResult aclexpr_visit(
 		cgcsdef(OP1_MATCVRT):
 		{
 			cgjmp(aclexpr_visit_op1_matcvrt(
+						h_cur, rdwr_data
+						, cgcase(OP_DONE)
+						, cgcase(OP_FAIL)
+						, cgcase(OP1_MATTRANSP)
+						));
+		}
+
+		cgcsdef(OP1_MATTRANSP):
+		{
+			cgjmp(aclexpr_visit_op1_mattranspose(
 						h_cur, rdwr_data
 						, cgcase(OP_DONE)
 						, cgcase(OP_FAIL)

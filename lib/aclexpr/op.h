@@ -149,6 +149,10 @@ enum ACLEXPR_OP_ {
 	 * SPIR-V type convert into each other with no instruction. */
 	ACLEXPR_OP1_MATCVRT,
 
+	/** matrix transpose (`aclspv_mat_transpose`): OpTranspose, whose result
+	 * is the mirror-shaped matrix. */
+	ACLEXPR_OP1_MATTRANSP,
+
 	/** `c ? t : f` — OpSelect(condition, true, false). */
 	ACLEXPR_OP3_COND,
 
