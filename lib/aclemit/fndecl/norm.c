@@ -265,8 +265,15 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 
 		/** a reference is a pointer VALUE, not an object to allocate: bind
 		 * the value register straight to the ParmDecl so `o.x` resolves to
-		 * the pointer and no pointer-to-pointer OpVariable is emitted. */
-		if(c_ref_param) {
+		 * the pointer and no pointer-to-pointer OpVariable is emitted.
+		 *
+		 * a POINTER PARAMETER into storage this function does not own is one
+		 * too: its parameter id IS the pointer, and copying it into a
+		 * Function variable would make every `p[i]` an access chain over the
+		 * COPY — a chain whose root type is the pointer, not the pointee. */
+		if(c_ref_param
+				|| (c_param_storage != SpvStorageClassFunction
+					&& !clang_Cursor_isNull(c_parm))) {
 			p_reg->m_cur = c_parm;
 			continue;
 		}

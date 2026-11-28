@@ -21,6 +21,7 @@
 #include "../common.h"
 #include "../op.h"
 #include "../util.h"
+#include "../load/get.h"
 
 #include <util/log.h>
 #include <aclty.h>
@@ -65,6 +66,7 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 	aclspv_id_t id_base;
 	aclspv_wrd_t i;
 	aclspv_wrd_t storage;
+	const aclty_t* ae2f_restrict p_root_ty = 0;
 
 	/** the view register whose address is requested. */
 	ae2f_ifezerr(p_self = aclcur_get_node(c_reg, h_ctx))
@@ -137,6 +139,8 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 
 		if(p_root)
 			p_root->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALLOCATED);
+
+		p_root_ty = aclty_find(p_root ? p_root->m_ty : 0, h_ctx);
 	}
 
 	for(i = 0; i < nidx; ++i) {
@@ -185,7 +189,65 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 		/** the first level's base is the root register's own id, which is
 		 * not a value node (a register carries no VALUE flag); every later
 		 * level's base is the previous chain's result, which is. */
-		if(0 == i)
+		if(0 == i) {
+			/** an ELEMENT step over a POINTER VALUE is pointer arithmetic
+			 * (`p[i]` where `p` is an `f4*`). spir-v spells that
+			 * `OpPtrAccessChain`, whose Element operand is scaled by an
+			 * `ArrayStride` decoration — which a bare pointer to an element
+			 * type does not carry, and which this compiler does not put on a
+			 * parameter that names one. emitting the chain anyway would
+			 * produce a module a validator rejects, so the operation is
+			 * refused instead: a pointer is one element, and reaching
+			 * further is the caller's layout to name (an array or a struct
+			 * in its own right). */
+			if(p_root_ty
+					&& p_root_ty->m_class == ACLTY_PTR
+					&& steps[J] == ACLCUR_REGVIEW_STEP_ELEMENT) {
+				const aclty_t* p_ptee = aclty_find(
+						p_root_ty->m_info.m_ptr.m_type, h_ctx);
+
+				/** `OpAccessChain` indexes the POINTEE: right for a block, an
+				 * array, a struct — the shapes a buffer argument has. a
+				 * pointer to a VECTOR or a matrix would be asked for its
+				 * COMPONENT instead, which is not what `p[i]` means, and
+				 * advancing the pointer needs an `ArrayStride` its pointee
+				 * does not carry. refused rather than emitted wrong. */
+				/** `p[0]` IS `p`, and the lane above already reduces it to a
+				 * no-op; only a step that really advances the pointer is the
+				 * case this cannot spell. */
+				aclcur_t	L;
+				aclspv_bool_t	c_zero = 0;
+
+				aclmemzero(&L, sizeof(L));
+
+				if(idxs[J])
+					L = aclcur_get_load(idxs[J], h_ctx);
+
+				if((L.m_val_mask & ACLTRL_MASK_LTRL) == ACLTRL_MASK_LTRL
+						&& L.m_val_lit.m_u64 == 0)
+					c_zero = 1;
+
+				/** `p[0]` IS `p`: no instruction at all, and the chain
+				 * continues from the parameter's own pointer. */
+				if(p_ptee
+						&& p_ptee->m_class != ACLTY_STRUCT
+						&& p_ptee->m_class != ACLTY_ARR
+						&& c_zero) {
+					id_base = id_base;
+					continue;
+				}
+
+				if(p_ptee
+						&& p_ptee->m_class != ACLTY_STRUCT
+						&& p_ptee->m_class != ACLTY_ARR) {
+					err_puts("[aclcur::regview] this pointer's pointee is not an "
+							"aggregate: indexing it would read the pointee's "
+							"component instead of the next element");
+					_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					return 0;
+				}
+			}
+
 			NEXT = aclcur_cfg_op1ri(
 						0
 						, SpvOpAccessChain
@@ -194,6 +256,7 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 						, idxs[J]
 						, h_ctx
 						);
+		}
 		else
 			NEXT = aclcur_cfg_op1i(
 						0
