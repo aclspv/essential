@@ -19,6 +19,7 @@
 #include "./cmp.h"
 
 #include <aclexpr/carve/ptr.h>
+#include <aclval/nil.h>
 #include <aclctx/err.h>
 
 #include <aclty.h>
@@ -174,12 +175,40 @@ aclspv_bool_t aclexpr_carve2_cmp(
 				rdwr_lst_extra[0].m_type_original, CTX(rdwr_data));
 		const aclty_t* ae2f_restrict p_b = aclty_find(
 				rdwr_lst_extra[1].m_type_original, CTX(rdwr_data));
-		const aclspv_bool_t BOTH_PTR
-			= (aclspv_bool_t)(p_a && p_b
-				&& p_a->m_class == ACLTY_PTR
-				&& p_b->m_class == ACLTY_PTR);
+		const aclspv_bool_t A_PTR
+			= (aclspv_bool_t)(p_a && p_a->m_class == ACLTY_PTR);
+		const aclspv_bool_t B_PTR
+			= (aclspv_bool_t)(p_b && p_b->m_class == ACLTY_PTR);
 
-		if(BOTH_PTR) {
+		/** a NULL POINTER CONSTANT (`q == 0`, `q != 0`): the zero is the null
+		 * of the pointer's own type, so the pair becomes two addresses. */
+		aclspv_wrd_t CMP_A = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END];
+		aclspv_wrd_t CMP_B = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + 1];
+		aclspv_bool_t IS_PTR_CMP = (aclspv_bool_t)(A_PTR && B_PTR);
+
+		if(!IS_PTR_CMP && A_PTR != B_PTR) {
+			const aclspv_wrd_t N = A_PTR ? 1 : 0;
+
+			if((rdwr_lst_extra[N].m_mask_literal
+						& (aclspv_wrd_t)ACLTRL_MASK_LTRL)
+					&& rdwr_lst_extra[N].m_literal.m_wrd == 0) {
+				const aclspv_id_t TY_PTR = A_PTR
+					? rdwr_lst_extra[0].m_type_original
+					: rdwr_lst_extra[1].m_type_original;
+				aclspv_id_t NIL;
+
+				ae2f_ifezerr(NIL = aclval_cfg_nil(TY_PTR, CTX(rdwr_data)))
+					return ACLEXPR_CARVE_NO;
+
+				if(A_PTR)
+					CMP_B = NIL;
+				else	CMP_A = NIL;
+
+				IS_PTR_CMP = 1;
+			}
+		}
+
+		if(IS_PTR_CMP) {
 			const aclspv_wrd_t OP
 				= rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_OPCODE];
 			aclspv_id_t ID = 0;
@@ -187,7 +216,8 @@ aclspv_bool_t aclexpr_carve2_cmp(
 			aclspv_id_t TY_I32;
 
 			if(aclexpr_ptr_arith_fatal(
-						rdwr_lst_extra[0].m_type_original
+						A_PTR ? rdwr_lst_extra[0].m_type_original
+							: rdwr_lst_extra[1].m_type_original
 						, CTX(rdwr_data)))
 				return ACLEXPR_CARVE_NO;
 
@@ -207,8 +237,8 @@ aclspv_bool_t aclexpr_carve2_cmp(
 								, (enum SpvOp_)(OP == (aclspv_wrd_t)ACLEXPR_OP2_EQ
 									? SpvOpPtrEqual : SpvOpPtrNotEqual)
 								, TY_BOOL
-								, rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END]
-								, rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + 1]
+								, CMP_A
+								, CMP_B
 								, CTX(rdwr_data)))
 						return ACLEXPR_CARVE_NO;
 					break;
@@ -239,8 +269,8 @@ aclspv_bool_t aclexpr_carve2_cmp(
 
 						ae2f_ifezerr(DIFF = aclcur_cfg_op2(
 									0, SpvOpPtrDiff, TY_I32
-									, rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END]
-									, rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + 1]
+									, CMP_A
+									, CMP_B
 									, CTX(rdwr_data)))
 							return ACLEXPR_CARVE_NO;
 

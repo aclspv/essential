@@ -66,6 +66,9 @@ static const char* const K_PHYS[] = {
 "    io[8] = (q != r);\n",
 "    io[9] = (q < r);\n",
 "    io[10] = (q >= r);\n",
+"    io[11] = (q != 0);\n",
+"    io[12] = (q == 0);\n",
+"    io[13] = (0 != q);\n",
 "}\n",
 };
 
