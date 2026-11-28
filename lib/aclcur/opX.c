@@ -106,9 +106,16 @@ static aclspv_id_t s_cfg_opx_build(
 		ae2f_ifezerr(p_opx) return 0;
 
 		p_opx->m_class = ACLCUR_OPX;
-		p_opx->m_val = p_opx->m_id;
-		p_opx->m_flag0 = aclcur_flag0(ACLCUR_FLAG0_VALUE);
 		p_opx->m_ty = c_ty;
+
+		/** only a node that HAS a result carries a value: the emitter writes
+		 * `[op][type][result][operands...]` for one and
+		 * `[op][operands...]` for the other, and asserts the difference. */
+		if(c_ty) {
+			p_opx->m_val = p_opx->m_id;
+			p_opx->m_flag0 = aclcur_flag0(ACLCUR_FLAG0_VALUE);
+		}
+
 		p_opx->m_d.m_opx.m_op = c_op;
 		p_opx->m_d.m_opx.m_num = c_num;
 		p_opx->m_d.m_opx.m_o_head = 0;

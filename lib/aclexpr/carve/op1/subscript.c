@@ -26,6 +26,7 @@
 #include <aclcur/common.h>
 #include <aclcur/op.h>
 #include <aclcur/reg/view.h>
+#include <aclcur/opX.h>
 
 /** capture the children of a subscript: the array, then the index. */
 typedef struct {
@@ -51,6 +52,824 @@ static enum CXChildVisitResult s_subscript_opnd(
 	h->m_c_idx = c_cur;
 	h->m_two = 1;
 	return CXChildVisit_Break;
+}
+
+/** the column of a matrix VALUE at a RUNTIME index.
+ *
+ * `OpCompositeExtract` takes its index as an immediate word, so a dynamic
+ * index has no single instruction: every column is extracted with a literal
+ * index and the answer is selected. the chain is `O(columns)` instructions and
+ * `columns` is a small constant of the type, which is what makes this cheaper
+ * than spilling the matrix to memory for one read.
+ * */
+static aclspv_id_t s_mat_col_dyn(
+		const aclty_t* const ae2f_restrict	P_MAT,
+		const aclspv_id_t			c_mat,
+		aclspv_id_t				c_idx,
+		h_aclspv_ctx_t				h_ctx
+		) {
+	aclspv_id_t	TY_COL;
+	aclspv_id_t	TY_BOOL;
+	aclspv_id_t	TY_BOOLVEC;
+	aclspv_id_t	TY_I32;
+	aclspv_id_t	SEL = 0;
+	aclspv_wrd_t	J;
+
+	ae2f_ifezerr(TY_COL = aclty_mk_vec(
+				P_MAT->m_info.m_mat.m_type
+				, P_MAT->m_info.m_mat.m_num_rows
+				, h_ctx))
+		return 0;
+
+	ae2f_ifezerr(TY_BOOL = aclty_mk_default(ACLSPV_ID_BOOL, h_ctx))
+		return 0;
+
+	/** OpSelect takes one condition per component, so the scalar comparison
+	 * is broadcast into a bool vector of the column's shape. */
+	ae2f_ifezerr(TY_BOOLVEC = aclty_mk_vec(
+				ACLSPV_ID_BOOL
+				, P_MAT->m_info.m_mat.m_num_rows
+				, h_ctx))
+		return 0;
+
+	ae2f_ifezerr(TY_I32 = aclty_mk_default(ACLSPV_ID_I32, h_ctx))
+		return 0;
+
+	/** the comparisons need one index type for both operands. */
+	{
+		acltrl_t LIT;
+
+		aclmemzero(&LIT, sizeof(LIT));
+
+		switch(aclexpr_arithmetic_cast(
+					c_idx
+					, ACLSPV_ID_I32
+					, 0
+					, LIT
+					, &c_idx
+					, TY_I32
+					, &LIT
+					, h_ctx)) {
+			default:
+			case ACLEXPR_RET_FAILURE:
+			case ACLEXPR_RET_NOT_THE_CASE:
+				err_puts("[carve1::subscript] the matrix index is not an integer");
+				return 0;
+
+			case ACLEXPR_RET_SUCCESS_LITERAL:
+			case ACLEXPR_RET_SUCCESS_CONSTANT:
+			case ACLEXPR_RET_SUCCESS:
+				break;
+		}
+	}
+
+	for(J = 0; J < P_MAT->m_info.m_mat.m_num_cols; ++J) {
+		aclspv_id_t COL;
+
+		ae2f_ifezerr(COL = aclcur_cfg_op1i(
+					0
+					, SpvOpCompositeExtract
+					, TY_COL
+					, c_mat
+					, J
+					, h_ctx))
+			return 0;
+
+		if(!J) {
+			SEL = COL;
+			continue;
+		}
+
+		{
+			aclspv_id_t	CIDX;
+			aclspv_id_t	CMP;
+
+			ae2f_ifezerr(CIDX = aclutil_mk_constant_val_id(J, h_ctx))
+				return 0;
+
+			ae2f_ifezerr(CMP = aclcur_cfg_op2(
+						0
+						, SpvOpIEqual
+						, TY_BOOL
+						, c_idx
+						, CIDX
+						, h_ctx))
+				return 0;
+
+			{
+				aclspv_id_t	CONDS[32];
+				aclspv_wrd_t	R;
+
+				unless(P_MAT->m_info.m_mat.m_num_rows <= 32) {
+					err_puts("[carve1::subscript] the column is too wide");
+					return 0;
+				}
+
+				for(R = 0; R < P_MAT->m_info.m_mat.m_num_rows; ++R)
+					CONDS[R] = CMP;
+
+				ae2f_ifezerr(CMP = aclcur_cfg_opx(
+							0
+							, SpvOpCompositeConstruct
+							, TY_BOOLVEC
+							, CONDS
+							, P_MAT->m_info.m_mat.m_num_rows
+							, h_ctx))
+					return 0;
+			}
+
+			ae2f_ifezerr(SEL = aclcur_cfg_op3(
+						0
+						, SpvOpSelect
+						, TY_COL
+						, CMP
+						, COL
+						, SEL
+						, h_ctx))
+				return 0;
+		}
+	}
+
+	return SEL;
+}
+
+/** the literal index of a subscript cursor.
+ *
+ * OpCompositeExtract and OpCompositeInsert take an index as an immediate
+ * word, so a matrix column can only be named by a constant. this evaluates
+ * the index child on the host.
+ *
+ * @return non-zero when the index is an integer literal.
+ * */
+static aclspv_bool_t s_subscript_idx_lit(
+		CXCursor		c_sub,
+		aclspv_wrd_t* ae2f_restrict r_idx
+		) {
+	s_subscript_opnd_t	O;
+	CXCursor		C_IDX;
+	CXEvalResult		EVAL;
+
+	O.m_c_arr = clang_getNullCursor();
+	O.m_c_idx = clang_getNullCursor();
+	O.m_has = 0;
+	O.m_two = 0;
+
+	clang_visitChildren(c_sub, s_subscript_opnd, &O);
+
+	if(!O.m_two)
+		return 0;
+
+	C_IDX = aclexpr_expr_unwrap(O.m_c_idx);
+
+	unless(clang_getCursorKind(C_IDX) == CXCursor_IntegerLiteral)
+		return 0;
+
+	ae2f_ifezerr(EVAL = clang_Cursor_Evaluate(C_IDX))
+		return 0;
+
+	if(clang_EvalResult_getKind(EVAL) != CXEval_Int) {
+		clang_EvalResult_dispose(EVAL);
+		return 0;
+	}
+
+	*r_idx = (aclspv_wrd_t)clang_EvalResult_getAsInt(EVAL);
+
+	clang_EvalResult_dispose(EVAL);
+	return 1;
+}
+
+/** the register of the matrix variable a matrix l-value roots at.
+ *
+ * a matrix is carried by a struct whose only member is the column array, but
+ * its SPIR-V type is OpTypeMatrix — that member does not exist there. a
+ * subscript written through the member therefore names the matrix variable
+ * itself, so the member access is unwrapped to its base expression.
+ *
+ * @return 0 when the base is not a named matrix variable (a call result, a
+ * cast, ...): such a base has no storage to write back to.
+ * */
+static aclspv_id_t s_mat_base_reg(
+		const CXCursor		c_base,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	const CXCursor			M = aclexpr_expr_unwrap(c_base);
+	CXCursor			BASE;
+	struct aclattr_getkinder	K;
+	aclspv_id_t			REG;
+	h_aclcur_t			P_REG;
+	const aclty_t* ae2f_restrict	P_TY;
+
+	unless(clang_getCursorKind(M) == CXCursor_MemberRefExpr)
+		return 0;
+
+	BASE = clang_getNullCursor();
+	K.m_cursor	= &BASE;
+	K.m_res		= CXChildVisit_Break;
+	K.m_num_wanted	= 1;
+	K.m_num_grepped	= 0;
+
+	clang_visitChildren(M, s_aclattr_getkinder_visit, &K);
+
+	unless(K.m_num_grepped)
+		return 0;
+
+	ae2f_ifezerr(REG = aclexpr_opnd_reg(aclexpr_expr_unwrap(BASE), h_ctx))
+		return 0;
+
+	ae2f_ifezerr(P_REG = aclcur_get_node(REG, h_ctx))
+		return 0;
+
+	P_TY = aclty_find(P_REG->m_ty, h_ctx);
+
+	unless(P_TY && P_TY->m_class == ACLTY_MAT)
+		return 0;
+
+	return REG;
+}
+
+/** 1 when a subscript l-value is a matrix column whose base has no storage.
+ *
+ * a matrix column is reached through the column member of a matrix value; when
+ * the matrix is itself a temporary (`aaclspv_matmul(a, b).m_col[i]`), the member
+ * names no object, so a store into it is unobservable. the RHS still evaluated,
+ * and the assignment's value is the RHS.
+ *
+ * @return 0 when the base is not a matrix, or when it names a variable.
+ * */
+static aclspv_bool_t s_mat_col_temp(
+		const CXCursor		c_sub,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	s_subscript_opnd_t	O;
+	CXCursor		BASE;
+	struct aclattr_getkinder K;
+	aclspv_id_t		TY_BASE;
+	const aclty_t* ae2f_restrict P_BASE;
+
+	O.m_c_arr = clang_getNullCursor();
+	O.m_c_idx = clang_getNullCursor();
+	O.m_has = 0;
+	O.m_two = 0;
+
+	clang_visitChildren(c_sub, s_subscript_opnd, &O);
+
+	unless(O.m_two)
+		return 0;
+
+	unless(clang_getCursorKind(aclexpr_expr_unwrap(O.m_c_arr)) == CXCursor_MemberRefExpr)
+		return 0;
+
+	/** the member names the matrix: its base expression carries the type. */
+	BASE = clang_getNullCursor();
+	K.m_cursor	= &BASE;
+	K.m_res		= CXChildVisit_Break;
+	K.m_num_wanted	= 1;
+	K.m_num_grepped	= 0;
+
+	clang_visitChildren(aclexpr_expr_unwrap(O.m_c_arr), s_aclattr_getkinder_visit, &K);
+
+	unless(K.m_num_grepped)
+		return 0;
+
+	BASE = aclexpr_expr_unwrap(BASE);
+
+	/** a TEMPORARY is a value the program can never name again: a call's
+	 * result. anything else — a variable, `*p`, `p->` — names storage, so its
+	 * column write is real and must not be treated as unobservable. */
+	unless(clang_getCursorKind(BASE) == CXCursor_CallExpr)
+		return 0;
+
+	ae2f_ifezerr(TY_BASE = aclty_mk_by_cursor_default(
+				BASE
+				, clang_getCursorType(BASE)
+				, h_ctx))
+		return 0;
+
+	P_BASE = aclty_find(TY_BASE, h_ctx);
+
+	unless(P_BASE && P_BASE->m_class == ACLTY_MAT)
+		return 0;
+
+	/** the matrix is a variable: it has storage, so the store is real. */
+	unless(!s_mat_base_reg(O.m_c_arr, h_ctx))
+		return 0;
+
+	return 1;
+}
+
+/** the register a matrix-column l-value stores back to, or 0.
+ *
+ * the read cascade leaves the *base* variable's DeclRefExpr in the operand's
+ * cursor slot, while a write path that never cascaded still holds the column
+ * member. both are accepted, and both must name a matrix variable: a matrix
+ * temporary has no storage to write back to.
+ * */
+static aclspv_id_t s_mat_lvalue_reg(
+		const CXCursor		c_lval,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	aclspv_id_t			REG;
+	h_aclcur_t			P_REG;
+	const aclty_t* ae2f_restrict	P_TY;
+
+	ae2f_ifezerr(REG = aclexpr_opnd_reg(aclexpr_expr_unwrap(c_lval), h_ctx))
+		REG = 0;
+
+	if(REG) {
+		ae2f_ifezerr(P_REG = aclcur_get_node(REG, h_ctx))
+			P_REG = 0;
+
+		if(P_REG) {
+			P_TY = aclty_find(P_REG->m_ty, h_ctx);
+
+			if(P_TY && P_TY->m_class == ACLTY_MAT)
+				return REG;
+		}
+	}
+
+	return s_mat_base_reg(c_lval, h_ctx);
+}
+
+/** the ordinal of the field a member reference names, in its record. */
+typedef struct {
+	CXCursor	m_target;
+	aclspv_wrd_t	m_idx;
+	aclspv_bool_t	m_found;
+} s_member_ord_t;
+
+static enum CXChildVisitResult s_member_ord(
+		CXCursor			c_cur,
+		ae2f_unused CXCursor		c_par,
+		CXClientData			rdwr_h
+		) {
+	s_member_ord_t* ae2f_restrict H = rdwr_h;
+
+	unless(c_cur.kind == CXCursor_FieldDecl)
+		return CXChildVisit_Continue;
+
+	if(clang_equalCursors(c_cur, H->m_target)) {
+		H->m_found = 1;
+		return CXChildVisit_Break;
+	}
+
+	++H->m_idx;
+	return CXChildVisit_Continue;
+}
+
+/** the STORAGE view of a matrix an expression names, or 0.
+ *
+ * `p->m` and `h.m` name a matrix that lives in memory; a column write through
+ * one is a read-modify-write of the whole matrix, stored back through exactly
+ * this view. a matrix that is not a member — a variable, a call result — is not
+ * this lane's business.
+ * */
+static aclspv_id_t s_mat_member_view(
+		const CXCursor		c_expr,
+		const aclspv_id_t	c_ty_mat,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	const CXCursor	MREF = aclexpr_expr_unwrap(c_expr);
+	CXCursor	FD;
+	s_member_ord_t	ORD;
+
+	unless(clang_getCursorKind(MREF) == CXCursor_MemberRefExpr)
+		return 0;
+
+	FD = clang_getCursorReferenced(MREF);
+
+	unless(clang_getCursorKind(FD) == CXCursor_FieldDecl)
+		return 0;
+
+	ORD.m_target	= FD;
+	ORD.m_idx	= 0;
+	ORD.m_found	= 0;
+
+	clang_visitChildren(
+			clang_getCursorSemanticParent(FD)
+			, s_member_ord
+			, &ORD);
+
+	unless(ORD.m_found)
+		return 0;
+
+	/** a pointer-rooted member becomes a ghost view, an addressable one a
+	 * member view over the base's storage: the same lanes the read takes. */
+	if(aclexpr_member_base_ptr(MREF, h_ctx))
+		return aclexpr_member_view(MREF, c_ty_mat, ORD.m_idx, h_ctx);
+
+	return aclexpr_member_view_reg(MREF, c_ty_mat, ORD.m_idx, h_ctx);
+}
+
+/** the VALUE of a RUNTIME subscript index, or 0.
+ *
+ * the write path never cascaded, so the index is recovered from the cursor.
+ * a variable is loaded; a literal belongs to the insert lane, and an arbitrary
+ * expression cannot be evaluated from inside a carve — that is refused rather
+ * than guessed.
+ * */
+static aclspv_id_t s_subscript_idx_val(
+		const CXCursor		c_sub,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	s_subscript_opnd_t	O;
+	CXCursor		C_IDX;
+	aclspv_id_t		IREG;
+
+	O.m_c_arr = clang_getNullCursor();
+	O.m_c_idx = clang_getNullCursor();
+	O.m_has = 0;
+	O.m_two = 0;
+
+	clang_visitChildren(c_sub, s_subscript_opnd, &O);
+
+	unless(O.m_two)
+		return 0;
+
+	C_IDX = aclexpr_expr_unwrap(O.m_c_idx);
+
+	unless(clang_getCursorKind(C_IDX) == CXCursor_DeclRefExpr) {
+		err_puts("[carve1::subscriptwrite] the matrix index is neither a literal nor a variable");
+		return 0;
+	}
+
+	ae2f_ifezerr(IREG = aclexpr_opnd_reg(C_IDX, h_ctx))
+		return 0;
+
+	aclexpr_ptr_taken(IREG, h_ctx);
+
+	{
+		const aclspv_id_t R = aclcur_load_reg(IREG, h_ctx, 0);
+
+		unless(R)
+			err_puts("[carve1::subscriptwrite] the matrix index could not be loaded");
+
+		return R;
+	}
+}
+
+/** 1 when the write is a matrix column at a RUNTIME index, and it was done.
+ *
+ * `OpCompositeInsert` takes its index as an immediate word, so a runtime index
+ * has no single instruction and no select chain either — a matrix is not a
+ * scalar. the column is reached through the MATRIX's own storage instead: an
+ * access chain indexed by the runtime value is a pointer to the column, and the
+ * store goes through it, exactly as an array element's would.
+ *
+ * a base with no storage — a call's result — has no column to store into, so it
+ * is left to the caller.
+ * */
+static aclspv_bool_t s_mat_col_dyn_write(
+		const CXCursor			c_sub,
+		aclspv_id_t			c_rhs,
+		aclspv_wrd_t* ae2f_restrict	r_idval,
+		aclexpr_opbincfg_extra* ae2f_restrict	r_extra,
+		const aclexpr_opbincfg_extra* ae2f_restrict rd_rhs_extra,
+		acltrl_t				c_ltrl,
+		const h_aclspv_ctx_t		h_ctx
+		) {
+	s_subscript_opnd_t	O;
+	CXCursor		MREF;
+	CXCursor		BASE;
+	struct aclattr_getkinder K;
+	aclspv_id_t		TY_MAT;
+	aclspv_id_t		TY_COL;
+	aclspv_id_t		PARENT = 0;
+	aclspv_id_t		VIEW;
+	aclspv_id_t		IDX;
+	h_aclcur_t		P_PARENT;
+	aclspv_wrd_t		STORAGE;
+	const aclty_t* ae2f_restrict P_MAT;
+
+	O.m_c_arr = clang_getNullCursor();
+	O.m_c_idx = clang_getNullCursor();
+	O.m_has = 0;
+	O.m_two = 0;
+
+	clang_visitChildren(c_sub, s_subscript_opnd, &O);
+
+	unless(O.m_two)
+		return 0;
+
+	/** the literal index is the insert lane's business. */
+	{
+		aclspv_wrd_t LIT;
+
+		if(s_subscript_idx_lit(c_sub, &LIT))
+			return 0;
+	}
+
+	MREF = aclexpr_expr_unwrap(O.m_c_arr);
+
+	unless(clang_getCursorKind(MREF) == CXCursor_MemberRefExpr)
+		return 0;
+
+	BASE = clang_getNullCursor();
+	K.m_cursor	= &BASE;
+	K.m_res		= CXChildVisit_Break;
+	K.m_num_wanted	= 1;
+	K.m_num_grepped	= 0;
+
+	clang_visitChildren(MREF, s_aclattr_getkinder_visit, &K);
+
+	unless(K.m_num_grepped)
+		return 0;
+
+	BASE = aclexpr_expr_unwrap(BASE);
+
+	ae2f_ifezerr(TY_MAT = aclty_mk_by_cursor_default(
+				BASE, clang_getCursorType(BASE), h_ctx))
+		return 0;
+
+	P_MAT = aclty_find(TY_MAT, h_ctx);
+
+	unless(P_MAT && P_MAT->m_class == ACLTY_MAT && !P_MAT->m_info.m_mat.m_coop)
+		return 0;
+
+	/** the matrix's own storage: a member view when it is a member, the
+	 * register itself when it is a named variable. */
+	if(clang_getCursorKind(BASE) == CXCursor_MemberRefExpr)
+		PARENT = s_mat_member_view(BASE, TY_MAT, h_ctx);
+	else if(clang_getCursorKind(BASE) == CXCursor_DeclRefExpr)
+		PARENT = aclexpr_opnd_reg(BASE, h_ctx);
+
+	ae2f_ifezerr(PARENT)
+		return 0;
+
+	ae2f_ifezerr(P_PARENT = aclcur_get_node(PARENT, h_ctx))
+		return 0;
+
+	STORAGE = P_PARENT->m_d.m_reg.m_storage_class;
+
+	ae2f_ifezerr(TY_COL = aclty_mk_vec(
+				P_MAT->m_info.m_mat.m_type
+				, P_MAT->m_info.m_mat.m_num_rows
+				, h_ctx))
+		return 0;
+
+	/** the write path's operand slot holds the RHS, not the index: the index
+	 * is recovered from the cursor. */
+	IDX = s_subscript_idx_val(c_sub, h_ctx);
+
+	unless(IDX) {
+		err_puts("[carve1::subscriptwrite] the column index is missing");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		return 0;
+	}
+
+	ae2f_ifezerr(VIEW = aclcur_reg_view(
+				c_sub
+				, PARENT
+				, TY_COL
+				, IDX
+				, STORAGE
+				, ACLCUR_REGVIEW_STEP_ELEMENT
+				, h_ctx))
+		return 0;
+
+	{
+		aclexpr_opbincfg_extra RHS = *rd_rhs_extra;
+
+		ae2f_ifnezerr_strict(aclexpr_carve_cast_to_ty(
+					TY_COL, &c_rhs, &RHS, h_ctx)) {
+			err_puts("[carve1::subscriptwrite] the column cast failed");
+			return 0;
+		}
+	}
+
+	ae2f_ifezerr(aclcur_store_reg(VIEW, c_rhs, h_ctx))
+		return 0;
+
+	*r_idval = c_rhs;
+	*r_extra = *rd_rhs_extra;
+	r_extra->m_type_original = TY_COL;
+	r_extra->m_mask_literal = 0;
+	r_extra->m_literal = c_ltrl;
+
+	return 1;
+}
+
+/** 1 when the write is a matrix column through a STORAGE VIEW, and it was done.
+ *
+ * `p->m.c[i] = v` and `h.m.c[i] = v` name a column of a matrix that lives in
+ * memory: load the matrix through its view, replace the column, store it back
+ * through the same view.
+ * */
+static aclspv_bool_t s_mat_view_col_write(
+		const CXCursor			c_sub,
+		aclspv_id_t			c_rhs,
+		aclspv_wrd_t* ae2f_restrict	r_idval,
+		aclexpr_opbincfg_extra* ae2f_restrict	r_extra,
+		const aclexpr_opbincfg_extra* ae2f_restrict rd_rhs_extra,
+		acltrl_t				c_ltrl,
+		const h_aclspv_ctx_t		h_ctx
+		) {
+	s_subscript_opnd_t	O;
+	CXCursor		MREF;
+	CXCursor		BASE;
+	struct aclattr_getkinder K;
+	aclspv_id_t		TY_MAT;
+	aclspv_id_t		VIEW;
+	aclspv_id_t		MAT;
+	aclspv_id_t		COL_TY;
+	aclspv_id_t		NEW;
+	aclspv_wrd_t		IDX_LIT;
+	const aclty_t* ae2f_restrict P_MAT;
+
+	O.m_c_arr = clang_getNullCursor();
+	O.m_c_idx = clang_getNullCursor();
+	O.m_has = 0;
+	O.m_two = 0;
+
+	clang_visitChildren(c_sub, s_subscript_opnd, &O);
+
+	unless(O.m_two)
+		return 0;
+
+	MREF = aclexpr_expr_unwrap(O.m_c_arr);
+
+	unless(clang_getCursorKind(MREF) == CXCursor_MemberRefExpr)
+		return 0;
+
+	BASE = clang_getNullCursor();
+	K.m_cursor	= &BASE;
+	K.m_res		= CXChildVisit_Break;
+	K.m_num_wanted	= 1;
+	K.m_num_grepped	= 0;
+
+	clang_visitChildren(MREF, s_aclattr_getkinder_visit, &K);
+
+	unless(K.m_num_grepped)
+		return 0;
+
+	BASE = aclexpr_expr_unwrap(BASE);
+
+	/** the base must itself be a matrix: `m.<col member>` is what the columns
+	 * of a matrix are, and anything else is an ordinary member. */
+	ae2f_ifezerr(TY_MAT = aclty_mk_by_cursor_default(
+				BASE, clang_getCursorType(BASE), h_ctx))
+		return 0;
+
+	P_MAT = aclty_find(TY_MAT, h_ctx);
+
+	unless(P_MAT && P_MAT->m_class == ACLTY_MAT && !P_MAT->m_info.m_mat.m_coop)
+		return 0;
+
+	ae2f_ifezerr(VIEW = s_mat_member_view(BASE, TY_MAT, h_ctx))
+		return 0;
+
+	/** a literal index only: the column is replaced inside the value. */
+	ae2f_ifnezerr_strict(!s_subscript_idx_lit(c_sub, &IDX_LIT)) {
+		err_puts("[carve1::subscriptwrite] matrix column index must be a literal");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		return 0;
+	}
+
+	ae2f_ifezerr(MAT = aclcur_load_reg(VIEW, h_ctx, 0))
+		return 0;
+
+	ae2f_ifezerr(COL_TY = aclty_mk_vec(
+				P_MAT->m_info.m_mat.m_type
+				, P_MAT->m_info.m_mat.m_num_rows
+				, h_ctx))
+		return 0;
+
+	{
+		aclexpr_opbincfg_extra RHS = *rd_rhs_extra;
+
+		ae2f_ifnezerr_strict(aclexpr_carve_cast_to_ty(
+					COL_TY, &c_rhs, &RHS, h_ctx)) {
+			err_puts("[carve1::subscriptwrite] the column cast failed");
+			return 0;
+		}
+	}
+
+	ae2f_ifezerr(NEW = aclcur_cfg_op2i(
+				0
+				, SpvOpCompositeInsert
+				, TY_MAT
+				, c_rhs
+				, MAT
+				, IDX_LIT
+				, h_ctx))
+		return 0;
+
+	ae2f_ifezerr(aclcur_store_reg(VIEW, NEW, h_ctx))
+		return 0;
+
+	*r_idval = NEW;
+	*r_extra = *rd_rhs_extra;
+	r_extra->m_type_original = TY_MAT;
+	r_extra->m_mask_literal = 0;
+	r_extra->m_literal = c_ltrl;
+
+	return 1;
+}
+
+/** 1 when the write is a matrix column THROUGH A POINTER, and it was done.
+ *
+ * `p->col[i] = v` names a column of the matrix the pointer points at. a matrix
+ * is a value with no addressable column, so the write is a read-modify-write
+ * through the pointer: load the matrix, replace the column, store it back.
+ * */
+static aclspv_bool_t s_mat_ptr_col_write(
+		const CXCursor			c_sub,
+		aclspv_id_t			c_rhs,
+		aclspv_wrd_t* ae2f_restrict	r_idval,
+		aclexpr_opbincfg_extra* ae2f_restrict	r_extra,
+		const aclexpr_opbincfg_extra* ae2f_restrict rd_rhs_extra,
+		acltrl_t				c_ltrl,
+		const h_aclspv_ctx_t		h_ctx
+		) {
+	s_subscript_opnd_t	O;
+	CXCursor		MREF;
+	aclspv_id_t		REG;
+	aclspv_id_t		TY_MAT;
+	aclspv_id_t		PTR;
+	aclspv_id_t		GHOST;
+	aclspv_id_t		MAT;
+	aclspv_id_t		COL_TY;
+	aclspv_id_t		NEW;
+	aclspv_wrd_t		IDX_LIT;
+	const aclty_t* ae2f_restrict P_MAT;
+
+	O.m_c_arr = clang_getNullCursor();
+	O.m_c_idx = clang_getNullCursor();
+	O.m_has = 0;
+	O.m_two = 0;
+
+	clang_visitChildren(c_sub, s_subscript_opnd, &O);
+
+	unless(O.m_two)
+		return 0;
+
+	MREF = aclexpr_expr_unwrap(O.m_c_arr);
+
+	unless(clang_getCursorKind(MREF) == CXCursor_MemberRefExpr)
+		return 0;
+
+	ae2f_ifezerr(REG = aclexpr_member_base_ptr(MREF, h_ctx))
+		return 0;
+
+	ae2f_ifezerr(TY_MAT = aclexpr_ptr_ty(REG, h_ctx))
+		return 0;
+
+	P_MAT = aclty_find(TY_MAT, h_ctx);
+
+	unless(P_MAT && P_MAT->m_class == ACLTY_MAT)
+		return 0;
+
+	/** a literal index only: the column is replaced inside the value. */
+	ae2f_ifnezerr_strict(!s_subscript_idx_lit(c_sub, &IDX_LIT)) {
+		err_puts("[carve1::subscriptwrite] matrix column index must be a literal");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		return 0;
+	}
+
+	ae2f_ifezerr(PTR = aclexpr_ptrval(REG, h_ctx))
+		return 0;
+
+	ae2f_ifezerr(GHOST = aclcur_reg_ghost(PTR, h_ctx))
+		return 0;
+
+	ae2f_ifezerr(MAT = aclcur_load_reg(GHOST, h_ctx, 0))
+		return 0;
+
+	ae2f_ifezerr(COL_TY = aclty_mk_vec(
+				P_MAT->m_info.m_mat.m_type
+				, P_MAT->m_info.m_mat.m_num_rows
+				, h_ctx))
+		return 0;
+
+	{
+		aclexpr_opbincfg_extra RHS = *rd_rhs_extra;
+
+		ae2f_ifnezerr_strict(aclexpr_carve_cast_to_ty(
+					COL_TY, &c_rhs, &RHS, h_ctx)) {
+			err_puts("[carve1::subscriptwrite] the column cast failed");
+			return 0;
+		}
+	}
+
+	ae2f_ifezerr(NEW = aclcur_cfg_op2i(
+				0
+				, SpvOpCompositeInsert
+				, TY_MAT
+				, c_rhs
+				, MAT
+				, IDX_LIT
+				, h_ctx))
+		return 0;
+
+	ae2f_ifezerr(aclcur_store_reg(GHOST, NEW, h_ctx))
+		return 0;
+
+	*r_idval = NEW;
+	*r_extra = *rd_rhs_extra;
+	r_extra->m_type_original = TY_MAT;
+	r_extra->m_mask_literal = 0;
+	r_extra->m_literal = c_ltrl;
+
+	return 1;
 }
 
 /** resolve the array register and the index value for a subscript cursor.
@@ -87,6 +906,11 @@ static aclspv_bool_t s_subscript_resolve(
 
 	ae2f_ifezerr(REG = aclexpr_opnd_reg(aclexpr_expr_unwrap(O.m_c_arr), h_ctx))
 		REG = 0;
+
+	/** a matrix column written through the column member names the matrix
+	 * variable itself: the member does not exist in the SPIR-V type. */
+	if(!REG)
+		REG = s_mat_base_reg(O.m_c_arr, h_ctx);
 
 	if(!REG)
 		return 0;
@@ -188,6 +1012,97 @@ aclspv_bool_t aclexpr_carve2_subscript(
 
 	if(rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_OPCODE] == ACLEXPR_OP2_SUBSCRIPTWRITE)
 		rdwr_prv_extra->m_state0 |= (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_NOPURE;
+
+	/** matrix lane: a matrix is a composite VALUE with no address, so its
+	 * column is an OpCompositeExtract over the base operand's value — never
+	 * a view over a register. running here, before any register is resolved,
+	 * is what lets the base be an arbitrary matrix expression (a member of a
+	 * matrix value, the result of `aclspv_matmul`, ...) and not only a named
+	 * variable. */
+	{
+		const aclspv_id_t			TY_BASE	= rdwr_lst_extra[0].m_type_original;
+		const aclty_t* const ae2f_restrict	P_MAT	= aclty_find(TY_BASE, CTX(rdwr_data));
+
+		if(P_MAT && P_MAT->m_class == ACLTY_MAT) {
+			const aclspv_id_t	MAT_VAL = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END];
+			aclspv_id_t		COL_TY;
+			aclspv_wrd_t		IDX_LIT = 0;
+			aclspv_bool_t		IS_LIT = 0;
+
+			ae2f_ifnezerr_strict(!MAT_VAL) {
+				err_puts("[carve1::subscript] the matrix value is missing");
+				return ACLEXPR_CARVE_NO;
+			}
+
+			ae2f_ifezerr(COL_TY = aclty_mk_vec(
+						P_MAT->m_info.m_mat.m_type
+						, P_MAT->m_info.m_mat.m_num_rows
+						, CTX(rdwr_data))) {
+				err_puts("[carve1::subscript] the column type failed");
+				return ACLEXPR_CARVE_NO;
+			}
+
+			/** a literal index is one immediate OpCompositeExtract; a runtime
+			 * one has no such form and takes the select chain. */
+			if(rdwr_lst_extra[1].m_mask_literal == ACLTRL_MASK_LTRL
+					|| rdwr_lst_extra[1].m_mask_literal == ACLTRL_LTRL) {
+				IDX_LIT = rdwr_lst_extra[1].m_literal.m_wrd;
+				IS_LIT = 1;
+
+				ae2f_ifezerr(*rdwr_prv_idval = aclcur_cfg_op1i(
+							0
+							, SpvOpCompositeExtract
+							, COL_TY
+							, MAT_VAL
+							, IDX_LIT
+							, CTX(rdwr_data))) {
+					err_puts("[carve1::subscript] the matrix column extract failed");
+					return ACLEXPR_CARVE_NO;
+				}
+			} else {
+				ae2f_ifezerr(*rdwr_prv_idval = s_mat_col_dyn(
+							P_MAT
+							, MAT_VAL
+							, rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + 1]
+							, CTX(rdwr_data))) {
+					err_puts("[carve1::subscript] the dynamic matrix column failed");
+					return ACLEXPR_CARVE_NO;
+				}
+			}
+
+			*rdwr_prv_extra = rdwr_lst_extra[0];
+			rdwr_prv_extra->m_type_original = COL_TY;
+			rdwr_prv_extra->m_mask_literal = 0;
+
+			/** record the l-value so a compound assignment
+			 * (`m.m_col[i] += x`) can store back: a matrix column has no
+			 * address, so the store-back rebuilds the whole matrix from
+			 * the value this read resolved and stores it to the variable.
+			 * a base with no register (a call result, a cast) names no
+			 * storage, so nothing is recorded and a compound assignment
+			 * through it stays an error. */
+			{
+				const aclspv_id_t LVAL_REG
+					= s_mat_lvalue_reg(rdwr_lst_extra[0].m_cursor, CTX(rdwr_data));
+
+				/** a runtime index has no immediate form for the store-back,
+				 * so no l-value is recorded and a compound assignment through
+				 * it stays an error rather than a wrong module. */
+				if(IS_LIT
+						&& LVAL_REG
+						&& aclcur_get_node(LVAL_REG, CTX(rdwr_data))) {
+					rdwr_prv_extra->m_state0
+						|= (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_LVALUE_MAT_COL;
+					rdwr_prv_extra->m_extra.m_matcol.m_reg	= LVAL_REG;
+					rdwr_prv_extra->m_extra.m_matcol.m_idx	= IDX_LIT;
+					rdwr_prv_extra->m_extra.m_matcol.m_mat	= MAT_VAL;
+					rdwr_prv_extra->m_extra.m_matcol.m_ty	= TY_BASE;
+				}
+			}
+
+			return ACLEXPR_CARVE_OK;
+		}
+	}
 
 	/** the index came from the cascade: slot 1 holds its value id. the
 	 * ARRAY however must be reached as a register, not as a value —
@@ -513,6 +1428,52 @@ aclspv_bool_t aclexpr_carve2_subscriptwrite(
 	h_aclcur_t P_REG;
 	aclspv_id_t X = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + 1];
 
+	/** `aclspv_matmul(a, b).m_col[i] = v`: the matrix is a temporary, so the
+	 * column has no storage and the store is unobservable. the RHS already
+	 * evaluated; the assignment's value is the RHS. */
+	if(s_mat_ptr_col_write(
+				SUB
+				, X
+				, rdwr_prv_idval
+				, rdwr_prv_extra
+				, &rdwr_lst_extra[1]
+				, *r_ltrl
+				, CTX(rdwr_data)))
+		return ACLEXPR_CARVE_OK;
+
+	if(s_mat_col_dyn_write(
+				SUB
+				, X
+				, rdwr_prv_idval
+				, rdwr_prv_extra
+				, &rdwr_lst_extra[1]
+				, *r_ltrl
+				, CTX(rdwr_data)))
+		return ACLEXPR_CARVE_OK;
+
+	if(s_mat_view_col_write(
+				SUB
+				, X
+				, rdwr_prv_idval
+				, rdwr_prv_extra
+				, &rdwr_lst_extra[1]
+				, *r_ltrl
+				, CTX(rdwr_data)))
+		return ACLEXPR_CARVE_OK;
+
+	if(s_mat_col_temp(SUB, CTX(rdwr_data))) {
+		unless(X) {
+			err_puts("[carve1::subscriptwrite] no value to store");
+			return ACLEXPR_CARVE_NO;
+		}
+
+		*rdwr_prv_idval = X;
+		*rdwr_prv_extra = rdwr_lst_extra[1];
+		rdwr_prv_extra->m_literal = *r_ltrl;
+
+		return ACLEXPR_CARVE_OK;
+	}
+
 	ae2f_ifnezerr_strict(!s_subscript_resolve(
 				SUB
 				, 0
@@ -617,6 +1578,75 @@ aclspv_bool_t aclexpr_carve2_subscriptwrite(
 		rdwr_prv_extra->m_literal = *r_ltrl;
 
 		return ACLEXPR_CARVE_OK;
+	}
+
+	/** matrix: OpCompositeInsert a column into the matrix value, then store
+	 * the matrix back to the register. a matrix is a value, so a column has
+	 * no address an access chain could name. */
+	{
+		const aclty_t* const ae2f_restrict P_MAT
+			= aclty_find(TY_VEC, CTX(rdwr_data));
+
+		if(P_MAT && P_MAT->m_class == ACLTY_MAT) {
+			const aclspv_id_t	TY_SCLR		= P_MAT->m_info.m_mat.m_type;
+			const aclspv_wrd_t	NUM_ROWS	= P_MAT->m_info.m_mat.m_num_rows;
+			aclspv_id_t		MAT_VAL;
+			aclspv_id_t		NEW_MAT;
+			aclspv_id_t		COL_TY;
+			aclspv_wrd_t		IDX_LIT;
+
+			/** OpCompositeInsert takes an immediate: literal index only.
+			 * the write path never cascaded, so the index is recovered from
+			 * the subscript cursor — slot 1 of this scale is the RHS. */
+			ae2f_ifnezerr_strict(!s_subscript_idx_lit(SUB, &IDX_LIT)) {
+				err_puts("[carve1::subscriptwrite] matrix column index must be a literal");
+				return ACLEXPR_CARVE_NO;
+			}
+
+			ae2f_ifezerr(MAT_VAL = aclexpr_ptrval(REG, CTX(rdwr_data))) {
+				err_puts("[carve1::subscriptwrite] the matrix value could not be read");
+				return ACLEXPR_CARVE_NO;
+			}
+
+			ae2f_ifezerr(COL_TY = aclty_mk_vec(TY_SCLR, NUM_ROWS, CTX(rdwr_data))) {
+				err_puts("[carve1::subscriptwrite] the column type failed");
+				return ACLEXPR_CARVE_NO;
+			}
+
+			ae2f_ifnezerr_strict(aclexpr_carve_cast_to_ty(
+						COL_TY
+						, &X
+						, &rdwr_lst_extra[1]
+						, CTX(rdwr_data))) {
+				err_puts("[carve1::subscriptwrite] the column cast failed");
+				return ACLEXPR_CARVE_NO;
+			}
+
+			ae2f_ifezerr(NEW_MAT = aclcur_cfg_op2i(
+						0
+						, SpvOpCompositeInsert
+						, TY_VEC
+						, X
+						, MAT_VAL
+						, IDX_LIT
+						, CTX(rdwr_data))) {
+				err_puts("[carve1::subscriptwrite] the matrix column insert failed");
+				return ACLEXPR_CARVE_NO;
+			}
+
+			ae2f_ifezerr(aclcur_store_reg(REG, NEW_MAT, CTX(rdwr_data))) {
+				err_puts("[carve1::subscriptwrite] matrix store failed");
+				return ACLEXPR_CARVE_NO;
+			}
+
+			*rdwr_prv_idval = NEW_MAT;
+			*rdwr_prv_extra = rdwr_lst_extra[1];
+			rdwr_prv_extra->m_type_original = TY_VEC;
+			rdwr_prv_extra->m_mask_literal = 0;
+			rdwr_prv_extra->m_literal = *r_ltrl;
+
+			return ACLEXPR_CARVE_OK;
+		}
 	}
 
 	/** the same two-level chain as the read path when the base is a

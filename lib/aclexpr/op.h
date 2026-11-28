@@ -131,6 +131,24 @@ enum ACLEXPR_OP_ {
 	ACLEXPR_OP2_XOR,
 	ACLEXPR_OP2_XOR_A,
 
+	/** matrix product (`aclspv_matmul`): OpMatrixTimesMatrix,
+	 * OpMatrixTimesVector or OpVectorTimesMatrix, chosen from the operand
+	 * types. */
+	ACLEXPR_OP2_MATMUL,
+
+	/** element-wise matrix sum and difference (`aclspv_matadd`,
+	 * `aclspv_matsub`): OpFAdd / OpFSub over the whole matrix. */
+	ACLEXPR_OP2_MATADD,
+	ACLEXPR_OP2_MATSUB,
+
+	/** diagonal matrix build (`aclspv_matdiag`): the operand's components
+	 * fill the diagonal of the result matrix. */
+	ACLEXPR_OP1_MATDIAG,
+
+	/** matrix re-type (`aclspv_matcvrt`): two c matrix types that name one
+	 * SPIR-V type convert into each other with no instruction. */
+	ACLEXPR_OP1_MATCVRT,
+
 	/** `c ? t : f` — OpSelect(condition, true, false). */
 	ACLEXPR_OP3_COND,
 
@@ -145,7 +163,25 @@ enum ACLEXPR_OP_ {
 	ACLEXPR_OPN_CALL,
 
 	/** N-ary: variable operand count (see OPN_ stages) */
-	ACLEXPR_OPN_INITLIST
+	ACLEXPR_OPN_INITLIST,
+
+	/** `aclspv_coopload(p [, stride])`: OpCooperativeMatrixLoadKHR. */
+	ACLEXPR_OPN_COOPLOAD,
+
+	/** `aclspv_coopstore(p, m [, stride])`: OpCooperativeMatrixStoreKHR. */
+	ACLEXPR_OPN_COOPSTORE,
+
+	/** `aclspv_mat_coop_fma(a, b, c [, operands])`:
+	 * OpCooperativeMatrixMulAddKHR, a product plus an accumulator. */
+	ACLEXPR_OPN_COOPFMA,
+
+	/** `__builtin_elementwise_fma(a, b, c)`: GLSL.std.450 `Fma`, a * b + c on
+	 * a scalar or vector float. */
+	ACLEXPR_OPN_FMA,
+
+	/** `aclspv_mat_coop_len(m)`: OpCooperativeMatrixLengthKHR, the component
+	 * count the implementation gives that matrix type. */
+	ACLEXPR_OPN_COOPLEN
 };
 
 typedef struct {
@@ -193,6 +229,21 @@ typedef struct {
 			aclspv_id_t	m_vec;
 			aclspv_id_t	m_ty;
 		} m_vecelm;
+
+		/** the matrix column a matrix-column l-value read named
+		 * (`m.m_col[i]`), valid under
+		 * ACLEXPR_OPCFGX_STATE0_LVALUE_MAT_COL. like a vector element, a
+		 * matrix is a value with no address, so a compound assignment
+		 * through this l-value is a read-modify-write of the whole matrix:
+		 * m_reg is the matrix variable's register, m_idx the column index,
+		 * m_mat the matrix value the read extracted from and m_ty the
+		 * matrix's own type id. */
+		struct {
+			aclspv_id_t	m_reg;
+			aclspv_id_t	m_idx;
+			aclspv_id_t	m_mat;
+			aclspv_id_t	m_ty;
+		} m_matcol;
 	} m_extra;
 } aclexpr_opbincfg_extra;
 
@@ -233,7 +284,12 @@ enum ACLEXPR_OPCFGX_STATE0_ {
 
 	/** this call scale carries a callee cursor in its extra[c_num] slot and
 	 * must be inlined rather than emitted as OpFunctionCall. */
-	ACLEXPR_OPCFGX_STATE0_INLINE_CALL	= 0x40
+	ACLEXPR_OPCFGX_STATE0_INLINE_CALL	= 0x40,
+
+	/** this l-value is a matrix column (`m.m_col[i]`): m_extra.m_matcol is
+	 * valid, and a compound assignment through it is a read-modify-write of
+	 * the whole matrix (OpCompositeInsert + store). */
+	ACLEXPR_OPCFGX_STATE0_LVALUE_MAT_COL	= 0x80
 };
 
 /**

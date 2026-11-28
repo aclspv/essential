@@ -197,6 +197,32 @@ aclspv_bool_t aclexpr_carve_opn_call(
 			}
 		}
 
+		/** an argument is a VALUE. a view names storage — the deref of a
+		 * buffer pointer arrives as exactly that — and handing its pointer to
+		 * OpFunctionCall is not merely imprecise: a non-Function pointer is
+		 * not a legal argument, so the module is invalid while the compile
+		 * reports success. load it, unless the parameter IS a pointer. */
+		{
+			const aclty_t* ae2f_restrict P_TO
+				= aclty_find(c_ty_to, ctx);
+			h_aclcur_t p_vs;
+
+			if(P_TO && P_TO->m_class != ACLTY_PTR
+					&& (p_vs = aclcur_get_node(vs[i + 1], ctx))
+					&& p_vs->m_class == ACLCUR_REG) {
+				const aclty_t* ae2f_restrict P_VS
+					= aclty_find(p_vs->m_ty, ctx);
+
+				if(P_VS && P_VS->m_class == ACLTY_PTR) {
+					const aclspv_id_t V
+						= aclcur_load_reg(vs[i + 1], ctx, 0);
+
+					if(V)
+						vs[i + 1] = V;
+				}
+			}
+		}
+
 		os[i + 1] = s_arg_value(vs[i + 1], ctx);
 	}
 

@@ -25,6 +25,7 @@
 
 #include <aclsym/fn.h>
 #include <aclattr/fnctrl.h>
+#include "./builtin.h"
 
 /** a C++ method, constructor, or destructor: the declaration kinds that can
  * carry an implicit `this`. */
@@ -74,8 +75,23 @@ static enum CXChildVisitResult s_aclutil_call_ready_visit(
 	struct s_aclutil_call_ready* ae2f_restrict p = rdwr;
 
 	if(c_cur.kind == CXCursor_CallExpr) {
-		CXCursor		c_callee = clang_getCursorReferenced(c_cur);
+		CXCursor		c_callee;
 		aclsym_fn_t* ae2f_restrict p_sym;
+
+		/** an `aclspv_`-prefixed name is a builtin, lowered in place: it is
+		 * never a callee that has to be emitted first. */
+		{
+			CXString SPL = clang_getCursorSpelling(c_cur);
+			const aclspv_bool_t IS_BUILTIN
+				= aclutil_is_aclspv_builtin(clang_getCString(SPL));
+
+			clang_disposeString(SPL);
+
+			if(IS_BUILTIN)
+				return CXChildVisit_Recurse;
+		}
+
+		c_callee = clang_getCursorReferenced(c_cur);
 
 		if(!clang_Cursor_isNull(c_callee)
 				&& (c_callee.kind == CXCursor_FunctionDecl

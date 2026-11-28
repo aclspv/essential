@@ -85,6 +85,28 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_initlist(
 				, clang_getCanonicalType(clang_getCursorType(c_cur))
 				, h_ctx
 				)) {
+		/** the braces of a matrix-typed variable arrive with a VOID type:
+		 * the shape lives on the DECLARATION, so the type this evaluation was
+		 * asked for rides down in the BOOT scale — the first one, which
+		 * aclexpr_eval laid out and the nested commands sit above. */
+		const x_scale* ae2f_restrict P_BOOT
+			= get_scale_from_vec(h_cmdscale, 0);
+
+		if(P_BOOT) {
+			const aclspv_wrd_t* ae2f_restrict BUF = get_buf_from_scale2(
+					aclspv_wrd_t, h_cmdscale, *P_BOOT);
+
+			if(BUF) {
+				const aclexpr_opbincfg_extra* ae2f_restrict EX
+					= (const aclexpr_opbincfg_extra*)(const void*)
+					(&BUF[ACLEXPR_OPBINCFG_END + 1]);
+
+				TY_RES = EX[1].m_type_original;
+			}
+		}
+	}
+
+	ae2f_ifezerr(TY_RES) {
 		err_puts("[visit::opn::initlist] failed to make the result type");
 		_aclctx_err(h_ctx, ACLSPV_COMPILE_CXTP_ZERO);
 		return c_lbl_fail;

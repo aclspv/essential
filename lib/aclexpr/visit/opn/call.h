@@ -32,6 +32,7 @@
 #include <aclty/fn/arg.h>
 
 #include <util/visitfromroot.h>
+#include <aclutil/builtin.h>
 
 #include <aclmem.h>
 #include <aclutil/fn.h>
@@ -226,6 +227,26 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_call(
 
 	if(c_cur.kind != CXCursor_CallExpr)
 		return c_lbl_pass;
+
+	/** an `aclspv_`-prefixed name is a builtin. every builtin has its own lane
+	 * ahead of this one, so reaching here means the name is reserved but
+	 * unknown: it is refused rather than called, and never linked. */
+	{
+		CXString SPL = clang_getCursorSpelling(c_cur);
+		const aclspv_bool_t IS_BUILTIN
+			= aclutil_is_aclspv_builtin(clang_getCString(SPL));
+
+		if(IS_BUILTIN)
+			err_call((void), fprintf(stderr, "[visit::call] unknown builtin: %s\n"
+						, clang_getCString(SPL)));
+
+		clang_disposeString(SPL);
+
+		if(IS_BUILTIN) {
+			_aclctx_err(ctx, ACLSPV_COMPILE_UNHANDLED);
+			return c_lbl_fail;
+		}
+	}
 
 	c_callee = clang_getCursorReferenced(c_cur);
 

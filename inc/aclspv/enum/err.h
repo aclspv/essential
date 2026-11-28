@@ -163,7 +163,12 @@ enum ACLSPV_COMPILE_ {
 	 * unit it came from. aclspv_ctx_build4 takes no source, so such a caller
 	 * must close the module while that translation unit is alive
 	 * (aclspv_ctx_build1), or compile in a shape that defers nothing. */
-	ACLSPV_COMPILE_HOST_PENDING
+	ACLSPV_COMPILE_HOST_PENDING,
+
+	/** a function whose name starts with `aclspv_` carries a body: the prefix
+	 * is reserved for the compiler's own lowering. appended, so the existing
+	 * values do not move. */
+	ACLSPV_COMPILE_BUILTIN_BODY
 };
 
 /** 

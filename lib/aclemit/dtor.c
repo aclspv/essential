@@ -361,8 +361,22 @@ static aclspv_bool_t s_reserve_own(
 		return 0;
 	}
 
+	/** the grow may realloc: the frame is re-derived from the scale, so it
+	 * is checked again before the record is written through it. */
 	LAST = get_last_scale_from_vec(&h_ctx->m_dtor_scope);
+
+	unless(LAST) {
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_NOT_INIT_STATE);
+		return 0;
+	}
+
 	FRAME = get_buf_from_scale2(aclspv_wrd_t, &h_ctx->m_dtor_scope, *LAST);
+
+	unless(FRAME) {
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED_VEC);
+		return 0;
+	}
+
 	REC = s_records(FRAME);
 
 	REC[c_used].m_reg = c_reg;

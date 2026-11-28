@@ -32,6 +32,7 @@
 #include <aclmem.h>
 #include <aclutil/wrdemit.h>
 #include <aclutil/fn.h>
+#include <aclutil/builtin.h>
 #include <ae2f/cc/tail.h>
 
 #include <string.h>
@@ -535,6 +536,19 @@ static enum CXChildVisitResult s_edge_visit(
 
 	if(aclemit_sync_is_barrier(c_cur))
 		return CXChildVisit_Recurse;
+
+	/** an `aclspv_`-prefixed name is a builtin: it is lowered in place, so it
+	 * is not a callee at all — no dependency, no import, no body owed. */
+	{
+		CXString SPL = clang_getCursorSpelling(c_cur);
+		const aclspv_bool_t IS_BUILTIN
+			= aclutil_is_aclspv_builtin(clang_getCString(SPL));
+
+		clang_disposeString(SPL);
+
+		if(IS_BUILTIN)
+			return CXChildVisit_Recurse;
+	}
 
 	c_to = s_callee_slot(
 			p->m_items

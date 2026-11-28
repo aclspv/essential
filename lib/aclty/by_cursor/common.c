@@ -32,6 +32,8 @@
 
 #if	1
 #include <aclattr/storage_class.h>
+#include <aclattr/matmgr.h>
+#include <aclattr/arr_stride.h>
 #include <aclattr/specid.h>
 #endif
 
@@ -65,9 +67,54 @@ static enum CXChildVisitResult s_field_visit(CXCursor c, ae2f_unused CXCursor c_
 
 	FIELD_PTR = aclty_find(h_visit->m_struct, h_visit->m_ctx);
 
-	h_visit->m_info->m_add_struct_mbr(FIELD_PTR, TYID, h_visit->m_ctx);
+	/** the member's matrix major order is the FIELD's, so it is read here
+	 * where the declaration is still in hand, and handed to the add — the
+	 * matrix memory shape is a member decoration, decided there. */
+	h_visit->m_info->m_add_struct_mbr(
+			FIELD_PTR
+			, TYID
+			, aclattr_matmgr_row(c, TY)
+			, h_visit->m_ctx);
 
 	return CXChildVisit_Continue;
+}
+
+/** build an array whose step is the DECLARATION's when it names one.
+ *
+ * `aclspv_arr_stride(n)` overrides the layout's derived step: the host side of
+ * a buffer may pack its elements differently than std430 | std140 would, and
+ * then only the declaration knows the stride.
+ * */
+static aclspv_id_t s_mk_arr(
+		const aclspv_id_t		c_type_elm,
+		const aclconst_specsz		c_num,
+		const aclspv_wrdcount_t		c_align,
+		const CXCursor			c_cursor,
+		const CXType			c_ty,
+		h_aclspv_ctx_t			h_ctx
+		) {
+	return aclty_mk_arr4(
+			c_type_elm
+			, c_num
+			, c_align
+			, aclattr_find_arr_stride(c_cursor, c_ty)
+			, h_ctx);
+}
+
+static aclspv_id_t s_mk_arr_spec(
+		const aclspv_id_t	c_type_elm,
+		const aclspv_id_t	c_num,
+		const aclspv_wrdcount_t	c_align,
+		const CXCursor		c_cursor,
+		const CXType		c_ty,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	aclconst_specsz N;
+
+	N.m_id = c_num;
+	N.m_lit.m_max = 0;
+
+	return s_mk_arr(c_type_elm, N, c_align, c_cursor, c_ty, h_ctx);
 }
 
 static aclspv_id_t s_helper2(
@@ -83,6 +130,13 @@ static aclspv_id_t s_helper2(
 		const aclspv_id_t D = s_simd(TYPE, c_cursor, h_ctx);
 		if(D) return D;
 	}
+
+#if	__ACLSPV_MATRIX
+	{
+		const aclspv_id_t M = s_mat(TYPE, c_cursor, h_ctx, rd_info);
+		if(M) return M;
+	}
+#endif
 
 	dbg_prefix();
 	dbg_call((void), fprintf(stderr, "cxtp_by_cursor2 tykind %u\n", (unsigned)TYPE.kind));
@@ -170,13 +224,29 @@ static aclspv_id_t s_helper2(
 		case CXType_Pointer:
 			{
 				const CXType ELM	= clang_getPointeeType(c_ty);
-				const aclspv_id_t ELMID	= aclty_mk_by_cursor(c_cursor, ELM, h_ctx, rd_info);
 				enum SpvStorageClass_	SCLASS = SpvStorageClassMax;
+				aclspv_id_t		ELMID;
 
 				clang_visitChildren(TYPEDEF, s_attr_storage_class, &SCLASS);
 				clang_visitChildren(c_cursor, s_attr_storage_class, &SCLASS);
 
 				SCLASS = SCLASS == SpvStorageClassMax ? SpvStorageClassFunction : SCLASS;
+
+				/** the pointee is built FOR the storage this pointer names:
+				 * that is where a type checks whether it may live there at
+				 * all, so a buffer pointee holding an opaque type is refused
+				 * while it is being built rather than after the fact. */
+				{
+					aclty_mk_by_cursor_info_t INFO = *rd_info;
+
+					INFO.m_storage = SCLASS;
+
+					ELMID = aclty_mk_by_cursor(
+							c_cursor, ELM, h_ctx, &INFO);
+				}
+
+				ae2f_ifnezerr_strict(!ELMID)
+					return 0;
 
 				return aclty_mk_ptr(ELMID, SCLASS, h_ctx);
 			}
@@ -205,10 +275,12 @@ static aclspv_id_t s_helper2(
 						return 0; /** not found */
 					}
 
-					return aclty_mk_arr2(
+					return s_mk_arr_spec(
 							ELMID
 							, SPECID_WRD
 							, rd_info->m_array_stride
+							, c_cursor
+							, c_ty
 							, h_ctx
 							);
 				}
@@ -217,10 +289,12 @@ static aclspv_id_t s_helper2(
 					aclconst_specsz C;
 					C.m_id = 0;
 					C.m_lit.m_max = 0;
-					return aclty_mk_arr3(
+					return s_mk_arr(
 							ELMID
 							, C
 							, rd_info->m_array_stride
+							, c_cursor
+							, c_ty
 							, h_ctx
 							);
 				}
@@ -259,10 +333,12 @@ static aclspv_id_t s_helper2(
 						return 0; /** not found */
 					}
 
-					return aclty_mk_arr2(
+					return s_mk_arr_spec(
 							ELMID
 							, SPECID_WRD
 							, rd_info->m_array_stride
+							, c_cursor
+							, c_ty
 							, h_ctx
 							);
 				}
@@ -271,10 +347,12 @@ static aclspv_id_t s_helper2(
 					register aclconst_specsz C;
 					C.m_id = 0;
 					C.m_lit.m_max = ELMCOUNT;
-					return aclty_mk_arr3(
+					return s_mk_arr(
 							ELMID
 							, C
 							, rd_info->m_array_stride
+							, c_cursor
+							, c_ty
 							, h_ctx
 							);
 				}

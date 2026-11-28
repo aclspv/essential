@@ -27,6 +27,7 @@
 #include <aclemit/sync.h>
 #include <aclty.h>
 #include <aclutil/fn.h>
+#include <aclutil/builtin.h>
 
 #include <ae2f/pat/dbg.h>
 #include <ae2f/cc/tail.h>
@@ -436,6 +437,28 @@ static aclspv_compile_t s_add(
 	aclspv_wrdcount_t*		p_num;
 	x_aclspv_vec* ae2f_restrict	p_arena;
 	aclspv_wrdcount_t*		p_name_num;
+
+	/** a reserved prefix — this project's `aclspv_` or clang's `__builtin_` —
+	 * is lowered rather than defined: a body under it would compete with the
+	 * lowering. */
+	if(is_def) {
+		CXString SPL = clang_getCursorSpelling(c_fn);
+		const aclspv_bool_t IS_BUILTIN
+			= aclutil_is_builtin_reserved(clang_getCString(SPL));
+
+		if(IS_BUILTIN) {
+			err_call((void), fprintf(stderr
+						, "[aclsym::fn] a lowered function must NOT have a body: %s\n"
+						, clang_getCString(SPL)));
+		}
+
+		clang_disposeString(SPL);
+
+		if(IS_BUILTIN) {
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_BUILTIN_BODY);
+			return h_ctx->m_err;
+		}
+	}
 
 	p_list		= s_fnvec(h_ctx, c_static);
 	p_num		= s_fncount(h_ctx, c_static);

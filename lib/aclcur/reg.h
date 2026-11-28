@@ -188,6 +188,16 @@ enum ACLCUR_FLAG0_REG_ {
 	 * losing it only costs a conservative invalidation later. */
 	ACLCUR_FLAG0_REG_PTR_VAR,
 
+	/** the storage this register names holds its matrix in row-major order.
+	 *
+	 * clear means column-major, which is the default. the major order is a
+	 * property of the DECLARATION, not of the type: an `OpTypeMatrix` carries
+	 * no such operand and a value has no major order at all — it matters only
+	 * where the matrix meets memory, which is this register's own load and
+	 * store. the declaration's attribute sets this bit (see the VarDecl
+	 * emitter). */
+	ACLCUR_FLAG0_REG_MATMGR_ROW,
+
 	ACLCUR_FLAG0_REG_MAX
 };
 

@@ -26,9 +26,17 @@ aclty_t* aclty_struct_add_mbr(
 		aclspv_id_t c_id,
 		h_aclspv_ctx_t h_ctx);
 
+/** add one member to a struct.
+ *
+ * c_row is the member DECLARATION's matrix major order (`aclspv_rowmgr`): the
+ * memory shape of a matrix is a decoration of the member, not of the type, so
+ * it enters here — the same place the member's Offset is decided. it is 0 for
+ * every non-matrix member, and for a column-major matrix.
+ * */
 typedef aclty_t* aclty_add_struct_mbr_t(
 		aclty_t* ae2f_restrict rdwr_struct,
 		aclspv_id_t c_id,
+		const aclspv_bool_t c_row,
 		h_aclspv_ctx_t h_ctx);
 
 
@@ -39,18 +47,21 @@ aclty_add_struct_mbr_t		aclty_add_struct_mbr_std430,
 aclty_t* aclty_add_struct_mbr_std430(
 		aclty_t* ae2f_restrict rdwr_struct,
 		aclspv_id_t c_id,
+		const aclspv_bool_t c_row,
 		h_aclspv_ctx_t h_ctx);
 
 /** TODO */
 aclty_t* aclty_add_struct_mbr_std140(
 		aclty_t* ae2f_restrict rdwr_struct,
 		aclspv_id_t c_id,
+		const aclspv_bool_t c_row,
 		h_aclspv_ctx_t h_ctx);
 
 /** non-grow (union) */
 aclty_t* aclty_add_struct_mbr_un(
 		aclty_t* ae2f_restrict rdwr_struct,
 		aclspv_id_t c_id,
+		const aclspv_bool_t c_row,
 		h_aclspv_ctx_t h_ctx);
 
 

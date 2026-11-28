@@ -30,6 +30,7 @@
 #include <aclutil/emitx.h>
 #include <aclutil/linkage.h>
 #include <aclutil/fn.h>
+#include <aclutil/builtin.h>
 
 #include <ae2f/pat/dbg.h>
 
@@ -169,6 +170,21 @@ static enum CXChildVisitResult s_visit(
 	 * any declared name. */
 	if(aclemit_sync_is_barrier(c_cur))
 		return CXChildVisit_Recurse;
+
+	/** an `aclspv_`-prefixed name is a builtin: it is lowered in place, so a
+	 * body-less declaration of it is a signature for the user's types, never
+	 * an external function — importing it would put Linkage on the module for
+	 * nothing. */
+	{
+		CXString SPL = clang_getCursorSpelling(c_cur);
+		const aclspv_bool_t IS_BUILTIN
+			= aclutil_is_aclspv_builtin(clang_getCString(SPL));
+
+		clang_disposeString(SPL);
+
+		if(IS_BUILTIN)
+			return CXChildVisit_Recurse;
+	}
 
 	c_callee = clang_getCursorReferenced(c_cur);
 

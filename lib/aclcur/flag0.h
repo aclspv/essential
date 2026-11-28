@@ -56,7 +56,7 @@ enum ACLCUR_FLAG0_ {
 	typedef int sml##_check[ (CAP##MAX > (c_bitmax)) ? -1 : 1 ]
 
 #define	aclcur_flag0_tent(CAP, sml)	\
-	aclcur_flag0_tent2(CAP, sml, aclspv_wrd_t, 32)
+	aclcur_flag0_tent2(CAP, sml, aclspv_flag32_t, 32)
 
 aclcur_flag0_tent(ACLCUR_FLAG0_, aclcur_flag0);
 

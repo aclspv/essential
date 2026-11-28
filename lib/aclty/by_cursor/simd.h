@@ -21,6 +21,8 @@
 
 #include <aclty.h>
 
+#include <aclattr/mat.h>
+
 typedef CXClientData cxclientdata_aclty_id_t;
 
 static enum CXChildVisitResult s_sclr_flt_alias(CXCursor c, ae2f_unused CXCursor c_par, cxclientdata_aclty_id_t ae2f_restrict r) {
@@ -126,6 +128,85 @@ static ae2f_ccconst aclty_id_t s_sclr(const CXType c_ty, ae2f_unused const CXCur
 		default: return 0;
 	}
 }
+
+#if	__ACLSPV_MATRIX
+
+/** a struct of a single array-of-vector, marked by a matrix annotation, is a
+ * matrix. the struct wrapper is what lets a matrix be passed and returned by
+ * value: a bare array would decay to a pointer. */
+static aclty_id_t s_mat(
+		const CXType		c_ty,
+		const CXCursor		c_cur,
+		const h_aclspv_ctx_t	h_ctx,
+		const aclty_layout_interface_t* ae2f_restrict rd_info
+		) {
+	CXType		FT;
+	CXType		ELM;
+	CXType		SCLR;
+	struct aclattr_mat_marker_t	A;
+	aclspv_id_t	ELMID;
+	intmax_t	_rows;
+	intmax_t	_cols;
+
+	unless(c_ty.kind == CXType_Record)
+		return 0;
+
+	A = aclattr_get_mat_marker(c_cur, c_ty);
+
+	/** a matrix marker is what makes the struct a matrix. */
+	unless(A.m_any)
+		return 0;
+
+	/** exactly one member: the array of columns. */
+	unless(A.m_num_field == 1)
+		return 0;
+
+	/** an opaque matrix may only live in Function or Private storage, or be a
+	 * function parameter: SPIR-V allows no other place for it. `Max` means the
+	 * caller named no storage at all. */
+	if(A.m_coop
+			&& rd_info
+			&& rd_info->m_storage != SpvStorageClassMax
+			&& rd_info->m_storage != SpvStorageClassFunction
+			&& rd_info->m_storage != SpvStorageClassPrivate) {
+		err_puts("[cxtp::mat] a cooperative matrix can only live in Function or Private storage");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 0;
+	}
+
+	FT = clang_getCanonicalType(clang_getCursorType(A.m_field));
+	unless(FT.kind == CXType_ConstantArray)
+		return 0;
+
+	/** the column type must be a vector. */
+	ELM = clang_getArrayElementType(FT);
+	unless(ELM.kind == CXType_ExtVector || ELM.kind == CXType_Vector)
+		return 0;
+
+	SCLR	= clang_getElementType(ELM);
+	ELMID	= s_sclr(SCLR, c_cur);
+	unless(ELMID)
+		return 0;
+
+	_rows = clang_getNumElements(ELM);
+	_cols = clang_getNumElements(FT);
+	unless(_rows >= 2 && _cols >= 2)
+		return 0;
+
+	return aclty_mk_mat(
+			ELMID
+			, (aclspv_wrd_t)_rows
+			, (aclspv_wrd_t)_cols
+			, A.m_coop
+			, A.m_coop_scope
+			, A.m_coop_use
+			, A.m_coop_scope_spec
+			, A.m_coop_use_spec
+			, h_ctx
+			);
+}
+
+#endif
 
 #include <aclty/default.h>
 

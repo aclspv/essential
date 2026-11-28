@@ -22,6 +22,8 @@
 #include <aclsym/fn.h>
 
 #include <aclattr/fnctrl.h>
+#include <aclattr/matmgr.h>
+#include <aclutil/builtin.h>
 
 #include <aclemit/fndecl/body.h>
 #include <aclemit/fndecl/sym.h>
@@ -73,6 +75,26 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 
 	if(!aclemit_dtor_push(h_ctx))
 		return CXChildVisit_Break;
+
+	/** the `aclspv_` prefix is reserved to the compiler's own lowering: a body
+	 * under it would be a second, competing definition of a lowered call. */
+	{
+		CXString SPL = clang_getCursorSpelling(h_parent);
+		const aclspv_bool_t IS_BUILTIN
+			= aclutil_is_aclspv_builtin(clang_getCString(SPL));
+
+		if(IS_BUILTIN)
+			err_call((void), fprintf(stderr
+						, "[fndecl::norm] a lowered function must not have a body: %s\n"
+						, clang_getCString(SPL)));
+
+		clang_disposeString(SPL);
+
+		if(IS_BUILTIN) {
+			_aclctx_err(ctx, ACLSPV_COMPILE_BUILTIN_BODY);
+			return CXChildVisit_Break;
+		}
+	}
 
 	p_sym = aclsym_fn_find(h_parent, ctx);
 
@@ -257,6 +279,17 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 						, &REGIN
 						, ctx))
 				return CXChildVisit_Break;
+
+			/** the major order is the DECLARATION's: it is read here, at
+			 * the storage the parameter names — a pointer parameter names
+			 * the matrix it points at, so the scan sees the pointee too. */
+			if(aclattr_matmgr_row(c_parm, clang_getCursorType(c_parm))) {
+				h_aclcur_t p_var = aclcur_get_node(id_var, ctx);
+
+				if(p_var)
+					p_var->m_flag0
+						|= aclcur_flag0_reg(ACLCUR_FLAG0_REG_MATMGR_ROW);
+			}
 
 			ae2f_ifezerr(aclcur_store_reg(id_var, id_parm, ctx))
 				return CXChildVisit_Break;

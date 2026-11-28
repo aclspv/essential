@@ -241,6 +241,28 @@ ____
 </div>
 ++++
 
+[quote]
+`__attribute__((annotate("aclspv_rowmgr")))` | `__attribute__((annotate("aclspv_colmgr")))` | `__attribute__((annotate("aclspv_mat_coop(scope, use)")))`
+
+[quote]
+____
+make a matrix type. +
+a matrix is a struct of a single array of a vector type carrying one of the matrix annotations: the array length is the column count, the vector width is the row count, and the vector element type is the component type. +
+the struct wrapper is what lets a matrix be passed and returned by value; a bare array would decay to a pointer. +
+the member read is the matrix itself, so a column is `m.<member>[i]`. +
+a literal `i` is one `OpCompositeExtract`; a runtime `i` has no such form — `OpCompositeExtract` takes its index as an immediate — so every column is extracted with a literal index and the answer is selected, one comparison and one select per column. +
+the annotation marks the struct as a matrix; which of the three it is decides the kind, see <<aclspv_mat_coop,aclspv_mat_coop>>, <<aclspv_rowmgr,aclspv_rowmgr>> and <<aclspv_colmgr,aclspv_colmgr>>.
+the major order is a property of the DECLARATION, not of the type: it changes no type and only decides how the matrix meets memory.
+____
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#d0aa68">float</span> <span style="color:#d8ccd3">f4</span> <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">ext_vector_type</span><span style="color:#857780">(</span><span style="color:#d99462">4</span><span style="color:#857780">)))</span><span style="color:#857780">;</span>
+<span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#c58ba4">__attribute__</span><span style="color:#857780">((</span><span style="color:#7ba9c4">annotate</span><span style="color:#857780">(</span><span style="color:#8fbf91">"aclspv_colmgr"</span><span style="color:#857780">)))</span> <span style="color:#c47791;font-weight:bold">struct</span> <span style="color:#857780">{</span> <span style="color:#d8ccd3">f4</span> <span style="color:#d8ccd3">m_col</span><span style="color:#857780">[</span><span style="color:#d99462">4</span><span style="color:#857780">]</span><span style="color:#857780">;</span> <span style="color:#857780">}</span> <span style="color:#d8ccd3">f32x4x4</span><span style="color:#857780">;</span>  <span style="color:#a99ba3;font-style:italic">/* 4 rows, 4 columns */</span>
+<span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#c58ba4">__attribute__</span><span style="color:#857780">((</span><span style="color:#7ba9c4">annotate</span><span style="color:#857780">(</span><span style="color:#8fbf91">"aclspv_rowmgr"</span><span style="color:#857780">)))</span> <span style="color:#c47791;font-weight:bold">struct</span> <span style="color:#857780">{</span> <span style="color:#d8ccd3">f4</span> <span style="color:#d8ccd3">m_col</span><span style="color:#857780">[</span><span style="color:#d99462">3</span><span style="color:#857780">]</span><span style="color:#857780">;</span> <span style="color:#857780">}</span> <span style="color:#d8ccd3">f32x4x3</span><span style="color:#857780">;</span>  <span style="color:#a99ba3;font-style:italic">/* 4 rows, 3 columns */</span></pre>
+</div>
+++++
+
 [[Inline_and_destructors]]
 === Inline and destructors
 
@@ -666,6 +688,26 @@ ____
 </div>
 ++++
 
+==== entry point arguments
+
+[quote]
+____
+An entry point's argument is a pointer, and the pointer is a storage the shader declares. +
+Its pointee decides the block: a pointer to a named struct becomes a block of one struct, and every other pointee becomes a runtime array of it — `T*` and `T[]` are therefore one form, `struct { T[] }`. +
+A matrix is a struct, so `f32x4x4*` — and any pointer to a named type — is the single-struct form rather than an array.
+____
+
+* `struct T*` lowers to a block of one member of that struct type: `struct { struct T }`.
+* `T*`, `T[]` lower to a block whose member is a runtime array of `T`: `struct { T[] }`. the length is the buffer's, so a subscript on it is a dynamic index by construction.
+* a pointee that is not a plain old value — a function, a pointer, an opaque matrix — is refused rather than wrapped.
+* the pointer's `aclspv_storage_class` and `aclspv_layout` decide the variable's storage class and the block's member layout, as for any other declaration.
+
+[NOTE]
+====
+a cooperative matrix cannot be an interface variable at all: it is opaque, and spir-v allows it only in Function or Private storage or as a function parameter, so a buffer member that holds one is rejected. +
+the way in is a plain element array in the buffer plus a cooperative load.
+====
+
 ==== aclspv_storage_class
 
 [quote]
@@ -1003,6 +1045,74 @@ you cannot specify this with <<aclspv_bltin,aclspv_bltin>>
 </div>
 ++++
 
+==== aclspv_arr_stride
+
+[quote]
+`aclspv_arr_stride(bytes: u32)`
+
+* states the array's own step in bytes.
+* an array's step is normally derived from its element's size and the layout — `std430` keeps it, `std140` rounds it to 16.
+* the spelled step is used verbatim, for the `ArrayStride` decoration and for the array's size, so the member that follows an overridden array moves accordingly.
+* a buffer whose host side packs its elements differently from the layout's rule is the case this exists for.
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#c58ba4">__attribute__</span><span style="color:#857780">((</span><span style="color:#7ba9c4">annotate</span><span style="color:#857780">(</span><span style="color:#8fbf91">"aclspv_arr_stride(32)"</span><span style="color:#857780">)))</span> <span style="color:#d0aa68">f32</span> <span style="color:#d8ccd3">v</span><span style="color:#857780">[</span><span style="color:#d99462">4</span><span style="color:#857780">]</span><span style="color:#857780">;</span>  <span style="color:#a99ba3;font-style:italic">/* ArrayStride 32, size 128 */</span></pre>
+</div>
+++++
+
+==== aclspv_mat_coop
+
+[quote]
+`aclspv_mat_coop(scope: u32, use: u32)`
+
+[WARNING]
+====
+a cooperative matrix needs the Vulkan memory model and SPIR-V 1.6 or later: its load and store carry a Memory Operand, and `SPV_KHR_vulkan_memory_model` requires that version. +
+the memory model and the version are module-wide settings, so they are the caller's to configure.
+====
+
+* marks a matrix type as cooperative.
+* it emits `OpTypeCooperativeMatrixKHR`, so it is NOT an `OpTypeMatrix`: a cooperative matrix is a different SPIR-V type.
+* `scope` and `use` are operands of that type: `scope` is `2` workgroup | `3` subgroup, and `use` is `0` matrix A | `1` matrix B | `2` accumulator.
+* the operands are IDS, not literals, so each may be a specialization constant: `&id` names the id, `#v` and a bare `v` are literals — the same sigils <<aclspv_execmode,aclspv_execmode>> uses.
+* the tile shape still comes from the struct: the vector width is the row count and the column array's length is the column count.
+* a cooperative matrix is opaque: its memory size is 0.
+
+[[matrix-initialization]]
+==== matrix initialization
+
+[quote]
+a matrix aggregates its COLUMNS, so a brace list takes one operand per column and the value is `OpCompositeConstruct` over them:
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68;font-weight:bold">f32x4x4</span> <span style="color:#d8ccd3">m</span> <span style="color:#857780">=</span> <span style="color:#857780">{</span> <span style="color:#857780">*</span><span style="color:#d8ccd3">in</span><span style="color:#857780">,</span> <span style="color:#857780">*</span><span style="color:#d8ccd3">in</span> <span style="color:#857780">+</span> <span style="color:#857780">*</span><span style="color:#d8ccd3">in</span><span style="color:#857780">,</span> <span style="color:#857780">*</span><span style="color:#d8ccd3">in</span><span style="color:#857780">,</span> <span style="color:#857780">*</span><span style="color:#d8ccd3">in</span> <span style="color:#857780">};</span></pre>
+</div>
+++++
+
+* a nested brace list of CONSTANTS — `{ {1.0f, 2.0f, 3.0f, 4.0f}, ... }` — is not supported: the inner list does not carry the column type down. it is reported, not folded, see <<restriction,Restriction>>.
+* every column must have the column's type: a list of the wrong length, or of a different component, is `ACLSPV_COMPILE_UNHANDLED_CARVE`.
+* its load and store still follow `aclspv_rowmgr` | `aclspv_colmgr`, but as the load/store's own Memory Layout operand rather than as a decoration.
+
+==== aclspv_rowmgr
+
+[quote]
+`aclspv_rowmgr`
+
+* states that the DECLARATION stores its matrix row-major.
+* the marker itself only says "this struct is a matrix".
+* where the matrix meets memory, this becomes the `RowMajor` decoration of the member that holds it, next to its `MatrixStride`; column-major is the SPIR-V default and adds nothing.
+
+==== aclspv_colmgr
+
+[quote]
+`aclspv_colmgr`
+
+* states that the DECLARATION stores its matrix column-major.
+* default when neither `aclspv_rowmgr` nor `aclspv_colmgr` is given.
+* the member that holds it takes `MatrixStride` only, since column-major is the SPIR-V default.
+
 ==== aclspv_bltin
 
 [quote]
@@ -1048,12 +1158,187 @@ you cannot specify this with <<aclspv_location,aclspv_location>>
 </div>
 ++++
 
+== LoweredFunctions
+
+[quote]
+____
+A function whose name starts with `aclspv_` is a LOWERED function. +
+The compiler emits its instruction sequence itself, so an implementation is reserved to the compiler: the name may be declared where the user needs its signature, but a body must not be written.
+____
+
+* the declaration is the user's, because the operand and result types are the user's own types. mark it `__attribute__((overloadable))` where one name serves many shapes.
+* a call is lowered in place: it is not a callee, so it is never an `OpFunctionCall`, never an import, and never a body the module waits for. no `LinkageAttributes Import` and no `Linkage` capability is added for it.
+* a name is a lowered function because of its PREFIX, not a table: an `aclspv_*` call that nothing lowers is a compile error.
+* a lowered name matches by PREFIX, so one lowering serves the variants a c signature needs — `aclspv_mat_coopload_a` and `aclspv_mat_coopload_b` are one lane, two matrix uses, because c cannot select a declaration by its result type.
+* an `aclspv_*` function with a BODY is a compile error: see <<restriction,Restriction>>. the same holds for clang's `__builtin_` prefix — both are lowered rather than defined.
+
+[cols="2,3",options="header"]
+|===
+| lowered function | emitted
+
+| <<aclspv_matmul,`aclspv_matmul`>> | `OpMatrixTimesMatrix` / `OpMatrixTimesVector` / `OpVectorTimesMatrix`
+| <<aclspv_matdiag,`aclspv_matdiag`>> | a matrix whose diagonal is the operand
+| <<aclspv_matadd,`aclspv_matadd`>> / <<aclspv_matadd,`aclspv_matsub`>> | column-wise `OpFAdd` / `OpFSub` assembled by `OpCompositeConstruct`
+| <<aclspv_matcvrt,`aclspv_matcvrt`>> | nothing: a re-type between one type's c spellings
+| <<aclspv_mat_coopload,`aclspv_mat_coopload`>> | `OpCooperativeMatrixLoadKHR`
+| <<aclspv_mat_coopload,`aclspv_mat_coopstore`>> | `OpCooperativeMatrixStoreKHR`
+| <<aclspv_mat_coopload,`aclspv_mat_coop_fma`>> | `OpCooperativeMatrixMulAddKHR`
+| <<aclspv_mat_coopload,`aclspv_mat_coop_len`>> | `OpCooperativeMatrixLengthKHR`
+| <<aclspv_ctlbar,`aclspv_ctlbar`>> | `OpControlBarrier`
+| <<aclspv_membar,`aclspv_membar`>> | `OpMemoryBarrier`
+|===
+
+the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names belong to clang, and the compiler only recognises the ones it lowers. the prefix is reserved all the same — a body under it is `ACLSPV_COMPILE_BUILTIN_BODY`, see <<restriction,Restriction>>.
+
+[[aclspv_matmul]]
+=== aclspv_matmul
+
+[quote]
+`aclspv_matmul(a, b)`
+
+* emits the matrix product, chosen from the operand types:
+
+[cols="3,2"]
+|===
+| operands | instruction
+| matrix (r x c) * matrix (c x k) | `OpMatrixTimesMatrix`, result matrix (r x k)
+| matrix (r x c) * vector (c) | `OpMatrixTimesVector`, result vector (r)
+| vector (r) * matrix (r x c) | `OpVectorTimesMatrix`, result vector (c)
+|===
+
+* one spelling covers every product, so the declarations are the user's and carry `__attribute__((overloadable))`.
+* the operand and result types are the matrix types the user declared; the compiler reads the shapes from them.
+* a matrix product needs `a`'s column count to equal `b`'s row count | the vector's width to match the matrix side it meets.
+* the component type of both operands must be the same float type.
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#d0aa68">float</span> <span style="color:#d8ccd3">f32x4</span> <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">ext_vector_type</span><span style="color:#857780">(</span><span style="color:#d99462">4</span><span style="color:#857780">)))</span><span style="color:#857780">;</span>
+<span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#c58ba4">__attribute__</span><span style="color:#857780">((</span><span style="color:#7ba9c4">annotate</span><span style="color:#857780">(</span><span style="color:#8fbf91">"aclspv_colmgr"</span><span style="color:#857780">)))</span> <span style="color:#c47791;font-weight:bold">struct</span> <span style="color:#857780">{</span> <span style="color:#d8ccd3">f32x4</span> <span style="color:#d8ccd3">m_col</span><span style="color:#857780">[</span><span style="color:#d99462">4</span><span style="color:#857780">]</span><span style="color:#857780">;</span> <span style="color:#857780">}</span> <span style="color:#d8ccd3">f32x4x4</span><span style="color:#857780">;</span>
+
+<span style="color:#d0aa68;font-weight:bold">f32x4x4</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_matmul</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">f32x4x4</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">f32x4x4</span><span style="color:#857780">)</span> <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span>
+<span style="color:#d0aa68;font-weight:bold">f32x4</span>   <span style="color:#7ba9c4;font-weight:bold">aclspv_matmul</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">f32x4x4</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">f32x4</span><span style="color:#857780">)</span>   <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span></pre>
+</div>
+++++
+
+[[aclspv_matdiag]]
+=== aclspv_matdiag
+
+[quote]
+`aclspv_matdiag(x)`
+
+* builds a matrix whose diagonal is `x` and whose other entries are zero.
+* `x` is a scalar or a vector; component `i` lands on entry `(i, i)`. Components past the shorter side are dropped, and the remaining diagonal entries stay zero.
+* c forbids converting a scalar or a vector to a struct type, so this call is the only way to spell the conversion.
+* the result type is the call's own type, so the declarations are the user's and carry `__attribute__((overloadable))`.
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68;font-weight:bold">f32x4x4</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_matdiag</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">f32x4</span><span style="color:#857780">)</span>   <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span>
+<span style="color:#d0aa68;font-weight:bold">f32x4x4</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_matdiag</span><span style="color:#857780">(</span><span style="color:#d0aa68">float</span><span style="color:#857780">)</span>   <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span></pre>
+</div>
+++++
+
+[[aclspv_matadd]]
+=== aclspv_matadd / aclspv_matsub
+
+[quote]
+`aclspv_matadd(a, b)` +
+`aclspv_matsub(a, b)`
+
+* the element-wise sum and difference of two matrices of the SAME type: nothing else has a shape for the result, so a mismatch is `ACLSPV_COMPILE_UNHANDLED_CARVE` rather than a coercion.
+* spir-v admits no matrix as an arithmetic RESULT — `OpFAdd` takes a scalar or a vector — so each column is added as a vector and the matrix is assembled with `OpCompositeConstruct`. the module still carries one instruction per column, not per component.
+* a cooperative matrix is a different spir-v type, so it is not summed here.
+* c has no matrix operator, so the calls are the only spelling.
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68;font-weight:bold">f32x4x4</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_matadd</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">f32x4x4</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">f32x4x4</span><span style="color:#857780">)</span> <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span>
+<span style="color:#d0aa68;font-weight:bold">f32x4x4</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_matsub</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">f32x4x4</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">f32x4x4</span><span style="color:#857780">)</span> <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span></pre>
+</div>
+++++
+
+[[aclspv_matcvrt]]
+=== aclspv_matcvrt
+
+[quote]
+`aclspv_matcvrt(m)`
+
+* re-types a matrix between two c types that name ONE spir-v type — a renamed column member, a separate typedef.
+* the value is unchanged and no instruction is emitted: a matrix type id is unique, so a different c spelling of one type is the same id.
+* two matrices that differ in the type itself — component, rows, columns, cooperative — are not convertible and are a hard error.
+
+[[aclspv_mat_coopload]]
+=== aclspv_mat_coopload, aclspv_mat_coopstore
+
+[quote]
+____
+`aclspv_mat_coopload(p : T* [, stride : u32])` +
+`aclspv_mat_coopstore(p : T*, m : coopmatrix [, stride : u32])` +
+`aclspv_mat_coop_fma(a, b, c)` +
+`aclspv_mat_coop_len(m)`
+____
+
+* a cooperative matrix is opaque, so it can never be an interface variable: the way in and out is an element array in a buffer, loaded with `OpCooperativeMatrixLoadKHR` and stored with `OpCooperativeMatrixStoreKHR`.
+* both instructions take the memory layout and the stride as IDS of 32-bit integer constants — not as decorations, and not as literals.
+* the memory layout comes from the matrix type's declaration: `aclspv_rowmgr` is `0` (row-major), and the column-major default is `1`.
+* the stride is the type's own step — the same value a `MatrixStride` would be, one column or one row, depending on the major order.
+* a call MAY spell its own stride, for a buffer whose columns are packed with a padding the type does not name. the argument is the LAST one and is a literal: it is evaluated at the call site and rides as a number, so it never enters the operand stream. a stride smaller than one component cannot describe a step and is rejected, as is an argument that is not a constant.
+* the fma is the product plus an accumulator; spir-v identifies each operand by the USE of its type, so the order is `A`, `B`, `accumulator` and is not the compiler's to choose.
+* the length answers the component count the implementation gives that matrix type: a cooperative matrix is opaque, so its shape is not the declaration's.
+* the declarations are the user's, marked `__attribute__((overloadable))`; the name carries the matrix kind — `aclspv_mat_coopload_a` | `_b` | `_acc` — because a c signature cannot be selected by its result type.
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68;font-weight:bold">coop_row</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_coopload</span><span style="color:#857780">(</span><span style="color:#c47791;font-weight:bold">const</span> <span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#6fa6a8;font-style:italic">*</span> <span style="color:#d8ccd3">p</span><span style="color:#857780">,</span> <span style="color:#d0aa68">unsigned</span> <span style="color:#d8ccd3">stride</span><span style="color:#857780">)</span> <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span>
+<span style="color:#d0aa68">void</span>     <span style="color:#7ba9c4;font-weight:bold">aclspv_coopstore</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#6fa6a8;font-style:italic">*</span> <span style="color:#d8ccd3">p</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">coop_row</span> <span style="color:#d8ccd3">m</span><span style="color:#857780">,</span> <span style="color:#d0aa68">unsigned</span> <span style="color:#d8ccd3">stride</span><span style="color:#857780">)</span> <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span></pre>
+</div>
+++++
+
+[[aclspv_ctlbar]]
+=== aclspv_ctlbar
+
+[quote]
+`aclspv_ctlbar(exec_scope, mem_scope, mem_semantics)`
+
+* emits `OpControlBarrier`.
+* every argument is a CONSTANT: a scope or a semantics mask, never a value. an argument that does not fold to a word-sized non-negative integer is a rejection.
+* the numbers are the spir-v `Scope` and `Memory Semantics` values, so the declaration says nothing this compiler has to interpret.
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68">void</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_ctlbar</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">exec_scope</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">mem_scope</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">mem_semantics</span><span style="color:#857780">)</span><span style="color:#857780">;</span>
+
+<span style="color:#a99ba3;font-style:italic">/* workgroup scope on both, acquire+release semantics */</span>
+<span style="color:#7ba9c4">aclspv_ctlbar</span><span style="color:#857780">(</span><span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d99462">0x8</span> <span style="color:#6fa6a8">|</span> <span style="color:#d99462">0x2</span><span style="color:#857780">)</span><span style="color:#857780">;</span></pre>
+</div>
+++++
+
+[[aclspv_membar]]
+=== aclspv_membar
+
+[quote]
+`aclspv_membar(mem_scope, mem_semantics)`
+
+* emits `OpMemoryBarrier`: the ordering without the control transfer.
+* every argument is a CONSTANT, exactly as <<aclspv_ctlbar,aclspv_ctlbar>> takes them.
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68">void</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_membar</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">mem_scope</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">mem_semantics</span><span style="color:#857780">)</span><span style="color:#857780">;</span></pre>
+</div>
+++++
+
+[[builtin]]
 == Builtin
 
 [quote]
 ____
 Builtin expressions recognised while carving. +
 Unlike <<attributes,Attributes>>, they are not annotations: they use ordinary call syntax (or a vector expression) and are emitted as SPIR-V instructions.
+
+a name is matched by its EXACT spelling. the one exception is this compiler's own `aclspv_` prefix, which tolerates a suffix — `aclspv_mat_coopload_a` and `aclspv_mat_coopload_acc` are one lowering for two matrix kinds, because a c signature cannot be selected by its result type. +
+a `__builtin_` name never carries a suffix: `__builtin_elementwise_fma_x` is an ordinary function, not the `Fma` lowering that `__builtin_elementwise_fma` names.
 ____
 
 [[__builtin_sinf]]
@@ -1292,8 +1577,11 @@ ____
 
 == Restriction
 
+[[restriction]]
 [quote]
 Some statements / extensions may not be planned to be supported for now.
+
+* a body on a function whose name starts with `aclspv_` or `__builtin_`: both prefixes are reserved to a lowering, so `ACLSPV_COMPILE_BUILTIN_BODY` is reported instead of a definition. declare the name for its signature and let a call be lowered; see <<LoweredFunctions,LoweredFunctions>>.
 
 * `VK_KHR_relaxed_block_layout` behaviour (free alignment)
 * Non plain-old-data types
@@ -1304,5 +1592,6 @@ Some statements / extensions may not be planned to be supported for now.
 * global variables
 * pointer to struct on input | output buffer
 * recursion, direct or mutual: rejected by default. SPIR-V itself admits a recursive `OpFunctionCall`, but Vulkan does not — an entry point may not have a call graph with a cycle (`VUID-StandaloneSpirv-None-04634`). a cycle is therefore reported as `ACLSPV_COMPILE_RECURSIVE_CALL` unless `ACLSPV_CTX_FLAG0_ALLOW_RECURSION` says the target tolerates it, in which case the cycle is emitted.
+* a matrix initialized from a nested brace list of constants: the runtime form (one expression per column) is supported, see <<matrix-initialization,matrix initialization>>.
 * `bf16` and `fp8` block-scope variables: those types exist as parameters, pointees, function results and expression values, see <<narrow-float,narrow float types>>.
 * arithmetic, comparison and math on `fp8`: the encodings define no such instructions, see <<narrow-float,narrow float types>>.

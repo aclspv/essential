@@ -36,7 +36,7 @@ aclspv_id_t aclty_mk_struct_single_blk(
 	}
 
 	if(c_memdecorate_offset ^ 0xFFFFFFFF) {
-		aclty_t* ae2f_restrict mbr = aclty_add_struct_mbr_un(cxtp, c_type_member, h_ctx);
+		aclty_t* ae2f_restrict mbr = aclty_add_struct_mbr_un(cxtp, c_type_member, 0, h_ctx);
 		ae2f_ifezerr(mbr)	return 0;
 		cxtp = aclty_find(id, h_ctx);
 	}

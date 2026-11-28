@@ -33,6 +33,10 @@ enum ACLTY_ {
 
 	/** vector */
 	ACLTY_VEC,
+
+	/** matrix */
+	ACLTY_MAT,
+
 	ACLTY_ARR,
 	ACLTY_PTR,
 	ACLTY_STRUCT,
@@ -76,6 +80,24 @@ struct aclty {
 			aclty_id_t	m_type;
 			aclspv_wrd_t	m_num;
 		} m_vec;
+
+		struct {
+			aclty_id_t	m_type;
+			aclspv_wrd_t	m_num_rows;
+			aclspv_wrd_t	m_num_cols;
+			/** a cooperative matrix is a different SPIR-V type, and its
+			 * scope and use are operands OF that type, so all three belong
+			 * to the type identity. the memory major order is not: it
+			 * belongs to the declaration that stores the matrix. */
+			aclspv_wrd_t	m_coop;
+			aclspv_wrd_t	m_coop_scope;
+			aclspv_wrd_t	m_coop_use;
+
+			/** `&id` in the marker: the operand is a specialization
+			 * constant id, not a literal. */
+			aclspv_bool_t	m_coop_scope_spec;
+			aclspv_bool_t	m_coop_use_spec;
+		} m_mat;
 
 		struct {
 			aclty_id_t		m_type;

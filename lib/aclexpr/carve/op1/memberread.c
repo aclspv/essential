@@ -26,6 +26,7 @@
 #include <aclcur/common.h>
 #include <aclcur/op.h>
 #include <aclcur/load.h>
+#include <aclcur/reg/view.h>
 
 
 aclspv_bool_t aclexpr_carve1_memberread(
@@ -38,6 +39,78 @@ aclspv_bool_t aclexpr_carve1_memberread(
 	const aclspv_id_t V = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + 0];
 	const aclspv_wrd_t IDX = (aclspv_wrd_t)rdwr_lst_extra[1].m_literal.m_u64;
 	const aclspv_id_t TY = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_RESTYID];
+
+	/** matrix through a POINTER: `p->col` over a pointer to a matrix names
+	 * the matrix itself — its column member does not exist in SPIR-V — so the
+	 * member read is the matrix loaded through that pointer. */
+	{
+		const aclspv_id_t REG = aclexpr_member_base_ptr(
+				rdwr_lst_extra[1].m_cursor
+				, CTX(rdwr_data));
+
+		ae2f_ifnezerr_strict(REG) {
+			aclspv_id_t TY_POI;
+			aclspv_id_t PTR;
+			aclspv_id_t GHOST;
+			const aclty_t* ae2f_restrict P_POI;
+
+			ae2f_ifezerr(TY_POI = aclexpr_ptr_ty(REG, CTX(rdwr_data))) {
+				err_puts("[carve1::memberread] the base is not a pointer");
+				return ACLEXPR_CARVE_NO;
+			}
+
+			P_POI = aclty_find(TY_POI, CTX(rdwr_data));
+
+			if(P_POI && P_POI->m_class == ACLTY_MAT) {
+				ae2f_ifezerr(PTR = aclexpr_ptrval(REG, CTX(rdwr_data))) {
+					err_puts("[carve1::memberread] no pointer value for the base");
+					return ACLEXPR_CARVE_NO;
+				}
+
+				ae2f_ifezerr(GHOST = aclcur_reg_ghost(PTR, CTX(rdwr_data))) {
+					err_puts("[carve1::memberread] no ghost for the base");
+					return ACLEXPR_CARVE_NO;
+				}
+
+				ae2f_ifezerr(*rdwr_prv_idval = aclcur_load_reg(
+							GHOST, CTX(rdwr_data), 0)) {
+					err_puts("[carve1::memberread] OpLoad of the matrix failed");
+					return ACLEXPR_CARVE_NO;
+				}
+
+				*rdwr_prv_extra = rdwr_lst_extra[1];
+				rdwr_prv_extra->m_type_original = TY_POI;
+				rdwr_prv_extra->m_mask_literal = 0;
+				rdwr_prv_extra->m_extra.m_view.m_reg = GHOST;
+				rdwr_prv_extra->m_state0
+					|= (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_LVALUE_VIEW;
+
+				return ACLEXPR_CARVE_OK;
+			}
+		}
+	}
+
+	/** matrix lane: a matrix is carried by a struct whose only member is
+	 * the column array, and the SPIR-V type is OpTypeMatrix — the array
+	 * member does not exist there. reading member 0 is the matrix itself. */
+	{
+		const h_aclcur_t P_BASE = aclcur_get_node(V, CTX(rdwr_data));
+		const aclty_t* const ae2f_restrict P_MAT
+			= P_BASE ? aclty_find(P_BASE->m_ty, CTX(rdwr_data)) : 0;
+
+		if(P_MAT && P_MAT->m_class == ACLTY_MAT) {
+			if(IDX) {
+				err_puts("[carve1::memberread] a matrix has one member: the columns");
+				return ACLEXPR_CARVE_NO;
+			}
+
+			*rdwr_prv_idval = V;
+			*rdwr_prv_extra = rdwr_lst_extra[0];
+			rdwr_prv_extra->m_type_original = P_BASE->m_ty;
+
+			return ACLEXPR_CARVE_OK;
+		}
+	}
 
 
 	/** ghost view lane (D6/D7): when the base is a pointer (`p->b`) or a

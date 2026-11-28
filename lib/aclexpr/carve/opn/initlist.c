@@ -163,6 +163,26 @@ aclspv_bool_t aclexpr_carve_opn_initlist(
 			}
 			break;
 
+		case ACLTY_MAT:
+			{
+				/** a matrix is a composite of its COLUMNS: OpCompositeConstruct
+				 * takes one operand per column, and a column is the row-wide
+				 * vector. */
+				unless(!P_TY->m_info.m_mat.m_coop) {
+					err_puts("[carve::opn::initlist] a cooperative matrix has no plain column list");
+					return ACLEXPR_CARVE_NO;
+				}
+
+				ae2f_ifezerr(TY_ELM = aclty_mk_vec(
+							P_TY->m_info.m_mat.m_type
+							, P_TY->m_info.m_mat.m_num_rows
+							, CTX(rdwr_data)))
+					return ACLEXPR_CARVE_NO;
+
+				EXPECTED = P_TY->m_info.m_mat.m_num_cols;
+			}
+			break;
+
 		case ACLTY_VEC:
 			{
 				const struct aclutil_cxtp_veccfg_t V = aclty_get_veccfg(TY_RES, CTX(rdwr_data));

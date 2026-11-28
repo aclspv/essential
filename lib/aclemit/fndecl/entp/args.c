@@ -47,6 +47,7 @@
 #include <aclval.h>
 
 #include <aclattr/storage_class.h>
+#include <aclattr/arr_stride.h>
 #include <aclattr/location.h>
 #include <aclattr/layout.h>
 
@@ -303,10 +304,13 @@ static aclspv_compile_t s_arg_ty(
 		aclspv_id_t ae2fcc_arg_sarr_restrict(r_var_elm_type_id, 1)
 		) {
 	const aclspv_wrd_t storage_class = c_storage_class;
+	aclty_mk_by_cursor_default_t CFG;
 
 	/** from cursor */
 	aclspv_id_t var_type_id = 0;
 	aclspv_id_t var_elm_type_id = 0;
+
+	CFG.m_storage_class = (enum SpvStorageClass_)storage_class;
 
 	switch(storage_class) {
 		default:
@@ -329,10 +333,11 @@ static aclspv_compile_t s_arg_ty(
 				return ACLSPV_COMPILE_UNHANDLED_ARGS;
 			}
 
-			ae2f_ifezerr(var_type_id = aclty_mk_by_cursor_default(
+			ae2f_ifezerr(var_type_id = aclty_mk_by_cursor_default3(
 						h_cur
 						, PARAM_TY
 						, CTX
+						, CFG
 						)) {
 				return ACLSPV_COMPILE_UNHANDLED_ARGS;
 			}
@@ -385,10 +390,14 @@ static aclspv_compile_t s_arg_ty(
 								a.m_id = 0;
 								a.m_lit.m_max = 0;
 
-								ae2f_ifezerr(var_elm_type_id = aclty_mk_arr3(
+								/** the runtime array's step is the DECLARATION's
+								 * when it names one: the host side of the
+								 * buffer may pack the elements differently. */
+								ae2f_ifezerr(var_elm_type_id = aclty_mk_arr4(
 											id_elm
 											, a
 											, 4
+											, aclattr_find_arr_stride(h_cur, PARAM_TY)
 											, CTX
 											)) {
 									return ACLSPV_COMPILE_UNHANDLED_ARGS;
@@ -413,6 +422,7 @@ static aclspv_compile_t s_arg_ty(
 					case ACLTY_VEC:
 					case ACLTY_RESERVED:
 					case ACLTY_STRUCT_MBR:
+					case ACLTY_MAT:
 					default:
 						return ACLSPV_COMPILE_UNHANDLED_ARGS;
 				}
@@ -427,10 +437,11 @@ static aclspv_compile_t s_arg_ty(
 			 * variable's pointee is a single-member Block wrapper (the
 			 * Vulkan idiom), exactly like a storage-buffer argument. */
 		case SpvStorageClassPushConstant:
-			ae2f_ifezerr(var_type_id = aclty_mk_by_cursor_default(
+			ae2f_ifezerr(var_type_id = aclty_mk_by_cursor_default3(
 						h_cur
 						, PARAM_TY
 						, CTX
+						, CFG
 						)) {
 				return ACLSPV_COMPILE_UNHANDLED_ARGS;
 			}
@@ -471,10 +482,11 @@ static aclspv_compile_t s_arg_ty(
 
 		case SpvStorageClassInput:
 		case SpvStorageClassOutput:
-			ae2f_ifezerr(var_type_id = aclty_mk_by_cursor_default(
+			ae2f_ifezerr(var_type_id = aclty_mk_by_cursor_default3(
 						h_cur
 						, PARAM_TY
 						, CTX
+						, CFG
 						)) {
 				return ACLSPV_COMPILE_UNHANDLED_ARGS;
 			}
@@ -553,10 +565,11 @@ static aclspv_compile_t s_arg_ty(
 			 * on anything: this should be understood as a thing inside a struct
 			 **/
 		case SpvStorageClassWorkgroup:
-			ae2f_ifezerr(var_type_id = aclty_mk_by_cursor_default(
+			ae2f_ifezerr(var_type_id = aclty_mk_by_cursor_default3(
 						h_cur
 						, PARAM_TY
 						, CTX
+						, CFG
 						)) {
 				return ACLSPV_COMPILE_UNHANDLED_ARGS;
 			}
@@ -614,6 +627,7 @@ static aclspv_compile_t s_arg_ty(
 						}
 						break;
 
+					case ACLTY_MAT:
 					default:
 						/** fixed-size value (struct, vector, ...): used as-is. */
 						break;

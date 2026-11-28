@@ -351,6 +351,13 @@ if(ae2f_TEST)
 	endforeach()
 endif()
 
+# TEMP DBG: surface _aclctx_err_log messages in a release build
+target_compile_options(aclspv-aclemit PRIVATE -UNDEBUG)
+target_compile_options(aclspv-aclexpr PRIVATE -UNDEBUG)
+target_compile_options(aclspv-aclty PRIVATE -UNDEBUG)
+target_compile_options(aclspv-aclcur PRIVATE -UNDEBUG)
+target_compile_options(aclspv-essential-public PRIVATE -UNDEBUG)
+
 include(./cmake/predef.cmake)
 
 message(STATUS "[aclspv_essential_predef]")
@@ -372,6 +379,7 @@ aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_OPACC_IDX_MAX" 64
 aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_NO_MALLOC" 1)
 aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_ROOT_PATH" "\"${PROJECT_SOURCE_DIR}\"")
 aclspv_predef_switch(aclspv-aclty	PUBLIC		"ACLSPV_TYPE_FLOAT_ALIAS" 1)
+aclspv_predef_switch(aclspv-aclty	PUBLIC		"ACLSPV_MATRIX" 1)
 aclspv_predef_switch(aclspv-aclmem	PUBLIC		"ACLMEMCPY" 0)
 aclspv_predef_switch(aclspv-aclmem	PUBLIC		"ACLMEMZERO" 0)
 aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_MATH_LITERAL"	1)
@@ -401,6 +409,13 @@ endif()
 
 if(ACLSPV_SCLR_F8_E4M3 AND ACLSPV_SCLR_F8_E5M2)
 	aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/comp-fp8/)
+endif()
+
+if(ACLSPV_MATRIX)
+	aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/mat/)
+
+	# the negative counterpart writes no module, so it carries no spirv-val.
+	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/mat-fail/)
 endif()
 
 message(STATUS ""

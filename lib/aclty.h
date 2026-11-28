@@ -23,6 +23,7 @@
 
 #include "./aclty/arr.h"
 #include "./aclty/vec.h"
+#include "./aclty/mat.h"
 #include "./aclty/ptr.h"
 #include "./aclty/struct.h"
 #include "./aclty/fn.h"

@@ -196,11 +196,112 @@ void aclty_free_struct_mbr(aclty_t* ae2f_restrict fini, h_aclspv_ctx_t h_ctx) {
 
 #include <aclconst/align.h>
 
+/** the vector type whose size is the stride of one matrix step. */
+static aclspv_id_t s_mat_stride(
+		const aclty_t* const ae2f_restrict P_MAT,
+		const aclspv_bool_t c_row,
+		h_aclspv_ctx_t h_ctx
+		) {
+	/** column-major steps a column, row-major steps a row — so the row-major
+	 * stride is the width of one ROW vector. */
+	return aclty_mk_vec(
+			P_MAT->m_info.m_mat.m_type
+			, c_row
+				? P_MAT->m_info.m_mat.m_num_cols
+				: P_MAT->m_info.m_mat.m_num_rows
+			, h_ctx);
+}
+
+/** decorate the member just added when it is a matrix.
+ *
+ * SPIR-V puts a matrix's memory shape on the MEMBER: `MatrixStride` is the
+ * distance between steps, and `RowMajor` says the order is not the default
+ * column-major. an array of matrices takes the same decorations.
+ *
+ * this runs here, next to the member's Offset, because that is where the member
+ * node and its decoration list belong to this struct — decorating from the
+ * caller after the add lands in the struct's own list instead.
+ * */
+static aclspv_bool_t s_cfg_mbr_mat(
+		const aclspv_id_t		c_id_struct,
+		const aclspv_wrd_t		c_idx,
+		aclspv_id_t			c_mbr_ty,
+		const aclspv_bool_t		c_row,
+		h_aclspv_ctx_t			h_ctx
+		) {
+	const aclspv_id_t	ID_STRUCT = c_id_struct;
+	const aclspv_wrd_t	IDX = c_idx;
+	aclspv_id_t		ID_ELEM;
+	aclty_t* ae2f_restrict	S;
+	aclty_t* ae2f_restrict	M;
+	aclty_t* ae2f_restrict	P;
+	aclspv_id_t		STRIDE_TY;
+	aclspv_wrd_t		STRIDE;
+
+	/** a builtin member type has no node: it is never a matrix. */
+	P = aclty_find(c_mbr_ty, h_ctx);
+
+	unless(P)
+		return 1;
+
+	if(P->m_class == ACLTY_ARR) {
+		ae2f_ifezerr(ID_ELEM = P->m_info.m_arr.m_type)
+			return 0;
+
+		P = aclty_find(ID_ELEM, h_ctx);
+
+		unless(P)
+			return 1;
+	}
+
+	unless(P->m_class == ACLTY_MAT)
+		return 1;
+
+	/** an opaque matrix has no stride to describe. */
+	if(P->m_info.m_mat.m_coop)
+		return 1;
+
+	ae2f_ifezerr(STRIDE_TY = s_mat_stride(P, c_row, h_ctx))
+		return 0;
+
+	STRIDE = aclty_getsize(STRIDE_TY, h_ctx).m_lit.m_wrd;
+
+	/** column-major is the SPIR-V default, so only the other order is named.
+	 * every decoration may grow the arena: re-fetch on each step. */
+	if(c_row) {
+		aclty_t* ae2f_restrict D;
+
+		ae2f_ifezerr(S = aclty_find(ID_STRUCT, h_ctx))		return 0;
+		ae2f_ifezerr(M = aclty_get_struct_mbr(S, IDX, h_ctx))	return 0;
+
+		ae2f_ifezerr(D = aclty_cfg_struct_mdcr(M, SpvDecorationRowMajor, h_ctx))
+			return 0;
+
+		D->m_info.m_dcr.m_num_oprnd = 0;
+	}
+
+	{
+		aclty_t* ae2f_restrict D;
+
+		ae2f_ifezerr(S = aclty_find(ID_STRUCT, h_ctx))		return 0;
+		ae2f_ifezerr(M = aclty_get_struct_mbr(S, IDX, h_ctx))	return 0;
+
+		ae2f_ifezerr(D = aclty_cfg_struct_mdcr(M, SpvDecorationMatrixStride, h_ctx))
+			return 0;
+
+		D->m_info.m_dcr.m_num_oprnd = 1;
+		D->m_info.m_dcr.m_oprnd[0] = STRIDE;
+	}
+
+	return 1;
+}
+
 /** grow as struct */
 #if	1
 aclty_t* aclty_add_struct_mbr_std430(
 		aclty_t* ae2f_restrict rdwr_struct,
 		aclspv_id_t c_id,
+		const aclspv_bool_t c_row,
 		h_aclspv_ctx_t h_ctx) {
 	aclty_t* ae2f_restrict mbr;
 	aclspv_wrd_t pad = (aclspv_wrd_t)(rdwr_struct - __get_type_uniques(h_ctx));
@@ -231,8 +332,17 @@ aclty_t* aclty_add_struct_mbr_std430(
 		;
 
 	rdwr_struct->m_sizeof = aclconst_alignup1(rdwr_struct->m_sizeof, rdwr_struct->m_alignof, h_ctx);
-	ae2f_ifezerr(mbr = aclty_struct_add_mbr(rdwr_struct, c_id, h_ctx))
-		return 0;
+	{
+		const aclspv_id_t	C_ID_STRUCT = rdwr_struct->m_type_id;
+		const aclspv_wrd_t	C_IDX
+			= (aclspv_wrd_t)(rdwr_struct->m_info.m_struct.m_num_mbr);
+
+		ae2f_ifezerr(mbr = aclty_struct_add_mbr(rdwr_struct, c_id, h_ctx))
+			return 0;
+
+		ae2f_ifezerr(s_cfg_mbr_mat(C_ID_STRUCT, C_IDX, c_id, c_row, h_ctx))
+			return 0;
+	}
 
 	rdwr_struct = &__get_type_uniques(h_ctx)[pad];
 
@@ -296,6 +406,7 @@ aclty_t* aclty_add_struct_mbr_std430(
 	}
 
 	rdwr_struct->m_sizeof = aclconst_alignup1(rdwr_struct->m_sizeof, rdwr_struct->m_alignof, h_ctx);
+
 	return mbr;
 }
 #endif
@@ -304,6 +415,7 @@ aclty_t* aclty_add_struct_mbr_std430(
 aclty_t* aclty_add_struct_mbr_std140(
 		aclty_t* ae2f_restrict rdwr_struct,
 		aclspv_id_t c_id,
+		const aclspv_bool_t c_row,
 		h_aclspv_ctx_t h_ctx) {
 	aclty_t* ae2f_restrict mbr;
 	aclspv_wrd_t pad = (aclspv_wrd_t)(rdwr_struct - __get_type_uniques(h_ctx));
@@ -341,6 +453,7 @@ aclty_t* aclty_add_struct_mbr_std140(
 			case ACLTY_STRUCT:
 			case ACLTY_VEC:
 			case ACLTY_ARR:
+			case ACLTY_MAT:
 				mbrty->m_alignof = mbrty->m_alignof > 16
 					? mbrty->m_alignof
 					: 16;
@@ -352,8 +465,17 @@ aclty_t* aclty_add_struct_mbr_std140(
 	}
 
 	rdwr_struct->m_sizeof = aclconst_alignup1(rdwr_struct->m_sizeof, rdwr_struct->m_alignof, h_ctx);
-	ae2f_ifezerr(mbr = aclty_struct_add_mbr(rdwr_struct, c_id, h_ctx))
-		return 0;
+	{
+		const aclspv_id_t	C_ID_STRUCT = rdwr_struct->m_type_id;
+		const aclspv_wrd_t	C_IDX
+			= (aclspv_wrd_t)(rdwr_struct->m_info.m_struct.m_num_mbr);
+
+		ae2f_ifezerr(mbr = aclty_struct_add_mbr(rdwr_struct, c_id, h_ctx))
+			return 0;
+
+		ae2f_ifezerr(s_cfg_mbr_mat(C_ID_STRUCT, C_IDX, c_id, c_row, h_ctx))
+			return 0;
+	}
 
 	rdwr_struct = &__get_type_uniques(h_ctx)[pad];
 
@@ -424,6 +546,7 @@ aclty_t* aclty_add_struct_mbr_std140(
 aclty_t* aclty_add_struct_mbr_un(
 		aclty_t* ae2f_restrict rdwr_struct,
 		aclspv_id_t c_id,
+		ae2f_unused const aclspv_bool_t c_row,
 		h_aclspv_ctx_t h_ctx) {
 	aclspv_wrd_t new_algn = aclty_getalign(c_id, h_ctx);
 	aclconst_specsz new_sz = (aclty_getsize(c_id, h_ctx));

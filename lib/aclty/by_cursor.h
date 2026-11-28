@@ -45,11 +45,42 @@ aclty_id_t aclty_mk_by_cursor(
  * the cursor carries the annotations (aclspv_storage_class, aclspv_layout,
  * ...), which the clang type does not; pass the DECLARED type, not a
  * canonicalised one, or the typedef holding them is already gone. */
-aclty_id_t aclty_mk_by_cursor_default(
+/** what a type is being built FOR.
+ *
+ * it is not a property of the type — a matrix is a matrix wherever it is built
+ * — but a type may not be allowed everywhere: an opaque one (a cooperative
+ * matrix) can only live in Function or Private storage, or be a function
+ * parameter. this carries that context down the recursion so every type can
+ * check itself, and it is a struct so a later constraint can be added without
+ * another entry point.
+ *
+ * `SpvStorageClassMax` means "not specified". */
+typedef struct {
+	enum SpvStorageClass_	m_storage_class;
+} aclty_mk_by_cursor_default_t;
+
+aclty_id_t aclty_mk_by_cursor_default3(
+		const CXCursor			c_cursor,
+		const CXType			c_type,
+		const h_aclspv_ctx_t		h_ctx,
+		const aclty_mk_by_cursor_default_t c_cfg
+		);
+
+ae2f_inline_f static aclspv_id_t aclty_mk_by_cursor_default(
 		const CXCursor		c_cursor,
 		const CXType		c_type,
 		const h_aclspv_ctx_t	h_ctx
-		); 
+		) {
+	{
+		aclty_mk_by_cursor_default_t CFG;
+		CFG.m_storage_class = SpvStorageClassMax;
+		return aclty_mk_by_cursor_default3(
+				c_cursor
+				, c_type
+				, h_ctx
+				, CFG);
+	}
+}
 
 ae2f_inline_f static aclty_id_t aclty_mk_by_cursor_default2(
 		const CXCursor		c_cur,

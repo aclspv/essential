@@ -273,6 +273,14 @@ ae2f_inline_f static aclspv_id_t aclexpr_sub_elm_ty(
 					return P_TY->m_info.m_ptr.m_type;
 				}
 
+			case ACLTY_MAT:
+				/** matrix: one level, the column vector type. */
+				return aclty_mk_vec(
+						P_TY->m_info.m_mat.m_type
+						, P_TY->m_info.m_mat.m_num_rows
+						, h_ctx
+						);
+
 			default:
 				return 0;
 		}
