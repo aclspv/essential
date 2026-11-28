@@ -97,8 +97,14 @@ aclspv_bool_t aclexpr_carve1_memberread(
 	 * member does not exist there. reading member 0 is the matrix itself. */
 	{
 		const h_aclcur_t P_BASE = aclcur_get_node(V, CTX(rdwr_data));
+		/** a base that is a CONSTANT value — a matrix built from a brace list
+		 * is one — has no cursor node; its type is the one the operand
+		 * recorded on the way in. */
+		const aclspv_id_t TY_BASE = P_BASE
+			? P_BASE->m_ty
+			: rdwr_lst_extra[0].m_type_original;
 		const aclty_t* const ae2f_restrict P_MAT
-			= P_BASE ? aclty_find(P_BASE->m_ty, CTX(rdwr_data)) : 0;
+			= TY_BASE ? aclty_find(TY_BASE, CTX(rdwr_data)) : 0;
 
 		if(P_MAT && P_MAT->m_class == ACLTY_MAT) {
 			if(IDX) {
@@ -108,7 +114,7 @@ aclspv_bool_t aclexpr_carve1_memberread(
 
 			*rdwr_prv_idval = V;
 			*rdwr_prv_extra = rdwr_lst_extra[0];
-			rdwr_prv_extra->m_type_original = P_BASE->m_ty;
+			rdwr_prv_extra->m_type_original = TY_BASE;
 
 			return ACLEXPR_CARVE_OK;
 		}
