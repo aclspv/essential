@@ -310,7 +310,13 @@ enum ACLEXPR_OPCFGX_STATE0_ {
 	/** this l-value is a matrix column (`m.m_col[i]`): m_extra.m_matcol is
 	 * valid, and a compound assignment through it is a read-modify-write of
 	 * the whole matrix (OpCompositeInsert + store). */
-	ACLEXPR_OPCFGX_STATE0_LVALUE_MAT_COL	= 0x80
+	ACLEXPR_OPCFGX_STATE0_LVALUE_MAT_COL	= 0x80,
+
+	/** the matrix column above was read at a RUNTIME index: `m_matcol.m_idx`
+	 * is that index's id rather than an immediate, so the store-back reaches
+	 * the column through an access chain in the matrix's storage instead of
+	 * rebuilding the value with `OpCompositeInsert`. */
+	ACLEXPR_OPCFGX_STATE0_LVALUE_MAT_COL_DYN	= 0x100
 };
 
 /**

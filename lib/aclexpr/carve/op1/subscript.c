@@ -364,6 +364,13 @@ static aclspv_bool_t s_mat_col_temp(
  * member. both are accepted, and both must name a matrix variable: a matrix
  * temporary has no storage to write back to.
  * */
+/** the storage view of a matrix member, defined below. */
+static aclspv_id_t s_mat_member_view(
+		const CXCursor		c_expr,
+		const aclspv_id_t	c_ty_mat,
+		h_aclspv_ctx_t		h_ctx
+		);
+
 static aclspv_id_t s_mat_lvalue_reg(
 		const CXCursor		c_lval,
 		const h_aclspv_ctx_t	h_ctx
@@ -387,7 +394,52 @@ static aclspv_id_t s_mat_lvalue_reg(
 		}
 	}
 
-	return s_mat_base_reg(c_lval, h_ctx);
+	REG = s_mat_base_reg(c_lval, h_ctx);
+
+	if(REG)
+		return REG;
+
+	/** no register names it: the matrix is a member of a struct reached
+	 * through a POINTER (`p->m`). its STORAGE is still nameable — the same
+	 * member view a plain column write builds. */
+	{
+		aclexpr_opnd_t	BASE;
+		aclspv_id_t	TY_MAT;
+
+		/** `c_lval` is the COLUMN member (`p->m.c`); the matrix is its own
+		 * base (`p->m`), whose type is the one this read resolved. */
+		{
+			CXCursor		CH;
+			struct aclattr_getkinder K;
+
+			CH = clang_getNullCursor();
+			K.m_cursor	= &CH;
+			K.m_res		= CXChildVisit_Break;
+			K.m_num_wanted	= 1;
+			K.m_num_grepped	= 0;
+
+			clang_visitChildren(
+					aclexpr_expr_unwrap(c_lval)
+					, s_aclattr_getkinder_visit
+					, &K);
+
+			unless(K.m_num_grepped)
+				return 0;
+
+			BASE.m_c = CH;
+			BASE.m_has = 1;
+		}
+
+		ae2f_ifezerr(TY_MAT = aclty_mk_by_cursor_default(
+					BASE.m_c, clang_getCursorType(BASE.m_c), h_ctx))
+			return 0;
+
+		if(clang_getCursorKind(aclexpr_expr_unwrap(BASE.m_c))
+				== CXCursor_MemberRefExpr)
+			return s_mat_member_view(BASE.m_c, TY_MAT, h_ctx);
+	}
+
+	return 0;
 }
 
 /** the ordinal of the field a member reference names, in its record. */
@@ -1099,21 +1151,44 @@ aclspv_bool_t aclexpr_carve2_subscript(
 			 * storage, so nothing is recorded and a compound assignment
 			 * through it stays an error. */
 			{
+				/** the matrix operand already knows its STORAGE when it came
+				 * through a pointer (`p->m` names a view). otherwise the
+				 * l-value cursor has to name a register. */
 				const aclspv_id_t LVAL_REG
-					= s_mat_lvalue_reg(rdwr_lst_extra[0].m_cursor, CTX(rdwr_data));
+					= (rdwr_lst_extra[0].m_state0
+							& (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_LVALUE_VIEW)
+						? rdwr_lst_extra[0].m_extra.m_view.m_reg
+						: s_mat_lvalue_reg(
+								rdwr_lst_extra[0].m_cursor, CTX(rdwr_data));
 
-				/** a runtime index has no immediate form for the store-back,
-				 * so no l-value is recorded and a compound assignment through
-				 * it stays an error rather than a wrong module. */
-				if(IS_LIT
-						&& LVAL_REG
+				/** a runtime index has no immediate form for a value
+				 * rebuild, so the store-back goes through the matrix's own
+				 * STORAGE instead: the index id rides along and
+				 * `LVALUE_MAT_COL_DYN` says which lane to take. */
+				if(LVAL_REG
 						&& aclcur_get_node(LVAL_REG, CTX(rdwr_data))) {
+					/** the column is what this read NAMED: the matrix
+					 * operand's own view-shaped l-value is not the column's,
+					 * so its bits must not win in the store-back. */
+					rdwr_prv_extra->m_state0 &= (aclspv_wrd_t)~(
+							(aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_LVALUE_VIEW
+							| (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_LVALUE_VEC_ELM);
+
 					rdwr_prv_extra->m_state0
 						|= (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_LVALUE_MAT_COL;
 					rdwr_prv_extra->m_extra.m_matcol.m_reg	= LVAL_REG;
-					rdwr_prv_extra->m_extra.m_matcol.m_idx	= IDX_LIT;
 					rdwr_prv_extra->m_extra.m_matcol.m_mat	= MAT_VAL;
 					rdwr_prv_extra->m_extra.m_matcol.m_ty	= TY_BASE;
+
+					if(IS_LIT) {
+						rdwr_prv_extra->m_extra.m_matcol.m_idx = IDX_LIT;
+					}
+					else {
+						rdwr_prv_extra->m_state0
+							|= (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_LVALUE_MAT_COL_DYN;
+						rdwr_prv_extra->m_extra.m_matcol.m_idx
+							= rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + 1];
+					}
 				}
 			}
 
