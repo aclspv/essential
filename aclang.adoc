@@ -1188,6 +1188,7 @@ ____
 | <<aclspv_mat_coop_cvrtuse,`aclspv_mat_coop_cvrtuse`>> | `OpCooperativeMatrixConvertUseEXT` (`SPV_EXT_cooperative_matrix_maintenance1`)
 | <<aclspv_mat_coop_get_coord,`aclspv_mat_coop_get_coord`>> | `OpCooperativeMatrixGetCoordinateEXT` (`SPV_EXT_cooperative_matrix_maintenance1`)
 | <<aclspv_mat_coop_reduce,`aclspv_mat_coop_reduce`>> | `OpCooperativeMatrixReduceEXT` (`SPV_EXT_cooperative_matrix_maintenance1`)
+| <<aclspv_mat_coop_perelm,`aclspv_mat_coop_perelm`>> | `OpCooperativeMatrixPerElementOpEXT` (`SPV_EXT_cooperative_matrix_maintenance1`)
 | <<aclspv_ctlbar,`aclspv_ctlbar`>> | `OpControlBarrier`
 | <<aclspv_membar,`aclspv_membar`>> | `OpMemoryBarrier`
 |===
@@ -1315,6 +1316,30 @@ ____
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
 <pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68;font-weight:bold">coop_row</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_coopload</span><span style="color:#857780">(</span><span style="color:#c47791;font-weight:bold">const</span> <span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#6fa6a8;font-style:italic">*</span> <span style="color:#d8ccd3">p</span><span style="color:#857780">,</span> <span style="color:#d0aa68">unsigned</span> <span style="color:#d8ccd3">stride</span><span style="color:#857780">)</span> <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span>
 <span style="color:#d0aa68">void</span>     <span style="color:#7ba9c4;font-weight:bold">aclspv_coopstore</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#6fa6a8;font-style:italic">*</span> <span style="color:#d8ccd3">p</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">coop_row</span> <span style="color:#d8ccd3">m</span><span style="color:#857780">,</span> <span style="color:#d0aa68">unsigned</span> <span style="color:#d8ccd3">stride</span><span style="color:#857780">)</span> <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span></pre>
+</div>
+++++
+
+[[aclspv_mat_coop_perelm]]
+=== aclspv_mat_coop_perelm
+
+[quote]
+`aclspv_mat_coop_perelm(m, f)`
+
+* `OpCooperativeMatrixPerElementOpEXT`, from `SPV_EXT_cooperative_matrix_maintenance1`: `f` runs once per element with that element's ROW, its COLUMN and its VALUE, and what it returns becomes the same element of the result.
+* the result type must MATCH the operand's: the op walks the matrix, it does not reshape it. a declaration that says otherwise is refused.
+* `f` names a function — the instruction takes an `OpFunction` id, not a value — so the declaration spells it as a function pointer and the argument is a plain name:
+  ```
+  f32 weight(i32 row, i32 col, f32 v) { return v * (f32)(row + col); }
+  coop_acc aclspv_mat_coop_perelm(coop_acc m, f32 (*f)(i32, i32, f32))
+      __attribute__((overloadable));
+  ```
+  the first two parameters are 32-bit integers, the third is the component, and the result is the component. naming it is a USE: its body is emitted, and emitted BEFORE the body that names it, as a call's is.
+* the extension also allows further parameters fed by pass-through operands; those are NOT accepted yet, so a function taking any is refused rather than called with nothing bound.
+* the module gains `OpCapability CooperativeMatrixPerElementOperationsEXT` and `OpExtension "SPV_EXT_cooperative_matrix_maintenance1"` on first use.
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d8ccd3">r</span> <span style="color:#857780">=</span> <span style="color:#7ba9c4">aclspv_mat_coop_perelm</span><span style="color:#857780">(</span><span style="color:#d8ccd3">m</span><span style="color:#857780">,</span> <span style="color:#d8ccd3">weight</span><span style="color:#857780">);</span></pre>
 </div>
 ++++
 

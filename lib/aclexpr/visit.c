@@ -49,6 +49,7 @@
 #include "./visit/op2/matadd.h"
 #include "./visit/op2/coopcoord.h"
 #include "./visit/opn/coopreduce.h"
+#include "./visit/opn/coopperelm.h"
 #include "./visit/op3/cond.h"
 #include "./visit/op1/glslmath.h"
 #include "./visit/op1/matdiag.h"
@@ -539,6 +540,16 @@ enum CXChildVisitResult aclexpr_visit(
 		cgcsdef(OPN_COOPREDUCE):
 		{
 			cgjmp(aclexpr_visit_opn_coopreduce(
+						h_cur, rdwr_data
+						, cgcase(OP_DONE)
+						, cgcase(OP_FAIL)
+						, cgcase(OPN_COOPPERELM)
+						));
+		}
+
+		cgcsdef(OPN_COOPPERELM):
+		{
+			cgjmp(aclexpr_visit_opn_coopperelm(
 						h_cur, rdwr_data
 						, cgcase(OP_DONE)
 						, cgcase(OP_FAIL)
