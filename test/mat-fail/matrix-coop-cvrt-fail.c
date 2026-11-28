@@ -127,6 +127,15 @@ S_TAIL("a_u32 aclspv_matcvrt(acc_i32 m) __attribute__((overloadable));\n",
 	"au = aclspv_matcvrt(mi)"),
 };
 
+/** a transpose rides on the instruction, and `OpBitcast` cannot be decorated
+ * with one: the tile keeps its sides along with its use. */
+static const char* const K_SIGN_TR[] = {
+S_TAIL("a_u32 aclspv_matcvrt(acc_i32 m)\n"
+	"    __attribute__((overloadable))\n"
+	"    __attribute__((annotate(\"aclspv_mat_coop_transpose\")));\n",
+	"au = aclspv_matcvrt(mi)"),
+};
+
 static char s_src[4096];
 
 static aclspv_compile_t s_build(const char* const* c_kernel, unsigned c_n) {
@@ -215,6 +224,15 @@ int main(void) {
 
 	if(!RET) {
 		fputs("[matrix-coop-cvrt-fail] a signedness conversion moved the use, "
+				"which OpBitcast cannot carry\n", stderr);
+		return EXIT_FAILURE;
+	}
+
+	RET = s_build(K_SIGN_TR, (unsigned)(sizeof(K_SIGN_TR) / sizeof(K_SIGN_TR[0])));
+	printf("aclspv_compile signedness with a transpose: %d\n", (int)RET);
+
+	if(!RET) {
+		fputs("[matrix-coop-cvrt-fail] a signedness conversion transposed, "
 				"which OpBitcast cannot carry\n", stderr);
 		return EXIT_FAILURE;
 	}

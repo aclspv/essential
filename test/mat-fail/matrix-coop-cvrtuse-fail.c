@@ -44,6 +44,10 @@ static const char* const s_head[] = {
 "    struct { f32x4 c[4]; } a_sg;\n",
 "typedef __attribute__((annotate(\"aclspv_mat_coop(#3, #0)\")))\n",
 "    struct { f32x4 c[3]; } a_sg_wide;\n",
+"typedef _Float16 f16;\n",
+"typedef f16 f16x4 __attribute__((ext_vector_type(4)));\n",
+"typedef __attribute__((annotate(\"aclspv_mat_coop(#3, #0)\")))\n",
+"    struct { f16x4 c[4]; } a_sg_f16;\n",
 };
 
 /* each kernel is compiled on its own; the placeholder above is replaced. */
@@ -115,6 +119,26 @@ static const char* const K_TR_USE[] = {
 "    b = aclspv_mat_coop_cvrtuse(a);\n",
 "    in[0] = 0.0f;\n",
 "    out[0] = 0.0f;\n",
+"    b = b;\n",
+"}\n",
+};
+
+/** the extension relaxes a SIGNEDNESS difference and nothing more: a component
+ * of another kind — or of another bit width — is what the component conversion
+ * of <<aclspv_matcvrt,`aclspv_matcvrt`>> is for. */
+static const char* const K_COMPONENT[] = {
+"a_sg_f16 aclspv_mat_coop_cvrtuse(acc_sg m) __attribute__((overloadable));\n",
+"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
+"void t(\n",
+"    __attribute__((annotate(\"aclspv_storage_class(12)\"))) f32* in,\n",
+"    __attribute__((annotate(\"aclspv_storage_class(12)\"))) f16* out\n",
+") {\n",
+"    acc_sg a;\n",
+"    a_sg_f16 b;\n",
+"    b = aclspv_mat_coop_cvrtuse(a);\n",
+"    in[0] = 0.0f;\n",
+"    out[0] = (f16)0.0f;\n",
 "    b = b;\n",
 "}\n",
 };
@@ -200,6 +224,15 @@ int main(void) {
 
 	if(!RET) {
 		fputs("[matrix-coop-cvrtuse-fail] a transposing conversion produced an accumulator\n", stderr);
+		return EXIT_FAILURE;
+	}
+
+	RET = s_build(K_COMPONENT, (unsigned)(sizeof(K_COMPONENT) / sizeof(K_COMPONENT[0])));
+	printf("aclspv_compile component: %d\n", (int)RET);
+
+	if(!RET) {
+		fputs("[matrix-coop-cvrtuse-fail] a component of another kind was "
+				"converted by the use conversion\n", stderr);
 		return EXIT_FAILURE;
 	}
 

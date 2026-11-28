@@ -1420,7 +1420,7 @@ ____
 * the module gains `OpExtension "SPV_EXT_cooperative_matrix_maintenance1"` and `OpCapability CooperativeMatrixConversionsEXT` on first use.
 * the result type is the call's own type, so the declarations are the user's and carry `__attribute__((overloadable))`.
 * the extension's rules are checked, and a violation is reported rather than emitted:
-** the component is shared, or an integer type differing only in signedness.
+** the component is shared, or an integer type of ONE bit width — a signedness difference is the extension's to carry, and `OpCooperativeMatrixConvertUseEXT` renames the bits as it goes.
 ** `Scope` matches: a workgroup tile is not the same tile as a subgroup one.
 ** the direction is `MatrixAccumulatorKHR` <-> `MatrixAKHR` | `MatrixBKHR`.
 ** without the transpose the shapes are equal, and with it the sides swap.

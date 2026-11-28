@@ -45,17 +45,31 @@
  *        (`Op[F,S,U]Convert` | `OpConvert*To*`) instead of the use conversion.
  *        a transpose decorates either.
  * */
-/** how far the COMPONENT may move. */
+/** how far the COMPONENT may move, and — with `c_component_op` — whether the
+ * instruction is a component conversion at all.
+ *
+ * the two surfaces are two questions, and the modes keep them apart:
+ *
+ *  - the USE conversion (`OpCooperativeMatrixConvertUseEXT`) names the use, and
+ *    the extension lets it carry a signedness-only component difference: the
+ *    pair is one bit width. that is `ACLCOOP_CVRT_SIGNEDNESS` with
+ *    `c_component_op` OFF, and `OpBitcast` never appears — the use conversion
+ *    already renames every bit.
+ *  - a COMPONENT conversion (`c_component_op` ON) names the pair instead, and
+ *    it is the one that needs an instruction per kind. a signedness-only
+ *    change there is `OpBitcast`, which the extension does NOT relax, so the
+ *    use must stay put; that is `ACLCOOP_CVRT_CONVERT`, which accepts it.
+ * */
 typedef enum {
 	/** the component must be the same one. */
 	ACLCOOP_CVRT_SAME = 0,
 
-	/** the same, or an integer differing only in signedness — the use
-	 * conversion's own rule. */
+	/** the same, or an integer of ONE bit width — signedness is the
+	 * extension's to relax. */
 	ACLCOOP_CVRT_SIGNEDNESS = 1,
 
-	/** any numeric pair: the conversion instruction carries it
-	 * (`OpFConvert`, `Op[SU]Convert`, `OpConvert[F][SU]To[F]`). */
+	/** any pair an instruction can name: `OpFConvert` | `Op[SU]Convert` |
+	 * `OpConvert[F][SU]To[F]`, and `OpBitcast` for a signedness-only change. */
 	ACLCOOP_CVRT_CONVERT = 2
 } aclcoop_cvrt_comp_t;
 

@@ -46,6 +46,20 @@ static aclspv_wrd_t s_convert_op(
 		const h_aclspv_ctx_t		h_ctx
 		);
 
+/** 1 when both components are integers of ONE bit width. that is the width
+ * `OpBitcast` renames, and the one the extension relaxes a use conversion
+ * over. signedness is not asked here: the caller decides what it may move. */
+static aclspv_bool_t s_comp_width_ok(
+		const aclspv_id_t		c_a,
+		const aclspv_id_t		c_b,
+		const h_aclspv_ctx_t		h_ctx
+		) {
+	return (aclspv_bool_t)(aclty_is_simd_int(c_a, h_ctx)
+			&& aclty_is_simd_int(c_b, h_ctx)
+			&& aclty_get_simd_sclr_width(c_a, h_ctx)
+				== aclty_get_simd_sclr_width(c_b, h_ctx));
+}
+
 /** 1 when the two component ids name ONE value type: the same id, or two
  * integer types of one width and one signedness — the spelling may take a
  * different path through the type layer and still mean the same value. */
@@ -57,11 +71,7 @@ static aclspv_bool_t s_comp_same(
 	if(c_a == c_b)
 		return 1;
 
-	unless(aclty_is_simd_int(c_a, h_ctx) && aclty_is_simd_int(c_b, h_ctx))
-		return 0;
-
-	return (aclspv_bool_t)(aclty_get_simd_sclr_width(c_a, h_ctx)
-				== aclty_get_simd_sclr_width(c_b, h_ctx)
+	return (aclspv_bool_t)(s_comp_width_ok(c_a, c_b, h_ctx)
 			&& aclty_is_simd_uint(c_a, h_ctx)
 				== aclty_is_simd_uint(c_b, h_ctx));
 }
@@ -83,10 +93,7 @@ static aclspv_bool_t s_comp_ok(
 			return 0;
 
 		case ACLCOOP_CVRT_SIGNEDNESS:
-			return (aclspv_bool_t)(aclty_is_simd_int(c_a, h_ctx)
-					&& aclty_is_simd_int(c_b, h_ctx)
-					&& aclty_get_simd_sclr_width(c_a, h_ctx)
-						== aclty_get_simd_sclr_width(c_b, h_ctx));
+			return s_comp_width_ok(c_a, c_b, h_ctx);
 
 		case ACLCOOP_CVRT_CONVERT:
 			/** whatever the instruction can carry; the opcode decides and a
@@ -137,8 +144,7 @@ static aclspv_wrd_t s_convert_op(
 	/** a bit width change is what `OpSConvert` | `OpUConvert` carry; ONE width
 	 * makes it a signedness change alone, which renames the very same bits and
 	 * is `OpBitcast`. */
-	if(aclty_get_simd_sclr_width(c_src_comp, h_ctx)
-			== aclty_get_simd_sclr_width(c_dst_comp, h_ctx))
+	if(s_comp_width_ok(c_src_comp, c_dst_comp, h_ctx))
 		return (aclspv_wrd_t)SpvOpBitcast;
 
 	return (aclspv_wrd_t)(aclty_is_simd_uint(c_dst_comp, h_ctx)
