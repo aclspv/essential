@@ -26,10 +26,12 @@
 
 /** a matrix in PushConstant and in Workgroup storage.
  *
- * both are opaque inputs here: the column read is a member view over the
- * module-scope variable, which is the same lane a buffer takes. a matrix is
- * only excluded from INTERFACE variables (it is not an entry point argument
- * type); these two namespaces are ordinary storage.
+ * both are entry point ARGUMENTS, the way the language spells those two
+ * namespaces: a pointer parameter whose storage class says PushConstant or
+ * Workgroup. the column read is a member view over the pointee, the same lane a
+ * buffer takes. a matrix is only excluded from being an interface variable
+ * itself — it is not an entry point argument TYPE — and these two namespaces
+ * are ordinary storage.
  * */
 static const char* const s_head[] = {
 "typedef float f3 __attribute__((ext_vector_type(3)));\n",
@@ -41,21 +43,21 @@ static const char* const s_head[] = {
 };
 
 static const char* const s_push[] = {
-"__attribute__((annotate(\"aclspv_storage_class(9)\"))) struct h3 pc;\n",
 "void t(\n",
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) f3* out\n",
+"    __attribute__((annotate(\"aclspv_storage_class(9)\"))) struct h3* pc\n",
+"    , __attribute__((annotate(\"aclspv_storage_class(3)\"))) f3* out\n",
 ") {\n",
-"    *out = pc.m.c[0];\n",
+"    *out = pc->m.c[0];\n",
 "}\n",
 };
 
 static const char* const s_work[] = {
-"__attribute__((annotate(\"aclspv_storage_class(4)\"))) struct h3 wg;\n",
 "void t(\n",
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) f3* out\n",
+"    __attribute__((annotate(\"aclspv_storage_class(4)\"))) struct h3* wg\n",
 "    , __attribute__((annotate(\"aclspv_storage_class(1)\"))) f3* in\n",
+"    , __attribute__((annotate(\"aclspv_storage_class(3)\"))) f3* out\n",
 ") {\n",
-"    *out = wg.m.c[1] + *in;\n",
+"    *out = wg->m.c[1] + *in;\n",
 "}\n",
 };
 

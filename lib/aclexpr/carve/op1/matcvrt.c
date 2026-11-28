@@ -50,6 +50,13 @@ static aclspv_wrd_t s_convert_op(
 			&& aclty_is_sclr_int(c_dst_comp))
 		return 0;
 
+	/** `OpSConvert` | `OpUConvert` change the BIT WIDTH as well: a signedness
+	 * change alone has no instruction here — `OpBitcast` would carry it, and
+	 * this extension does not relax that one — so it is not a conversion this
+	 * call may spell. */
+	unless(aclty_get_sclr_width(c_src_comp) != aclty_get_sclr_width(c_dst_comp))
+		return 0;
+
 	return (aclspv_wrd_t)(aclty_is_sclr_signed(c_dst_comp)
 			? SpvOpSConvert
 			: SpvOpUConvert);

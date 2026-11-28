@@ -582,7 +582,17 @@ static aclspv_bool_t s_mat_col_dyn_write(
 
 	P_MAT = aclty_find(TY_MAT, h_ctx);
 
-	unless(P_MAT && P_MAT->m_class == ACLTY_MAT && !P_MAT->m_info.m_mat.m_coop)
+	/** a cooperative matrix is OPAQUE: its shape is the implementation's, and
+	 * its "columns" are not addressable elements. reading one on the C side
+	 * would name a value the module does not carry, so it is refused — the way
+	 * in and out is `aclspv_mat_coopload` | `_coopstore`. */
+	if(P_MAT && P_MAT->m_class == ACLTY_MAT && P_MAT->m_info.m_mat.m_coop) {
+		err_puts("[carve1::subscript] a cooperative matrix is opaque: it has no columns");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		return 0;
+	}
+
+	unless(P_MAT && P_MAT->m_class == ACLTY_MAT)
 		return 0;
 
 	/** the matrix's own storage: a member view when it is a member, the
@@ -711,7 +721,14 @@ static aclspv_bool_t s_mat_view_col_write(
 
 	P_MAT = aclty_find(TY_MAT, h_ctx);
 
-	unless(P_MAT && P_MAT->m_class == ACLTY_MAT && !P_MAT->m_info.m_mat.m_coop)
+	/** opaque: a cooperative matrix has no addressable column. */
+	if(P_MAT && P_MAT->m_class == ACLTY_MAT && P_MAT->m_info.m_mat.m_coop) {
+		err_puts("[carve1::subscriptwrite] a cooperative matrix is opaque: it has no columns");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		return 0;
+	}
+
+	unless(P_MAT && P_MAT->m_class == ACLTY_MAT)
 		return 0;
 
 	ae2f_ifezerr(VIEW = s_mat_member_view(BASE, TY_MAT, h_ctx))

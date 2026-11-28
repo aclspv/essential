@@ -257,6 +257,16 @@ enum CXChildVisitResult aclexpr_visit(
 		cgcsdef(OP_FAIL):
 		{
 			err_puts("[visit] OP_FAIL");
+
+			/** a lane that failed without naming a reason still FAILED: the
+			 * caller only learns of a failure through the context, so silence
+			 * here becomes a statement that vanishes while the compile reports
+			 * success. */
+			if(!CTX->m_err) {
+				err_puts("[visit] a carve failed without a reason");
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			}
+
 			return CXChildVisit_Break;
 		}
 

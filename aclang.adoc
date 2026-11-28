@@ -1078,6 +1078,8 @@ the memory model and the version are module-wide settings, so they are the calle
 * the operands are IDS, not literals, so each may be a specialization constant: `&id` names the id, `#v` and a bare `v` are literals — the same sigils <<aclspv_execmode,aclspv_execmode>> uses.
 * the tile shape still comes from the struct: the vector width is the row count and the column array's length is the column count.
 * a cooperative matrix is opaque: its memory size is 0.
+* its component may be an INTEGER: `OpTypeCooperativeMatrixKHR` takes any numeric component, where `OpTypeMatrix` takes a float. `aclspv_matcvrt` then converts with `OpSConvert` | `OpUConvert` — which change the bit width as they go, since a signedness change alone has no instruction here.
+* it is a VALUE type, so it travels through an ordinary function's parameter and result like any other value. its storage stays Function | Private, or a parameter: a buffer never holds one.
 
 [[matrix-initialization]]
 ==== matrix initialization

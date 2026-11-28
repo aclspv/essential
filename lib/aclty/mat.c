@@ -224,9 +224,18 @@ aclspv_id_t aclty_mk_mat(
 	ae2f_ifezerr(c_num_rows)	return 0;
 	ae2f_ifezerr(c_num_cols)	return 0;
 
-	/** SPIR-V requires the column type of an OpTypeMatrix to be a
-	 * floating-point vector. */
-	ae2f_ifnezerr_strict(!aclty_is_sclr_flt(c_type_elm)) {
+	/** an ORDINARY matrix's column type must be a floating-point vector:
+	 * that is what SPIR-V's OpTypeMatrix says. a COOPERATIVE matrix is its own
+	 * type — `OpTypeCooperativeMatrixKHR` takes any numeric component, so an
+	 * integer tile is legal and the arithmetic conversions name it. */
+	if(c_coop) {
+		ae2f_ifnezerr_strict(!aclty_is_sclr_num(c_type_elm)) {
+			err_puts("[cxtp::mat] a cooperative matrix component must be numeric");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+			return 0;
+		}
+	}
+	else ae2f_ifnezerr_strict(!aclty_is_sclr_flt(c_type_elm)) {
 		err_puts("[cxtp::mat] a matrix component must be a float");
 		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
