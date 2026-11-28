@@ -86,6 +86,11 @@ static aclspv_bool_t s_carve(
 	ae2fpat_assertassume(rdwr_prv_idval);
 
 	NUM_OPRND = LST_SCALE_BUF[ACLEXPR_OPBINCFG_NUMOPRND];
+
+	/** the one expression that locates the record's extras — see the scale
+	 * layout in aclsexpr/op.h. visit.c computes the same address, and the two
+	 * halves of the walk meet here and there ONLY: the operand ids sit at
+	 * END..END+n-1, and the n extras right after them. */
 	LST_EXTRA = (void* ae2f_restrict)(LST_SCALE_BUF + NUM_OPRND + ACLEXPR_OPBINCFG_END);
 
 	dbg_prefix();

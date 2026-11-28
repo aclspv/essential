@@ -22,7 +22,39 @@
 #include <aclty/vec.h>
 #include <acltrl.h>
 
+/** @file op.h
+ *
+ * THE SCALE RECORD. an expression's op lives in a "scale": one WORD vector,
+ * laid out as
+ *
+ *	+----+---------+---------+-------+--------+---------------+---------------+
+ *	| n  | spec-op | restyid | resid | opcode | op[0..n-1]    | x[0..n-1]     |
+ *	+----+---------+---------+-------+--------+---------------+---------------+
+ *	  0       1         2        3       4      5 .. 5+n-1      5+n .. 5+2n-1
+ *
+ *  - word 0 is ACLEXPR_OPBINCFG_NUMOPRND: n, the operand count.
+ *  - words 1..4 are ACLEXPR_OPBINCFG_SPECCONSTANTOP, _RESTYID, _RESID and
+ *    _OPCODE — reserved slots of the op, not operands.
+ *  - ACLEXPR_OPBINCFG_END is the HEADER LENGTH, 5: the first operand id sits
+ *    at index END, and the extras follow the operand ids:
+ *
+ *	extras = (aclexpr_opbincfg_extra*)
+ *		&buf[ACLEXPR_OPBINCFG_END + buf[ACLEXPR_OPBINCFG_NUMOPRND]];
+ *
+ *    carve.c and visit.c must agree on that one expression; it is the only
+ *    place the two halves of the walk meet.
+ *  - there is ONE extra per operand: x[i] carries what op[i]'s own carve
+ *    produced, so a lane reads its operands' extras as
+ *    `rdwr_lst_extra[0 .. n-1]`. the op's OWN extra is not in the scale — the
+ *    walk hands the lane a zeroed local and then stores it into the PARENT's
+ *    slot for the operand it was (see visit.c).
+ *  - everything here lives INSIDE the scale vector, which grows: a pointer
+ *    into it is stale after any push or frame grow. resolve it through a COPY
+ *    of the scale (aclscale_last_copy) with the vector's current base.
+ * */
 enum ACLEXPR_OPBINCFG_ {
+	/** word 0: the operand count. every offset below depends on it, and the
+	 * extras begin right after the operand ids it counts. */
 	ACLEXPR_OPBINCFG_NUMOPRND,
 
 	/** @see ./literal.h */
@@ -30,7 +62,11 @@ enum ACLEXPR_OPBINCFG_ {
 	ACLEXPR_OPBINCFG_SPECCONSTANTOP,
 	ACLEXPR_OPBINCFG_RESTYID,
 	ACLEXPR_OPBINCFG_RESID,
+	/** word 4: the ACLEXPR_OP_ this scale is. */
 	ACLEXPR_OPBINCFG_OPCODE,
+	/** word 5: NOT a field — the header's length, i.e. the index of the first
+	 * operand id. `buf[END + i]` is operand i, and the extras start at
+	 * `END + n`. see the record layout above. */
 	ACLEXPR_OPBINCFG_END
 };
 
