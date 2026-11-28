@@ -47,6 +47,7 @@
 #include "./visit/op2/comma.h"
 #include "./visit/op2/matmul.h"
 #include "./visit/op2/matadd.h"
+#include "./visit/op2/coopcoord.h"
 #include "./visit/op3/cond.h"
 #include "./visit/op1/glslmath.h"
 #include "./visit/op1/matdiag.h"
@@ -497,6 +498,16 @@ enum CXChildVisitResult aclexpr_visit(
 		cgcsdef(OP2_MATADD):
 		{
 			cgjmp(aclexpr_visit_op2_matadd(
+						h_cur, rdwr_data
+						, cgcase(OP_DONE)
+						, cgcase(OP_FAIL)
+						, cgcase(OP2_COOPCOORD)
+						));
+		}
+
+		cgcsdef(OP2_COOPCOORD):
+		{
+			cgjmp(aclexpr_visit_op2_coopcoord(
 						h_cur, rdwr_data
 						, cgcase(OP_DONE)
 						, cgcase(OP_FAIL)

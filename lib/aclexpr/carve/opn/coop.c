@@ -91,6 +91,14 @@ aclspv_bool_t aclexpr_carve_opn_coop(
 			return ACLEXPR_CARVE_NO;
 		}
 
+		/** the length is an UNSIGNED 32-bit integer: the instruction says so,
+		 * and a signed declaration would emit a module a validator rejects. */
+		unless(aclty_is_sclr_uint(TY_RES) && aclty_get_sclr_width(TY_RES) == 32) {
+			err_puts("[carve::coop] the length's declared result is not a 32-bit unsigned integer");
+			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return ACLEXPR_CARVE_NO;
+		}
+
 		OPS[0] = TY_MAT;
 
 		ae2f_ifezerr(ID_LEN = aclcur_cfg_opx(

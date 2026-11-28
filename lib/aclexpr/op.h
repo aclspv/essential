@@ -141,6 +141,10 @@ enum ACLEXPR_OP_ {
 	ACLEXPR_OP2_MATADD,
 	ACLEXPR_OP2_MATSUB,
 
+	/** cooperative matrix index-to-coordinate (`aclspv_mat_coop_get_coord`):
+	 * OpCooperativeMatrixGetCoordinateEXT. */
+	ACLEXPR_OP2_COOPCOORD,
+
 	/** diagonal matrix build (`aclspv_matdiag`): the operand's components
 	 * fill the diagonal of the result matrix. */
 	ACLEXPR_OP1_MATDIAG,
