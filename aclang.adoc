@@ -251,6 +251,7 @@ a matrix is a struct of a single array of a vector type carrying one of the matr
 the struct wrapper is what lets a matrix be passed and returned by value; a bare array would decay to a pointer. +
 the member read is the matrix itself, so a column is `m.<member>[i]`. +
 a literal `i` is one `OpCompositeExtract`; a runtime `i` has no such form — `OpCompositeExtract` takes its index as an immediate — so every column is extracted with a literal index and the answer is selected, one comparison and one select per column. +
+a column is also ASSIGNABLE: a literal `m.<member>[i] = v` replaces the column inside the value (`OpCompositeInsert`) and stores the matrix back through the storage that names it; a runtime `m.<member>[i] = v` reaches the column through an access chain in that storage instead, since no instruction inserts at a runtime index. a runtime index COMPOUND assignment (`m.<member>[i] += v`) is not supported and is refused. +
 the annotation marks the struct as a matrix; which of the three it is decides the kind, see <<aclspv_mat_coop,aclspv_mat_coop>>, <<aclspv_rowmgr,aclspv_rowmgr>> and <<aclspv_colmgr,aclspv_colmgr>>.
 the major order is a property of the DECLARATION, not of the type: it changes no type and only decides how the matrix meets memory.
 ____
@@ -403,6 +404,7 @@ ____
 * internal-linkage functions (`static`) are kept in a separate cache and are never imported or exported. their lookup key is the cursor USR, not the display name: two static entities may share one plain C name.
 * only a definition with a body is exported: a declaration alone has nothing to export yet.
 * entry points are not exported. they are reached through `OpEntryPoint`, not through linkage.
+* `ACLSPV_CTX_FLAG0_KILL_ON_DIAGNOSTICS` turns a frontend ERROR into a compile failure (`ACLSPV_COMPILE_DIAG_ERR` | `_FTAL`). it is OFF by default: the frontend's diagnostics are inspected and, with `ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS`, printed, but an ordinary c type error otherwise compiles through — a value of one matrix shape assigned into another is one, and only the flag stops it.
 * `ACLSPV_CTX_FLAG0_EXPORT_BY_DEFAULT` turns the policy on: every defined function is exported unless it is `visibility("hidden")`. use it when this module is one part of a larger linked program.
 * the opposite direction is an import: a called function that is declared without a body in this translation unit is declared `LinkageAttributes "<name>" Import`, before every definition in the module.
 
@@ -717,7 +719,9 @@ the way in is a plain element array in the buffer plus a cooperative load.
 ____
 Specifies the storage class for the target pointer type. +
 Possible inputs are defined as enum `SpvStorageClass_` on spirv-header. +
-pointer type with same element type and different storage class is considered different pointer type.
+pointer type with same element type and different storage class is considered different pointer type. +
+an entry point's pointer argument MUST spell it: without one there is no storage to bind. +
+a POINTER PARAMETER of an ordinary function must spell it too when the caller hands it a pointer into storage that function does not own — a buffer, a push constant, workgroup memory. without one the parameter is `Function` storage, and passing a buffer pointer is a storage-class mismatch and is refused.
 ____
 
 ++++
@@ -1077,7 +1081,7 @@ the memory model and the version are module-wide settings, so they are the calle
 * `scope` and `use` are operands of that type: `scope` is `2` workgroup | `3` subgroup, and `use` is `0` matrix A | `1` matrix B | `2` accumulator.
 * the operands are IDS, not literals, so each may be a specialization constant: `&id` names the id, `#v` and a bare `v` are literals — the same sigils <<aclspv_execmode,aclspv_execmode>> uses.
 * the tile shape still comes from the struct: the vector width is the row count and the column array's length is the column count.
-* a cooperative matrix is opaque: its memory size is 0.
+* a cooperative matrix is opaque: its memory size is 0, and it has no addressable element. the struct is only the tile's SHAPE — reading or writing `m.<member>[i]` on one is refused (`ACLSPV_COMPILE_UNHANDLED_CARVE`), because no such value exists in the module. the way in and out is <<aclspv_mat_coopload,`aclspv_mat_coopload`>> and `aclspv_mat_coopstore`.
 * its component may be an INTEGER: `OpTypeCooperativeMatrixKHR` takes any numeric component, where `OpTypeMatrix` takes a float. `aclspv_matcvrt` then converts with `OpSConvert` | `OpUConvert` — which change the bit width as they go, since a signedness change alone has no instruction here.
 * it is a VALUE type, so it travels through an ordinary function's parameter and result like any other value. its storage stays Function | Private, or a parameter: a buffer never holds one.
 
@@ -1726,6 +1730,10 @@ Some statements / extensions may not be planned to be supported for now.
 * global variables
 * pointer to struct on input | output buffer
 * recursion, direct or mutual: rejected by default. SPIR-V itself admits a recursive `OpFunctionCall`, but Vulkan does not — an entry point may not have a call graph with a cycle (`VUID-StandaloneSpirv-None-04634`). a cycle is therefore reported as `ACLSPV_COMPILE_RECURSIVE_CALL` unless `ACLSPV_CTX_FLAG0_ALLOW_RECURSION` says the target tolerates it, in which case the cycle is emitted.
+* a struct member write through an ARRAY ELEMENT (`a[0].x = v`): the store lanes reach a member through a named object, not through an element of an array of structs, so such a write is refused rather than dropped.
 * a matrix initialized from a nested brace list of constants: the runtime form (one expression per column) is supported, see <<matrix-initialization,matrix initialization>>.
+* a COOPERATIVE matrix anywhere but Function | Private storage or a function parameter — a buffer member or an interface variable of its own. spir-v fixes that, see <<aclspv_mat_coop,aclspv_mat_coop>>.
+* reading or writing the columns of a cooperative matrix from c: the type is opaque, so `m.<member>[i]` names nothing. load it, or store it, see <<aclspv_mat_coopload,aclspv_mat_coopload>>.
+* a component conversion that changes only the SIGNEDNESS of an integer cooperative matrix: `OpSConvert` | `OpUConvert` change the bit width as they convert, and `OpBitcast` — which would carry a signedness change alone — is not one of the conversions <<aclspv_matcvrt,`aclspv_matcvrt`>> relaxes.
 * `bf16` and `fp8` block-scope variables: those types exist as parameters, pointees, function results and expression values, see <<narrow-float,narrow float types>>.
 * arithmetic, comparison and math on `fp8`: the encodings define no such instructions, see <<narrow-float,narrow float types>>.
