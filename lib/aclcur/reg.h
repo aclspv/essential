@@ -415,8 +415,10 @@ typedef struct aclcur_reg {
 		 *   use: the second call is a second opcode, and re-using one id
 		 *   across a dominating re-materialization would violate dominance.
 		 *
-		 * physical-mode addressing (OpPtrAccessChain with byte offsets)
-		 * is out of scope for now. */
+		 * the ADDRESS OF A VARIABLE is its id; a chain over one is
+		 * aclcur_regview_addr's, which roots on that id (or on the pointer
+		 * VALUE a variable carries, see s_regview_base), and materialises
+		 * `OpPtrAccessChain` under a physical model. */
 		aclcur_reg_size_t*	m_size;
 
 		/** EXPLICIT EMISSIONS */

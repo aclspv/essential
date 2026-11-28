@@ -1536,7 +1536,7 @@ ____
 * the operand is cast to the result type before the call is emitted.
 * passing a vector is a clang type error, so this spelling never yields a vector.
 * a scalar literal operand is folded on the host into an `OpConstant` instead of `OpExtInst`, because an extension instruction cannot appear in `OpSpecConstantOp`.
-* `f64` (`__builtin_sin`) is not supported for now.
+* `f64` arguments to the `__builtin_*` math: the lowering takes 16- and 32-bit floats only (`SPV_EXT_float8`'s encodings included), so `__builtin_sin` on an `f64` is refused like any other width. `f64` ARITHMETIC and conversion are ordinary instructions and work.
 * the bare `sinf` name is not recognised; only the `__builtin_` spelling is.
 * the `GLSL.std.450` import is emitted on first use.
 

@@ -50,7 +50,15 @@ aclty_t* aclty_add_struct_mbr_std430(
 		const aclspv_bool_t c_row,
 		h_aclspv_ctx_t h_ctx);
 
-/** TODO */
+/** add one member under the STD140 rules.
+ *
+ * the member's OFFSET is the struct's size so far, aligned up to the struct's
+ * alignment (which grows to take this member's in). a struct | vector | array |
+ * matrix member has its OWN alignment raised to 16, which is what pads `f32x3`
+ * to a 16-byte slot, while a scalar keeps its width's. `c_row` is the member's
+ * RowMajor, for the matrices.
+ *
+ * @return the new member node, or 0. */
 aclty_t* aclty_add_struct_mbr_std140(
 		aclty_t* ae2f_restrict rdwr_struct,
 		aclspv_id_t c_id,

@@ -411,7 +411,10 @@ aclty_t* aclty_add_struct_mbr_std430(
 }
 #endif
 
-/** TODO */
+/** @see aclty_add_struct_mbr_std140 in ./mbr.h — the STD140 rules: the
+ * offset is the aligned size so far, and a struct | vector | array | matrix
+ * member is aligned to 16. this is also where an OPAQUE member poisons the
+ * struct: a type with no memory layout cannot sit in one. */
 aclty_t* aclty_add_struct_mbr_std140(
 		aclty_t* ae2f_restrict rdwr_struct,
 		aclspv_id_t c_id,
