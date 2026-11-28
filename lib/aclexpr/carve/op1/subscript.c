@@ -1009,8 +1009,37 @@ static aclspv_id_t s_subscript_index_of(CXCursor c_sub, h_aclspv_ctx_t h_ctx) {
 			}
 
 		default:
-			err_puts("[carve1::subscriptwrite] index is neither a literal nor a variable");
-			return 0;
+			/** an arbitrary index EXPRESSION (`a[i + 1]`, `a[f(x)]`): the
+			 * index is a value of its own, so it is EVALUATED here rather than
+			 * guessed — the write path short-circuits the cascade, which is
+			 * what used to leave nothing to read the index from. */
+			{
+				aclspv_id_t	ID = 0;
+				aclspv_id_t	TY_IDX;
+				acltrl_t	LIT;
+
+				ae2f_ifezerr(TY_IDX = aclty_mk_by_cursor_default(
+							C_IDX
+							, clang_getCursorType(C_IDX)
+							, h_ctx))
+					return 0;
+
+				LIT.m_api_uintmax = 0;
+
+				switch(aclexpr_eval(&ID, TY_IDX, C_IDX, &LIT, h_ctx)) {
+					case ACLEXPR_RET_SUCCESS:
+					case ACLEXPR_RET_SUCCESS_CONSTANT:
+					case ACLEXPR_RET_SUCCESS_LITERAL:
+						return ID;
+
+					case ACLEXPR_RET_NOT_THE_CASE:
+					case ACLEXPR_RET_FAILURE:
+					default:
+						err_puts("[carve1::subscriptwrite] the index "
+								"expression could not be evaluated");
+						return 0;
+				}
+			}
 	}
 }
 

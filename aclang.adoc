@@ -1075,7 +1075,7 @@ ____
 
 * the first level starts where the base says: a variable's storage, a member named through a pointer (`b->m[i][j]`, `(*p).m[i][j]`), or an array the pointer itself names (`T (*p)[N]` — the pointee IS the array, so no pointer arithmetic is involved).
 * each level keeps its own index: a run-time index is an instruction of its own, ordered before the chain that names it, and a constant costs no instruction.
-* the write path recovers an index from the cursor, so it takes a literal or a plain variable; an arbitrary index EXPRESSION at a level the cascade did not evaluate is refused rather than guessed.
+* an index may be an arbitrary EXPRESSION — `a[i + 1]`, `a[f(i)]` — at any level, read or written. a write's operand is an l-value, so the cascade short-circuits it and nothing evaluated the index on the way in: the index is a value of its own and is evaluated where it is needed.
 
 ==== aclspv_mat_coop
 
