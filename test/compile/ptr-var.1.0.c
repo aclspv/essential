@@ -32,9 +32,9 @@
  * the OpVariable a validator refuses, or indexed the VARIABLE instead of the
  * pointer it holds.
  *
- * what is left refused, and loudly: a DYNAMIC index over such a variable
- * (`q[i]`) — the step needs the pointer value, and that lane still reads the
- * value from storage. a constant one is a chain and works.
+ * a DYNAMIC index over the variable steps the pointer it carries: the lane
+ * reads that VALUE, so no storage is involved and the step is an
+ * `OpPtrAccessChain` like any other.
  * */
 static const char* const s_head[] = {
 "typedef int i32;\n",
@@ -219,15 +219,16 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	/** a DYNAMIC index over the variable is refused, loudly. */
+	/** a DYNAMIC index over the variable: the step reads the pointer the
+	 * variable CARRIES, which is the value lane — no storage involved. */
 	RET = s_build((aclspv_wrd_t)SpvAddressingModelPhysical64, K_DYN
 			, (unsigned)(sizeof(K_DYN) / sizeof(K_DYN[0])), 0
 			, &ptr_var, &count);
 	printf("aclspv_compile physical dynamic: %d\n", (int)RET);
 
-	if(!RET) {
-		fputs("[ptr-var] a dynamic index over a pointer variable was emitted\n"
-				, stderr);
+	if(RET != ACLSPV_COMPILE_OK) {
+		fprintf(stderr, "[ptr-var] a dynamic index over a pointer variable "
+				"failed: %d\n", (int)RET);
 		return EXIT_FAILURE;
 	}
 

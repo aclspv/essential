@@ -62,6 +62,23 @@ static const char* const s_lines[] = {
 "    io[5] = p[0];\n",
 "}\n",
 };
+/** the same over a MEMBER's array: the element's address names the member's
+ * storage class, and spir-v re-types no pointer — a `StorageBuffer` pointer
+ * cannot be held in a Function variable. refused, and named. */
+static const char* const s_member_lines[] = {
+"typedef int i32;\n",
+"typedef struct { i32 m[3][3]; } blk;\n",
+"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
+"void t(\n",
+"    __attribute__((annotate(\"aclspv_storage_class(12)\"))) blk* bp,\n",
+"    __attribute__((annotate(\"aclspv_storage_class(12)\"))) i32* io\n",
+") {\n",
+"    i32* r;\n",
+"    r = &bp->m[1][2];\n",
+"    io[0] = r[0];\n",
+"}\n",
+};
 static char s_src[4096];
 
 /** the number of instructions with opcode `c_op`. */
@@ -85,17 +102,24 @@ static unsigned s_count_op(const aclspv_wrd_t* rd, aclspv_wrdcount_t c, unsigned
 	return n;
 }
 
-int main(void) {
+/** compile `c_lines`, reporting the code and, when it produced a module, the
+ * number of `OpAccessChain`s in it. */
+static aclspv_compile_t s_build(
+		const char* const*	c_lines,
+		const unsigned		c_n,
+		const char* const	c_out,
+		unsigned* ae2f_restrict	r_chain
+		) {
 	struct CXUnsavedFile	files[2];
 	const char*		ARG[] = {"main.c"};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
+	aclspv_compile_t	RET;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
-	aclspv_compile_t	RET;
 
 	acltestcfg();
-	acltest_concat(s_src, s_lines, (unsigned)(sizeof(s_lines) / sizeof(s_lines[0])));
+	acltest_concat(s_src, c_lines, c_n);
 
 	files[0].Contents	= s_src;
 	files[0].Filename	= "main.c";
@@ -113,7 +137,7 @@ int main(void) {
 
 	if(aclspv_init_ctx(&CTX, &usrcfg)) {
 		fputs("[ptr-nested-addr] init failed\n", stderr);
-		return EXIT_FAILURE;
+		return ACLSPV_COMPILE_CXTP_ZERO;
 	}
 
 	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
@@ -123,45 +147,65 @@ int main(void) {
 	}
 
 	RET = CTX.m_err;
+	*r_chain = 0;
+
+	if(!RET && spirv) {
+		*r_chain = s_count_op(spirv, count, (unsigned)SpvOpAccessChain);
+
+		if(c_out) {
+			FILE* const fp = fopen(c_out, "wb");
+
+			if(!fp) {
+				fprintf(stderr, "[ptr-nested-addr] cannot write %s\n", c_out);
+				free(spirv);
+				aclspv_fini_ctx(&CTX);
+				return ACLSPV_COMPILE_INSUFFICIENT_BUFFER_LENGTH;
+			}
+
+			fwrite(spirv, sizeof(aclspv_wrd_t), (size_t)count, fp);
+			fclose(fp);
+		}
+	}
+
+	free(spirv);
 	aclspv_fini_ctx(&CTX);
 
+	return RET;
+}
+
+int main(void) {
+	unsigned		chain = 0;
+	aclspv_compile_t	RET;
+
+	RET = s_build(s_lines, (unsigned)(sizeof(s_lines) / sizeof(s_lines[0]))
+			, ACLTEST_OUT, &chain);
 	printf("aclspv_compile: %d\n", (int)RET);
-	printf("output spirv: %p, %u\n", (void*)spirv, count);
+	printf("access chain: %u\n", chain);
 
 	if(RET != ACLSPV_COMPILE_OK) {
 		fprintf(stderr, "[ptr-nested-addr] compile failed: %d\n", (int)RET);
 		return EXIT_FAILURE;
 	}
 
-	if(!spirv) {
-		fputs("[ptr-nested-addr] compile produced no spir-v\n", stderr);
-		return EXIT_FAILURE;
-	}
-
-	printf("access chain: %u\n"
-			, s_count_op(spirv, count, (unsigned)SpvOpAccessChain));
-
 	/** every address is one `OpAccessChain` per level: 2 + 2 + 2 + 3, plus
 	 * the ones the reads and the stores make. */
-	if(s_count_op(spirv, count, (unsigned)SpvOpAccessChain) < 9) {
+	if(chain < 9) {
 		fputs("[ptr-nested-addr] the chains are missing\n", stderr);
-		free(spirv);
 		return EXIT_FAILURE;
 	}
 
-	{
-		FILE* const fp = fopen(ACLTEST_OUT, "wb");
+	/** a member's array: the pointer's STORAGE CLASS cannot change. */
+	chain = 0;
+	RET = s_build(s_member_lines
+			, (unsigned)(sizeof(s_member_lines) / sizeof(s_member_lines[0]))
+			, 0, &chain);
+	printf("aclspv_compile member: %d\n", (int)RET);
 
-		if(!fp) {
-			fprintf(stderr, "[ptr-nested-addr] cannot write %s\n", ACLTEST_OUT);
-			free(spirv);
-			return EXIT_FAILURE;
-		}
-
-		fwrite(spirv, sizeof(aclspv_wrd_t), (size_t)count, fp);
-		fclose(fp);
+	if(!RET) {
+		fputs("[ptr-nested-addr] a buffer pointer was stored in a Function "
+				"variable\n", stderr);
+		return EXIT_FAILURE;
 	}
 
-	free(spirv);
 	return EXIT_SUCCESS;
 }

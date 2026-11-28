@@ -295,20 +295,6 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 					continue;
 				}
 
-				/** a pointer VARIABLE's value is re-read from where it is
-				 * kept, and a step over one needs that value to be the SSA
-				 * one: the dynamic-index lane still reaches storage. refused
-				 * rather than emitted into a module a validator rejects. */
-				if(s_regview_value_root(p, h_ctx)) {
-					err_puts("[aclcur::regview] a DYNAMIC index over a pointer VARIABLE is not "
-							"supported yet: the step needs the pointer value the "
-							"variable carries, and this lane still reads it from "
-							"storage — which spir-v lets no Function variable hold. "
-							"step a pointer PARAMETER, or index an array instead");
-					_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
-					return 0;
-				}
-
 				unless(s_aclcfg_get_ptrsz(h_ctx)) {
 					err_puts("[aclcur::regview] this pointer's pointee is not an "
 							"aggregate: indexing it would read the pointee's "

@@ -37,6 +37,32 @@ aclspv_bool_t aclexpr_carve_cast_to_ty(
 	if(rw_extra->m_type_original == c_ty)
 		return 0;
 
+	/** two POINTER types that differ only in STORAGE CLASS: spir-v types a
+	 * pointer by the storage it names, and no instruction re-types one — a
+	 * buffer pointer cannot be stored into a Function variable, whatever c
+	 * says about pointer assignment. named here, because the arithmetic cast
+	 * below would only report "not a case". */
+	{
+		const aclty_t* ae2f_restrict p_src
+			= aclty_find(rw_extra->m_type_original, h_ctx);
+		const aclty_t* ae2f_restrict p_dst = aclty_find(c_ty, h_ctx);
+
+		if(p_src && p_dst
+				&& p_src->m_class == ACLTY_PTR
+				&& p_dst->m_class == ACLTY_PTR
+				&& p_src->m_info.m_ptr.m_storage
+					!= p_dst->m_info.m_ptr.m_storage
+				&& p_src->m_info.m_ptr.m_type
+					== p_dst->m_info.m_ptr.m_type) {
+			err_puts("[carve] a pointer VALUE cannot change its storage class: "
+					"spir-v types a pointer by the storage it names, so a "
+					"buffer pointer cannot be held in a Function variable. "
+					"index the buffer directly, or pass the pointer as a "
+					"parameter");
+			return 1;
+		}
+	}
+
 	RET = aclexpr_arithmetic_cast(
 			*rw_val
 			, rw_extra->m_type_original
