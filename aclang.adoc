@@ -1185,6 +1185,7 @@ ____
 | <<aclspv_mat_coopload,`aclspv_mat_coopstore`>> | `OpCooperativeMatrixStoreKHR`
 | <<aclspv_mat_coopload,`aclspv_mat_coop_fma`>> | `OpCooperativeMatrixMulAddKHR`
 | <<aclspv_mat_coopload,`aclspv_mat_coop_len`>> | `OpCooperativeMatrixLengthKHR`
+| <<aclspv_mat_coop_cvrtuse,`aclspv_mat_coop_cvrtuse`>> | `OpCooperativeMatrixConvertUseEXT` (`SPV_EXT_cooperative_matrix_maintenance1`)
 | <<aclspv_ctlbar,`aclspv_ctlbar`>> | `OpControlBarrier`
 | <<aclspv_membar,`aclspv_membar`>> | `OpMemoryBarrier`
 |===
@@ -1312,6 +1313,34 @@ ____
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
 <pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68;font-weight:bold">coop_row</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_coopload</span><span style="color:#857780">(</span><span style="color:#c47791;font-weight:bold">const</span> <span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#6fa6a8;font-style:italic">*</span> <span style="color:#d8ccd3">p</span><span style="color:#857780">,</span> <span style="color:#d0aa68">unsigned</span> <span style="color:#d8ccd3">stride</span><span style="color:#857780">)</span> <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span>
 <span style="color:#d0aa68">void</span>     <span style="color:#7ba9c4;font-weight:bold">aclspv_coopstore</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#6fa6a8;font-style:italic">*</span> <span style="color:#d8ccd3">p</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">coop_row</span> <span style="color:#d8ccd3">m</span><span style="color:#857780">,</span> <span style="color:#d0aa68">unsigned</span> <span style="color:#d8ccd3">stride</span><span style="color:#857780">)</span> <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span></pre>
+</div>
+++++
+
+[[aclspv_mat_coop_cvrtuse]]
+=== aclspv_mat_coop_cvrtuse
+
+[quote]
+`aclspv_mat_coop_cvrtuse(m)`
+
+* `OpCooperativeMatrixConvertUseEXT`, from `SPV_EXT_cooperative_matrix_maintenance1`: the operand and the result are the SAME tile under a different `Use` — an accumulator read as A or B, or the reverse.
+* the module gains `OpExtension "SPV_EXT_cooperative_matrix_maintenance1"` and `OpCapability CooperativeMatrixConversionsEXT` on first use.
+* the result type is the call's own type, so the declarations are the user's and carry `__attribute__((overloadable))`.
+* the extension's rules are checked, and a violation is reported rather than emitted:
+** the component is shared, or an integer type differing only in signedness.
+** `Scope` matches: a workgroup tile is not the same tile as a subgroup one.
+** the direction is `MatrixAccumulatorKHR` <-> `MatrixAKHR` | `MatrixBKHR`.
+** without the transpose the shapes are equal, and with it the sides swap.
+* adding `__attribute__((annotate("aclspv_mat_coop_transpose")))` to the DECLARATION decorates the instruction with `CooperativeMatrixTransposeEXT`, so the conversion transposes as it converts. the flag belongs to the call — the extension decorates an instruction, not a type — and a transposing conversion takes an accumulator and produces A or B.
+* a `Scope` | `Use` spelled as a specialization constant has no value until specialization, and those rules are about the value, so it is refused rather than assumed.
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68;font-weight:bold">coop_a</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_mat_coop_cvrtuse</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">coop_acc</span> <span style="color:#d8ccd3">m</span><span style="color:#857780">)</span> <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span>
+
+<span style="color:#a99ba3;font-style:italic">/* the same conversion, transposing as it converts */</span>
+<span style="color:#d0aa68;font-weight:bold">coop_a</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_mat_coop_cvrtuse_t</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">coop_acc</span> <span style="color:#d8ccd3">m</span><span style="color:#857780">)</span>
+    <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span>
+    <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#7ba9c4">annotate</span><span style="color:#857780">(</span><span style="color:#8fbf91">"aclspv_mat_coop_transpose"</span><span style="color:#857780">)))</span><span style="color:#857780">;</span></pre>
 </div>
 ++++
 

@@ -153,6 +153,11 @@ enum ACLEXPR_OP_ {
 	 * is the mirror-shaped matrix. */
 	ACLEXPR_OP1_MATTRANSP,
 
+	/** cooperative matrix use conversion (`aclspv_mat_coop_cvrtuse`):
+	 * OpCooperativeMatrixConvertUseEXT, decorated with
+	 * CooperativeMatrixTransposeEXT when the call asks for one. */
+	ACLEXPR_OP1_COOPCVRTUSE,
+
 	/** `c ? t : f` — OpSelect(condition, true, false). */
 	ACLEXPR_OP3_COND,
 

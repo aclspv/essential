@@ -36,6 +36,25 @@ aclspv_vid_t aclcur_cfg_op1(
 		h_aclspv_ctx_t	h_ctx
 		);
 
+/** one-operand instruction that must NOT be folded into an equal one.
+ *
+ * aclcur_cfg_op1 reuses an identical instruction earlier in the block, which
+ * is sound only while the two are interchangeable. an instruction carrying a
+ * DECORATION is not: `OpCooperativeMatrixConvertUseEXT` reads the same operand
+ * twice, once with `CooperativeMatrixTransposeEXT` on its result and once
+ * without, and folding them would decorate the wrong one — or lose a
+ * transpose.
+ *
+ * @see aclcur_cfg_op1
+ * */
+aclspv_vid_t aclcur_cfg_op1n(
+		aclspv_id_reserved_t c_newid_opt,
+		enum SpvOp_ c_op,
+		aclty_id_t c_ty,
+		aclcur_vid_t c_o0,
+		h_aclspv_ctx_t	h_ctx
+		);
+
 /** one-operand instruction whose operand is a RAW id rather than a value
  * node: the operand is emitted verbatim and is neither validated by
  * aclcur_get_load nor refcounted.

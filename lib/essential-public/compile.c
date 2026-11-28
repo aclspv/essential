@@ -123,7 +123,9 @@ static void s_diagnostics(h_aclspv_ctx_t h_ctx, CXTranslationUnit h_tu) {
 
 	CXTU_IDX_ERR = clang_getNumDiagnostics(h_tu);
 
-	if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
+	/** every diagnostic is INSPECTED; the flags decide what is done with it.
+	 * printing and killing are separate: a caller that wants a frontend error
+	 * to stop the compile does not necessarily want the text. */
 	while(CXTU_IDX_ERR-- && !h_ctx->m_err) {
 		const CXDiagnostic DIAG = clang_getDiagnostic(h_tu, CXTU_IDX_ERR);
 		enum CXDiagnosticSeverity SEVERITY = clang_getDiagnosticSeverity(DIAG);
@@ -133,29 +135,35 @@ static void s_diagnostics(h_aclspv_ctx_t h_ctx, CXTranslationUnit h_tu) {
 				, clang_defaultDiagnosticDisplayOptions()
 				);
 
-		dbg_puts(TXT.data);
+		if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
+			dbg_puts(TXT.data);
 
 		switch(SEVERITY) {
 			case CXDiagnostic_Note:
-				dbg_puts("NOTE");
+				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
+					dbg_puts("NOTE");
 				break;
 			case CXDiagnostic_Error:
 				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_KILL_ON_DIAGNOSTICS)
 					_aclctx_err(h_ctx, ACLSPV_COMPILE_DIAG_ERR);
-				dbg_puts("_ERR");
+				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
+					dbg_puts("_ERR");
 				break;
 
 			case CXDiagnostic_Warning:
-				dbg_puts("WARN");
+				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
+					dbg_puts("WARN");
 				break;
 			case CXDiagnostic_Ignored:
-				dbg_puts("IGNR");
+				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
+					dbg_puts("IGNR");
 				break;
 
 			case CXDiagnostic_Fatal:
 				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_KILL_ON_DIAGNOSTICS)
 					_aclctx_err(h_ctx, ACLSPV_COMPILE_DIAG_FTAL);
-				dbg_puts("FTAL");
+				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
+					dbg_puts("FTAL");
 				break;
 			default:
 				ae2f_unreachable();

@@ -78,12 +78,23 @@ static enum CXChildVisitResult s_aclattr_mat_marker_annot(
 	TXT = clang_getCursorSpelling(c_cur);
 	S = clang_getCString(TXT);
 
-	if(S && (	strstr(S, "aclspv_mat_coop")
-			|| strstr(S, "aclspv_rowmgr")
-			|| strstr(S, "aclspv_colmgr"))) {
-		M->m_any = 1;
+	/** the cooperative marker is matched WITH its parenthesis: other markers
+	 * share the prefix — `aclspv_mat_coop_transpose` decorates a conversion,
+	 * not a type — and reading one as the other would build a matrix type with
+	 * a zero scope and use. */
+	unless(S) {
+		clang_disposeString(TXT);
+		return CXChildVisit_Continue;
+	}
 
-		if(strstr(S, "aclspv_mat_coop")) {
+	{
+		const char* const COOP = strstr(S, "aclspv_mat_coop(");
+
+		if(COOP || strstr(S, "aclspv_rowmgr") || strstr(S, "aclspv_colmgr")) {
+			M->m_any = 1;
+		}
+
+		if(COOP) {
 			const char* ARGS = strchr(S, '(');
 
 			M->m_coop = 1;
