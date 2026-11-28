@@ -26,6 +26,8 @@
 #include <util/visitfromroot.h>
 #include <aclutil/wrdemit.h>
 
+#include <aclattr/cooptrans.h>
+
 #include <aclty.h>
 #include <aclmem.h>
 
@@ -87,6 +89,12 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_op1_matcvrt(
 	VEC[ACLEXPR_OPBINCFG_OPCODE]	= ACLEXPR_OP1_MATCVRT;
 
 	aclmemzero(&VEC[ACLEXPR_OPBINCFG_END + 1], sizeof(aclexpr_opbincfg_extra));
+
+	/** `SPV_EXT_cooperative_matrix_maintenance1` decorates the CONVERSION
+	 * with the transpose, not the type, so the flag is read from the callee's
+	 * declaration and rides the scale. */
+	VEC[ACLEXPR_OPBINCFG_SPECCONSTANTOP]
+		= (aclspv_wrd_t)aclattr_mat_coop_transpose(c_cur);
 
 	/** the result is the call's own type: the overload the frontend picked. */
 	ae2f_ifezerr(VEC[ACLEXPR_OPBINCFG_RESTYID] = aclty_mk_by_cursor_default2(

@@ -76,6 +76,84 @@ static unsigned s_count_op(const aclspv_wrd_t* rd, aclspv_wrdcount_t c, unsigned
 
 int main(void);
 
+
+/** 1 when the module declares `c_name` with `OpExtension`.
+ *
+ * the name is packed four characters to a word, NUL padded — the same shape
+ * the emitter writes. */
+static aclspv_bool_t s_has_ext(
+		const aclspv_wrd_t*	rd
+		, aclspv_wrdcount_t	c
+		, const char*		c_name
+		) {
+	aclspv_wrdcount_t	i = 5;
+	const unsigned		LEN = (unsigned)strlen(c_name);
+	const unsigned		NW = (LEN + 4) / 4;
+
+	while(i < c) {
+		const unsigned wc = (unsigned)(rd[i] >> 16);
+		const unsigned op = (unsigned)(rd[i] & 0xffff);
+
+		if(!wc || i + wc > c)
+			return 0;
+
+		if(op == (unsigned)SpvOpExtension && wc == NW + 1) {
+			unsigned k;
+			unsigned ok = 1;
+
+			for(k = 0; k < NW && ok; ++k) {
+				const aclspv_wrd_t W = rd[i + 1 + k];
+				unsigned b;
+
+				for(b = 0; b < 4; ++b) {
+					const unsigned IDX = k * 4 + b;
+					const unsigned char WANT
+						= IDX < LEN ? (unsigned char)c_name[IDX] : 0;
+					const unsigned char GOT
+						= (unsigned char)((W >> (b * 8)) & 0xff);
+
+					if(GOT != WANT) {
+						ok = 0;
+						break;
+					}
+				}
+			}
+
+			if(ok)
+				return 1;
+		}
+
+		i += wc;
+	}
+
+	return 0;
+}
+
+/** 1 when the module declares `c_cap` with `OpCapability`. */
+static aclspv_bool_t s_has_cap(
+		const aclspv_wrd_t*	rd
+		, aclspv_wrdcount_t	c
+		, unsigned		c_cap
+		) {
+	aclspv_wrdcount_t	i = 5;
+
+	while(i < c) {
+		const unsigned wc = (unsigned)(rd[i] >> 16);
+		const unsigned op = (unsigned)(rd[i] & 0xffff);
+
+		if(!wc || i + wc > c)
+			return 0;
+
+		if(op == (unsigned)SpvOpCapability && wc >= 2
+				&& (unsigned)rd[i + 1] == c_cap)
+			return 1;
+
+		i += wc;
+	}
+
+	return 0;
+}
+
 int main(void) {
 	struct CXUnsavedFile	files[2];
 	const char*		ARG[] = {"main.c"};
@@ -140,6 +218,20 @@ int main(void) {
 			|| s_count_op(spirv, count, (unsigned)SpvOpCompositeExtract)
 			|| s_count_op(spirv, count, (unsigned)SpvOpCopyObject)) {
 		fputs("[matrix-coop-cvrt] the conversion emitted instructions of its own\n", stderr);
+		free(spirv);
+		return EXIT_FAILURE;
+	}
+
+	/** a re-type between two spellings of ONE type is not a conversion: the
+	 * relaxed clause does not apply, so neither does its extension. */
+	if(s_has_ext(spirv, count, "SPV_EXT_cooperative_matrix_maintenance1")) {
+		fputs("[matrix-coop-cvrt] a re-type declared the conversion extension\n", stderr);
+		free(spirv);
+		return EXIT_FAILURE;
+	}
+
+	if(s_has_cap(spirv, count, (unsigned)SpvCapabilityCooperativeMatrixConversionsEXT)) {
+		fputs("[matrix-coop-cvrt] a re-type declared the conversion capability\n", stderr);
 		free(spirv);
 		return EXIT_FAILURE;
 	}
