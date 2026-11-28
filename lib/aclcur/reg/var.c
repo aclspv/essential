@@ -107,6 +107,7 @@ aclspv_compile_t	aclcur_regvar_emit_reg(aclcur_regid_root_t c_reg, h_aclspv_ctx_
 	if(p->m_d.m_reg.m_storage_class == SpvStorageClassFunction) {
 		aclspv_wrd_t j;
 		aclspv_bool_t keep;
+		aclspv_bool_t c_ptr_value;
 
 		/** a function variable earns its OpVariable only when an emitted
 		 * instruction references its storage: a seed or explicit load, an
@@ -119,7 +120,23 @@ aclspv_compile_t	aclcur_regvar_emit_reg(aclcur_regid_root_t c_reg, h_aclspv_ctx_
 		 * their variables would be dead weight — and a reference whose
 		 * block is powered off at emission would dangle. */
 		keep = (aclspv_bool_t)(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALLOCATED));
-		unless(keep)
+		c_ptr_value = 0;
+
+		/** a SCOPED POINTER register is a VALUE: a chain over it roots on the
+		 * pointer it carries (s_regview_base), so a load through that chain
+		 * references no storage of its own — and spir-v's Logical addressing
+		 * lets no OpVariable hold a `ptr<Function, T>` anyway. */
+		{
+			const aclty_t* ae2f_restrict p_ty_var
+				= aclty_find(p->m_ty, h_ctx);
+
+			c_ptr_value = (aclspv_bool_t)(p_ty_var
+					&& p_ty_var->m_class == ACLTY_PTR
+					&& (p->m_flag0
+						& aclcur_flag0_reg(ACLCUR_FLAG0_REG_SCOPED)));
+		}
+
+		unless(keep || c_ptr_value)
 		for(j = 0; j < h_ctx->m_num_cursor; ++j) {
 			h_aclcur_t q = &s_get_buf(h_ctx)[j];
 

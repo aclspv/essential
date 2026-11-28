@@ -103,6 +103,19 @@ aclspv_bool_t	aclcur_reg_needs_memory(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	if(p->m_class != ACLCUR_REG)
 		return 1;
 
+	/** a POINTER-typed register whose value the function owns lives in SSA and
+	 * nothing else: no OpVariable may hold a `ptr<Function, T>` under Logical
+	 * addressing, and a chain over the value needs no storage either. */
+	{
+		const aclty_t* ae2f_restrict p_ty_var
+			= aclty_find(p->m_ty, h_ctx);
+
+		if(p_ty_var && p_ty_var->m_class == ACLTY_PTR
+				&& (p->m_flag0
+					& aclcur_flag0_reg(ACLCUR_FLAG0_REG_SCOPED)))
+			return 0;
+	}
+
 	/** the VAR decides whether it must exist in memory, not any view of it:
 	 * a non-SCOPED root is observable outside the SSA scope, an ALLOCATED one
 	 * had its address taken, and a slice-local register lives inside an

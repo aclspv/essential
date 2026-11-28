@@ -55,6 +55,41 @@
  *
  * @return 0 on failure.
  * */
+/** the id a chain roots on, for a root register.
+ *
+ * usually the register's ANCHOR: m_base for a ghost (a held pointer value),
+ * else the register's own id (see aclcur_reg_base). a VARIABLE that HOLDS a
+ * pointer is the exception: its anchor is the address of the storage, i.e. a
+ * pointer-to-pointer, while a chain over it names the pointee — so it roots on
+ * the pointer VALUE the variable carries. a Function-storage register's value
+ * lives in SSA (`ACLCUR_FLAG0_REG_SCOPED`), which is what makes the load free.
+ * */
+/** 1 when the chain roots on the pointer VALUE the register carries, rather
+ * than on its storage. */
+static aclspv_bool_t s_regview_value_root(h_aclcur_t p_root, h_aclspv_ctx_t h_ctx) {
+	const aclty_t* ae2f_restrict p_ty;
+
+	unless(p_root)
+		return 0;
+
+	p_ty = aclty_find(p_root->m_ty, h_ctx);
+
+	return (aclspv_bool_t)(p_ty && p_ty->m_class == ACLTY_PTR
+			&& (p_root->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_SCOPED))
+			&& (p_root->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_VAR))
+			&& !(p_root->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_GHOST)));
+}
+
+static aclspv_id_t s_regview_base(h_aclcur_t p_root, h_aclspv_ctx_t h_ctx) {
+	unless(p_root)
+		return 0;
+
+	if(s_regview_value_root(p_root, h_ctx))
+		return aclcur_load_reg(p_root->m_id, h_ctx, 0);
+
+	return aclcur_reg_base(p_root->m_id, h_ctx);
+}
+
 aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ctx) {
 	aclspv_id_t idxs[ACLCUR_REGVIEW_CHAIN_MAX];
 	aclspv_id_t tys[ACLCUR_REGVIEW_CHAIN_MAX];
@@ -127,7 +162,7 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 	 * because everything below allocates. */
 	ae2f_ifezerr(p = aclcur_get_node(id_cur, h_ctx))
 		return 0;
-	ae2f_ifezerr(id_base = aclcur_reg_base(p->m_id, h_ctx))
+	ae2f_ifezerr(id_base = s_regview_base(p, h_ctx))
 		return 0;
 
 	/** materializing this view's address references the root's storage, so
@@ -144,7 +179,12 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 		h_aclcur_t p_root = aclcur_get_node(id_cur, h_ctx);
 
 		if(p_root) {
-			p_root->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALLOCATED);
+			/** a chain over the pointer VALUE it carries names no storage,
+			 * so the VARIABLE is not demoted to memory by it. */
+			unless(s_regview_value_root(p_root, h_ctx))
+				p_root->m_flag0
+					|= aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALLOCATED);
+
 			id_native = p_root->m_d.m_reg.m_id_native;
 		}
 
@@ -253,6 +293,20 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 				if(c_zero) {
 					id_base = id_base;
 					continue;
+				}
+
+				/** a pointer VARIABLE's value is re-read from where it is
+				 * kept, and a step over one needs that value to be the SSA
+				 * one: the dynamic-index lane still reaches storage. refused
+				 * rather than emitted into a module a validator rejects. */
+				if(s_regview_value_root(p, h_ctx)) {
+					err_puts("[aclcur::regview] a DYNAMIC index over a pointer VARIABLE is not "
+							"supported yet: the step needs the pointer value the "
+							"variable carries, and this lane still reads it from "
+							"storage — which spir-v lets no Function variable hold. "
+							"step a pointer PARAMETER, or index an array instead");
+					_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					return 0;
 				}
 
 				unless(s_aclcfg_get_ptrsz(h_ctx)) {
@@ -417,7 +471,7 @@ static aclspv_compile_t	s_regview_chain(
 
 	/** the chain roots on the root register's ANCHOR: m_base for a ghost,
 	 * else the register's own id. see aclcur_reg_base(). */
-	ae2f_ifezerr(id_base = aclcur_reg_base(p->m_id, h_ctx))
+	ae2f_ifezerr(id_base = s_regview_base(p, h_ctx))
 		return ACLSPV_COMPILE_UNHANDLED;
 
 	for(i = 0; i < nidx; ++i) {
