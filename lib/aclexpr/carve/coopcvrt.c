@@ -46,6 +46,26 @@ static aclspv_wrd_t s_convert_op(
 		const h_aclspv_ctx_t		h_ctx
 		);
 
+/** 1 when the two component ids name ONE value type: the same id, or two
+ * integer types of one width and one signedness — the spelling may take a
+ * different path through the type layer and still mean the same value. */
+static aclspv_bool_t s_comp_same(
+		const aclspv_id_t		c_a,
+		const aclspv_id_t		c_b,
+		const h_aclspv_ctx_t		h_ctx
+		) {
+	if(c_a == c_b)
+		return 1;
+
+	unless(aclty_is_simd_int(c_a, h_ctx) && aclty_is_simd_int(c_b, h_ctx))
+		return 0;
+
+	return (aclspv_bool_t)(aclty_get_simd_sclr_width(c_a, h_ctx)
+				== aclty_get_simd_sclr_width(c_b, h_ctx)
+			&& aclty_is_simd_uint(c_a, h_ctx)
+				== aclty_is_simd_uint(c_b, h_ctx));
+}
+
 /** 1 when the two components are interchangeable for a use conversion: equal,
  * or — when the caller allows it — integer types differing only in
  * signedness. */
@@ -114,11 +134,12 @@ static aclspv_wrd_t s_convert_op(
 			&& aclty_is_simd_int(c_dst_comp, h_ctx))
 		return 0;
 
-	/** a bit width change is what `OpSConvert` | `OpUConvert` carry; a
-	 * signedness change alone has no instruction here. */
-	unless(aclty_get_simd_sclr_width(c_src_comp, h_ctx)
-			!= aclty_get_simd_sclr_width(c_dst_comp, h_ctx))
-		return 0;
+	/** a bit width change is what `OpSConvert` | `OpUConvert` carry; ONE width
+	 * makes it a signedness change alone, which renames the very same bits and
+	 * is `OpBitcast`. */
+	if(aclty_get_simd_sclr_width(c_src_comp, h_ctx)
+			== aclty_get_simd_sclr_width(c_dst_comp, h_ctx))
+		return (aclspv_wrd_t)SpvOpBitcast;
 
 	return (aclspv_wrd_t)(aclty_is_simd_uint(c_dst_comp, h_ctx)
 			? SpvOpUConvert
@@ -195,69 +216,103 @@ aclspv_bool_t aclexpr_carve_coop_cvrtuse(
 		return ACLEXPR_CARVE_NO;
 	}
 
-	USE_KNOWN = aclcarve_coop_both_known(
-			P_D->m_info.m_mat.m_coop_use_spec
-			, P_S->m_info.m_mat.m_coop_use_spec);
-
-	if(USE_KNOWN) {
-		/** the direction: an accumulator converts into A or B, the reverse too. */
-		if(USE_S == S_USE_ACC) {
-			unless(USE_D == S_USE_A || USE_D == S_USE_B) {
-				err_puts("[carve::coopcvrt] an accumulator converts into A or B");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
-				return ACLEXPR_CARVE_NO;
-			}
-		}
-		else unless(USE_D == S_USE_ACC) {
-			err_puts("[carve::coopcvrt] A | B converts into an accumulator");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
-			return ACLEXPR_CARVE_NO;
-		}
-
-		/** a mirroring conversion takes an accumulator and produces A or B. */
-		if(c_transpose) {
-			unless(USE_D == S_USE_A || USE_D == S_USE_B) {
-				err_puts("[carve::coopcvrt] a transposing conversion results in A or B");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
-				return ACLEXPR_CARVE_NO;
-			}
-
-			unless(USE_S == S_USE_ACC) {
-				err_puts("[carve::coopcvrt] a transposing conversion takes an accumulator");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
-				return ACLEXPR_CARVE_NO;
-			}
-		}
-	}
-	else {
-		/** unproven values: the pair has to name different constants, and
-		 * whether they specialize to the required direction is the caller's to
-		 * keep. */
-		unless(aclcarve_coop_ne(
-					P_D->m_info.m_mat.m_coop_use_spec, USE_D
-					, P_S->m_info.m_mat.m_coop_use_spec, USE_S
-					, "uses", h_ctx))
-			return ACLEXPR_CARVE_NO;
-	}
-
-	/** the INSTRUCTION: a use conversion, or the component conversion the
-	 * component mode names (`Op[F,S,U]Convert` | `OpConvert*To*`). */
-	if(c_component_op) {
-		const aclspv_wrd_t C = s_convert_op(
+	/** the INSTRUCTION first: what changes decides it.
+	 *
+	 *  - the component is the same one: only the USE changes, and
+	 *    `OpCooperativeMatrixConvertUseEXT` is the instruction for it;
+	 *  - the component moves: the conversion instruction names the pair — and a
+	 *    signedness change of ONE width is `OpBitcast`, which
+	 *    `SPV_EXT_cooperative_matrix_maintenance1` does NOT relax. */
+	if(c_component_op
+			&& !s_comp_same(
 				P_S->m_info.m_mat.m_type
 				, P_D->m_info.m_mat.m_type
-				, h_ctx);
-
-		/** an EQUAL component needs no conversion: what changes is the use,
-		 * and `OpCooperativeMatrixConvertUseEXT` is the instruction for it. */
-		if(C)
-			OP = C;
-		else unless(P_S->m_info.m_mat.m_type
-				== P_D->m_info.m_mat.m_type) {
+				, h_ctx)) {
+		ae2f_ifezerr(OP = s_convert_op(
+					P_S->m_info.m_mat.m_type
+					, P_D->m_info.m_mat.m_type
+					, h_ctx)) {
 			err_puts("[carve::coopcvrt] no conversion instruction names this "
 					"component pair");
 			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
 			return ACLEXPR_CARVE_NO;
+		}
+	}
+
+	if(OP == (aclspv_wrd_t)SpvOpBitcast) {
+		/** it renames the same bits: the use has to be the very same one, and
+		 * no transpose may ride along. */
+		unless(!c_transpose) {
+			err_puts("[carve::coopcvrt] a signedness-only conversion cannot "
+					"transpose");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return ACLEXPR_CARVE_NO;
+		}
+
+		unless(aclcarve_coop_eq(
+					P_D->m_info.m_mat.m_coop_use_spec
+					, USE_D
+					, P_S->m_info.m_mat.m_coop_use_spec
+					, USE_S
+					, "uses", h_ctx)) {
+			/** the rule only compares: it names nothing when the two sides
+			 * are literals, so the refusal is spelled out here. */
+			if(aclcarve_coop_both_known(
+						P_D->m_info.m_mat.m_coop_use_spec
+						, P_S->m_info.m_mat.m_coop_use_spec)) {
+				err_puts("[carve::coopcvrt] a signedness-only conversion "
+						"keeps the use: OpBitcast is not one of the "
+						"conversions the extension relaxes");
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			}
+
+			return ACLEXPR_CARVE_NO;
+		}
+	}
+	else {
+		USE_KNOWN = aclcarve_coop_both_known(
+				P_D->m_info.m_mat.m_coop_use_spec
+				, P_S->m_info.m_mat.m_coop_use_spec);
+
+		if(USE_KNOWN) {
+			/** the direction: an accumulator converts into A or B, the reverse too. */
+			if(USE_S == S_USE_ACC) {
+				unless(USE_D == S_USE_A || USE_D == S_USE_B) {
+					err_puts("[carve::coopcvrt] an accumulator converts into A or B");
+					_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					return ACLEXPR_CARVE_NO;
+				}
+			}
+			else unless(USE_D == S_USE_ACC) {
+				err_puts("[carve::coopcvrt] A | B converts into an accumulator");
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				return ACLEXPR_CARVE_NO;
+			}
+
+			/** a mirroring conversion takes an accumulator and produces A or B. */
+			if(c_transpose) {
+				unless(USE_D == S_USE_A || USE_D == S_USE_B) {
+					err_puts("[carve::coopcvrt] a transposing conversion results in A or B");
+					_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					return ACLEXPR_CARVE_NO;
+				}
+
+				unless(USE_S == S_USE_ACC) {
+					err_puts("[carve::coopcvrt] a transposing conversion takes an accumulator");
+					_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					return ACLEXPR_CARVE_NO;
+				}
+			}
+		}
+		else {
+			/** unproven values: the pair has to name different constants, and
+			 * whether they specialize to the required direction is the caller's to
+			 * keep. */
+			unless(aclcarve_coop_ne(
+						P_D->m_info.m_mat.m_coop_use_spec, USE_D
+						, P_S->m_info.m_mat.m_coop_use_spec, USE_S
+						, "uses", h_ctx))
+				return ACLEXPR_CARVE_NO;
 		}
 	}
 

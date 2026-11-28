@@ -31,6 +31,8 @@
  *   - the component converts within its kind (Op[F,S,U]Convert)
  *   - without the transpose the shapes are equal, with it they mirror
  *   - a transposing conversion takes an accumulator and produces A or B
+ *   - a signedness change alone is `OpBitcast`, which the extension does NOT
+ *     relax: the use has to stay put and no transpose rides along
  * */
 static const char* const s_head[] = {
 "typedef float f32;\n",
@@ -49,6 +51,14 @@ static const char* const s_head[] = {
 "    struct { f32x4 c[4]; } a_f32;\n",
 "typedef __attribute__((annotate(\"aclspv_mat_coop(#3, #0)\")))\n",
 "    struct { f16x4 c[3]; } a_f16_3;\n",
+"typedef unsigned u32;\n",
+"typedef int i32;\n",
+"typedef i32 i32x4 __attribute__((ext_vector_type(4)));\n",
+"typedef u32 u32x4 __attribute__((ext_vector_type(4)));\n",
+"typedef __attribute__((annotate(\"aclspv_mat_coop(#3, #2)\")))\n",
+"    struct { i32x4 c[4]; } acc_i32;\n",
+"typedef __attribute__((annotate(\"aclspv_mat_coop(#3, #0)\")))\n",
+"    struct { u32x4 c[4]; } a_u32;\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
 "void t(\n",
@@ -62,6 +72,8 @@ static const char* const s_head[] = {
 "    acc_f16 q;\n",
 "    a_f32 a32;\n",
 "    acc_f32 r;\n",
+"    acc_i32 mi;\n",
+"    a_u32 au;\n",
 "    *in = 0.0f;\n",
 "    *out = (f16)0.0f;\n",
 "    m = m;\n",
@@ -71,6 +83,8 @@ static const char* const s_head[] = {
 "    q = q;\n",
 "    a32 = a32;\n",
 "    r = r;\n",
+"    mi = mi;\n",
+"    au = au;\n",
 };
 
 #define	S_TAIL(c_decl, c_body)						\
@@ -103,6 +117,14 @@ S_TAIL("acc_f16 aclspv_matcvrt(a_f32 m)\n"
 	"    __attribute__((overloadable))\n"
 	"    __attribute__((annotate(\"aclspv_mat_coop_transpose\")));\n",
 	"q = aclspv_matcvrt(a32)"),
+};
+
+/** `OpBitcast` renames the same bits: the USE has to stay exactly as it was,
+ * so a signedness conversion cannot also move the tile from an accumulator to
+ * A — that is what `Op[SU]Convert` does, and it changes the width too. */
+static const char* const K_SIGN_USE[] = {
+S_TAIL("a_u32 aclspv_matcvrt(acc_i32 m) __attribute__((overloadable));\n",
+	"au = aclspv_matcvrt(mi)"),
 };
 
 static char s_src[4096];
@@ -185,6 +207,15 @@ int main(void) {
 
 	if(!RET) {
 		fputs("[matrix-coop-cvrt-fail] a transposing conversion produced an accumulator\n", stderr);
+		return EXIT_FAILURE;
+	}
+
+	RET = s_build(K_SIGN_USE, (unsigned)(sizeof(K_SIGN_USE) / sizeof(K_SIGN_USE[0])));
+	printf("aclspv_compile signedness with a moving use: %d\n", (int)RET);
+
+	if(!RET) {
+		fputs("[matrix-coop-cvrt-fail] a signedness conversion moved the use, "
+				"which OpBitcast cannot carry\n", stderr);
 		return EXIT_FAILURE;
 	}
 
