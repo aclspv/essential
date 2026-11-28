@@ -1753,6 +1753,16 @@ Some statements / extensions may not be planned to be supported for now.
 * `bf16` and `fp8` block-scope variables: those types exist as parameters, pointees, function results and expression values, see <<narrow-float,narrow float types>>.
 * arithmetic, comparison and math on `fp8`: the encodings define no such instructions, see <<narrow-float,narrow float types>>.
 
+[[restriction-c]]
+=== C features
+
+* array-to-pointer DECAY: `q = a` — an array whose value is taken as a pointer — is refused (`ACLSPV_COMPILE_UNHANDLED_CARVE`, the value cast has no such conversion). write `&a[0]`, which the subscript lane already yields as an address.
+* a `short` | `char` SCALAR value (and their signed / unsigned forms): the type layer has no node for a narrow integer on its own — one appears only as a VECTOR component (`i16x4`) — so a scalar declaration, a scalar struct member and a scalar parameter of one are refused (`ACLSPV_COMPILE_UNHANDLED_CARVE`). use `i32`.
+* a variable declared with an INLINE (unnamed) struct or union type — `struct { i32 a; } s;` — is refused (`ACLSPV_COMPILE_UNHANDLED_BODY_VARDECL`). name the type, or typedef it: member selection on it then works, BITFIELDS included.
+* `enum` and `void *` as TYPES: the type layer knows neither (`ACLSPV_COMPILE_MET_INVAL_TYPE_NOT_KNOWN`). an enum CONSTANT is an ordinary integer and works; a `void *` names no storage class.
+* a FUNCTION POINTER: a typedef'd type is accepted, an inline declarator (`i32 (*fp)(i32);`) is refused, and a CALL through one has no instruction (`ACLSPV_COMPILE_UNHANDLED_CARVE`) — a call target in spir-v is a name.
+* a STORE through a buffer or interface pointer inside a `switch` arm is refused (`ACLSPV_COMPILE_UNHANDLED_SWITCH`). the same store inside an `if` works, a switch that writes only locals works, and a value assigned in the arm can be stored after the switch.
+
 [[restriction-model]]
 === Addressing model
 
