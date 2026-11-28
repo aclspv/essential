@@ -29,9 +29,8 @@
  * the element is a storage location the array's register names, so the member
  * is reached with one more step than a plain `s.x` would need: an ELEMENT view
  * over the array, then the MEMBER view — and the store goes through that, the
- * same node a read of the same l-value builds. the index is a literal here: on a
- * VARIABLE index the write lane still works, but READING `a[i].x` back does not,
- * so both sides are pinned literal for now.
+ * same node a read of the same l-value builds. the index may be a literal or a
+ * variable: both the write and the read resolve it to a value id first.
  * */
 static const char* const s_lines[] = {
 "typedef float f4 __attribute__((ext_vector_type(4)));\n",
@@ -46,8 +45,8 @@ static const char* const s_lines[] = {
 "    struct s4 a[2];\n",
 "    int i = *pi;\n",
 "    a[0].x = *in;\n",
-"    a[1].y = *in + *in;\n",
-"    *out = a[0].x + a[1].y + (f4)(i);\n",
+"    a[i].y = *in + *in;\n",
+"    *out = a[0].x + a[i].y;\n",
 "}\n",
 };
 static char s_src[2048];

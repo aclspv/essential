@@ -18,6 +18,8 @@
 
 #include "./memberwrite.h"
 
+#include <aclexpr/carve/elembase.h>
+
 #include <aclattr/getkinder.h>
 #include <aclexpr/carve/util.h>
 #include <aclexpr/carve/ptr.h>
@@ -56,77 +58,7 @@ static enum CXChildVisitResult s_memberwrite_cnt(
 	return CXChildVisit_Continue;
 }
 
-	/** the first two children of a cursor, for a subscript's (array, index). */
-typedef struct {
-	CXCursor	m_c[2];
-	aclspv_wrd_t	m_n;
-} s_two_t;
-
-static enum CXChildVisitResult s_two_visit(
-		CXCursor		c_cur,
-		ae2f_unused CXCursor	c_par,
-		CXClientData		rdwr
-		) {
-	s_two_t* ae2f_restrict P = rdwr;
-
-	if(P->m_n < 2)
-		P->m_c[P->m_n] = c_cur;
-
-	++P->m_n;
-
-	return P->m_n >= 2 ? CXChildVisit_Break : CXChildVisit_Continue;
-}
-
-/** the VALUE ID of a subscript's index, for a write through an array element.
- *
- * a literal folds to a constant; a variable is loaded. anything else is an
- * expression this lane cannot evaluate on its own, so it is refused rather than
- * guessed. */
-static aclspv_id_t s_elem_index_id(
-		const CXCursor		c_sub,
-		const h_aclspv_ctx_t	h_ctx
-		) {
-	s_two_t		TWO;
-	CXCursor	IDX;
-	CXEvalResult	EV;
-	aclspv_id_t	REG;
-
-	TWO.m_c[0] = clang_getNullCursor();
-	TWO.m_c[1] = clang_getNullCursor();
-	TWO.m_n = 0;
-
-	clang_visitChildren(c_sub, s_two_visit, &TWO);
-
-	unless(TWO.m_n >= 2)
-		return 0;
-
-	IDX = aclexpr_expr_unwrap(TWO.m_c[1]);
-
-	ae2f_ifezerr(EV = clang_Cursor_Evaluate(IDX))
-		return 0;
-
-	if(clang_EvalResult_getKind(EV) == CXEval_Int) {
-		const aclspv_id_t R = aclutil_mk_constant_val_id(
-				(aclspv_wrd_t)clang_EvalResult_getAsInt(EV), h_ctx);
-
-		clang_EvalResult_dispose(EV);
-		return R;
-	}
-
-	clang_EvalResult_dispose(EV);
-
-	unless(clang_getCursorKind(IDX) == CXCursor_DeclRefExpr) {
-		err_puts("[carve2::memberwrite] the array index is neither a literal nor a variable\n");
-		return 0;
-	}
-
-	ae2f_ifezerr(REG = aclexpr_opnd_reg(IDX, h_ctx))
-		return 0;
-
-	return aclcur_load_reg(REG, h_ctx, 0);
-}
-
-aclspv_bool_t aclexpr_carve2_memberwrite(
+	aclspv_bool_t aclexpr_carve2_memberwrite(
 			struct aclexpr_visit_data	ae2fcc_arg_sarr_restrict(rdwr_data, 1),
 			aclspv_wrd_t			ae2fcc_arg_sarr_restrict(rdwr_prv_idval, 1),
 			aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_prv_extra, 1),
@@ -298,6 +230,7 @@ aclspv_bool_t aclexpr_carve2_memberwrite(
 				 * is reached with one more step — an ELEMENT view, then the
 				 * MEMBER view — and stored through exactly what a plain
 				 * `a[i]` write would use. */
+
 				if(clang_getCursorKind(B) == CXCursor_ArraySubscriptExpr) {
 					aclexpr_opnd_t		A_ARR;
 					aclspv_id_t		ARR_REG;
@@ -321,13 +254,14 @@ aclspv_bool_t aclexpr_carve2_memberwrite(
 						return ACLEXPR_CARVE_NO;
 					}
 
-					ae2f_ifezerr(ARR_REG = aclexpr_curreg_find(
-								clang_getCursorReferenced(A_ARR.m_c)
-								, rdwr_data->m_ctx))
+
+					ae2f_ifezerr(ARR_REG = aclexpr_opnd_reg(
+								A_ARR.m_c, rdwr_data->m_ctx))
 						return ACLEXPR_CARVE_NO;
 
 					ae2f_ifezerr(p_arr = aclcur_get_node(ARR_REG, rdwr_data->m_ctx))
 						return ACLEXPR_CARVE_NO;
+
 
 					{
 						const aclty_t* ae2f_restrict P_ARR
@@ -341,8 +275,9 @@ aclspv_bool_t aclexpr_carve2_memberwrite(
 						TY_ELM = P_ARR->m_info.m_arr.m_type;
 					}
 
-					ae2f_ifezerr(IDX_ID = s_elem_index_id(B, rdwr_data->m_ctx))
+					ae2f_ifezerr(IDX_ID = aclexpr_elem_index_id(B, rdwr_data->m_ctx))
 						return ACLEXPR_CARVE_NO;
+
 
 					ae2f_ifezerr(ELM_VIEW = aclcur_reg_view(
 								clang_getNullCursor()
@@ -359,6 +294,7 @@ aclspv_bool_t aclexpr_carve2_memberwrite(
 								FD
 								, clang_getCursorType(FD)
 								, rdwr_data->m_ctx);
+
 
 						ae2f_ifezerr(TY_M_VAL)
 							return ACLEXPR_CARVE_NO;

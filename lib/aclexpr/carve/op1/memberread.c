@@ -18,6 +18,8 @@
 
 #include "./memberread.h"
 
+#include <aclexpr/carve/elembase.h>
+
 #include <aclexpr/carve/util.h>
 #include <aclexpr/carve/ptr.h>
 
@@ -175,6 +177,102 @@ aclspv_bool_t aclexpr_carve1_memberread(
 			*rdwr_prv_extra = rdwr_lst_extra[0];
 			rdwr_prv_extra->m_type_original = TY;
 			rdwr_prv_extra->m_extra.m_view.m_reg = VIEW;
+			rdwr_prv_extra->m_state0
+				|= (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_LVALUE_VIEW;
+
+			return ACLEXPR_CARVE_OK;
+		}
+	}
+
+	/** array-element lane: `a[i].x` names a member of a storage location the
+	 * ARRAY's register holds — the same two steps the write lane takes, an
+	 * ELEMENT view then a MEMBER view, loaded through the second. */
+	{
+		aclexpr_opnd_t		ARR;
+		aclspv_id_t		ARR_REG;
+		h_aclcur_t		p_arr;
+		aclspv_id_t		TY_ELM;
+		aclspv_id_t		IDX_ID;
+		aclspv_id_t		ELM_VIEW;
+		aclspv_id_t		MBR_VIEW;
+
+		ARR = aclexpr_opnd_first_child(
+				aclexpr_expr_unwrap(rdwr_lst_extra[1].m_cursor));
+
+		if(ARR.m_has
+				&& clang_getCursorKind(aclexpr_expr_unwrap(ARR.m_c))
+					== CXCursor_ArraySubscriptExpr) {
+			aclexpr_opnd_t A_BASE;
+
+			A_BASE = aclexpr_opnd_first_child(
+					aclexpr_expr_unwrap(ARR.m_c));
+
+			unless(A_BASE.m_has)
+				return ACLEXPR_CARVE_NO;
+
+			A_BASE.m_c = aclexpr_expr_unwrap(A_BASE.m_c);
+
+			unless(clang_getCursorKind(A_BASE.m_c) == CXCursor_DeclRefExpr) {
+				err_puts("[carve1::memberread] the base is an array element of "
+						"something that is not a named array");
+				_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+				return ACLEXPR_CARVE_NO;
+			}
+
+			ae2f_ifezerr(ARR_REG = aclexpr_opnd_reg(
+						A_BASE.m_c, CTX(rdwr_data)))
+				return ACLEXPR_CARVE_NO;
+
+			ae2f_ifezerr(p_arr = aclcur_get_node(ARR_REG, CTX(rdwr_data)))
+				return ACLEXPR_CARVE_NO;
+
+			{
+				const aclty_t* ae2f_restrict P_ARR
+					= aclty_find(p_arr->m_ty, CTX(rdwr_data));
+
+				unless(P_ARR && P_ARR->m_class == ACLTY_ARR) {
+					err_puts("[carve1::memberread] the base is not an array");
+					_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+					return ACLEXPR_CARVE_NO;
+				}
+
+				TY_ELM = P_ARR->m_info.m_arr.m_type;
+			}
+
+			ae2f_ifezerr(IDX_ID = aclexpr_elem_index_id(
+						ARR.m_c, CTX(rdwr_data)))
+				return ACLEXPR_CARVE_NO;
+
+			ae2f_ifezerr(ELM_VIEW = aclcur_reg_view(
+						clang_getNullCursor()
+						, ARR_REG
+						, TY_ELM
+						, IDX_ID
+						, p_arr->m_d.m_reg.m_storage_class
+						, ACLCUR_REGVIEW_STEP_ELEMENT
+						, CTX(rdwr_data)))
+				return ACLEXPR_CARVE_NO;
+
+			ae2f_ifezerr(MBR_VIEW = aclcur_reg_view(
+						clang_getNullCursor()
+						, ELM_VIEW
+						, TY
+						, aclutil_mk_constant_val_id(
+							(aclspv_id_t)IDX, CTX(rdwr_data))
+						, p_arr->m_d.m_reg.m_storage_class
+						, ACLCUR_REGVIEW_STEP_MEMBER
+						, CTX(rdwr_data)))
+				return ACLEXPR_CARVE_NO;
+
+			ae2f_ifezerr(*rdwr_prv_idval = aclcur_load_reg(
+						MBR_VIEW, CTX(rdwr_data), 0)) {
+				err_puts("[carve1::memberread] view load failed");
+				return ACLEXPR_CARVE_NO;
+			}
+
+			*rdwr_prv_extra = rdwr_lst_extra[0];
+			rdwr_prv_extra->m_type_original = TY;
+			rdwr_prv_extra->m_extra.m_view.m_reg = MBR_VIEW;
 			rdwr_prv_extra->m_state0
 				|= (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_LVALUE_VIEW;
 
