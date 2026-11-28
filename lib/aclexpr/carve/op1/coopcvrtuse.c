@@ -62,7 +62,7 @@ aclspv_bool_t aclexpr_carve1_coopcvrtuse(
 	 * change) and whether the instruction transposes. */
 	/* the shared carve answers ACLEXPR_CARVE_OK (0) on success */
 	if(aclexpr_carve_coop_cvrtuse(
-				TY_ARG, TY_RES, ARG, TRANSPOSE, 1, &ID, CTX(rdwr_data))
+				TY_ARG, TY_RES, ARG, TRANSPOSE, ACLCOOP_CVRT_SIGNEDNESS, 0, &ID, CTX(rdwr_data))
 			!= ACLEXPR_CARVE_OK)
 		return ACLEXPR_CARVE_NO;
 

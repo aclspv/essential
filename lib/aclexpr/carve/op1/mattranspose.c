@@ -71,7 +71,7 @@ aclspv_bool_t aclexpr_carve1_mattranspose(
 		}
 
 		if(aclexpr_carve_coop_cvrtuse(
-					TY_ARG, TY_RES, ARG, 1, 0, &ID, CTX(rdwr_data))
+					TY_ARG, TY_RES, ARG, 1, ACLCOOP_CVRT_SAME, 0, &ID, CTX(rdwr_data))
 				!= ACLEXPR_CARVE_OK)
 			return ACLEXPR_CARVE_NO;
 

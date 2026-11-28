@@ -40,14 +40,32 @@
  * @param c_transpose decorate the instruction with
  *        `CooperativeMatrixTransposeEXT`; the operand must then be an
  *        accumulator and the result A or B.
- * @param c_component_may_change allow the signedness-only change.
+ * @param c_component how far the component may move.
+ * @param c_component_op emit the COMPONENT conversion instruction
+ *        (`Op[F,S,U]Convert` | `OpConvert*To*`) instead of the use conversion.
+ *        a transpose decorates either.
  * */
+/** how far the COMPONENT may move. */
+typedef enum {
+	/** the component must be the same one. */
+	ACLCOOP_CVRT_SAME = 0,
+
+	/** the same, or an integer differing only in signedness — the use
+	 * conversion's own rule. */
+	ACLCOOP_CVRT_SIGNEDNESS = 1,
+
+	/** any numeric pair: the conversion instruction carries it
+	 * (`OpFConvert`, `Op[SU]Convert`, `OpConvert[F][SU]To[F]`). */
+	ACLCOOP_CVRT_CONVERT = 2
+} aclcoop_cvrt_comp_t;
+
 aclspv_bool_t aclexpr_carve_coop_cvrtuse(
 		aclspv_id_t		c_src_ty,
 		aclspv_id_t		c_dst_ty,
 		aclspv_id_t		c_src,
 		aclspv_bool_t		c_transpose,
-		aclspv_bool_t		c_component_may_change,
+		aclcoop_cvrt_comp_t	c_component,
+		aclspv_bool_t		c_component_op,
 		aclspv_id_t* ae2f_restrict	r_id,
 		h_aclspv_ctx_t		h_ctx
 		);
