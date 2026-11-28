@@ -72,6 +72,26 @@ static const char* const K_PHYS[] = {
 "}\n",
 };
 
+/** the deref of an ADDRESS, and a member through a pointer EXPRESSION: both
+ * operand shapes name no readable pointer register, so the value the
+ * expression produced is what the ghost roots on. */
+static const char* const K_VALUE[] = {
+"typedef struct { i32 x; i32 y; } st;\n",
+"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
+"void t(__attribute__((annotate(\"aclspv_storage_class(12)\"))) i32* io) {\n",
+"    i32 a[4];\n",
+"    st s[2];\n",
+"    st* p;\n",
+"    a[0] = 1; a[1] = 2;\n",
+"    s[0].x = 1; s[1].x = 2; s[1].y = 3;\n",
+"    p = &s[0];\n",
+"    io[0] = *(&a[1]);\n",
+"    io[1] = (p + 1)->x;\n",
+"    io[2] = (*(p + 1)).y;\n",
+"}\n",
+};
+
 /** `p[0].c[i]`: a member of the element the pointer names. */
 static const char* const K_MEMBER[] = {
 "typedef struct { i32 c[4]; } v4;\n",
@@ -204,6 +224,18 @@ int main(void) {
 
 	if(!step) {
 		fputs("[ptr-arith] no pointer step was emitted\n", stderr);
+		return EXIT_FAILURE;
+	}
+
+	/** the deref of an address, and a member through a pointer expression. */
+	step = 0;
+	RET = s_build((aclspv_wrd_t)SpvAddressingModelPhysical64, K_VALUE
+			, (unsigned)(sizeof(K_VALUE) / sizeof(K_VALUE[0])), 0, &step);
+	printf("aclspv_compile value: %d\n", (int)RET);
+
+	if(RET != ACLSPV_COMPILE_OK) {
+		fprintf(stderr, "[ptr-arith] *(address) or a member through a pointer "
+				"expression failed: %d\n", (int)RET);
 		return EXIT_FAILURE;
 	}
 

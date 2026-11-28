@@ -156,6 +156,70 @@ aclspv_bool_t aclexpr_carve1_memberread(
 		return ACLEXPR_CARVE_OK;
 	}
 
+	/** a base whose VALUE is a pointer (`(p + 1)->x`, `(*q)->x`): the member
+	 * is an l-value of the storage that address names, so a ghost over the
+	 * value roots the same MEMBER view a named pointer would. */
+	{
+		aclspv_id_t	T__OPND = 0;
+		const aclty_t* ae2f_restrict p_opnd = 0;
+
+		/** the base's type: the value node's own when it has one (an
+		 * arithmetic result carries it), else what the operand recorded. */
+		{
+			const h_aclcur_t p_v = aclcur_get_node(V, CTX(rdwr_data));
+
+			T__OPND = p_v ? p_v->m_ty : rdwr_lst_extra[1].m_type_original;
+		}
+
+		p_opnd = T__OPND ? aclty_find(T__OPND, CTX(rdwr_data)) : 0;
+
+		if(p_opnd && p_opnd->m_class == ACLTY_PTR) {
+			aclspv_id_t	GHOST;
+			aclspv_id_t	IDX0;
+			h_aclcur_t	p_ghost;
+			aclspv_id_t	VIEW;
+
+			ae2f_ifezerr(GHOST = aclcur_reg_ghost(V, CTX(rdwr_data))) {
+				err_puts("[carve1::memberread] no ghost for the base value");
+				return ACLEXPR_CARVE_NO;
+			}
+
+			ae2f_ifezerr(IDX0 = aclutil_mk_constant_val_id(
+						(aclspv_wrd_t)IDX, CTX(rdwr_data)))
+				return ACLEXPR_CARVE_NO;
+
+			ae2f_ifezerr(p_ghost = aclcur_get_node(GHOST, CTX(rdwr_data)))
+				return ACLEXPR_CARVE_NO;
+
+			ae2f_ifezerr(VIEW = aclcur_reg_view(
+						rdwr_lst_extra[1].m_cursor
+						, GHOST
+						, TY
+						, IDX0
+						, p_ghost->m_d.m_reg.m_storage_class
+						, ACLCUR_REGVIEW_STEP_MEMBER
+						, CTX(rdwr_data))) {
+				err_puts("[carve1::memberread] the member view over the value "
+						"could not be built");
+				return ACLEXPR_CARVE_NO;
+			}
+
+			ae2f_ifezerr(*rdwr_prv_idval = aclcur_load_reg(
+						VIEW, CTX(rdwr_data), 0)) {
+				err_puts("[carve1::memberread] view load failed");
+				return ACLEXPR_CARVE_NO;
+			}
+
+			*rdwr_prv_extra = rdwr_lst_extra[0];
+			rdwr_prv_extra->m_type_original = TY;
+			rdwr_prv_extra->m_extra.m_view.m_reg = VIEW;
+			rdwr_prv_extra->m_state0
+				|= (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_LVALUE_VIEW;
+
+			return ACLEXPR_CARVE_OK;
+		}
+	}
+
 	/** addressable-base view lane (D3/D5): when the base is a plain variable
 	 * of struct/union type (`s.m`), the member is an l-value of the base's
 	 * storage. build the SAME MEMBER view the member-write carve builds and
