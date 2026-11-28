@@ -25,6 +25,7 @@
 
 #include <aclsym/fn.h>
 #include <aclattr/fnctrl.h>
+#include "./builtin.h"
 
 /** a C++ method, constructor, or destructor: the declaration kinds that can
  * carry an implicit `this`. */
@@ -73,9 +74,59 @@ static enum CXChildVisitResult s_aclutil_call_ready_visit(
 		) {
 	struct s_aclutil_call_ready* ae2f_restrict p = rdwr;
 
+	/** a function NAMED as an operand is a use just as a call is: a
+	 * cooperative reduce's combiner and a per-element op are `OpFunction` ids,
+	 * so the body has to be out before the one that names it. */
+	if(c_cur.kind == CXCursor_DeclRefExpr
+			&& clang_getCursorKind(clang_getCursorReferenced(c_cur))
+				== CXCursor_FunctionDecl) {
+		aclsym_fn_t* ae2f_restrict p_ref;
+
+		/** a builtin is lowered in place, and it is also the CALLEE of its
+		 * own call expression — a DeclRefExpr of its own. it is never waited
+		 * for. */
+		{
+			CXString SPL
+				= clang_getCursorSpelling(clang_getCursorReferenced(c_cur));
+			const aclspv_bool_t IS_BUILTIN
+				= aclutil_is_aclspv_builtin(clang_getCString(SPL));
+
+			clang_disposeString(SPL);
+
+			if(IS_BUILTIN)
+				return CXChildVisit_Recurse;
+		}
+
+		p_ref = aclsym_fn_find(clang_getCursorReferenced(c_cur), p->m_ctx);
+
+		/** CALLABLE, not EMITTED: an id reserved for a body on its way is
+		 * enough to name it, exactly as it is for a call site. */
+		if(p_ref && !(p_ref->m_flag0 & ACLSYM_FN_FLAG0_CALLABLE)) {
+			p->m_ready = 0;
+			return CXChildVisit_Break;
+		}
+
+		return CXChildVisit_Recurse;
+	}
+
 	if(c_cur.kind == CXCursor_CallExpr) {
-		CXCursor		c_callee = clang_getCursorReferenced(c_cur);
+		CXCursor		c_callee;
 		aclsym_fn_t* ae2f_restrict p_sym;
+
+		/** an `aclspv_`-prefixed name is a builtin, lowered in place: it is
+		 * never a callee that has to be emitted first. */
+		{
+			CXString SPL = clang_getCursorSpelling(c_cur);
+			const aclspv_bool_t IS_BUILTIN
+				= aclutil_is_aclspv_builtin(clang_getCString(SPL));
+
+			clang_disposeString(SPL);
+
+			if(IS_BUILTIN)
+				return CXChildVisit_Recurse;
+		}
+
+		c_callee = clang_getCursorReferenced(c_cur);
 
 		if(!clang_Cursor_isNull(c_callee)
 				&& (c_callee.kind == CXCursor_FunctionDecl

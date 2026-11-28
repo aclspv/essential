@@ -519,6 +519,164 @@ aclspv_bool_t aclexpr_carve2_arithmetic_do(
 	return 0;
 }
 
+/** POINTER ARITHMETIC under a physical model.
+ *
+ * `p + n` | `n + p` | `p - n` are `OpPtrAccessChain`: the element operand is
+ * scaled by the `ArrayStride` the pointer type carries, which is the pointee's
+ * size — the same number `p[i]` uses. `p - q` is `OpPtrDiff`, the element
+ * distance between two addresses.
+ *
+ * @return 1 when this lane carved (the result is filled in), 0 when neither
+ * operand is a pointer, -1 when it is pointer arithmetic that has no
+ * instruction — reported, and the caller must fail.
+ * */
+static int s_ptr_arith(
+		aclspv_wrd_t* ae2f_restrict		rdwr_scale_buf,
+		aclexpr_opbincfg_extra* ae2f_restrict	rdwr_extra,
+		aclspv_id_t* ae2f_restrict		r_id,
+		const aclspv_bool_t			c_is_assign,
+		h_aclspv_ctx_t				h_ctx
+		 ) {
+	const aclexpr_opbincfg_extra* const rd_in_extra = rdwr_extra;
+	const aclspv_wrd_t	OP	= rdwr_scale_buf[ACLEXPR_OPBINCFG_OPCODE];
+	const aclspv_id_t	T0	= rd_in_extra[0].m_type_original;
+	const aclspv_id_t	T1	= rd_in_extra[1].m_type_original;
+	const aclty_t* ae2f_restrict p0	= T0 ? aclty_find(T0, h_ctx) : 0;
+	const aclty_t* ae2f_restrict p1	= T1 ? aclty_find(T1, h_ctx) : 0;
+	const aclspv_bool_t A_PTR = (aclspv_bool_t)(p0 && p0->m_class == ACLTY_PTR);
+	const aclspv_bool_t B_PTR = (aclspv_bool_t)(p1 && p1->m_class == ACLTY_PTR);
+	const aclspv_bool_t IS_ADD = (aclspv_bool_t)(OP == (aclspv_wrd_t)S_ARITHMETIC_ADD
+			|| OP == (aclspv_wrd_t)S_ARITHMETIC_ADDX);
+	const aclspv_bool_t IS_SUB = (aclspv_bool_t)(OP == (aclspv_wrd_t)S_ARITHMETIC_SUB
+			|| OP == (aclspv_wrd_t)S_ARITHMETIC_SUBX);
+	aclspv_id_t		TY_RES;
+	aclspv_id_t		ID;
+
+	unless(A_PTR || B_PTR)
+		return 0;
+
+	/* a pointer times, divides or compares here: not arithmetic on a step. */
+	unless(IS_ADD || IS_SUB) {
+		err_puts("[carve2::arithmetic] a pointer takes `+` and `-` only, and "
+				"only with an integer or another pointer");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_POINTER_ARITHMETIC);
+		return -1;
+	}
+
+	/** `p - q`: the element distance between two addresses. */
+	if(A_PTR && B_PTR) {
+		unless(IS_SUB) {
+			err_puts("[carve2::arithmetic] two pointers can only be "
+					"SUBTRACTED, and the result is an integer");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_POINTER_ARITHMETIC);
+			return -1;
+		}
+
+		ae2f_ifezerr(TY_RES = aclty_mk_default(ACLSPV_ID_I32, h_ctx))
+			return -1;
+
+		ae2f_ifezerr(ID = aclcur_cfg_op2(
+					0
+					, SpvOpPtrDiff
+					, TY_RES
+					, rdwr_scale_buf[ACLEXPR_OPBINCFG_END]
+					, rdwr_scale_buf[ACLEXPR_OPBINCFG_END + 1]
+					, h_ctx))
+			return -1;
+	}
+	else {
+		const aclspv_wrd_t P	= A_PTR ? 0 : 1;
+		const aclspv_wrd_t N	= A_PTR ? 1 : 0;
+		const aclspv_id_t TY_PTR = A_PTR ? T0 : T1;
+		aclspv_id_t IDX;
+		aclspv_id_t TY_I32;
+
+		TY_RES = TY_PTR;
+
+		/** `n + p` has no add on the pointer side; the step is commutative
+		 * only in c, so both are accepted and read the same way. */
+		unless(A_PTR || IS_ADD || IS_SUB) {
+			err_puts("[carve2::arithmetic] a pointer step takes an integer "
+					"on one side and a pointer on the other");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_POINTER_ARITHMETIC);
+			return -1;
+		}
+
+		ae2f_ifezerr(TY_I32 = aclty_mk_default(ACLSPV_ID_I32, h_ctx))
+			return -1;
+
+		/** the step operand: a literal becomes a constant, a value is cast
+		 * to the integer the instruction wants. */
+		if(rd_in_extra[N].m_mask_literal & (aclspv_wrd_t)ACLTRL_MASK_LTRL) {
+			ae2f_ifezerr(IDX = aclutil_mk_constant_val_id(
+						(aclspv_wrd_t)rd_in_extra[N].m_literal.m_wrd
+						, h_ctx))
+				return -1;
+		}
+		else {
+			acltrl_t LIT = rd_in_extra[N].m_literal;
+
+			ae2f_ifezerr(IDX = rdwr_scale_buf[ACLEXPR_OPBINCFG_END + N])
+				return -1;
+
+			switch(aclexpr_arithmetic_cast(
+						IDX
+						, rd_in_extra[N].m_type_original
+						, rd_in_extra[N].m_mask_literal
+						, LIT
+						, &IDX
+						, TY_I32
+						, &LIT
+						, h_ctx)) {
+				case ACLEXPR_RET_SUCCESS:
+				case ACLEXPR_RET_SUCCESS_CONSTANT:
+				case ACLEXPR_RET_SUCCESS_LITERAL:
+					break;
+
+				case ACLEXPR_RET_NOT_THE_CASE:
+				case ACLEXPR_RET_FAILURE:
+				default:
+					err_puts("[carve2::arithmetic] the step operand is not an "
+							"integer this instruction can take");
+					_aclctx_err(h_ctx, ACLSPV_COMPILE_POINTER_ARITHMETIC);
+					return -1;
+			}
+		}
+
+		/** `p - n` steps the other way: negate, then step. */
+		if(IS_SUB) {
+			ae2f_ifezerr(IDX = aclcur_cfg_op1(
+						0, SpvOpSNegate, TY_I32, IDX, h_ctx))
+				return -1;
+		}
+
+		ae2f_ifezerr(ID = aclcur_cfg_op2(
+					0
+					, SpvOpPtrAccessChain
+					, TY_PTR
+					, rdwr_scale_buf[ACLEXPR_OPBINCFG_END + P]
+					, IDX
+					, h_ctx))
+			return -1;
+	}
+
+	/** `p += n`: the same store-back every compound arithmetic uses. */
+	if(c_is_assign) {
+		ae2f_ifezerr(aclexpr_lvalue_storeback(
+					&rdwr_extra[0]
+					, ID
+					, h_ctx
+					, "[carve2::arithmetic] the pointer store back failed"))
+			return -1;
+	}
+
+	rdwr_scale_buf[ACLEXPR_OPBINCFG_RESID]	= *r_id = ID;
+	rdwr_extra[0].m_type_original	= TY_RES;
+	rdwr_extra[0].m_mask_literal	= ACLTRL_MASK_RT;
+
+	return 1;
+}
+
 	aclspv_bool_t aclexpr_carve2_arithmetic(
 			struct aclexpr_visit_data	ae2fcc_arg_sarr_restrict(rdwr_data, 1),
 			aclspv_wrd_t			ae2fcc_arg_sarr_restrict(r_prv_idval, 1),
@@ -536,6 +694,21 @@ aclspv_bool_t aclexpr_carve2_arithmetic_do(
 	if(aclexpr_ptr_arith_fatal(rdwr_lst_extra[0].m_type_original, CTX(rdwr_data))
 			|| aclexpr_ptr_arith_fatal(rdwr_lst_extra[1].m_type_original, CTX(rdwr_data)))
 		return ACLEXPR_CARVE_NO;
+
+	/** a PHYSICAL model spells the step; a LOGICAL one refused it above. */
+	{
+		const int P = s_ptr_arith(
+				rdwr_lst_scale_buf
+				, rdwr_lst_extra
+				, r_prv_idval
+				, s_is_assign(rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_OPCODE])
+				, CTX(rdwr_data));
+
+		if(P) {
+			*rdwr_prv_extra = rdwr_lst_extra[0];
+			return P > 0 ? ACLEXPR_CARVE_OK : ACLEXPR_CARVE_NO;
+		}
+	}
 
 	rdwr_prv_extra->m_type_original = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_RESTYID] = s_decide_cast(
 			rdwr_lst_extra[0].m_type_original

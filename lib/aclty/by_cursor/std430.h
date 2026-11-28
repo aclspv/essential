@@ -22,12 +22,14 @@
 #include "../by_cursor.h"
 
 static aclspv_id_t aclty_mk_by_cursor_std430(
-		const CXCursor		c_cursor,
-		const CXType		c_type,
-		const h_aclspv_ctx_t	h_ctx) {
+		const CXCursor			c_cursor,
+		const CXType			c_type,
+		const h_aclspv_ctx_t		h_ctx,
+		const aclty_mk_by_cursor_default_t c_cfg) {
 	aclty_mk_by_cursor_info_t a;
 	a.m_add_struct_mbr	= aclty_add_struct_mbr_std430;
 	a.m_array_stride	= 4;
+	a.m_storage		= c_cfg.m_storage_class;
 	return aclty_mk_by_cursor(
 			c_cursor
 			, c_type

@@ -24,6 +24,10 @@
 #include "./carve/op1/memberread.h"
 #include "./carve/op1/subscript.h"
 #include "./carve/op1/glslmath.h"
+#include "./carve/op1/matdiag.h"
+#include "./carve/op1/mattranspose.h"
+#include "./carve/op1/coopcvrtuse.h"
+#include "./carve/op1/matcvrt.h"
 #include "./carve/op1/not.h"
 #include "./carve/op3/cond.h"
 #if	__ACLSPV_MATH_NR
@@ -32,6 +36,8 @@
 #include "./carve/opn/initlist.h"
 #include "./carve/opn/shuffle.h"
 #include "./carve/opn/call.h"
+#include "./carve/opn/coop.h"
+#include "./carve/opn/fma.h"
 #include "./carve/op2/arithmetic.h"
 #include "./carve/op2/cmp.h"
 #include "./carve/op2/shift.h"
@@ -40,6 +46,11 @@
 #include "./carve/op2/memberwrite.h"
 #include "./carve/op2/bool0.h"
 #include "./carve/op2/bool1.h"
+#include "./carve/op2/matmul.h"
+#include "./carve/op2/matadd.h"
+#include "./carve/op2/coopcoord.h"
+#include "./carve/opn/coopreduce.h"
+#include "./carve/opn/coopperelm.h"
 #include "./carve/op2/comma.h"
 
 #include <aclexpr.h>
@@ -75,6 +86,11 @@ static aclspv_bool_t s_carve(
 	ae2fpat_assertassume(rdwr_prv_idval);
 
 	NUM_OPRND = LST_SCALE_BUF[ACLEXPR_OPBINCFG_NUMOPRND];
+
+	/** the one expression that locates the record's extras — see the scale
+	 * layout in aclsexpr/op.h. visit.c computes the same address, and the two
+	 * halves of the walk meet here and there ONLY: the operand ids sit at
+	 * END..END+n-1, and the n extras right after them. */
 	LST_EXTRA = (void* ae2f_restrict)(LST_SCALE_BUF + NUM_OPRND + ACLEXPR_OPBINCFG_END);
 
 	dbg_prefix();
@@ -239,6 +255,7 @@ static aclspv_bool_t s_carve(
 						rdwr_data
 						, rdwr_prv_idval
 						, rdwr_prv_extra
+						, LST_SCALE_BUF
 						, LST_EXTRA
 						));
 
@@ -284,6 +301,120 @@ static aclspv_bool_t s_carve(
 
 		case ACLEXPR_OP2_SUBSCRIPTWRITE:
 			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve2_subscriptwrite(
+						rdwr_data
+						, rdwr_prv_idval
+						, rdwr_prv_extra
+						, LST_SCALE_BUF
+						, LST_EXTRA
+						, RET_LITERAL
+						));
+
+		case ACLEXPR_OP1_MATDIAG:
+			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve1_matdiag(
+						rdwr_data
+						, rdwr_prv_idval
+						, rdwr_prv_extra
+						, LST_SCALE_BUF
+						, LST_EXTRA
+						, RET_LITERAL
+						));
+
+		case ACLEXPR_OPN_FMA:
+			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve_opn_fma(
+						rdwr_data
+						, rdwr_prv_idval
+						, rdwr_prv_extra
+						, LST_SCALE_BUF
+						, LST_EXTRA
+						, RET_LITERAL
+						));
+
+		case ACLEXPR_OPN_COOPLOAD:
+		case ACLEXPR_OPN_COOPSTORE:
+		case ACLEXPR_OPN_COOPFMA:
+		case ACLEXPR_OPN_COOPLEN:
+			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve_opn_coop(
+						rdwr_data
+						, rdwr_prv_idval
+						, rdwr_prv_extra
+						, LST_SCALE_BUF
+						, LST_EXTRA
+						, RET_LITERAL
+						));
+
+		case ACLEXPR_OP1_MATTRANSP:
+			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve1_mattranspose(
+						rdwr_data
+						, rdwr_prv_idval
+						, rdwr_prv_extra
+						, LST_SCALE_BUF
+						, LST_EXTRA
+						, RET_LITERAL
+						));
+
+		case ACLEXPR_OP1_COOPCVRTUSE:
+			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve1_coopcvrtuse(
+						rdwr_data
+						, rdwr_prv_idval
+						, rdwr_prv_extra
+						, LST_SCALE_BUF
+						, LST_EXTRA
+						, RET_LITERAL
+						));
+
+		case ACLEXPR_OP1_MATCVRT:
+			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve1_matcvrt(
+						rdwr_data
+						, rdwr_prv_idval
+						, rdwr_prv_extra
+						, LST_SCALE_BUF
+						, LST_EXTRA
+						, RET_LITERAL
+						));
+
+		case ACLEXPR_OP2_MATMUL:
+			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve2_matmul(
+						rdwr_data
+						, rdwr_prv_idval
+						, rdwr_prv_extra
+						, LST_SCALE_BUF
+						, LST_EXTRA
+						, RET_LITERAL
+						));
+
+		case ACLEXPR_OPN_COOPPERELM:
+			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve_opn_coopperelm(
+						rdwr_data
+						, rdwr_prv_idval
+						, rdwr_prv_extra
+						, LST_SCALE_BUF
+						, LST_EXTRA
+						, RET_LITERAL
+						));
+
+		case ACLEXPR_OPN_COOPREDUCE:
+			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve_opn_coopreduce(
+						rdwr_data
+						, rdwr_prv_idval
+						, rdwr_prv_extra
+						, LST_SCALE_BUF
+						, LST_EXTRA
+						, RET_LITERAL
+						));
+
+		case ACLEXPR_OP2_COOPCOORD:
+			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve2_coopcoord(
+						rdwr_data
+						, rdwr_prv_idval
+						, rdwr_prv_extra
+						, LST_SCALE_BUF
+						, LST_EXTRA
+						, RET_LITERAL
+						));
+
+		case ACLEXPR_OP2_MATADD:
+		case ACLEXPR_OP2_MATSUB:
+			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve2_matadd(
 						rdwr_data
 						, rdwr_prv_idval
 						, rdwr_prv_extra

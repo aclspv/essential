@@ -26,6 +26,7 @@
 #include <aclctx/err.h>
 
 #include <aclutil/capability.h>
+#include <aclutil/extension.h>
 
 /** addressing-model and memory-model capabilities, once per context. */
 static aclspv_compile_t s_setup(h_aclspv_ctx_t h_ctx) {
@@ -101,6 +102,16 @@ static aclspv_compile_t s_setup(h_aclspv_ctx_t h_ctx) {
 				return h_ctx->m_err;
 			}
 
+			/** the capability is defined by the extension: declaring it
+			 * without the extension is rejected. */
+			ae2f_ifneznrm_strict(aclutil_add_extension_by_flag(
+						h_ctx
+						, "SPV_KHR_vulkan_memory_model")) ;
+			else ae2f_ifnezerr_strict(1) {
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+				return h_ctx->m_err;
+			}
+
 			break;
 	}
 
@@ -112,7 +123,9 @@ static void s_diagnostics(h_aclspv_ctx_t h_ctx, CXTranslationUnit h_tu) {
 
 	CXTU_IDX_ERR = clang_getNumDiagnostics(h_tu);
 
-	if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
+	/** every diagnostic is INSPECTED; the flags decide what is done with it.
+	 * printing and killing are separate: a caller that wants a frontend error
+	 * to stop the compile does not necessarily want the text. */
 	while(CXTU_IDX_ERR-- && !h_ctx->m_err) {
 		const CXDiagnostic DIAG = clang_getDiagnostic(h_tu, CXTU_IDX_ERR);
 		enum CXDiagnosticSeverity SEVERITY = clang_getDiagnosticSeverity(DIAG);
@@ -122,29 +135,35 @@ static void s_diagnostics(h_aclspv_ctx_t h_ctx, CXTranslationUnit h_tu) {
 				, clang_defaultDiagnosticDisplayOptions()
 				);
 
-		dbg_puts(TXT.data);
+		if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
+			dbg_puts(TXT.data);
 
 		switch(SEVERITY) {
 			case CXDiagnostic_Note:
-				dbg_puts("NOTE");
+				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
+					dbg_puts("NOTE");
 				break;
 			case CXDiagnostic_Error:
 				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_KILL_ON_DIAGNOSTICS)
 					_aclctx_err(h_ctx, ACLSPV_COMPILE_DIAG_ERR);
-				dbg_puts("_ERR");
+				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
+					dbg_puts("_ERR");
 				break;
 
 			case CXDiagnostic_Warning:
-				dbg_puts("WARN");
+				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
+					dbg_puts("WARN");
 				break;
 			case CXDiagnostic_Ignored:
-				dbg_puts("IGNR");
+				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
+					dbg_puts("IGNR");
 				break;
 
 			case CXDiagnostic_Fatal:
 				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_KILL_ON_DIAGNOSTICS)
 					_aclctx_err(h_ctx, ACLSPV_COMPILE_DIAG_FTAL);
-				dbg_puts("FTAL");
+				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
+					dbg_puts("FTAL");
 				break;
 			default:
 				ae2f_unreachable();

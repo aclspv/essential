@@ -136,6 +136,44 @@ aclspv_id_t aclty_mk_ptr(
 					, c_type_elm
 					)) return 0;
 
+		/** a PHYSICAL pointer carries the step of ONE element: `p[i]` is
+		 * `OpPtrAccessChain`, and that instruction scales its operand by the
+		 * `ArrayStride` of the BASE POINTER's type. the step is derived, never
+		 * spelled — it is the pointee's own size under the declaration's
+		 * layout, the same number an array of that type would use — so a
+		 * pointer type has exactly one, and no two declarations can disagree
+		 * about it.
+		 *
+		 * an AGGREGATE pointee is left alone: `p[i]` into a struct or an array
+		 * indexes the pointee (`OpAccessChain`), it does not step the pointer.
+		 * an opaque one (a cooperative matrix) has no size to step by.
+		 *
+		 * a DEFAULT scalar pointee (`i32`, `f32`, ...) has no type NODE — its
+		 * id is its type — so a null `p_elm` is the plain, steppable case, and
+		 * `aclty_getsize` answers for it anyway. */
+		if(s_aclcfg_get_ptrsz(h_ctx)) {
+			/** every pointee with a known size carries the step: `p[i]` into
+			 * an AGGREGATE indexes the pointee and never reads it, but
+			 * `p + 1` on a pointer to a struct or an array is a step by that
+			 * aggregate's own size, and `OpPtrAccessChain` scales by exactly
+			 * this decoration. */
+			const aclconst_specsz		SZ
+				= aclty_getsize(c_type_elm, h_ctx);
+
+			unless(!SZ.m_id) {
+				/** a size that only specialization knows names no stride. */
+			} else if(SZ.m_lit.m_wrd) {
+				ae2f_ifezerr(h_ctx->m_count.m_decorate = aclutil_emitx_4(
+							&h_ctx->m_section.m_decorate
+							, h_ctx->m_count.m_decorate
+							, SpvOpDecorate
+							, ID.m_id
+							, SpvDecorationArrayStride
+							, SZ.m_lit.m_wrd
+							)) return 0;
+			}
+		}
+
 		return ID.m_id;
 	}
 }

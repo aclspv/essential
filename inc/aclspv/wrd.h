@@ -50,6 +50,9 @@ typedef	int_least64_t	aclspv_swrd2_t;
 typedef aclspv_wrd2_t	aclspv_wrdmax_t;
 typedef aclspv_swrd2_t	aclspv_swrdmax_t;
 
+/** a bit field carried in one word: one flag per bit. */
+typedef aclspv_wrd_t	aclspv_flag32_t;
+
 /**
  * @typedef	aclspv_wrdcount_t
  * @brief	the integer type represents the number of word.

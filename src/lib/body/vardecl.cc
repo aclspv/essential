@@ -24,6 +24,7 @@
 
 #include <aclattr/specid.h>
 #include <aclattr/btcast.h>
+#include <aclattr/matmgr.h>
 
 #include <aclval.h>
 #include <aclexpr.h>
@@ -132,6 +133,17 @@ ae2f_MAC((L, )) aclemit_body_vardecl(const CXCursor h_cur, aclemit_body_t& rdwr_
 		const aclcur_reg_t L$$REGIN = aclcur_regvar_in();
 
 		L$$REG = aclcur_cfg_reg(h_cur, L$$TYPEID, SpvStorageClassFunction, &L$$REGIN, L$$CTX);
+	}
+
+	/** the matrix major order is a property of this DECLARATION: the type
+	 * carries none, and it only matters where this register meets memory —
+	 * its own load and store. */
+	ae2f_ifnezerr(L$$REG) {
+		h_aclcur_t L$$P_REG = aclcur_get_node(L$$REG, L$$CTX);
+
+		ae2f_ifnezerr(L$$P_REG)
+		if(aclattr_matmgr_row(h_cur, L$$TYPE))
+			L$$P_REG->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_MATMGR_ROW);
 	}
 
 	ae2f_ifezerr(L$$REG) {

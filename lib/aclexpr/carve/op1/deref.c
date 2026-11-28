@@ -42,6 +42,7 @@
 			struct aclexpr_visit_data	ae2fcc_arg_sarr_restrict(rdwr_data, 1),
 			aclspv_wrd_t			ae2fcc_arg_sarr_restrict(rdwr_prv_idval, 1),
 			aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_prv_extra, 1),
+			aclspv_wrd_t			ae2fcc_arg_sarr_restrict(rdwr_lst_scale_buf, ACLEXPR_OPBINCFG_END + 1),
 			aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_lst_extra, 1)
 			)  {
 		const CXCursor DC = rdwr_lst_extra[0].m_cursor;
@@ -50,18 +51,41 @@
 		aclspv_id_t PTR;
 		aclspv_id_t GHOST;
 
-		ae2f_ifnezerr_strict(!REG) {
-			err_puts("[carve1::deref] no register for the deref operand");
-			return ACLEXPR_CARVE_NO;
-		}
+		/** the operand may name no readable POINTER register: an EXPRESSION
+		 * whose value is one (`*(q + 1)`, `*(&a[i])`), where the register the
+		 * cursor resolves to is the object, not the address. the value and
+		 * type the cascade collected are what the deref wants, and a ghost
+		 * over that value is the same l-value a named pointer would give. */
+		{
+			const aclspv_id_t		TY_OPND
+				= rdwr_lst_extra[0].m_type_original;
+			const aclty_t* ae2f_restrict	p_opnd
+				= TY_OPND ? aclty_find(TY_OPND, CTX(rdwr_data)) : 0;
+			const h_aclcur_t		p_reg
+				= REG ? aclcur_get_node(REG, CTX(rdwr_data)) : 0;
+			const aclty_t* ae2f_restrict	p_reg_ty
+				= p_reg ? aclty_find(p_reg->m_ty, CTX(rdwr_data)) : 0;
+			const aclspv_bool_t		REG_PTR
+				= (aclspv_bool_t)(p_reg_ty
+						&& p_reg_ty->m_class == ACLTY_PTR);
 
-		/** classify before using it: an array here means decay has not run,
-		 * anything else means it was never a pointer. either way this must
-		 * be an explicit refusal, never a load through whatever the id
-		 * happens to be. */
-		if(!aclexpr_ptr_require(REG, CTX(rdwr_data))) {
-			err_puts("[carve1::deref] the deref operand is not a pointer");
-			return ACLEXPR_CARVE_NO;
+			unless(REG_PTR) {
+				unless(p_opnd && p_opnd->m_class == ACLTY_PTR) {
+					err_puts("[carve1::deref] the deref operand is not a "
+							"pointer: neither its register nor its value names "
+							"an address");
+					_aclctx_err(CTX(rdwr_data)
+							, ACLSPV_COMPILE_NOT_A_POINTER);
+					return ACLEXPR_CARVE_NO;
+				}
+
+				ae2f_ifezerr(PTR = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END])
+					return ACLEXPR_CARVE_NO;
+
+				TY_POI = p_opnd->m_info.m_ptr.m_type;
+
+				goto LBL_GHOST;
+			}
 		}
 
 		ae2f_ifezerr(TY_POI = aclexpr_ptr_ty(REG, CTX(rdwr_data))) {
@@ -73,6 +97,8 @@
 			err_puts("[carve1::deref] no pointer value for the operand");
 			return ACLEXPR_CARVE_NO;
 		}
+
+LBL_GHOST:
 
 		/** D6/D7: a bare dereference is a ghost, a parentless DEREF view
 		 * rooted on the pointer value (aclcur_reg_ghost). its load goes

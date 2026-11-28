@@ -21,12 +21,14 @@
 #include "../common.h"
 #include "../op.h"
 #include "../util.h"
+#include "../load/get.h"
 
 #include <util/log.h>
 #include <aclty.h>
 #include <aclspv.h>
 #include <aclutil/emitx.h>
 #include <aclctx/id.h>
+#include <aclcfg/ptr.h>
 #include <ae2f/Cxx/Constexpr.h>
 
 /** OpAccessChain index-chain depth cap (fixed-size accumulator). */
@@ -53,6 +55,41 @@
  *
  * @return 0 on failure.
  * */
+/** the id a chain roots on, for a root register.
+ *
+ * usually the register's ANCHOR: m_base for a ghost (a held pointer value),
+ * else the register's own id (see aclcur_reg_base). a VARIABLE that HOLDS a
+ * pointer is the exception: its anchor is the address of the storage, i.e. a
+ * pointer-to-pointer, while a chain over it names the pointee — so it roots on
+ * the pointer VALUE the variable carries. a Function-storage register's value
+ * lives in SSA (`ACLCUR_FLAG0_REG_SCOPED`), which is what makes the load free.
+ * */
+/** 1 when the chain roots on the pointer VALUE the register carries, rather
+ * than on its storage. */
+static aclspv_bool_t s_regview_value_root(h_aclcur_t p_root, h_aclspv_ctx_t h_ctx) {
+	const aclty_t* ae2f_restrict p_ty;
+
+	unless(p_root)
+		return 0;
+
+	p_ty = aclty_find(p_root->m_ty, h_ctx);
+
+	return (aclspv_bool_t)(p_ty && p_ty->m_class == ACLTY_PTR
+			&& (p_root->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_SCOPED))
+			&& (p_root->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_VAR))
+			&& !(p_root->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_GHOST)));
+}
+
+static aclspv_id_t s_regview_base(h_aclcur_t p_root, h_aclspv_ctx_t h_ctx) {
+	unless(p_root)
+		return 0;
+
+	if(s_regview_value_root(p_root, h_ctx))
+		return aclcur_load_reg(p_root->m_id, h_ctx, 0);
+
+	return aclcur_reg_base(p_root->m_id, h_ctx);
+}
+
 aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ctx) {
 	aclspv_id_t idxs[ACLCUR_REGVIEW_CHAIN_MAX];
 	aclspv_id_t tys[ACLCUR_REGVIEW_CHAIN_MAX];
@@ -65,6 +102,10 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 	aclspv_id_t id_base;
 	aclspv_wrd_t i;
 	aclspv_wrd_t storage;
+	/** the descent the argument plumbing recorded from its interface BLOCK,
+	 * if any — see `aclcur_reg_t::m_id_native`. */
+	aclspv_id_t id_native;
+	const aclty_t* ae2f_restrict p_root_ty = 0;
 
 	/** the view register whose address is requested. */
 	ae2f_ifezerr(p_self = aclcur_get_node(c_reg, h_ctx))
@@ -121,7 +162,7 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 	 * because everything below allocates. */
 	ae2f_ifezerr(p = aclcur_get_node(id_cur, h_ctx))
 		return 0;
-	ae2f_ifezerr(id_base = aclcur_reg_base(p->m_id, h_ctx))
+	ae2f_ifezerr(id_base = s_regview_base(p, h_ctx))
 		return 0;
 
 	/** materializing this view's address references the root's storage, so
@@ -132,11 +173,22 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 	 * to do — the request is now made exactly where the storage is
 	 * actually needed. the node pointer above is re-fetched because the
 	 * chain mint below allocates. */
+	id_native = 0;
+
 	{
 		h_aclcur_t p_root = aclcur_get_node(id_cur, h_ctx);
 
-		if(p_root)
-			p_root->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALLOCATED);
+		if(p_root) {
+			/** a chain over the pointer VALUE it carries names no storage,
+			 * so the VARIABLE is not demoted to memory by it. */
+			unless(s_regview_value_root(p_root, h_ctx))
+				p_root->m_flag0
+					|= aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALLOCATED);
+
+			id_native = p_root->m_d.m_reg.m_id_native;
+		}
+
+		p_root_ty = aclty_find(p_root ? p_root->m_ty : 0, h_ctx);
 	}
 
 	for(i = 0; i < nidx; ++i) {
@@ -148,7 +200,10 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 				, (enum SpvStorageClass_)storage
 				, h_ctx
 				);
-		aclspv_id_t NEXT;
+		aclspv_id_t		NEXT;
+		/** the chain instruction this level appends: index the POINTEE, or —
+		 * under a physical addressing model — step the POINTER itself. */
+		aclspv_wrd_t		OP_CHAIN = SpvOpAccessChain;
 
 		/** P0: only indexed steps (MEMBER / ELEMENT) are materialized, both
 		 * as an OpAccessChain append. a DEREF step rebases the running
@@ -182,13 +237,119 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 			if(p_idx)	(void)++p_idx->m_num_ref;
 		}
 
+		/** the POINTER this level indexes, when it indexes one: the root
+		 * register's own type at the first level, and the type the previous
+		 * level landed on otherwise. a step over it is pointer arithmetic. */
+		{
+			aclspv_id_t	id_ptee = 0;
+			const aclty_t* p_ptee;
+
+			if(0 == i) {
+				if(p_root_ty && p_root_ty->m_class == ACLTY_PTR)
+					id_ptee = p_root_ty->m_info.m_ptr.m_type;
+			}
+			else	id_ptee = tys[J + 1];
+
+			p_ptee = id_ptee ? aclty_find(id_ptee, h_ctx) : 0;
+
+			/** `OpAccessChain` indexes the POINTEE: right for a block, an
+			 * array, a struct, and for the pointer's own element. a pointer
+			 * to a VECTOR, a matrix or a scalar would be asked for its
+			 * COMPONENT instead, which is not what `p[i]` means — so that
+			 * step is POINTER ARITHMETIC, and only a PHYSICAL addressing
+			 * model defines one: there the pointer has a size, its type
+			 * carries the derived `ArrayStride`, and `OpPtrAccessChain`
+			 * names the step. under LOGICAL a pointer is abstract, spir-v
+			 * spells no step, and the operation is refused instead. */
+			/** the landing type tells the two readings apart: a step lands on
+			 * the pointer's OWN pointee, while indexing INTO the pointee —
+			 * a vector's component, a matrix's column — lands on something
+			 * else.
+			 *
+			 * a DEFAULT scalar pointee (`i32`, `f32`, ...) has no type NODE:
+			 * its id is its type, so a null `p_ptee` here is the plain,
+			 * steppable case and not a failure. */
+			if(!id_native
+					&& id_ptee
+					&& steps[J] == ACLCUR_REGVIEW_STEP_ELEMENT
+					&& tys[J] == id_ptee
+					&& (!p_ptee
+						|| (p_ptee->m_class != ACLTY_STRUCT
+							&& p_ptee->m_class != ACLTY_ARR))) {
+				aclcur_t	L;
+				aclspv_bool_t	c_zero = 0;
+
+				aclmemzero(&L, sizeof(L));
+
+				if(idxs[J])
+					L = aclcur_get_load(idxs[J], h_ctx);
+
+				if((L.m_val_mask & ACLTRL_MASK_LTRL) == ACLTRL_MASK_LTRL
+						&& L.m_val_lit.m_u64 == 0)
+					c_zero = 1;
+
+				/** `p[0]` IS `p`: no instruction at all, and the chain comes
+				 * from the pointer it already names. */
+				if(c_zero) {
+					id_base = id_base;
+					continue;
+				}
+
+				unless(s_aclcfg_get_ptrsz(h_ctx)) {
+					err_puts("[aclcur::regview] this pointer's pointee is not an "
+							"aggregate: indexing it would read the pointee's "
+							"component instead of the next element, and stepping "
+							"instead needs pointer arithmetic, which only a "
+							"PHYSICAL addressing model defines. this context is "
+							"LOGICAL: index a buffer whose pointee is an array "
+							"or a struct");
+					_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					return 0;
+				}
+
+				/** the stride the pointer type carries has to be a NUMBER:
+				 * a size only specialization knows names none. */
+				{
+					const aclconst_specsz SZ
+						= aclty_getsize(id_ptee, h_ctx);
+
+					unless(!SZ.m_id && SZ.m_lit.m_wrd) {
+						err_puts("[aclcur::regview] this pointer steps by a size "
+								"only specialization knows, so no ArrayStride "
+								"can be derived for its type");
+						_aclctx_err(h_ctx
+								, ACLSPV_COMPILE_PHYSICAL_PTR_ARITH_UNSUPPORTED);
+						return 0;
+					}
+				}
+
+				/** `PhysicalStorageBuffer64` reserves `OpPtrAccessChain` to
+				 * pointers of its own storage class: a `StorageBuffer`
+				 * pointer is addressed by its descriptor, not by its
+				 * numeric address. */
+				if(h_ctx->m_usrcfg.m_mdl_addr
+						== (aclspv_wrd_t)SpvAddressingModelPhysicalStorageBuffer64
+						&& storage
+							!= (aclspv_wrd_t)SpvStorageClassPhysicalStorageBuffer) {
+					err_puts("[aclcur::regview] under PhysicalStorageBuffer64 only "
+							"a PhysicalStorageBuffer pointer can be stepped: this "
+							"one names another storage class");
+					_aclctx_err(h_ctx
+							, ACLSPV_COMPILE_PHYSICAL_PTR_ARITH_UNSUPPORTED);
+					return 0;
+				}
+
+				OP_CHAIN = SpvOpPtrAccessChain;
+			}
+		}
+
 		/** the first level's base is the root register's own id, which is
 		 * not a value node (a register carries no VALUE flag); every later
 		 * level's base is the previous chain's result, which is. */
 		if(0 == i)
 			NEXT = aclcur_cfg_op1ri(
 						0
-						, SpvOpAccessChain
+						, (enum SpvOp_)OP_CHAIN
 						, TY_ELEM
 						, id_base
 						, idxs[J]
@@ -197,7 +358,7 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 		else
 			NEXT = aclcur_cfg_op1i(
 						0
-						, SpvOpAccessChain
+						, (enum SpvOp_)OP_CHAIN
 						, TY_ELEM
 						, id_base
 						, idxs[J]
@@ -296,7 +457,7 @@ static aclspv_compile_t	s_regview_chain(
 
 	/** the chain roots on the root register's ANCHOR: m_base for a ghost,
 	 * else the register's own id. see aclcur_reg_base(). */
-	ae2f_ifezerr(id_base = aclcur_reg_base(p->m_id, h_ctx))
+	ae2f_ifezerr(id_base = s_regview_base(p, h_ctx))
 		return ACLSPV_COMPILE_UNHANDLED;
 
 	for(i = 0; i < nidx; ++i) {

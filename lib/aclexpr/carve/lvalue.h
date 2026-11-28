@@ -28,6 +28,7 @@
 
 #include <aclcur/common.h>
 #include <aclcur/op.h>
+#include <aclcur/reg/view.h>
 #include <aclcur/store.h>
 
 #include <aclexpr/carve/api.h>
@@ -122,6 +123,95 @@ ae2f_inline_f static aclspv_bool_t aclexpr_lvalue_storeback(
 		unless(aclcur_store_reg(
 					rdwr_lst_extra->m_extra.m_vecelm.m_reg
 					, NEW_VEC
+					, h_ctx)) {
+			err_puts(c_tag);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return 0;
+		}
+
+		return 1;
+	}
+
+
+
+	/** matrix column: rebuild the whole matrix around the new column and
+	 * store that. a matrix is a value with no address, so the column cannot
+	 * be stored through a view — OpCompositeInsert replaces the column in
+	 * the matrix value the read resolved. */
+	if(rdwr_lst_extra->m_state0
+			& (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_LVALUE_MAT_COL_DYN) {
+		/** a RUNTIME index: no instruction inserts at one, so the column is
+		 * reached through the matrix's own storage — an access chain indexed
+		 * by the runtime value is a pointer to the column, and the store goes
+		 * through it, exactly as an array element's would. */
+		const aclspv_id_t	REG = rdwr_lst_extra->m_extra.m_matcol.m_reg;
+		const h_aclcur_t	p_reg = aclcur_get_node(REG, h_ctx);
+		aclspv_id_t		COL_TY;
+		aclspv_id_t		VIEW;
+		const aclty_t* ae2f_restrict p_mat = p_reg
+			? aclty_find(p_reg->m_ty, h_ctx) : 0;
+
+
+		unless(p_reg && p_mat && p_mat->m_class == ACLTY_MAT) {
+			err_puts(c_tag);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return 0;
+		}
+
+		unless(COL_TY = aclty_mk_vec(
+					p_mat->m_info.m_mat.m_type
+					, p_mat->m_info.m_mat.m_num_rows
+					, h_ctx)) {
+			err_puts(c_tag);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return 0;
+		}
+
+		unless(VIEW = aclcur_reg_view(
+					clang_getNullCursor()
+					, REG
+					, COL_TY
+					, rdwr_lst_extra->m_extra.m_matcol.m_idx
+					, p_reg->m_d.m_reg.m_storage_class
+					, ACLCUR_REGVIEW_STEP_ELEMENT
+					, h_ctx)) {
+			err_puts(c_tag);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return 0;
+		}
+
+
+		unless(aclcur_store_reg(VIEW, c_val, h_ctx)) {
+			err_puts(c_tag);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return 0;
+		}
+
+		return 1;
+	}
+
+	if(rdwr_lst_extra->m_state0
+			& (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_LVALUE_MAT_COL) {
+		aclspv_id_t NEW_MAT;
+
+		/** OpCompositeInsert: [op|6][ty][id][object(column)][composite]
+		 * [index] — two value operands plus an immediate. */
+		unless(NEW_MAT = aclcur_cfg_op2i(
+					0
+					, SpvOpCompositeInsert
+					, rdwr_lst_extra->m_extra.m_matcol.m_ty
+					, c_val
+					, rdwr_lst_extra->m_extra.m_matcol.m_mat
+					, rdwr_lst_extra->m_extra.m_matcol.m_idx
+					, h_ctx)) {
+			err_puts(c_tag);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return 0;
+		}
+
+		unless(aclcur_store_reg(
+					rdwr_lst_extra->m_extra.m_matcol.m_reg
+					, NEW_MAT
 					, h_ctx)) {
 			err_puts(c_tag);
 			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);

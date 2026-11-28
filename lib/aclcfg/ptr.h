@@ -19,7 +19,7 @@
 #ifndef	aclcfg_ptr_h
 #define aclcfg_ptr_h
 
-#include <aclspv.h>
+#include <acldef.h>
 
 ae2f_ccpure static aclspv_wrd_t s_aclcfg_get_ptrsz(h_aclspv_ctx_t h) {
 	switch(h->m_usrcfg.m_mdl_addr) {

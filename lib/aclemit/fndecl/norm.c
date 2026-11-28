@@ -22,6 +22,8 @@
 #include <aclsym/fn.h>
 
 #include <aclattr/fnctrl.h>
+#include <aclattr/matmgr.h>
+#include <aclutil/builtin.h>
 
 #include <aclemit/fndecl/body.h>
 #include <aclemit/fndecl/sym.h>
@@ -73,6 +75,26 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 
 	if(!aclemit_dtor_push(h_ctx))
 		return CXChildVisit_Break;
+
+	/** the `aclspv_` prefix is reserved to the compiler's own lowering: a body
+	 * under it would be a second, competing definition of a lowered call. */
+	{
+		CXString SPL = clang_getCursorSpelling(h_parent);
+		const aclspv_bool_t IS_BUILTIN
+			= aclutil_is_aclspv_builtin(clang_getCString(SPL));
+
+		if(IS_BUILTIN)
+			err_call((void), fprintf(stderr
+						, "[fndecl::norm] a lowered function must not have a body: %s\n"
+						, clang_getCString(SPL)));
+
+		clang_disposeString(SPL);
+
+		if(IS_BUILTIN) {
+			_aclctx_err(ctx, ACLSPV_COMPILE_BUILTIN_BODY);
+			return CXChildVisit_Break;
+		}
+	}
 
 	p_sym = aclsym_fn_find(h_parent, ctx);
 
@@ -141,6 +163,7 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 		aclspv_id_t		id_parm;
 		aclspv_id_t		id_reg;
 		aclcur_t* ae2f_restrict	p_reg;
+		enum SpvStorageClass_	c_param_storage = SpvStorageClassFunction;
 
 		/** the parameter type is taken from the interned signature, so the
 		 * emitted parameter always matches the OpTypeFunction. */
@@ -163,12 +186,19 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 		/** a pointer parameter into storage the function does not own
 		 * (StorageBuffer, Uniform, Workgroup, ...) travels as a pointer
 		 * argument: SPIR-V admits that through variable pointers. request
-		 * the StorageBuffer form the annotations produce. */
+		 * the StorageBuffer form the annotations produce.
+		 *
+		 * the parameter's ADDRESS is that storage: an access chain through it
+		 * must land in the same class, or the chain indexes the pointer
+		 * OBJECT instead of the storage it holds. */
 		{
 			aclty_t* ae2f_restrict p_pty = aclty_find(
 					p_arg->m_info.m_fn_arg.m_prm_id
 					, ctx
 					);
+
+			if(p_pty && p_pty->m_class == ACLTY_PTR)
+				c_param_storage = p_pty->m_info.m_ptr.m_storage;
 
 			if(p_pty
 					&& p_pty->m_class == ACLTY_PTR
@@ -202,7 +232,7 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 		ae2f_ifezerr(id_reg = aclcur_cfg_reg(
 					clang_getNullCursor()
 					, p_arg->m_info.m_fn_arg.m_prm_id
-					, SpvStorageClassFunction
+					, c_param_storage
 					, 0
 					, ctx))
 			return CXChildVisit_Break;
@@ -235,8 +265,15 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 
 		/** a reference is a pointer VALUE, not an object to allocate: bind
 		 * the value register straight to the ParmDecl so `o.x` resolves to
-		 * the pointer and no pointer-to-pointer OpVariable is emitted. */
-		if(c_ref_param) {
+		 * the pointer and no pointer-to-pointer OpVariable is emitted.
+		 *
+		 * a POINTER PARAMETER into storage this function does not own is one
+		 * too: its parameter id IS the pointer, and copying it into a
+		 * Function variable would make every `p[i]` an access chain over the
+		 * COPY — a chain whose root type is the pointer, not the pointee. */
+		if(c_ref_param
+				|| (c_param_storage != SpvStorageClassFunction
+					&& !clang_Cursor_isNull(c_parm))) {
 			p_reg->m_cur = c_parm;
 			continue;
 		}
@@ -257,6 +294,17 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 						, &REGIN
 						, ctx))
 				return CXChildVisit_Break;
+
+			/** the major order is the DECLARATION's: it is read here, at
+			 * the storage the parameter names — a pointer parameter names
+			 * the matrix it points at, so the scan sees the pointee too. */
+			if(aclattr_matmgr_row(c_parm, clang_getCursorType(c_parm))) {
+				h_aclcur_t p_var = aclcur_get_node(id_var, ctx);
+
+				if(p_var)
+					p_var->m_flag0
+						|= aclcur_flag0_reg(ACLCUR_FLAG0_REG_MATMGR_ROW);
+			}
 
 			ae2f_ifezerr(aclcur_store_reg(id_var, id_parm, ctx))
 				return CXChildVisit_Break;

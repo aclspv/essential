@@ -32,7 +32,118 @@
 #include <aclutil/wrdemit.h>
 
 #include <aclty.h>
+#include <aclattr/matmgr.h>
 #include <aclexpr.h>
+
+/** the pointee type of a type, or 0 when it is not a pointer. */
+static aclspv_id_t s_mat_ptr_pointee(
+		const aclspv_id_t	c_ty,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	const aclty_t* ae2f_restrict P = c_ty ? aclty_find(c_ty, h_ctx) : 0;
+
+	if(!P || P->m_class != ACLTY_PTR)
+		return 0;
+
+	return P->m_info.m_ptr.m_type;
+}
+
+typedef struct {
+	CXCursor	m_opnd;
+	aclspv_bool_t	m_has;
+} s_cast_opnd_t;
+
+/** the cast's operand: its first child that is not the named target type. */
+static enum CXChildVisitResult s_cast_opnd(
+		CXCursor			c_cur,
+		ae2f_unused CXCursor		c_par,
+		CXClientData			rdwr_h
+		) {
+	s_cast_opnd_t* ae2f_restrict H = rdwr_h;
+
+	unless(c_cur.kind == CXCursor_TypeRef) {
+		H->m_opnd = c_cur;
+		H->m_has = 1;
+		return CXChildVisit_Break;
+	}
+
+	return CXChildVisit_Continue;
+}
+
+/** 1 when the cast is a MATRIX POINTER re-type: both sides are pointers to the
+ * same matrix type.
+ *
+ * the memory major order is not part of a type, so two matrices that differ
+ * only in `aclspv_rowmgr` | `aclspv_colmgr` ARE the same type and their
+ * pointers are one pointer type — the cast re-types nothing. that is exactly
+ * why it has to be written out: an implicit conversion would silently
+ * reinterpret which declaration's major order applies.
+ *
+ * it is accepted where the major order is a load/store operand rather than a
+ * decoration — a COOPERATIVE matrix — and where both declarations already agree
+ * on the order, in which case nothing is reinterpreted.
+ *
+ * @return 1 when accepted, 0 when this is not a matrix pointer re-type.
+ * */
+static aclspv_bool_t s_mat_ptr_cast(
+		const CXCursor		c_cast,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	s_cast_opnd_t		O;
+	CXType			TY_DST;
+	CXType			TY_SRC;
+	aclspv_id_t		ID_DST;
+	aclspv_id_t		ID_SRC;
+	aclspv_id_t		POI;
+	const aclty_t* ae2f_restrict P_POI;
+
+	TY_DST = clang_getCursorType(c_cast);
+
+	unless(TY_DST.kind == CXType_Pointer)
+		return 0;
+
+	O.m_opnd = clang_getNullCursor();
+	O.m_has = 0;
+
+	clang_visitChildren(c_cast, s_cast_opnd, &O);
+
+	unless(O.m_has)
+		return 0;
+
+	TY_SRC = clang_getCursorType(O.m_opnd);
+
+	unless(TY_SRC.kind == CXType_Pointer)
+		return 0;
+
+	ae2f_ifezerr(ID_DST = aclty_mk_by_cursor_default(c_cast, TY_DST, h_ctx))
+		return 0;
+
+	ae2f_ifezerr(ID_SRC = aclty_mk_by_cursor_default(O.m_opnd, TY_SRC, h_ctx))
+		return 0;
+
+	/** the two pointers must BE one pointer type: same storage class, same
+	 * pointee. anything else is a real conversion this lane does not define. */
+	unless(ID_DST == ID_SRC)
+		return 0;
+
+	ae2f_ifezerr(POI = s_mat_ptr_pointee(ID_DST, h_ctx))
+		return 0;
+
+	P_POI = aclty_find(POI, h_ctx);
+
+	unless(P_POI && P_POI->m_class == ACLTY_MAT)
+		return 0;
+
+	/** a cooperative matrix carries its major order in the load/store
+	 * operand, so the two declarations may disagree freely. */
+	if(P_POI->m_info.m_mat.m_coop)
+		return 1;
+
+	/** otherwise the order is a decoration of the declaration: the two must
+	 * agree, or the cast reinterprets memory. */
+	return aclattr_matmgr_row(c_cast, TY_DST)
+		== aclattr_matmgr_row(O.m_opnd, TY_SRC);
+}
 
 ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_op1_arithmetic_cast(
 		const CXCursor				c_cur,
@@ -91,6 +202,12 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_op1_arithmetic_cast(
 				_aclctx_err(h_ctx, ACLSPV_COMPILE_ARITHMETIC_CAST_TYPE_IS_UNDEFINED_NEW);
 				return c_lbl_fail;
 			}
+
+			/** a pointer cast is not an arithmetic one; it is accepted only
+			 * between two pointers to the SAME matrix type, which is what a
+			 * layout-only difference between two cooperative matrices is. */
+			if(s_mat_ptr_cast(c_cur, h_ctx))
+				break;
 
 			ae2f_ifezerr_strict(aclty_is_simd(VEC[ACLEXPR_OPBINCFG_RESTYID], h_ctx)) {
 				err_prefix(a);

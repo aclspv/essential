@@ -23,6 +23,7 @@
 #include <aclctx/err.h>
 
 #include <aclty.h>
+#include <aclcfg/ptr.h>
 #include <aclval.h>
 #include <aclcur/common.h>
 #include <aclcur/load.h>
@@ -236,8 +237,18 @@ ae2f_inline_f static aclspv_id_t aclexpr_sub_elm_ty(
 
 			case ACLTY_PTR:
 				{
-					const aclty_t* const ae2f_restrict P_POI
-						= aclty_find(P_TY->m_info.m_ptr.m_type, h_ctx);
+					const aclspv_id_t		TY_POI
+						= P_TY->m_info.m_ptr.m_type;
+					const aclty_t* ae2f_restrict	P_POI
+						= TY_POI >= (aclspv_id_t)ACLSPV_ID_END
+							? aclty_find(TY_POI, h_ctx)
+							: 0;
+
+					/** a DEFAULT scalar (`i32`, `f32`, ...) is not a node: it
+					 * has no unique entry to find, and its id IS the element a
+					 * pointer to it names. */
+					if(!P_POI && TY_POI < (aclspv_id_t)ACLSPV_ID_END)
+						return TY_POI;
 
 					ae2f_ifezerr(P_POI)
 						return 0;
@@ -272,6 +283,14 @@ ae2f_inline_f static aclspv_id_t aclexpr_sub_elm_ty(
 					 * member 0): one level, the pointee. */
 					return P_TY->m_info.m_ptr.m_type;
 				}
+
+			case ACLTY_MAT:
+				/** matrix: one level, the column vector type. */
+				return aclty_mk_vec(
+						P_TY->m_info.m_mat.m_type
+						, P_TY->m_info.m_mat.m_num_rows
+						, h_ctx
+						);
 
 			default:
 				return 0;
@@ -539,16 +558,17 @@ ae2f_inline_f static aclspv_bool_t aclexpr_ptr_require(
 
 /**
  * pointer arithmetic (`p + n`, `p - n`, `p - q`, `p += n`, `++p`, `--p`) is
- * a fatal error in the logical addressing model: pointers are plain ids
- * there, with no address to offset. This is a deliberate rejection of the
- * language model, not a missing carve, hence a dedicated error code.
+ * refused under the LOGICAL addressing model: pointers are plain ids there,
+ * with no address to offset. This is a deliberate rejection of the language
+ * model, not a missing carve, hence a dedicated error code.
  *
- * gated on ACLSPV_CTX_FLAG0_LOGICAL alone, so the same expression stays
- * available for physical addressing once byte-offset arithmetic lands.
- * the ACLTY_PTR class test is what keeps ordinary integer / float
- * arithmetic from false-positiveing.
+ * a PHYSICAL model gives the pointer an address and a size, so the same
+ * expression is carved there (`OpPtrAccessChain` | `OpPtrDiff`) — the
+ * callers test the model themselves and this one only refuses where no
+ * instruction exists. the ACLTY_PTR class test is what keeps ordinary
+ * integer / float arithmetic from false-positiveing.
  *
- * @return non-zero when c_ty is a pointer and the rejection fired — the
+ * @return non-zero when c_ty is a pointer AND no step exists for it — the
  * caller must then fail its carve.
  * */
 ae2f_inline_f static aclspv_bool_t aclexpr_ptr_arith_fatal(
@@ -564,11 +584,15 @@ ae2f_inline_f static aclspv_bool_t aclexpr_ptr_arith_fatal(
 	unless(P_TY && P_TY->m_class == ACLTY_PTR)
 		return 0;
 
+	/** a PHYSICAL model spells the step, so there is nothing to refuse. */
+	if(s_aclcfg_get_ptrsz(h_ctx))
+		return 0;
+
 	ae2f_ifezerr(aclutil_add_capability_by_flag(h_ctx, SpvCapabilityAddresses))
 		return 0;
 
-	err_puts("[aclexpr] pointer arithmetic is not available in the "
-			"logical addressing model");
+	err_puts("[aclexpr] pointer arithmetic needs a PHYSICAL addressing model: "
+			"a LOGICAL pointer is an abstract handle with no size to offset");
 	_aclctx_err(h_ctx, ACLSPV_COMPILE_POINTER_ARITHMETIC);
 	return 1;
 }

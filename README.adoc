@@ -38,6 +38,14 @@ cmake -S. -Bbuild
 cmake --build build
 ----
 
+if you want to contribute, at least you are expected to manage the codebase to compile on under flag:
+
+[source,sh]
+----
+cmake -S. -Bbuild -DCMAKE_C_STANDARD=90 -DCMAKE_C_EXTENSIONS=OFF
+cmake --build build
+----
+
 == dependency
 
 * cmake >= 3.10

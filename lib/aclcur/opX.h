@@ -55,6 +55,39 @@ aclcur_vid_t aclcur_cfg_opx(
 		h_aclspv_ctx_t	h_ctx
 		);
 
+/** an opX whose operands are NOT all values: `c_num_val` leading ones are
+ * value ids and are referenced, the rest are RAW words emitted verbatim — a
+ * literal, or an `OpFunction` id an instruction takes as an operand.
+ *
+ * @see aclcur_cfg_opx, whose operands are all values */
+aclcur_vid_t aclcur_cfg_opxr(
+		aclspv_id_reserved_t	c_newid_opt,
+		enum SpvOp_	c_op,
+		aclty_id_t	c_ty,
+		const aclspv_vid_t	c_os[],
+		aclspv_wrd_t	c_num,
+		aclspv_wrd_t	c_num_val,
+		h_aclspv_ctx_t	h_ctx
+		);
+
+/** an opX whose VALUE operands are named one by one: `c_is_val[i]` says
+ * whether operand `i` is a value (referenced, resolved) or a raw word (a
+ * literal, or an id such as a function's) emitted verbatim.
+ *
+ * `OpCooperativeMatrixPerElementOpEXT` is the shape this exists for — a value,
+ * a function id, then further values.
+ *
+ * @see aclcur_cfg_opx, aclcur_cfg_opxr */
+aclcur_vid_t aclcur_cfg_opxv(
+		aclspv_id_reserved_t	c_newid_opt,
+		enum SpvOp_	c_op,
+		aclty_id_t	c_ty,
+		const aclspv_vid_t	c_os[],
+		aclspv_wrd_t	c_num,
+		const unsigned char*	c_is_val,
+		h_aclspv_ctx_t	h_ctx
+		);
+
 /** SpvOpFunctionCall: [type][result][function][args...].
  *
  * c_fn is the callee's OpFunction result id; c_args are value ids already

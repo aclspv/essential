@@ -24,10 +24,11 @@
 #include <aclcur/op.h>
 
 #include <string.h>
+#include <aclutil/builtin.h>
 
 /** one barrier's shape. */
 struct s_sync {
-	/** the builtin's spelling, as the caller writes it. */
+	/** the builtin's spelling: a PREFIX, so a suffix may name the shape. */
 	const char*	m_name;
 	enum SpvOp_	m_op;
 	/** the instruction's word count, which is also the builtin's argument
@@ -50,8 +51,10 @@ static const struct s_sync* s_find(const char* c_name) {
 
 	ae2f_ifezerr(c_name) return 0;
 
+	/** matched by PREFIX, like every lowered name: a suffix names the user's
+	 * shape, so one lowering serves the spellings that carry its name. */
 	for(i = 0; i < S_NUM_SYNC; ++i)
-		if(!strcmp(c_name, S_SYNC[i].m_name))
+		if(aclutil_is_builtin_prefixed(c_name, S_SYNC[i].m_name))
 			return &S_SYNC[i];
 
 	return 0;

@@ -28,6 +28,7 @@
 #include <aclexpr.h>
 #include <aclconst/specop.h>
 #include <aclcur/common.h>
+#include <aclcur/op.h>
 
 #include <acltrl/f16.h>
 #include <acltrl/bf16.h>
@@ -654,6 +655,129 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast_literal(
 
 }
 
+/** a scalar or a vector converts to a matrix along the diagonal.
+ *
+ * entry (i, i) of the result is component i of the source; every other entry
+ * is zero. a source with fewer components than the matrix has rows leaves the
+ * remaining diagonal entries zero.
+ *
+ * the value is built from OpConstantNull plus one OpCompositeInsert per
+ * diagonal entry, so the shape of the instruction stream follows the
+ * diagonal only — the off-diagonal zeros are the null the inserts start from.
+ * */
+static enum ACLEXPR_RET_ s_cast_to_mat(
+		const aclspv_vid_t	c_old_id,
+		const aclty_id_t	c_old_type,
+		const acltrl_mask_t	c_flag_literal,
+		const acltrl_t		c_old_literal,
+		aclspv_vid_t* ae2f_restrict r_newid,
+		const aclty_id_t	c_new_type,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	const aclty_t* ae2f_restrict	P_MAT	= aclty_find(c_new_type, h_ctx);
+	const aclspv_id_t		TY_SCLR	= P_MAT->m_info.m_mat.m_type;
+	const aclspv_wrd_t		NUM_ROW	= P_MAT->m_info.m_mat.m_num_rows;
+	const aclspv_wrd_t		NUM_COL	= P_MAT->m_info.m_mat.m_num_cols;
+	aclspv_id_t			TY_COL;
+	aclspv_id_t			SRC;
+	aclspv_id_t			SRC_TY;
+	aclspv_id_t			MAT;
+	aclspv_wrd_t			i;
+	aclspv_wrd_t			NUM_DIAG;
+
+	/** the source: a literal is materialised, so the diagonal is built from
+	 * one runtime value either way. */
+	if(c_flag_literal & (acltrl_mask_t)ACLTRL_LTRL) {
+		SRC_TY = aclty_get_simd_sclr(c_old_type, h_ctx);
+
+		ae2f_ifezerr(SRC = aclval_cfg_by_enum(
+					c_old_literal.m_api_uintmax
+					, h_ctx
+					, (enum ACLSPV_ID_)SRC_TY))
+			return ACLEXPR_RET_FAILURE;
+	} else {
+		SRC	= c_old_id;
+		SRC_TY	= c_old_type;
+	}
+
+	ae2f_ifezerr(SRC)
+		return ACLEXPR_RET_FAILURE;
+
+	(void)aclty_mk_default(TY_SCLR, h_ctx);
+
+	ae2f_ifezerr(TY_COL = aclty_mk_vec(TY_SCLR, NUM_ROW, h_ctx))
+		return ACLEXPR_RET_FAILURE;
+
+	ae2f_ifezerr(MAT = aclval_cfg_nil(c_new_type, h_ctx))
+		return ACLEXPR_RET_FAILURE;
+
+	NUM_DIAG = NUM_ROW < NUM_COL ? NUM_ROW : NUM_COL;
+
+	for(i = 0; i < NUM_DIAG; ++i) {
+		aclspv_id_t	COMP;
+		aclspv_id_t	TY_COMP;
+		aclspv_id_t	COL;
+
+		if(aclty_is_sclr((aclty_sclr_t)SRC_TY)) {
+			COMP	= SRC;
+			TY_COMP	= SRC_TY;
+		} else {
+			TY_COMP = aclty_simd_elmtype(SRC_TY, h_ctx);
+
+			ae2f_ifezerr(COMP = aclcur_cfg_op1i(
+						0
+						, SpvOpCompositeExtract
+						, TY_COMP
+						, SRC
+						, i
+						, h_ctx))
+				return ACLEXPR_RET_FAILURE;
+		}
+
+		/** component i must be the matrix component type. */
+		if(TY_COMP != TY_SCLR) {
+			enum ACLEXPR_RET_ R = aclexpr_arithmetic_cast(
+					COMP
+					, TY_COMP
+					, 0
+					, c_old_literal
+					, &COMP
+					, TY_SCLR
+					, 0
+					, h_ctx);
+
+			if(R == ACLEXPR_RET_FAILURE || R == ACLEXPR_RET_NOT_THE_CASE)
+				return ACLEXPR_RET_FAILURE;
+		}
+
+		ae2f_ifezerr(COL = aclval_cfg_nil(TY_COL, h_ctx))
+			return ACLEXPR_RET_FAILURE;
+
+		ae2f_ifezerr(COL = aclcur_cfg_op2i(
+						0
+						, SpvOpCompositeInsert
+						, TY_COL
+						, COMP
+						, COL
+						, i
+						, h_ctx))
+			return ACLEXPR_RET_FAILURE;
+
+		ae2f_ifezerr(MAT = aclcur_cfg_op2i(
+						0
+						, SpvOpCompositeInsert
+						, c_new_type
+						, COL
+						, MAT
+						, i
+						, h_ctx))
+			return ACLEXPR_RET_FAILURE;
+	}
+
+	*r_newid = MAT;
+	return ACLEXPR_RET_SUCCESS;
+}
+
 enum ACLEXPR_RET_ aclexpr_arithmetic_cast(
 		const aclspv_vid_t	c_old_id,
 		const aclty_id_t	c_old_type,
@@ -667,7 +791,6 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast(
 		)
 {
 	enum ACLEXPR_RET_	R;
-
 	ae2fpat_assertassume(r_newid);
 	ae2fpat_assertassume(h_ctx);
 
@@ -708,6 +831,25 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast(
 	}
 
 	ae2f_ifnezerr(!aclty_is_simd(c_old_type, h_ctx) || !aclty_is_simd(c_new_type, h_ctx)) {
+		/** a matrix target takes a scalar or a vector along its diagonal. */
+		const aclty_t* ae2f_restrict P_NEW
+			= aclty_find(c_new_type, h_ctx);
+
+		if(P_NEW && P_NEW->m_class == ACLTY_MAT
+				&& aclty_is_simd(c_old_type, h_ctx)) {
+			enum ACLEXPR_RET_ M = s_cast_to_mat(
+					c_old_id
+					, c_old_type
+					, c_flag_literal
+					, c_old_literal
+					, r_newid
+					, c_new_type
+					, h_ctx);
+
+			if(M != ACLEXPR_RET_FAILURE)
+				return M;
+		}
+
 		warn_puts("no arithmetic");
 		return ACLEXPR_RET_NOT_THE_CASE;
 	}

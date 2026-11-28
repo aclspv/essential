@@ -27,6 +27,7 @@
 #include <aclemit/sync.h>
 #include <aclty.h>
 #include <aclutil/fn.h>
+#include <aclutil/builtin.h>
 
 #include <ae2f/pat/dbg.h>
 #include <ae2f/cc/tail.h>
@@ -437,6 +438,28 @@ static aclspv_compile_t s_add(
 	x_aclspv_vec* ae2f_restrict	p_arena;
 	aclspv_wrdcount_t*		p_name_num;
 
+	/** a reserved prefix — this project's `aclspv_` or clang's `__builtin_` —
+	 * is lowered rather than defined: a body under it would compete with the
+	 * lowering. */
+	if(is_def) {
+		CXString SPL = clang_getCursorSpelling(c_fn);
+		const aclspv_bool_t IS_BUILTIN
+			= aclutil_is_builtin_reserved(clang_getCString(SPL));
+
+		if(IS_BUILTIN) {
+			err_call((void), fprintf(stderr
+						, "[aclsym::fn] a lowered function must NOT have a body: %s\n"
+						, clang_getCString(SPL)));
+		}
+
+		clang_disposeString(SPL);
+
+		if(IS_BUILTIN) {
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_BUILTIN_BODY);
+			return h_ctx->m_err;
+		}
+	}
+
 	p_list		= s_fnvec(h_ctx, c_static);
 	p_num		= s_fncount(h_ctx, c_static);
 	p_arena		= c_static
@@ -446,11 +469,28 @@ static aclspv_compile_t s_add(
 		? &h_ctx->m_fnlist.m_num_fn_static_name
 		: &h_ctx->m_fnlist.m_num_fn_name;
 
-	c_ty = s_type(c_fn, h_ctx, h_module);
+	/** an `aclspv_` name is always lowered in place: its declaration exists
+	 * only to give c a spelling to call. typing it would emit a signature
+	 * nothing uses — and a parameter this compiler cannot express, such as a
+	 * function pointer, would then be an invalid type in the module.
+	 *
+	 * clang's `__builtin_` names are NOT: the ones this compiler does not
+	 * lower stay ordinary functions, and an undefined one is an import. */
+	{
+		CXString SPL = clang_getCursorSpelling(c_fn);
+		const aclspv_bool_t IS_LOWERED
+			= aclutil_is_aclspv_builtin(clang_getCString(SPL));
 
-	if(!c_ty) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
-		return h_ctx->m_err;
+		clang_disposeString(SPL);
+
+		if(IS_LOWERED)
+			c_ty = (aclty_subid_t)0;
+		else {
+			ae2f_ifezerr(c_ty = s_type(c_fn, h_ctx, h_module)) {
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+				return h_ctx->m_err;
+			}
+		}
 	}
 
 	p_sym = c_static
@@ -459,8 +499,9 @@ static aclspv_compile_t s_add(
 
 	if(p_sym) {
 		/** one name, one declared function type. the aclty arena interns
-		 * types, so comparing the ids compares the signatures. */
-		if(p_sym->m_type_id != c_ty) {
+		 * types, so comparing the ids compares the signatures. a lowered name
+		 * carries none: two declarations of one builtin need not agree. */
+		if(c_ty && p_sym->m_type_id != c_ty) {
 			_aclctx_err(h_ctx, ACLSPV_COMPILE_MET_INVAL_FN_REDECL);
 			return h_ctx->m_err;
 		}

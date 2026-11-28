@@ -22,6 +22,19 @@
 #include "./common.h"
 #include <.aclspv/const/spec.h>
 
+/** the same array, with its step SPELLED rather than derived.
+ *
+ * `ArrayStride` and the array's size both take `c_stride` verbatim, so a buffer
+ * whose host side packs its elements differently can say so. `0xFFFFFFFF` means
+ * "no spelled stride": the layout's rule decides. */
+aclspv_id_t aclty_mk_arr4(
+		const aclspv_id_t	c_type_elm,
+		const aclconst_specsz	c_num_arr,
+		const aclspv_wrdcount_t	c_align,
+		const aclspv_wrdcount_t	c_stride,
+		const h_aclspv_ctx_t	h_ctx
+		);
+
 aclspv_id_t aclty_mk_arr3(
 		const aclspv_id_t	c_type_elm,
 		const aclconst_specsz	c_num_arr,
@@ -55,6 +68,14 @@ aclty_t* aclty_cfg_arr_dcr(
 aclty_t* aclty_build_arr(
 		aclty_t* ae2f_restrict	rdwr_arr,
 		const h_aclspv_ctx_t		h_ctx
+		);
+
+/** the array node, with an optional spelled step (`0xFFFFFFFF` = derived). */
+aclty_t* aclty_cfg_arr2(
+		const aclspv_id_t	c_type_elm,
+		const aclconst_specsz	c_num_arr,
+		const aclspv_wrdcount_t	c_stride,
+		const h_aclspv_ctx_t	h_ctx
 		);
 
 aclty_t* aclty_cfg_arr(

@@ -28,6 +28,16 @@ typedef aclspv_layout_t aclty_layout_t;
 typedef struct {
 	aclty_add_struct_mbr_t* m_add_struct_mbr;
 	aclspv_wrd_t		m_array_stride;
+
+	/** the storage class the type is being built FOR, or SpvStorageClassMax
+	 * when the caller names none.
+	 *
+	 * it is not a property of the type — a matrix is a matrix wherever it is
+	 * built — but some types are not allowed everywhere: an opaque one (a
+	 * cooperative matrix) can only live in Function or Private storage, or be
+	 * a function parameter. carrying it here lets every type check itself,
+	 * instead of the pointer builder second-guessing what its pointee holds. */
+	enum SpvStorageClass_	m_storage;
 } aclty_layout_interface_t;
 
 typedef int aclty_layout_match[sizeof(enum ACLSPV_LAYOUT_) == sizeof(aclty_layout_t)];
@@ -40,16 +50,19 @@ ae2f_unused ae2f_ccconst static aclty_layout_interface_t aclty_cfg_layout_interf
 		default:
 			r.m_add_struct_mbr = 0;
 			r.m_array_stride = 0;
+			r.m_storage = SpvStorageClassMax;
 			break;
 
 		case ACLSPV_LAYOUT_STD140:
 			r.m_add_struct_mbr	= aclty_add_struct_mbr_std140;
 			r.m_array_stride	= 16;
+			r.m_storage		= SpvStorageClassMax;
 			break;
 
 		case ACLSPV_LAYOUT_STD430:
 			r.m_add_struct_mbr	= aclty_add_struct_mbr_std430;
 			r.m_array_stride	= 4;
+			r.m_storage		= SpvStorageClassMax;
 			break;
 	}
 

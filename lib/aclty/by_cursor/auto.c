@@ -25,10 +25,11 @@
 
 #include <aclattr/layout.h>
 
-aclspv_id_t aclty_mk_by_cursor_default(
-		const CXCursor		c_cursor,
-		const CXType		c_type,
-		const h_aclspv_ctx_t	h_ctx
+aclspv_id_t aclty_mk_by_cursor_default3(
+		const CXCursor				c_cursor,
+		const CXType				c_type,
+		const h_aclspv_ctx_t			h_ctx,
+		const aclty_mk_by_cursor_default_t	c_cfg
 		) {
 	aclty_layout_t layout = aclattr_get_layout(c_cursor, c_type, h_ctx);
 
@@ -45,11 +46,15 @@ aclspv_id_t aclty_mk_by_cursor_default(
 			ae2f_unreachable();
 
 		case ACLSPV_LAYOUT_STD430:
-			return aclty_mk_by_cursor_std430(c_cursor, c_type, h_ctx);
+			return aclty_mk_by_cursor_std430(
+					c_cursor, c_type, h_ctx, c_cfg);
 
 		case ACLSPV_LAYOUT_STD140:
-			return aclty_mk_by_cursor_std140(c_cursor, c_type, h_ctx);
+			return aclty_mk_by_cursor_std140(
+					c_cursor, c_type, h_ctx, c_cfg);
 	}
 
 	ae2f_unreachable();
 }
+
+

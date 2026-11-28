@@ -137,12 +137,17 @@ enum ACLEXPR_RET_ aclexpr_eval_btcast(
 	ae2fpat_assertassume_strict(!!SCALE_BOOT);
 	ae2fpat_assertassume_strict(!get_last_scale_from_vec(&CTX->m_body.m_bootscale)->m_id);
 
-	aclmemzero(SCALE_BOOT, sizeof(aclspv_wrd_t) * (ACLEXPR_OPBINCFG_END + 1) + sizeof(aclexpr_opbincfg_extra));
+	aclmemzero(SCALE_BOOT, sizeof(aclspv_wrd_t) * (ACLEXPR_OPBINCFG_END + 1) + (sizeof(aclexpr_opbincfg_extra) << 1));
 
 	SCALE_BOOT[ACLEXPR_OPBINCFG_NUMOPRND]		= 1;
 #define INIT_EXTRA ((aclexpr_opbincfg_extra* ae2f_restrict)(void* ae2f_restrict)(&SCALE_BOOT[ACLEXPR_OPBINCFG_END + 1]))
 
 	INIT_EXTRA->m_mask_literal		= 3;
+
+	/** the requested type travels in the NEXT extra slot: a lane whose cursor
+	 * types as void (a matrix-typed initializer) reads it from here. */
+	INIT_EXTRA[1].m_type_original		= c_type_req;
+	INIT_EXTRA[1].m_mask_literal		= 0;
 
 #undef	INIT_EXTRA
 
@@ -202,9 +207,13 @@ enum ACLEXPR_RET_ aclexpr_eval(
 	DATA.m_num_cmdcounter	= 1;				/* count for operand */
 	DATA.m_id_branch	= 0;				/* bool1 merge label */
 
+	/** two extras: the operand's own, and the type this evaluation was ASKED
+	 * for. the second one is how a braced initializer learns its target: the
+	 * initializer's cursor reports void, so the declaration's type has to ride
+	 * down with the scale. */
 	ae2f_ifezerr(init_scale(&CTX->m_body.m_bootscale
 				, aclutil_count_to_sz(ACLEXPR_OPBINCFG_END) + sizeof(aclspv_wrd_t)
-				+ sizeof(aclexpr_opbincfg_extra)
+				+ (sizeof(aclexpr_opbincfg_extra) << 1)
 				))
 		return ACLEXPR_RET_FAILURE;
 
@@ -212,13 +221,18 @@ enum ACLEXPR_RET_ aclexpr_eval(
 	ae2fpat_assertassume_strict(!!SCALE_BOOT);
 	ae2fpat_assertassume_strict(!get_last_scale_from_vec(&CTX->m_body.m_bootscale)->m_id);
 
-	aclmemzero(SCALE_BOOT, sizeof(aclspv_wrd_t) * (ACLEXPR_OPBINCFG_END + 1) + sizeof(aclexpr_opbincfg_extra));
+	aclmemzero(SCALE_BOOT, sizeof(aclspv_wrd_t) * (ACLEXPR_OPBINCFG_END + 1) + (sizeof(aclexpr_opbincfg_extra) << 1));
 
 	SCALE_BOOT[ACLEXPR_OPBINCFG_NUMOPRND]		= 1;
 
 #define INIT_EXTRA ((aclexpr_opbincfg_extra* ae2f_restrict)(void* ae2f_restrict)(&SCALE_BOOT[ACLEXPR_OPBINCFG_END + 1]))
 
 	INIT_EXTRA->m_mask_literal		= 3;
+
+	/** the requested type travels in the NEXT extra slot: a lane whose cursor
+	 * types as void (a matrix-typed initializer) reads it from here. */
+	INIT_EXTRA[1].m_type_original		= c_type_req;
+	INIT_EXTRA[1].m_mask_literal		= 0;
 
 #undef	INIT_EXTRA
 

@@ -163,7 +163,28 @@ enum ACLSPV_COMPILE_ {
 	 * unit it came from. aclspv_ctx_build4 takes no source, so such a caller
 	 * must close the module while that translation unit is alive
 	 * (aclspv_ctx_build1), or compile in a shape that defers nothing. */
-	ACLSPV_COMPILE_HOST_PENDING
+	ACLSPV_COMPILE_HOST_PENDING,
+
+	/** a function whose name starts with `aclspv_` carries a body: the prefix
+	 * is reserved for the compiler's own lowering. appended, so the existing
+	 * values do not move. */
+	ACLSPV_COMPILE_BUILTIN_BODY,
+
+	/** a `Scope` | `Use` of a cooperative matrix is a specialization constant
+	 * whose value the rule cannot know, and the two ids are not the same one.
+	 * `ACLSPV_CTX_FLAG0_MAT_COOP_ALLOW_SPECID_DIFFERENT` leaves the check to
+	 * the caller, who then owns the invalid module a bad specialization
+	 * produces. appended, so the existing values do not move. */
+	ACLSPV_COMPILE_COOP_SPECID_UNKNOWN,
+
+	/** a pointer step that the PHYSICAL addressing model would spell, but
+	 * whose shape this compiler cannot emit: the pointee's size is a
+	 * specialization constant (no `ArrayStride` can be derived from it), or
+	 * the model is `PhysicalStorageBuffer64` while the pointer names another
+	 * storage class — conversion and stepping are reserved to
+	 * `PhysicalStorageBuffer` pointers there. appended, so the existing
+	 * values do not move. */
+	ACLSPV_COMPILE_PHYSICAL_PTR_ARITH_UNSUPPORTED
 };
 
 /** 

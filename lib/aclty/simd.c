@@ -48,6 +48,9 @@ aclspv_id_t aclty_simd_elmtype(aclty_simd_t c, h_aclspv_ctx_t h_ctx) {
 			case ACLTY_RESERVED:
 				return 0;
 
+			case ACLTY_MAT:
+				return 0;
+
 			case ACLTY_VEC:
 				return p->m_info.m_vec.m_type;
 		}
@@ -86,6 +89,9 @@ aclspv_id_t aclty_simd_chxg_sclr(aclty_simd_t c, aclty_sclr_t c_class, h_aclspv_
 			case ACLTY_STRUCT_MBR:
 			case ACLTY_DCR:
 			case ACLTY_RESERVED:
+				return 0;
+
+			case ACLTY_MAT:
 				return 0;
 
 			case ACLTY_VEC:
@@ -135,6 +141,9 @@ aclspv_id_t aclty_simd_broadcast(aclspv_id_t c, aclty_simd_t c_ty, aclspv_wrd_t 
 			case ACLTY_STRUCT_MBR:
 			case ACLTY_DCR:
 			case ACLTY_RESERVED:
+				return 0;
+
+			case ACLTY_MAT:
 				return 0;
 
 			case ACLTY_VEC:

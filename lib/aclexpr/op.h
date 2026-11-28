@@ -22,7 +22,39 @@
 #include <aclty/vec.h>
 #include <acltrl.h>
 
+/** @file op.h
+ *
+ * THE SCALE RECORD. an expression's op lives in a "scale": one WORD vector,
+ * laid out as
+ *
+ *	+----+---------+---------+-------+--------+---------------+---------------+
+ *	| n  | spec-op | restyid | resid | opcode | op[0..n-1]    | x[0..n-1]     |
+ *	+----+---------+---------+-------+--------+---------------+---------------+
+ *	  0       1         2        3       4      5 .. 5+n-1      5+n .. 5+2n-1
+ *
+ *  - word 0 is ACLEXPR_OPBINCFG_NUMOPRND: n, the operand count.
+ *  - words 1..4 are ACLEXPR_OPBINCFG_SPECCONSTANTOP, _RESTYID, _RESID and
+ *    _OPCODE — reserved slots of the op, not operands.
+ *  - ACLEXPR_OPBINCFG_END is the HEADER LENGTH, 5: the first operand id sits
+ *    at index END, and the extras follow the operand ids:
+ *
+ *	extras = (aclexpr_opbincfg_extra*)
+ *		&buf[ACLEXPR_OPBINCFG_END + buf[ACLEXPR_OPBINCFG_NUMOPRND]];
+ *
+ *    carve.c and visit.c must agree on that one expression; it is the only
+ *    place the two halves of the walk meet.
+ *  - there is ONE extra per operand: x[i] carries what op[i]'s own carve
+ *    produced, so a lane reads its operands' extras as
+ *    `rdwr_lst_extra[0 .. n-1]`. the op's OWN extra is not in the scale — the
+ *    walk hands the lane a zeroed local and then stores it into the PARENT's
+ *    slot for the operand it was (see visit.c).
+ *  - everything here lives INSIDE the scale vector, which grows: a pointer
+ *    into it is stale after any push or frame grow. resolve it through a COPY
+ *    of the scale (aclscale_last_copy) with the vector's current base.
+ * */
 enum ACLEXPR_OPBINCFG_ {
+	/** word 0: the operand count. every offset below depends on it, and the
+	 * extras begin right after the operand ids it counts. */
 	ACLEXPR_OPBINCFG_NUMOPRND,
 
 	/** @see ./literal.h */
@@ -30,7 +62,11 @@ enum ACLEXPR_OPBINCFG_ {
 	ACLEXPR_OPBINCFG_SPECCONSTANTOP,
 	ACLEXPR_OPBINCFG_RESTYID,
 	ACLEXPR_OPBINCFG_RESID,
+	/** word 4: the ACLEXPR_OP_ this scale is. */
 	ACLEXPR_OPBINCFG_OPCODE,
+	/** word 5: NOT a field — the header's length, i.e. the index of the first
+	 * operand id. `buf[END + i]` is operand i, and the extras start at
+	 * `END + n`. see the record layout above. */
 	ACLEXPR_OPBINCFG_END
 };
 
@@ -131,6 +167,45 @@ enum ACLEXPR_OP_ {
 	ACLEXPR_OP2_XOR,
 	ACLEXPR_OP2_XOR_A,
 
+	/** matrix product (`aclspv_matmul`): OpMatrixTimesMatrix,
+	 * OpMatrixTimesVector or OpVectorTimesMatrix, chosen from the operand
+	 * types. */
+	ACLEXPR_OP2_MATMUL,
+
+	/** element-wise matrix sum and difference (`aclspv_matadd`,
+	 * `aclspv_matsub`): OpFAdd / OpFSub over the whole matrix. */
+	ACLEXPR_OP2_MATADD,
+	ACLEXPR_OP2_MATSUB,
+
+	/** cooperative matrix index-to-coordinate (`aclspv_mat_coop_get_coord`):
+	 * OpCooperativeMatrixGetCoordinateEXT. */
+	ACLEXPR_OP2_COOPCOORD,
+
+	/** cooperative matrix reduction (`aclspv_mat_coop_reduce`):
+	 * OpCooperativeMatrixReduceEXT, whose combiner is a function ID. */
+	ACLEXPR_OPN_COOPREDUCE,
+
+	/** cooperative matrix per-element operation (`aclspv_mat_coop_perelm`):
+	 * OpCooperativeMatrixPerElementOpEXT, whose function is an id. */
+	ACLEXPR_OPN_COOPPERELM,
+
+	/** diagonal matrix build (`aclspv_matdiag`): the operand's components
+	 * fill the diagonal of the result matrix. */
+	ACLEXPR_OP1_MATDIAG,
+
+	/** matrix re-type (`aclspv_matcvrt`): two c matrix types that name one
+	 * SPIR-V type convert into each other with no instruction. */
+	ACLEXPR_OP1_MATCVRT,
+
+	/** matrix transpose (`aclspv_mat_transpose`): OpTranspose, whose result
+	 * is the mirror-shaped matrix. */
+	ACLEXPR_OP1_MATTRANSP,
+
+	/** cooperative matrix use conversion (`aclspv_mat_coop_cvrtuse`):
+	 * OpCooperativeMatrixConvertUseEXT, decorated with
+	 * CooperativeMatrixTransposeEXT when the call asks for one. */
+	ACLEXPR_OP1_COOPCVRTUSE,
+
 	/** `c ? t : f` — OpSelect(condition, true, false). */
 	ACLEXPR_OP3_COND,
 
@@ -145,7 +220,25 @@ enum ACLEXPR_OP_ {
 	ACLEXPR_OPN_CALL,
 
 	/** N-ary: variable operand count (see OPN_ stages) */
-	ACLEXPR_OPN_INITLIST
+	ACLEXPR_OPN_INITLIST,
+
+	/** `aclspv_coopload(p [, stride])`: OpCooperativeMatrixLoadKHR. */
+	ACLEXPR_OPN_COOPLOAD,
+
+	/** `aclspv_coopstore(p, m [, stride])`: OpCooperativeMatrixStoreKHR. */
+	ACLEXPR_OPN_COOPSTORE,
+
+	/** `aclspv_mat_coop_fma(a, b, c [, operands])`:
+	 * OpCooperativeMatrixMulAddKHR, a product plus an accumulator. */
+	ACLEXPR_OPN_COOPFMA,
+
+	/** `__builtin_elementwise_fma(a, b, c)`: GLSL.std.450 `Fma`, a * b + c on
+	 * a scalar or vector float. */
+	ACLEXPR_OPN_FMA,
+
+	/** `aclspv_mat_coop_len(m)`: OpCooperativeMatrixLengthKHR, the component
+	 * count the implementation gives that matrix type. */
+	ACLEXPR_OPN_COOPLEN
 };
 
 typedef struct {
@@ -193,6 +286,21 @@ typedef struct {
 			aclspv_id_t	m_vec;
 			aclspv_id_t	m_ty;
 		} m_vecelm;
+
+		/** the matrix column a matrix-column l-value read named
+		 * (`m.m_col[i]`), valid under
+		 * ACLEXPR_OPCFGX_STATE0_LVALUE_MAT_COL. like a vector element, a
+		 * matrix is a value with no address, so a compound assignment
+		 * through this l-value is a read-modify-write of the whole matrix:
+		 * m_reg is the matrix variable's register, m_idx the column index,
+		 * m_mat the matrix value the read extracted from and m_ty the
+		 * matrix's own type id. */
+		struct {
+			aclspv_id_t	m_reg;
+			aclspv_id_t	m_idx;
+			aclspv_id_t	m_mat;
+			aclspv_id_t	m_ty;
+		} m_matcol;
 	} m_extra;
 } aclexpr_opbincfg_extra;
 
@@ -233,7 +341,18 @@ enum ACLEXPR_OPCFGX_STATE0_ {
 
 	/** this call scale carries a callee cursor in its extra[c_num] slot and
 	 * must be inlined rather than emitted as OpFunctionCall. */
-	ACLEXPR_OPCFGX_STATE0_INLINE_CALL	= 0x40
+	ACLEXPR_OPCFGX_STATE0_INLINE_CALL	= 0x40,
+
+	/** this l-value is a matrix column (`m.m_col[i]`): m_extra.m_matcol is
+	 * valid, and a compound assignment through it is a read-modify-write of
+	 * the whole matrix (OpCompositeInsert + store). */
+	ACLEXPR_OPCFGX_STATE0_LVALUE_MAT_COL	= 0x80,
+
+	/** the matrix column above was read at a RUNTIME index: `m_matcol.m_idx`
+	 * is that index's id rather than an immediate, so the store-back reaches
+	 * the column through an access chain in the matrix's storage instead of
+	 * rebuilding the value with `OpCompositeInsert`. */
+	ACLEXPR_OPCFGX_STATE0_LVALUE_MAT_COL_DYN	= 0x100
 };
 
 /**

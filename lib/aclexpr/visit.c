@@ -45,8 +45,20 @@
 #include "./visit/op2/cmp.h"
 #include "./visit/op2/shift.h"
 #include "./visit/op2/comma.h"
+#include "./visit/op2/matmul.h"
+#include "./visit/op2/matadd.h"
+#include "./visit/op2/coopcoord.h"
+#include "./visit/opn/coopreduce.h"
+#include "./visit/opn/coopperelm.h"
 #include "./visit/op3/cond.h"
 #include "./visit/op1/glslmath.h"
+#include "./visit/op1/matdiag.h"
+#include "./visit/op1/mattranspose.h"
+#include "./visit/op1/coopcvrtuse.h"
+#include "./visit/op1/matcvrt.h"
+#include "./visit/matptr.h"
+#include "./visit/opn/coop.h"
+#include "./visit/opn/fma.h"
 #include "./visit/opn/shuffle.h"
 #include "./visit/opn/call.h"
 
@@ -212,8 +224,15 @@ enum CXChildVisitResult aclexpr_visit(
 			 * UnexposedExpr, but it is a real operator and must reach the
 			 * dispatch chain. every other UnexposedExpr is a transparent
 			 * wrapper. */
-			unless(aclexpr_shuffle_detect(h_cur))
+			unless(aclexpr_shuffle_detect(h_cur)) {
+				/** a matrix pointer re-layout is accepted only as a written
+				 * cast: an implicit one would silently reinterpret which
+				 * declaration's major order applies. */
+				if(aclexpr_matptr_implicit(h_cur, CTX))
+					return CXChildVisit_Break;
+
 				return CXChildVisit_Recurse;
+			}
 			break;
 	}
 
@@ -238,6 +257,16 @@ enum CXChildVisitResult aclexpr_visit(
 		cgcsdef(OP_FAIL):
 		{
 			err_puts("[visit] OP_FAIL");
+
+			/** a lane that failed without naming a reason still FAILED: the
+			 * caller only learns of a failure through the context, so silence
+			 * here becomes a statement that vanishes while the compile reports
+			 * success. */
+			if(!CTX->m_err) {
+				err_puts("[visit] a carve failed without a reason");
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			}
+
 			return CXChildVisit_Break;
 		}
 
@@ -349,7 +378,20 @@ enum CXChildVisitResult aclexpr_visit(
 					PRV_EXTRA.m_state0 = (PRV_EXTRA.m_state0 & ~(aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_NOPURE) | NOPURE;
 				}
 
-				LST_EXTRA[GETLASTEL_CMDCOUNTERSTCK(a).m_count_oprnd] = PRV_EXTRA;
+				/** `&a[i][j]`: the address-of flag was set on the OPERAND slot
+				 * when this op was visited, and the operand's own carve writes
+				 * its extra over that slot wholesale. the flag is what makes
+				 * the subscript hand back an ADDRESS, so it is carried over —
+				 * the same reasoning the NOPURE propagation above follows. */
+				{
+					aclexpr_opbincfg_extra* ae2f_restrict const SLOT
+						= &LST_EXTRA[GETLASTEL_CMDCOUNTERSTCK(a).m_count_oprnd];
+					const aclspv_wrd_t ST0_OPND
+						= SLOT->m_state0 & (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_ADDR_OF_ELM;
+
+					*SLOT = PRV_EXTRA;
+					SLOT->m_state0 |= ST0_OPND;
+				}
 
 				ID_REQ = LST_SCALE_BUF[GETLASTEL_CMDCOUNTERSTCK(a).m_count_oprnd + ACLEXPR_OPBINCFG_END] = IDVAL_PRV;
 				BASE->m_tyid_current = PRV_EXTRA.m_type_original;
@@ -421,6 +463,116 @@ enum CXChildVisitResult aclexpr_visit(
 		cgcsdef(OP1_GLSL_MATH):
 		{
 			cgjmp(aclexpr_visit_op1_glsl_math(
+						h_cur, rdwr_data
+						, cgcase(OP_DONE)
+						, cgcase(OP_FAIL)
+						, cgcase(OP1_MATDIAG)
+						));
+		}
+
+		cgcsdef(OP1_MATDIAG):
+		{
+			cgjmp(aclexpr_visit_op1_matdiag(
+						h_cur, rdwr_data
+						, cgcase(OP_DONE)
+						, cgcase(OP_FAIL)
+						, cgcase(OP1_MATCVRT)
+						));
+		}
+
+		cgcsdef(OP1_MATCVRT):
+		{
+			cgjmp(aclexpr_visit_op1_matcvrt(
+						h_cur, rdwr_data
+						, cgcase(OP_DONE)
+						, cgcase(OP_FAIL)
+						, cgcase(OP1_MATTRANSP)
+						));
+		}
+
+		cgcsdef(OP1_MATTRANSP):
+		{
+			cgjmp(aclexpr_visit_op1_mattranspose(
+						h_cur, rdwr_data
+						, cgcase(OP_DONE)
+						, cgcase(OP_FAIL)
+						, cgcase(OP1_COOPCVRTUSE)
+						));
+		}
+
+		cgcsdef(OP1_COOPCVRTUSE):
+		{
+			cgjmp(aclexpr_visit_op1_coopcvrtuse(
+						h_cur, rdwr_data
+						, cgcase(OP_DONE)
+						, cgcase(OP_FAIL)
+						, cgcase(OP2_MATMUL)
+						));
+		}
+
+		cgcsdef(OP2_MATMUL):
+		{
+			cgjmp(aclexpr_visit_op2_matmul(
+						h_cur, rdwr_data
+						, cgcase(OP_DONE)
+						, cgcase(OP_FAIL)
+						, cgcase(OP2_MATADD)
+						));
+		}
+
+		cgcsdef(OP2_MATADD):
+		{
+			cgjmp(aclexpr_visit_op2_matadd(
+						h_cur, rdwr_data
+						, cgcase(OP_DONE)
+						, cgcase(OP_FAIL)
+						, cgcase(OP2_COOPCOORD)
+						));
+		}
+
+		cgcsdef(OP2_COOPCOORD):
+		{
+			cgjmp(aclexpr_visit_op2_coopcoord(
+						h_cur, rdwr_data
+						, cgcase(OP_DONE)
+						, cgcase(OP_FAIL)
+						, cgcase(OPN_FMA)
+						));
+		}
+
+		cgcsdef(OPN_FMA):
+		{
+			cgjmp(aclexpr_visit_opn_fma(
+						h_cur, rdwr_data
+						, cgcase(OP_DONE)
+						, cgcase(OP_FAIL)
+						, cgcase(OPN_COOP)
+						));
+		}
+
+		cgcsdef(OPN_COOP):
+		{
+			cgjmp(aclexpr_visit_opn_coop(
+						h_cur, rdwr_data
+						, cgcase(OP_DONE)
+						, cgcase(OP_FAIL)
+						, cgcase(OPN_COOPREDUCE)
+						));
+		}
+
+		cgcsdef(OPN_COOPREDUCE):
+		{
+			cgjmp(aclexpr_visit_opn_coopreduce(
+						h_cur, rdwr_data
+						, cgcase(OP_DONE)
+						, cgcase(OP_FAIL)
+						, cgcase(OPN_COOPPERELM)
+						));
+		}
+
+		cgcsdef(OPN_COOPPERELM):
+		{
+			cgjmp(aclexpr_visit_opn_coopperelm(
 						h_cur, rdwr_data
 						, cgcase(OP_DONE)
 						, cgcase(OP_FAIL)

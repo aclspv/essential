@@ -32,6 +32,7 @@
 #include <aclmem.h>
 #include <aclutil/wrdemit.h>
 #include <aclutil/fn.h>
+#include <aclutil/builtin.h>
 #include <ae2f/cc/tail.h>
 
 #include <string.h>
@@ -530,11 +531,58 @@ static enum CXChildVisitResult s_edge_visit(
 	struct s_edge_ctx* ae2f_restrict	p = rdwr_client;
 	aclspv_wrd_t				c_to;
 
+	/** a function NAMED as an operand is used exactly as a call uses it: a
+	 * cooperative reduce's combiner, a per-element op's body. those are
+	 * `OpFunction` ids — not calls — so the callee's body still has to be
+	 * emitted, and emitted BEFORE this one, which is what this edge says. */
+	if(c_cur.kind == CXCursor_DeclRefExpr
+			&& clang_getCursorKind(clang_getCursorReferenced(c_cur))
+				== CXCursor_FunctionDecl) {
+		/** a builtin is lowered in place and is also the callee of its own
+		 * call — asking for its symbol would type a declaration nothing
+		 * emits. */
+		{
+			CXString SPL
+				= clang_getCursorSpelling(clang_getCursorReferenced(c_cur));
+			const aclspv_bool_t IS_BUILTIN
+				= aclutil_is_aclspv_builtin(clang_getCString(SPL));
+
+			clang_disposeString(SPL);
+
+			if(IS_BUILTIN)
+				return CXChildVisit_Recurse;
+		}
+
+		c_to = s_callee_slot(
+				p->m_items
+				, p->m_num
+				, clang_getCursorReferenced(c_cur)
+				, p->m_ctx);
+
+		if(c_to < p->m_num && c_to != p->m_from)
+			p->m_adj[p->m_from * p->m_num + c_to] = 1;
+
+		return CXChildVisit_Recurse;
+	}
+
 	if(c_cur.kind != CXCursor_CallExpr)
 		return CXChildVisit_Recurse;
 
 	if(aclemit_sync_is_barrier(c_cur))
 		return CXChildVisit_Recurse;
+
+	/** an `aclspv_`-prefixed name is a builtin: it is lowered in place, so it
+	 * is not a callee at all — no dependency, no import, no body owed. */
+	{
+		CXString SPL = clang_getCursorSpelling(c_cur);
+		const aclspv_bool_t IS_BUILTIN
+			= aclutil_is_aclspv_builtin(clang_getCString(SPL));
+
+		clang_disposeString(SPL);
+
+		if(IS_BUILTIN)
+			return CXChildVisit_Recurse;
+	}
 
 	c_to = s_callee_slot(
 			p->m_items
@@ -731,6 +779,7 @@ ae2f_inline_f static aclspv_compile_t s_run(
 
 	items = buf.m_p;
 	c_num = col.m_num;
+
 
 
 

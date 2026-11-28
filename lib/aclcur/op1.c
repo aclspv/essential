@@ -26,11 +26,14 @@
 #include <aclconst/specop.h>
 #include <aclutil/emitx.h>
 
-aclspv_id_t aclcur_cfg_op1(
+/** the one-operand instruction body: `c_dedup` says whether an equal
+ * instruction earlier in the block may be reused. */
+static aclspv_id_t s_cfg_op1(
 		aclspv_id_reserved_t	c_newid_opt,
 		enum SpvOp_	c_op,
 		aclty_id_t	c_ty,
 		aclcur_vid_t	c_o0,
+		const aclspv_bool_t	c_dedup,
 		h_aclspv_ctx_t	h_ctx
 		) {
 	aclcur_t op0 = aclcur_get_load(c_o0, h_ctx);
@@ -53,10 +56,10 @@ aclspv_id_t aclcur_cfg_op1(
 	ae2f_assume_strict(!op0.m_id || p_o0);
 #endif
 
-	/** only nodes of the currently open block are eligible: an earlier
-	 * node in the same block always dominates the new one, while a node
-	 * from another block may only reach the merge through a sibling arm. */
-	{
+	if(c_dedup) {
+		/** only nodes of the currently open block are eligible: an earlier
+		 * node in the same block always dominates the new one, while a node
+		 * from another block may only reach the merge through a sibling arm. */
 		aclspv_wrd_t i;
 		aclspv_id_t lbl_cur = aclcur_get_lbl_cur(h_ctx);
 		const aclcur_t* ae2f_restrict buf = s_get_buf_c(h_ctx);
@@ -97,4 +100,24 @@ aclspv_id_t aclcur_cfg_op1(
 	}
 
 	ae2f_unreachable();
+}
+
+aclspv_id_t aclcur_cfg_op1(
+		aclspv_id_reserved_t	c_newid_opt,
+		enum SpvOp_	c_op,
+		aclty_id_t	c_ty,
+		aclcur_vid_t	c_o0,
+		h_aclspv_ctx_t	h_ctx
+		) {
+	return s_cfg_op1(c_newid_opt, c_op, c_ty, c_o0, 1, h_ctx);
+}
+
+aclspv_id_t aclcur_cfg_op1n(
+		aclspv_id_reserved_t	c_newid_opt,
+		enum SpvOp_	c_op,
+		aclty_id_t	c_ty,
+		aclcur_vid_t	c_o0,
+		h_aclspv_ctx_t	h_ctx
+		) {
+	return s_cfg_op1(c_newid_opt, c_op, c_ty, c_o0, 0, h_ctx);
 }

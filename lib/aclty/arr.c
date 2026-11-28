@@ -31,6 +31,57 @@
 
 #include <.aclspv/const/spec.h>
 
+aclspv_id_t aclty_mk_arr4(
+		const aclspv_id_t	c_type_elm,
+		const aclconst_specsz	c_num_arr,
+		const aclspv_wrdcount_t	c_align,
+		const aclspv_wrdcount_t	c_stride,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	typedef aclty_t* ae2f_restrict p_cxtp_t;
+	p_cxtp_t arr;
+	aclty_t* ae2f_restrict r;
+
+	/** no spelled stride: the layout's own rule decides. */
+	if(c_stride == 0xFFFFFFFF)
+		return aclty_mk_arr3(c_type_elm, c_num_arr, c_align, h_ctx);
+
+	/** the step is part of the node from the start, so its size and its
+	 * identity carry it — a decoration added afterwards would land on a node
+	 * that was already interned for a different step. */
+	ae2f_ifezerr(arr = aclty_cfg_arr2(c_type_elm, c_num_arr, c_stride, h_ctx)) {
+		err_puts("aclutil_cfg_cxtp_arr has failed");
+		return 0;
+	}
+
+	{
+		const aclspv_id_t c_id_arr = arr->m_type_id;
+		p_cxtp_t dcr = aclty_cfg_arr_dcr(
+				arr
+				, SpvDecorationArrayStride
+				, h_ctx
+				);
+
+		ae2f_ifezerr(dcr)
+			return 0;
+
+		dcr->m_info.m_dcr.m_num_oprnd = 1;
+		dcr->m_info.m_dcr.m_oprnd[0] = c_stride;
+
+		ae2f_ifezerr(arr = aclty_find(c_id_arr, h_ctx))
+			return 0;
+	}
+
+	r = aclty_build_arr(arr, h_ctx);
+
+	ae2f_ifezerr(r) {
+		err_puts("aclty_build_arr has failed\n");
+		return 0;
+	}
+
+	return r->m_type_id;
+}
+
 aclspv_id_t aclty_mk_arr3(
 		const aclspv_id_t	c_type_elm,
 		const aclconst_specsz	c_num_arr,
@@ -290,6 +341,15 @@ aclty_t* aclty_cfg_arr(
 		const aclconst_specsz	c_num_arr,
 		const h_aclspv_ctx_t	h_ctx
 		) {
+	return aclty_cfg_arr2(c_type_elm, c_num_arr, 0xFFFFFFFF, h_ctx);
+}
+
+aclty_t* aclty_cfg_arr2(
+		const aclspv_id_t	c_type_elm,
+		const aclconst_specsz	c_num_arr,
+		const aclspv_wrdcount_t	c_stride,
+		const h_aclspv_ctx_t	h_ctx
+		) {
 	aclty_t            tar;
 	aclconst_specsz		size_elm;
 	aclspv_id_t		size_ty = aclty_mk_default(
@@ -319,11 +379,18 @@ aclty_t* aclty_cfg_arr(
 	tar.m_info.m_arr.m_type	= c_type_elm;
 	tar.m_alignof		= aclty_getalign(c_type_elm, h_ctx);
 
-	size_elm = aclconst_alignup1(
-			aclty_getsize(c_type_elm, h_ctx)
-			, tar.m_alignof
-			, h_ctx
-			);
+	/** a SPELLED step replaces the derived element step, so the array's
+	 * size, and its identity, carry it from the start. */
+	if(c_stride != 0xFFFFFFFF) {
+		size_elm.m_id = 0;
+		size_elm.m_lit.m_max = c_stride;
+	} else {
+		size_elm = aclconst_alignup1(
+				aclty_getsize(c_type_elm, h_ctx)
+				, tar.m_alignof
+				, h_ctx
+				);
+	}
 
 #define	__MUL(r, c_x, c_y)							\
 	{									\
