@@ -21,7 +21,13 @@
 
 #include <aclspv.h>
 
-/** TODO: type check should be done early with expression */
+/** a `return`: the function's terminator, carrying the value it returns.
+ *
+ * the value arrives already TYPED, and already CAST: the caller evaluates the
+ * operand against `aclcur_get_retty` before it gets here (see
+ * aclemit/body.c), so this layer has nothing left to check — what it adds is the
+ * REFERENCE that keeps the value alive. an op with no other user (the last one
+ * of an expression) is dropped by its emitter's refcount gate otherwise. */
 aclspv_id_t aclcur_cfg_ret(
 		aclspv_id_t c_val_opt,
 		h_aclspv_ctx_t h_ctx
