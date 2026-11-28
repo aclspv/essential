@@ -168,7 +168,14 @@ enum ACLSPV_COMPILE_ {
 	/** a function whose name starts with `aclspv_` carries a body: the prefix
 	 * is reserved for the compiler's own lowering. appended, so the existing
 	 * values do not move. */
-	ACLSPV_COMPILE_BUILTIN_BODY
+	ACLSPV_COMPILE_BUILTIN_BODY,
+
+	/** a `Scope` | `Use` of a cooperative matrix is a specialization constant
+	 * whose value the rule cannot know, and the two ids are not the same one.
+	 * `ACLSPV_CTX_FLAG0_MAT_COOP_ALLOW_SPECID_DIFFERENT` leaves the check to
+	 * the caller, who then owns the invalid module a bad specialization
+	 * produces. appended, so the existing values do not move. */
+	ACLSPV_COMPILE_COOP_SPECID_UNKNOWN
 };
 
 /** 

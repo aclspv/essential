@@ -163,6 +163,7 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 		aclspv_id_t		id_parm;
 		aclspv_id_t		id_reg;
 		aclcur_t* ae2f_restrict	p_reg;
+		enum SpvStorageClass_	c_param_storage = SpvStorageClassFunction;
 
 		/** the parameter type is taken from the interned signature, so the
 		 * emitted parameter always matches the OpTypeFunction. */
@@ -185,12 +186,19 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 		/** a pointer parameter into storage the function does not own
 		 * (StorageBuffer, Uniform, Workgroup, ...) travels as a pointer
 		 * argument: SPIR-V admits that through variable pointers. request
-		 * the StorageBuffer form the annotations produce. */
+		 * the StorageBuffer form the annotations produce.
+		 *
+		 * the parameter's ADDRESS is that storage: an access chain through it
+		 * must land in the same class, or the chain indexes the pointer
+		 * OBJECT instead of the storage it holds. */
 		{
 			aclty_t* ae2f_restrict p_pty = aclty_find(
 					p_arg->m_info.m_fn_arg.m_prm_id
 					, ctx
 					);
+
+			if(p_pty && p_pty->m_class == ACLTY_PTR)
+				c_param_storage = p_pty->m_info.m_ptr.m_storage;
 
 			if(p_pty
 					&& p_pty->m_class == ACLTY_PTR
@@ -224,7 +232,7 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 		ae2f_ifezerr(id_reg = aclcur_cfg_reg(
 					clang_getNullCursor()
 					, p_arg->m_info.m_fn_arg.m_prm_id
-					, SpvStorageClassFunction
+					, c_param_storage
 					, 0
 					, ctx))
 			return CXChildVisit_Break;

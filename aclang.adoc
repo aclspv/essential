@@ -1084,6 +1084,9 @@ the memory model and the version are module-wide settings, so they are the calle
 * a cooperative matrix is opaque: its memory size is 0, and it has no addressable element. the struct is only the tile's SHAPE — reading or writing `m.<member>[i]` on one is refused (`ACLSPV_COMPILE_UNHANDLED_CARVE`), because no such value exists in the module. the way in and out is <<aclspv_mat_coopload,`aclspv_mat_coopload`>> and `aclspv_mat_coopstore`.
 * its component may be an INTEGER: `OpTypeCooperativeMatrixKHR` takes any numeric component, where `OpTypeMatrix` takes a float. `aclspv_matcvrt` then converts with `OpSConvert` | `OpUConvert` — which change the bit width as they go, since a signedness change alone has no instruction here.
 * it is a VALUE type, so it travels through an ordinary function's parameter and result like any other value. its storage stays Function | Private, or a parameter: a buffer never holds one.
+* the `Scope` | `Use` RULES of `SPV_EXT_cooperative_matrix_maintenance1` compare VALUES, and a specialization constant has none until specialization. one constant is one value, though: a pair naming the SAME id settles a "must be equal" rule and refutes a "must differ" one. a pair of DIFFERENT ids cannot be settled, and is reported as `ACLSPV_COMPILE_COOP_SPECID_UNKNOWN`.
+* `ACLSPV_CTX_FLAG0_MAT_COOP_ALLOW_SPECID_DIFFERENT` lets that pair through: the compiler then emits what it was asked for, and a specialization that breaks the rule produces a module a validator rejects — the responsibility is the caller's.
+* `ACLSPV_CTX_FLAG0_MAT_COOP_NO_TRANSPOSE_IMPLICIT` forbids the implicit use change that <<aclspv_mat_transpose,`aclspv_mat_transpose`>> would make of a cooperative matrix, see there.
 
 [[matrix-initialization]]
 ==== matrix initialization
@@ -1278,7 +1281,9 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 * the transpose of a matrix, as `OpTranspose`.
 * the result is a DIFFERENT c type: an `r x c` matrix transposes into a `c x r` one, and c cannot spell "the same type with its sides swapped". the declaration names it, so one `__attribute__((overloadable))` name carries both the rectangular and the square case.
 * the declared result is checked against the operand: the component type must be shared and the sides must swap exactly. anything else is `ACLSPV_COMPILE_UNHANDLED_CARVE` rather than an `OpTranspose` whose result the instruction disagrees with.
-* a cooperative matrix is not transposed: `OpTranspose` takes an `OpTypeMatrix`, and a cooperative matrix is a different spir-v type.
+* a COOPERATIVE matrix has its own path: `OpTranspose` takes an `OpTypeMatrix`, so the extension `SPV_EXT_cooperative_matrix_maintenance1` expresses a transpose as a USE CONVERSION — `OpCooperativeMatrixConvertUseEXT` decorated with `CooperativeMatrixTransposeEXT`. its operand must be an ACCUMULATOR and the result A or B, the sides swap, and the component stays the same (a component change belongs to <<aclspv_matcvrt,`aclspv_matcvrt`>>). so an `acc -> a | b` declaration is a transposing conversion, and the module gains `OpCapability CooperativeMatrixConversionsEXT` and `OpExtension "SPV_EXT_cooperative_matrix_maintenance1"`.
+* a transpose that KEEPS the use (`a -> a`, `acc -> acc`) has no instruction at all: it is refused, and the answer is to store the tile and load it back with the other layout (`aclspv_mat_coopstore` | `aclspv_mat_coopload` carry the major order as an instruction operand), or to go through an accumulator.
+* the use change above is IMPLICIT in this call. `ACLSPV_CTX_FLAG0_MAT_COOP_NO_TRANSPOSE_IMPLICIT` forbids taking it, and then the caller writes <<aclspv_mat_coop_cvrtuse,`aclspv_mat_coop_cvrtuse`>> with `__attribute__((annotate("aclspv_mat_coop_transpose")))`, which says the change out loud.
 * a square matrix is the case where the two types are equal, and it needs no separate spelling.
 
 ++++
@@ -1420,7 +1425,7 @@ ____
 ** the direction is `MatrixAccumulatorKHR` <-> `MatrixAKHR` | `MatrixBKHR`.
 ** without the transpose the shapes are equal, and with it the sides swap.
 * adding `__attribute__((annotate("aclspv_mat_coop_transpose")))` to the DECLARATION decorates the instruction with `CooperativeMatrixTransposeEXT`, so the conversion transposes as it converts. the flag belongs to the call — the extension decorates an instruction, not a type — and a transposing conversion takes an accumulator and produces A or B.
-* a `Scope` | `Use` spelled as a specialization constant has no value until specialization, and those rules are about the value, so it is refused rather than assumed.
+* a `Scope` | `Use` spelled as a specialization constant has no value until specialization: the same constant on both sides is settled (equal by construction), anything else is `ACLSPV_COMPILE_COOP_SPECID_UNKNOWN` unless `ACLSPV_CTX_FLAG0_MAT_COOP_ALLOW_SPECID_DIFFERENT` takes the responsibility, see <<aclspv_mat_coop,aclspv_mat_coop>>.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">

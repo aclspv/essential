@@ -18,6 +18,8 @@
 
 #include "./mattranspose.h"
 
+#include <aclexpr/carve/coopcvrt.h>
+
 #include <aclexpr/carve/util.h>
 
 #include <aclty.h>
@@ -48,10 +50,37 @@ aclspv_bool_t aclexpr_carve1_mattranspose(
 		return ACLEXPR_CARVE_NO;
 	}
 
+	/** a COOPERATIVE matrix transposes through the extension that has an
+	 * instruction for it: `OpCooperativeMatrixConvertUseEXT` decorated with
+	 * `CooperativeMatrixTransposeEXT`. that is a USE CONVERSION — the operand
+	 * must be an accumulator and the result A or B — so the declaration has to
+	 * say so; a transpose that keeps the use has no instruction at all.
+	 *
+	 * the use change is IMPLICIT here, which is why the caller can forbid it:
+	 * `ACLSPV_CTX_FLAG0_MAT_COOP_NO_TRANSPOSE_IMPLICIT` sends them to
+	 * `aclspv_mat_coop_cvrtuse` with the annotation instead. */
 	if(P_ARG->m_info.m_mat.m_coop) {
-		err_puts("[carve1::mattranspose] a cooperative matrix has no OpTranspose");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
-		return ACLEXPR_CARVE_NO;
+		if(CTX(rdwr_data)->m_usrcfg.m_flag0
+				& (aclspv_wrd_t)ACLSPV_CTX_FLAG0_MAT_COOP_NO_TRANSPOSE_IMPLICIT) {
+			err_puts("[carve1::mattranspose] a cooperative transpose lowers to a "
+					"USE conversion and this context forbids the implicit change: "
+					"write aclspv_mat_coop_cvrtuse with the "
+					"aclspv_mat_coop_transpose annotation instead");
+			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return ACLEXPR_CARVE_NO;
+		}
+
+		if(aclexpr_carve_coop_cvrtuse(
+					TY_ARG, TY_RES, ARG, 1, 0, &ID, CTX(rdwr_data))
+				!= ACLEXPR_CARVE_OK)
+			return ACLEXPR_CARVE_NO;
+
+		*rdwr_prv_idval = ID;
+		*rdwr_prv_extra = rdwr_lst_extra[0];
+		rdwr_prv_extra->m_type_original = TY_RES;
+		rdwr_prv_extra->m_mask_literal = 0;
+
+		return ACLEXPR_CARVE_OK;
 	}
 
 	unless(P_RES && P_RES->m_class == ACLTY_MAT) {

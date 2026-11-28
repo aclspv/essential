@@ -25,6 +25,8 @@
 #include <aclcur/op.h>
 #include <aclctx/err.h>
 
+#include <aclexpr/carve/cooprule.h>
+
 #include <aclutil/capability.h>
 #include <aclutil/extension.h>
 #include <aclutil/fnref.h>
@@ -144,20 +146,42 @@ aclspv_bool_t aclexpr_carve_opn_coopreduce(
 		return ACLEXPR_CARVE_NO;
 	}
 
-	/** both participants are accumulators, of the same component and scope. */
-	unless(P_MAT->m_info.m_mat.m_coop_use == S_USE_ACC
-			&& P_RES->m_info.m_mat.m_coop_use == S_USE_ACC) {
-		err_puts("[carve::coopreduce] a reduction is over accumulators");
+	/** the same component, and a scope the pair can settle: a specialization
+	 * constant settles it only against itself, see `cooprule.h`. */
+	unless(P_MAT->m_info.m_mat.m_type == P_RES->m_info.m_mat.m_type) {
+		err_puts("[carve::coopreduce] the components differ");
 		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
 		return ACLEXPR_CARVE_NO;
 	}
 
-	unless(P_MAT->m_info.m_mat.m_type == P_RES->m_info.m_mat.m_type
-			&& P_MAT->m_info.m_mat.m_coop_scope == P_RES->m_info.m_mat.m_coop_scope) {
-		err_puts("[carve::coopreduce] the component or the scope differs");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+	unless(aclcarve_coop_eq(
+				P_MAT->m_info.m_mat.m_coop_scope_spec
+				, P_MAT->m_info.m_mat.m_coop_scope
+				, P_RES->m_info.m_mat.m_coop_scope_spec
+				, P_RES->m_info.m_mat.m_coop_scope
+				, "scopes", CTX(rdwr_data)))
 		return ACLEXPR_CARVE_NO;
+
+	/** a reduction runs over accumulators. when the use is unknown the pair
+	 * has to be the same spec constant, and whether it specializes to an
+	 * accumulator is the caller's to keep. */
+	if(aclcarve_coop_both_known(
+				P_MAT->m_info.m_mat.m_coop_use_spec
+				, P_RES->m_info.m_mat.m_coop_use_spec)) {
+		unless(P_MAT->m_info.m_mat.m_coop_use == S_USE_ACC
+				&& P_RES->m_info.m_mat.m_coop_use == S_USE_ACC) {
+			err_puts("[carve::coopreduce] a reduction is over accumulators");
+			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return ACLEXPR_CARVE_NO;
+		}
 	}
+	else unless(aclcarve_coop_eq(
+				P_MAT->m_info.m_mat.m_coop_use_spec
+				, P_MAT->m_info.m_mat.m_coop_use
+				, P_RES->m_info.m_mat.m_coop_use_spec
+				, P_RES->m_info.m_mat.m_coop_use
+				, "uses", CTX(rdwr_data)))
+		return ACLEXPR_CARVE_NO;
 
 	/** the mask: 2x2 stands alone; row | column is the whole matrix. */
 	unless(MODE == S_REDUCE_2X2

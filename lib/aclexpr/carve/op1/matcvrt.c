@@ -22,6 +22,8 @@
 #include <aclty.h>
 #include <aclctx/err.h>
 
+#include <aclexpr/carve/cooprule.h>
+
 #include <aclutil/capability.h>
 #include <aclutil/extension.h>
 #include <aclutil/emitx.h>
@@ -77,22 +79,45 @@ static aclspv_bool_t s_relaxed(
 		) {
 	const aclspv_wrd_t USE_S = P_S->m_info.m_mat.m_coop_use;
 	const aclspv_wrd_t USE_D = P_D->m_info.m_mat.m_coop_use;
+	const aclspv_bool_t USE_KNOWN = aclcarve_coop_both_known(
+			P_S->m_info.m_mat.m_coop_use_spec
+			, P_D->m_info.m_mat.m_coop_use_spec);
 
-	/** the operands are numbers, not ids: a specialization constant has no
-	 * value yet, and every rule here is about the value. */
-	if(P_S->m_info.m_mat.m_coop_use_spec
-			|| P_D->m_info.m_mat.m_coop_use_spec
-			|| P_S->m_info.m_mat.m_coop_scope_spec
-			|| P_D->m_info.m_mat.m_coop_scope_spec) {
-		err_puts("[carve1::matcvrt] a specialization constant has no value to check here");
+	/** the scope: a specialization constant settles it only against itself,
+	 * see `cooprule.h`. */
+	unless(aclcarve_coop_eq(
+				P_S->m_info.m_mat.m_coop_scope_spec
+				, P_S->m_info.m_mat.m_coop_scope
+				, P_D->m_info.m_mat.m_coop_scope_spec
+				, P_D->m_info.m_mat.m_coop_scope
+				, "scopes", h_ctx))
+		return 0;
+
+	/** the SHAPE does not depend on the use: it is decided here either way. */
+	unless(c_transpose
+			? (P_D->m_info.m_mat.m_num_rows == P_S->m_info.m_mat.m_num_cols
+				&& P_D->m_info.m_mat.m_num_cols == P_S->m_info.m_mat.m_num_rows)
+			: (P_D->m_info.m_mat.m_num_rows == P_S->m_info.m_mat.m_num_rows
+				&& P_D->m_info.m_mat.m_num_cols == P_S->m_info.m_mat.m_num_cols)) {
+		err_puts(c_transpose
+				? "[carve1::matcvrt] a transposing conversion mirrors the shape"
+				: "[carve1::matcvrt] the shapes differ");
 		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
 		return 0;
 	}
 
-	unless(P_S->m_info.m_mat.m_coop_scope == P_D->m_info.m_mat.m_coop_scope) {
-		err_puts("[carve1::matcvrt] the scopes differ");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
-		return 0;
+	/** the USE is a "must differ" rule. when the values are unknown the gate
+	 * decides whether the caller takes the responsibility, and then the
+	 * direction and transpose rules — which are about the values — do not
+	 * apply. */
+	if(!USE_KNOWN) {
+		unless(aclcarve_coop_ne(
+					P_S->m_info.m_mat.m_coop_use_spec, USE_S
+					, P_D->m_info.m_mat.m_coop_use_spec, USE_D
+					, "uses", h_ctx))
+			return 0;
+
+		goto LBL_EMIT;
 	}
 
 	/** the direction: an accumulator converts into A or B, and the reverse. */
@@ -109,8 +134,7 @@ static aclspv_bool_t s_relaxed(
 		return 0;
 	}
 
-	/** the shape: equal, or mirrored when the CONVERSION is decorated. a
-	 * mirroring conversion takes an accumulator and produces A or B. */
+	/** a mirroring conversion takes an accumulator and produces A or B. */
 	if(c_transpose) {
 		unless(USE_D == 0 || USE_D == 1) {
 			err_puts("[carve1::matcvrt] a transposing conversion results in A or B");
@@ -123,22 +147,9 @@ static aclspv_bool_t s_relaxed(
 			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
 			return 0;
 		}
+	}
 
-		unless(P_D->m_info.m_mat.m_num_rows == P_S->m_info.m_mat.m_num_cols
-				&& P_D->m_info.m_mat.m_num_cols == P_S->m_info.m_mat.m_num_rows) {
-			err_puts("[carve1::matcvrt] a transposing conversion mirrors the shape");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
-			return 0;
-		}
-	}
-	else {
-		unless(P_D->m_info.m_mat.m_num_rows == P_S->m_info.m_mat.m_num_rows
-				&& P_D->m_info.m_mat.m_num_cols == P_S->m_info.m_mat.m_num_cols) {
-			err_puts("[carve1::matcvrt] the shapes differ");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
-			return 0;
-		}
-	}
+LBL_EMIT:
 
 	ae2f_ifezerr(*r_op = s_convert_op(
 				P_S->m_info.m_mat.m_type
