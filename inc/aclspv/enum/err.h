@@ -175,7 +175,16 @@ enum ACLSPV_COMPILE_ {
 	 * `ACLSPV_CTX_FLAG0_MAT_COOP_ALLOW_SPECID_DIFFERENT` leaves the check to
 	 * the caller, who then owns the invalid module a bad specialization
 	 * produces. appended, so the existing values do not move. */
-	ACLSPV_COMPILE_COOP_SPECID_UNKNOWN
+	ACLSPV_COMPILE_COOP_SPECID_UNKNOWN,
+
+	/** a pointer step that the PHYSICAL addressing model would spell, but
+	 * whose shape this compiler cannot emit: the pointee's size is a
+	 * specialization constant (no `ArrayStride` can be derived from it), or
+	 * the model is `PhysicalStorageBuffer64` while the pointer names another
+	 * storage class — conversion and stepping are reserved to
+	 * `PhysicalStorageBuffer` pointers there. appended, so the existing
+	 * values do not move. */
+	ACLSPV_COMPILE_PHYSICAL_PTR_ARITH_UNSUPPORTED
 };
 
 /** 
