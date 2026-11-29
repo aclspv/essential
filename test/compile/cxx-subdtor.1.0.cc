@@ -43,6 +43,18 @@ static const char s_noinline[] =
 "void entry(void) { B b{}; }\n";
 
 
+/** 1 when a NAME is a destructor's, in either mangling this project can meet:
+ * the Itanium complete-object one carries `D1`, the MSVC one `??_D`.
+ *
+ * the spelling follows the TARGET the translation unit is parsed for, and a
+ * host on Windows parses for `x86_64-pc-windows-msvc` by default — so a rule
+ * that knew only `D1` would find no destructor at all there, and the "was it
+ * inlined" question would answer itself wrongly. */
+static int s_is_dtor_name(const char* const nm)
+{
+	return strstr(nm, "D1") != 0 || strstr(nm, "??_D") != 0;
+}
+
 static unsigned s_count_dtor_calls(const aclspv_wrd_t* rd, aclspv_wrdcount_t n)
 {
 	aclspv_wrd_t ids[32];
@@ -53,7 +65,7 @@ static unsigned s_count_dtor_calls(const aclspv_wrd_t* rd, aclspv_wrdcount_t n)
 		if(!wc || i + wc > n) break;
 		if(op == 5 && wc >= 3) { /* OpName */
 			const char* nm = (const char*)&rd[i + 2];
-			if(strstr(nm, "D1") && nid < 32) ids[nid++] = rd[i + 1];
+			if(s_is_dtor_name(nm) && nid < 32) ids[nid++] = rd[i + 1];
 		}
 		i += wc;
 	}
@@ -91,7 +103,7 @@ static unsigned s_dtor_fn(const aclspv_wrd_t* rd, aclspv_wrdcount_t n, aclspv_wr
 		if(!wc || i + wc > n) break;
 		if(op == 5 && wc >= 3) { /* OpName */
 			const char* nm = (const char*)&rd[i + 2];
-			if(strstr(nm, "D1") && nid < c_max) wr[nid++] = rd[i + 1];
+			if(s_is_dtor_name(nm) && nid < c_max) wr[nid++] = rd[i + 1];
 		}
 		i += wc;
 	}
@@ -114,14 +126,37 @@ static unsigned s_calls_of(const aclspv_wrd_t* rd, aclspv_wrdcount_t n, const ac
 	return calls;
 }
 
-static aclspv_compile_t s_compile(const char* src, aclspv_wrd_t** out, aclspv_wrdcount_t* n, aclspv_wrd_t c_flag)
+/** compile c_src, for c_target when one is named.
+ *
+ * a target is worth naming for one reason: the MANGLING follows it, and the
+ * destructor's mangled name is what this test looks for. the host's default is
+ * whatever the host is, so naming both spellings here is what keeps the check
+ * the same on every one of them. */
+static aclspv_compile_t s_compile_for(
+		const char* src,
+		const char* c_target,
+		aclspv_wrd_t** out,
+		aclspv_wrdcount_t* n,
+		aclspv_wrd_t c_flag)
 {
 	struct CXUnsavedFile files[2];
-	const char* ARG[] = {"main.cc"};
+	const char* ARG[3];
+	unsigned narg = 1;
 	acltestcfg();
+	ARG[0] = "main.cc";
+	if(c_target) {
+		ARG[1] = "-target";
+		ARG[2] = c_target;
+		narg = 3;
+	}
 	files[0].Contents=src; files[0].Filename="main.cc"; files[0].Length=(unsigned long)strlen(src);
 	files[1].Contents=s_oclbase; files[1].Filename="opencl-c-base.h"; files[1].Length=sizeof(s_oclbase)-1;
-	return dbg_aclspv_compile(files,2,ARG,1,n,out,0,ACLSPV_CTX_FLAG0_SYMBOL | c_flag);
+	return dbg_aclspv_compile(files,2,ARG,narg,n,out,0,ACLSPV_CTX_FLAG0_SYMBOL | c_flag);
+}
+
+static aclspv_compile_t s_compile(const char* src, aclspv_wrd_t** out, aclspv_wrdcount_t* n, aclspv_wrd_t c_flag)
+{
+	return s_compile_for(src, 0, out, n, c_flag);
 }
 
 int main(void)
@@ -134,28 +169,40 @@ int main(void)
 	printf("inline subdtor ok, words=%u\n",(unsigned)n);
 	{ FILE* fp = fopen(ACLTEST_OUT, "wb"); if(fp) { fwrite(spv, sizeof(*spv), (size_t)n, fp); fclose(fp); } }
 	free(spv);
-	/* always_inline on the subobject destructor is enough on its own. */
+	/* always_inline on the subobject destructor is enough on its own.
+	 *
+	 * both manglings, because the name is how this test finds the destructor
+	 * and the host decides which spelling the names carry. */
 	{
-		aclspv_wrd_t ids[32];
-		unsigned nid;
+		static const char* const TARGET[] = {
+			"x86_64-unknown-linux-gnu",
+			"x86_64-pc-windows-msvc",
+		};
+		unsigned t;
 
-		r = s_compile(s_always, &spv, &n, 0);
-		if(r != ACLSPV_COMPILE_OK || !spv) {
-			fprintf(stderr,"always_inline subdtor failed %d\n",(int)r);
+		for(t = 0; t < (unsigned)(sizeof(TARGET) / sizeof(TARGET[0])); ++t) {
+			aclspv_wrd_t ids[32];
+			unsigned nid;
+
+			r = s_compile_for(s_always, TARGET[t], &spv, &n, 0);
+			if(r != ACLSPV_COMPILE_OK || !spv) {
+				fprintf(stderr,"always_inline subdtor failed %d\n",(int)r);
+				free(spv);
+				return EXIT_FAILURE;
+			}
+
+			nid = s_dtor_fn(spv, n, ids, 32);
+
+			if(!nid || s_calls_of(spv, n, ids, nid) > 1) {
+				fprintf(stderr,"always_inline subobject destructor still called"
+						" (%s, dtor_fns=%u)\n", TARGET[t], nid);
+				free(spv);
+				return EXIT_FAILURE;
+			}
+
+			printf("always_inline subdtor ok, %s, dtor_fns=%u\n", TARGET[t], nid);
 			free(spv);
-			return EXIT_FAILURE;
 		}
-
-		nid = s_dtor_fn(spv, n, ids, 32);
-
-		if(!nid || s_calls_of(spv, n, ids, nid) > 1) {
-			fputs("always_inline subobject destructor still called\n", stderr);
-			free(spv);
-			return EXIT_FAILURE;
-		}
-
-		printf("always_inline subdtor ok, dtor_fns=%u\n", nid);
-		free(spv);
 	}
 
 	r = s_compile(s_noinline, &spv, &n, 0);
