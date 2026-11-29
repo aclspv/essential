@@ -168,6 +168,66 @@ ae2f_inline static aclspv_sz_t	aclutil_emitx_8(
 	return c_wrdcount + 8u;
 }
 
+ae2f_inline static aclspv_sz_t	aclutil_emitx_9(
+		x_aclspv_vec* ae2f_restrict const	h_wrds,
+		const aclspv_sz_t			c_wrdcount,
+		const aclspv_wrd_t			c_opcode,
+		const aclspv_wrd_t			c_opr_0,
+		const aclspv_wrd_t			c_opr_1,
+		const aclspv_wrd_t			c_opr_2,
+		const aclspv_wrd_t			c_opr_3,
+		const aclspv_wrd_t			c_opr_4,
+		const aclspv_wrd_t			c_opr_5,
+		const aclspv_wrd_t			c_opr_6,
+		const aclspv_wrd_t			c_opr_7
+		) 
+{
+	ae2f_expected_but_else(aclutil_emit_wrd(h_wrds, c_wrdcount + 8u, c_opr_7))
+		return 0u;
+
+	aclutil_get_wrd_of_vec(h_wrds)[c_wrdcount + 7u]	= c_opr_6;
+	aclutil_get_wrd_of_vec(h_wrds)[c_wrdcount + 6u]	= c_opr_5;
+	aclutil_get_wrd_of_vec(h_wrds)[c_wrdcount + 5u]	= c_opr_4;
+	aclutil_get_wrd_of_vec(h_wrds)[c_wrdcount + 4u]	= c_opr_3;
+	aclutil_get_wrd_of_vec(h_wrds)[c_wrdcount + 3u]	= c_opr_2;
+	aclutil_get_wrd_of_vec(h_wrds)[c_wrdcount + 2u]	= c_opr_1;
+	aclutil_get_wrd_of_vec(h_wrds)[c_wrdcount + 1u]	= c_opr_0;
+	aclutil_get_wrd_of_vec(h_wrds)[c_wrdcount]	= aclspv_opcode_to_wrd(c_opcode, 8u);
+
+	return c_wrdcount + 9u;
+}
+
+ae2f_inline static aclspv_sz_t	aclutil_emitx_10(
+		x_aclspv_vec* ae2f_restrict const	h_wrds,
+		const aclspv_sz_t			c_wrdcount,
+		const aclspv_wrd_t			c_opcode,
+		const aclspv_wrd_t			c_opr_0,
+		const aclspv_wrd_t			c_opr_1,
+		const aclspv_wrd_t			c_opr_2,
+		const aclspv_wrd_t			c_opr_3,
+		const aclspv_wrd_t			c_opr_4,
+		const aclspv_wrd_t			c_opr_5,
+		const aclspv_wrd_t			c_opr_6,
+		const aclspv_wrd_t			c_opr_7,
+		const aclspv_wrd_t			c_opr_8
+		) 
+{
+	ae2f_expected_but_else(aclutil_emit_wrd(h_wrds, c_wrdcount + 9u, c_opr_8))
+		return 0u;
+
+	aclutil_get_wrd_of_vec(h_wrds)[c_wrdcount + 8u]	= c_opr_7;
+	aclutil_get_wrd_of_vec(h_wrds)[c_wrdcount + 7u]	= c_opr_6;
+	aclutil_get_wrd_of_vec(h_wrds)[c_wrdcount + 6u]	= c_opr_5;
+	aclutil_get_wrd_of_vec(h_wrds)[c_wrdcount + 5u]	= c_opr_4;
+	aclutil_get_wrd_of_vec(h_wrds)[c_wrdcount + 4u]	= c_opr_3;
+	aclutil_get_wrd_of_vec(h_wrds)[c_wrdcount + 3u]	= c_opr_2;
+	aclutil_get_wrd_of_vec(h_wrds)[c_wrdcount + 2u]	= c_opr_1;
+	aclutil_get_wrd_of_vec(h_wrds)[c_wrdcount + 1u]	= c_opr_0;
+	aclutil_get_wrd_of_vec(h_wrds)[c_wrdcount]	= aclspv_opcode_to_wrd(c_opcode, 9u);
+
+	return c_wrdcount + 10u;
+}
+
 #define	util_emitx_variable(h_wrds, c_wrdcount, c_type, c_retid, c_storage_class)	\
 	aclutil_emitx_4(h_wrds, c_wrdcount, SpvOpVariable, c_type, c_retid, c_storage_class)
 

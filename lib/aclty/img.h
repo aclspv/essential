@@ -1,0 +1,60 @@
+/*
+ * Copyright 2026 dalmurii
+ * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ * See the LICENSE file for the full text, including LLVM Exceptions.
+ */
+
+/** @file img.h
+ *
+ * the opaque image types:
+ *
+ *   OpTypeImage
+ *   OpTypeSampler
+ *   OpTypeSampledImage
+ *
+ * all three are unsized: they are values, never storage. the image type carries
+ * the sampled type and the literals of the type; the sampler has no operand;
+ * the sampled image wraps one image type.
+ * */
+
+#ifndef	aclutil_cxtp_img_h
+#define	aclutil_cxtp_img_h
+
+#include "./common.h"
+
+struct aclattr_img_marker_t;
+
+/** the module's `OpTypeImage` id for one set of type operands.
+ *
+ * the dimension and format capabilities the type requires are emitted with the
+ * type, exactly once. the optional access qualifier is emitted only when it is
+ * present and the caller has the Kernel capability.
+ *
+ * @return the type id, or 0 on failure (h_ctx->m_err set).
+ * */
+aclspv_id_t aclty_mk_img(
+		const struct aclattr_img_marker_t*	c_marker,
+		const aclty_id_t			c_sampled_type,
+		h_aclspv_ctx_t				h_ctx);
+
+/** the module's `OpTypeSampler` id, minted on first use. */
+aclspv_id_t aclty_mk_sampler(h_aclspv_ctx_t h_ctx);
+
+/** the module's `OpTypeSampledImage` id for one image type. */
+aclspv_id_t aclty_mk_sampled_img(
+		const aclty_id_t	c_img,
+		h_aclspv_ctx_t		h_ctx);
+
+#endif

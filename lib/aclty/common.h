@@ -49,7 +49,7 @@ enum ACLTY_ {
 
 	/** an OPAQUE image type (`OpTypeImage`). its sampled type and literals
 	 * are part of the type identity; the type has no memory layout. */
-	ACLTY_IMAGE,
+	ACLTY_IMG,
 
 	/** an OPAQUE sampler (`OpTypeSampler`). it has no operands and no
 	 * memory layout. */
@@ -57,7 +57,7 @@ enum ACLTY_ {
 
 	/** an OPAQUE sampled image (`OpTypeSampledImage`), which wraps one image
 	 * type. it has no memory layout. */
-	ACLTY_SAMPLED_IMAGE
+	ACLTY_SAMPLED_IMG
 };
 
 enum {
@@ -132,12 +132,12 @@ struct aclty {
 			aclspv_wrd_t	m_sampled;
 			aclspv_wrd_t	m_format;
 			aclspv_wrd_t	m_access;
-		} m_image;
+		} m_img;
 
 		/** `OpTypeSampledImage`: the image type it wraps. */
 		struct {
-			aclty_id_t	m_image;
-		} m_sampled_image;
+			aclty_id_t	m_img;
+		} m_sampled_img;
 
 		struct {
 			aclty_id_t	m_ret_id;

@@ -106,9 +106,9 @@ aclspv_bool_t aclexpr_carve_opn_initlist(
 		case ACLTY_STRUCT_MBR:
 		case ACLTY_DCR:
 		case ACLTY_NBAR:
-		case ACLTY_IMAGE:
+		case ACLTY_IMG:
 		case ACLTY_SAMPLER:
-		case ACLTY_SAMPLED_IMAGE:
+		case ACLTY_SAMPLED_IMG:
 		default:
 			err_prefix();
 			err_call((void), fprintf(stderr
