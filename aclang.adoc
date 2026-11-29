@@ -1264,6 +1264,19 @@ ____
 | <<aclspv_membar,`aclspv_membar`>> | `OpMemoryBarrier`
 | <<aclspv_nbar_init,`aclspv_nbar_init`>> | `OpNamedBarrierInitialize`
 | <<aclspv_nmembar,`aclspv_nmembar`>> | `OpMemoryNamedBarrier`
+| <<aclspv_atom,`aclspv_atom_load`>> | `OpAtomicLoad`
+| <<aclspv_atom,`aclspv_atom_store`>> | `OpAtomicStore`
+| <<aclspv_atom,`aclspv_atom_exchange`>> | `OpAtomicExchange`
+| <<aclspv_atom,`aclspv_atom_compare_exchange`>> | `OpAtomicCompareExchange`
+| <<aclspv_atom,`aclspv_atom_increment`>> | `OpAtomicIIncrement`
+| <<aclspv_atom,`aclspv_atom_decrement`>> | `OpAtomicIDecrement`
+| <<aclspv_atom,`aclspv_atom_add`>> | `OpAtomicIAdd` / `OpAtomicFAddEXT`
+| <<aclspv_atom,`aclspv_atom_sub`>> | `OpAtomicISub`
+| <<aclspv_atom,`aclspv_atom_min`>> | `OpAtomicSMin` / `OpAtomicUMin` / `OpAtomicFMinEXT`
+| <<aclspv_atom,`aclspv_atom_max`>> | `OpAtomicSMax` / `OpAtomicUMax` / `OpAtomicFMaxEXT`
+| <<aclspv_atom,`aclspv_atom_and`>> | `OpAtomicAnd`
+| <<aclspv_atom,`aclspv_atom_or`>> | `OpAtomicOr`
+| <<aclspv_atom,`aclspv_atom_xor`>> | `OpAtomicXor`
 |===
 
 the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names belong to clang, and the compiler only recognises the ones it lowers. the prefix is reserved all the same — a body under it is `ACLSPV_COMPILE_BUILTIN_BODY`, see <<restriction,Restriction>>.
@@ -1682,6 +1695,69 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 
 <span style="color:#a99ba3;font-style:italic">/* workgroup scope, acquire+release */</span>
 <span style="color:#7ba9c4">aclspv_nmembar</span><span style="color:#857780">(</span><span style="color:#d8ccd3">b</span><span style="color:#857780">,</span> <span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d99462">0x8</span> <span style="color:#6fa6a8">|</span> <span style="color:#d99462">0x2</span><span style="color:#857780">)</span><span style="color:#857780">;</span></pre>
+</div>
+++++
+
+[[aclspv_atom]]
+=== aclspv_atom
+
+[quote]
+`aclspv_atom_load(ptr, scope, mem_semantics)` +
+`aclspv_atom_store(ptr, scope, mem_semantics, value)` +
+`aclspv_atom_exchange(ptr, scope, mem_semantics, value)` +
+`aclspv_atom_compare_exchange(ptr, scope, equal_semantics, unequal_semantics, value, comparator)` +
+`aclspv_atom_increment(ptr, scope, mem_semantics)` +
+`aclspv_atom_decrement(ptr, scope, mem_semantics)` +
+`aclspv_atom_add(ptr, scope, mem_semantics, value)` +
+`aclspv_atom_sub(ptr, scope, mem_semantics, value)` +
+`aclspv_atom_min(ptr, scope, mem_semantics, value)` +
+`aclspv_atom_max(ptr, scope, mem_semantics, value)` +
+`aclspv_atom_and(ptr, scope, mem_semantics, value)` +
+`aclspv_atom_or(ptr, scope, mem_semantics, value)` +
+`aclspv_atom_xor(ptr, scope, mem_semantics, value)`
+
+[cols="2,5",options="header"]
+|===
+| builtin | emitted
+| `aclspv_atom_load` | `OpAtomicLoad`
+| `aclspv_atom_store` | `OpAtomicStore`
+| `aclspv_atom_exchange` | `OpAtomicExchange`
+| `aclspv_atom_compare_exchange` | `OpAtomicCompareExchange`
+| `aclspv_atom_increment` | `OpAtomicIIncrement`
+| `aclspv_atom_decrement` | `OpAtomicIDecrement`
+| `aclspv_atom_add` | `OpAtomicIAdd` for an integer pointee, `OpAtomicFAddEXT` for a float one
+| `aclspv_atom_sub` | `OpAtomicISub`
+| `aclspv_atom_min` | `OpAtomicSMin` / `OpAtomicUMin` by signedness, `OpAtomicFMinEXT` for a float one
+| `aclspv_atom_max` | `OpAtomicSMax` / `OpAtomicUMax` by signedness, `OpAtomicFMaxEXT` for a float one
+| `aclspv_atom_and` | `OpAtomicAnd`
+| `aclspv_atom_or` | `OpAtomicOr`
+| `aclspv_atom_xor` | `OpAtomicXor`
+|===
+
+* the POINTER is the first argument: any pointer VALUE (`&x`, the address of `w[i]`, a pointer parameter) that points to a scalar. the instruction's Result Type is the pointee type.
+* the pointer must name a storage class the SPIR-V environment allows atomics on: `Workgroup`, `StorageBuffer`, `Uniform`, `Image` and `PhysicalStorageBuffer` are the usual ones. `Function` and `Private` are refused under the Shader capability — the universal validation rules and Vulkan both forbid them — while the OpenCL memory model is exempt.
+* the scope and memory-semantics arguments are CONSTANTS, exactly as the barriers take theirs. they follow the pointer in SPIR-V operand order: Pointer, Scope, Memory Semantics, [Unequal Memory Semantics,] Value(s). their numbering belongs to the memory model, and the validity of the ordering bits is the caller's, like a barrier's.
+* in the Vulkan environment a non-`Relaxed` memory order must also set at least one storage-class semantics bit — `UniformMemory`, `WorkgroupMemory`, `ImageMemory` or `OutputMemory` — or `spirv-val` rejects the module. a Workgroup atomic therefore spells `8 | 0x100` for acquire-release, not `8`.
+* integer atomics accept 16-, 32- and 64-bit scalars. a 64-bit integer atomic adds `OpCapability Int64Atomics`; `Int64` is added when the 64-bit type is made.
+* a 16-bit integer atomic is the Intel vendor extension: it needs `SPV_INTEL_16bit_atomics`, plus `Int16AtomicsINTEL` for the arithmetic forms or `AtomicInt16CompareExchangeINTEL` for compare-exchange. these are NEVER added by the compiler: the caller declares them first, and a missing one is a hard rejection. the build must also enable `ACLSPV_SUPPORT_INTEL` (off by default; `-DACLSPV_SUPPORT_INTEL=1`).
+* `load`, `store` and `exchange` accept `f16`, `f32` and `f64`. `f16` needs `OpCapability Float16`, which the type layer adds when the type is made.
+* `add`, `min` and `max` on a float emit the extension form. `aclspv_atom_add` adds `SPV_EXT_shader_atomic_float_add` and `AtomicFloat32AddEXT` / `AtomicFloat64AddEXT`; on `f16` it adds `SPV_EXT_shader_atomic_float16_add` and `AtomicFloat16AddEXT`. `min` / `max` add `SPV_EXT_shader_atomic_float_min_max` and the width's `AtomicFloat16MinMaxEXT` / `AtomicFloat32MinMaxEXT` / `AtomicFloat64MinMaxEXT`, on first use.
+* `bfloat16` is another Intel vendor shape: `load` / `store` / `exchange` need `AtomicBFloat16LoadStoreINTEL`, `add` needs `AtomicBFloat16AddINTEL` (and the non-Intel add extension), and `min` / `max` need `AtomicBFloat16MinMaxINTEL` (and the non-Intel min/max extension). all of them need `SPV_INTEL_16bit_atomics` and `SPV_KHR_bfloat16`, and are available only with `ACLSPV_SUPPORT_INTEL`. the Intel pieces are checked, never added.
+* `min` / `max` choose the signed or unsigned instruction from the POINTEE's signedness. the declarations use `__attribute__((overloadable))`, so one spelling serves `i16`, `u16`, `i32`, `u32`, `i64`, `u64`, `f16`, `f32`, `f64` and `bf16`.
+* the result is the ORIGINAL value. `store` returns `void`.
+* an atomic is never deduplicated into an equal one, and is emitted even when its result is unused: it is an observable memory access.
+* `compare_exchange` is integer-only. `equal_semantics` orders the compare-equal case, `unequal_semantics` the compare-unequal one; the latter must not be `Release` or `AcquireRelease`, and cannot be stronger than the former.
+* an 8-bit pointee, a `compare_exchange` on a float, or a bitwise / subtract / increment / decrement atomic on a float is refused rather than emitted. `bfloat16` has no compare-exchange, subtract, increment, decrement or bitwise form.
+* the core instructions are SPIR-V 1.0; the float forms are extensions written against 1.0, and the 16-bit integer / bfloat16 forms are the Intel vendor extension. none of them raises the module version by itself.
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#d0aa68">unsigned</span> <span style="color:#d0aa68">int</span> <span style="color:#d8ccd3">u32</span><span style="color:#857780">;</span>
+<span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_atom_add</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">u32</span><span style="color:#6fa6a8;font-style:italic">*</span> <span style="color:#d8ccd3">p</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">s</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">m</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">v</span><span style="color:#857780">)</span>
+    <span style="color:#d0aa68">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span>
+
+<span style="color:#a99ba3;font-style:italic">/* workgroup scope, acquire+release */</span>
+<span style="color:#6fa6a8">*</span><span style="color:#d8ccd3">out</span> <span style="color:#6fa6a8">=</span> <span style="color:#7ba9c4">aclspv_atom_add</span><span style="color:#857780">(</span><span style="color:#d8ccd3">out</span><span style="color:#857780">,</span> <span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d99462">8</span><span style="color:#857780">,</span> <span style="color:#6fa6a8">*</span><span style="color:#d8ccd3">out</span><span style="color:#857780">)</span><span style="color:#857780">;</span></pre>
 </div>
 ++++
 

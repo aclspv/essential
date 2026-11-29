@@ -382,6 +382,7 @@ aclspv_predef_switch(aclspv-aclty	PUBLIC		"ACLSPV_TYPE_FLOAT_ALIAS" 1)
 aclspv_predef_switch(aclspv-aclty	PUBLIC		"ACLSPV_MATRIX" 1)
 aclspv_predef_switch(aclspv-aclmem	PUBLIC		"ACLMEMCPY" 0)
 aclspv_predef_switch(aclspv-aclmem	PUBLIC		"ACLMEMZERO" 0)
+aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_SUPPORT_INTEL"	0)
 aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_MATH_LITERAL"	1)
 aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_MATH_DEFUALT"	"ACLSPV_ID_F32")
 aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_MATH_NR" 0)	# not ready
@@ -416,6 +417,18 @@ if(ACLSPV_MATRIX)
 
 	# the negative counterpart writes no module, so it carries no spirv-val.
 	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/mat-fail/)
+endif()
+
+# the atomic rejections write no module, so they carry no spirv-val.
+ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/atomic-fail/)
+
+if(ACLSPV_SUPPORT_INTEL)
+	# i16 atomics can be validated by the installed SPIRV-Tools.
+	aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/atomic-intel)
+
+	# bfloat16 atomics are compile-only: the installed validator does not
+	# accept them yet.
+	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/atomic-intel-noval)
 endif()
 
 message(STATUS ""

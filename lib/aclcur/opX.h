@@ -102,6 +102,25 @@ aclspv_id_t aclcur_cfg_call(
 		h_aclspv_ctx_t		h_ctx
 		);
 
+/** one atomic instruction: like aclcur_cfg_opx, but NEVER deduplicated and
+ * always carries ACLCUR_FLAG0_EFFECT.
+ *
+ * two atomic accesses to one location are two accesses: folding them into one
+ * changes the program (an atomic increment invoked twice must increment
+ * twice), so the ordinary opX dedup is wrong here. an atomic result may also
+ * be unused while its memory effect is not, which is what EFFECT keeps.
+ *
+ * every operand is a VALUE id: the pointer value, the scope / memory-
+ * semantics constants, then the value operand(s). c_ty is 0 for the
+ * result-less form (SpvOpAtomicStore). */
+aclspv_id_t aclcur_cfg_atomic(
+		enum SpvOp_	c_op,
+		aclty_id_t	c_ty,
+		const aclspv_vid_t c_os[],
+		aclspv_wrd_t	c_num,
+		h_aclspv_ctx_t	h_ctx
+		);
+
 /** SpvOpExtInst: [type][result][set id][instruction][operands...] */
 aclspv_id_t aclcur_cfg_extinst(
 		aclspv_id_reserved_t	c_newid_opt,

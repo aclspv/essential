@@ -224,6 +224,14 @@ enum ACLEXPR_OP_ {
 	 * ACLEXPR_OPBINCFG_RESID, because the callee is not an operand value. */
 	ACLEXPR_OPN_CALL,
 
+	/** one `aclspv_atom_*` builtin: the atomic-instruction family. the
+	 * value operands are the pointer followed by the value(s); the scope /
+	 * memory-semantics words are CONSTANTS and ride in the scale's meta
+	 * extras, not in the operand stream. ACLEXPR_OPBINCFG_SPECCONSTANTOP
+	 * names the family (see ACLEXPR_ATOM_), and the carve picks the concrete
+	 * SpvOp from the pointee type. */
+	ACLEXPR_OPN_ATOM,
+
 	/** N-ary: variable operand count (see OPN_ stages) */
 	ACLEXPR_OPN_INITLIST,
 
@@ -244,6 +252,35 @@ enum ACLEXPR_OP_ {
 	/** `aclspv_mat_coop_len(m)`: OpCooperativeMatrixLengthKHR, the component
 	 * count the implementation gives that matrix type. */
 	ACLEXPR_OPN_COOPLEN
+};
+
+/** the atomic-instruction family, carried in ACLEXPR_OPBINCFG_SPECCONSTANTOP.
+ *
+ * the concrete SpvOp is not fixed here: the carve chooses it from the
+ * pointee type. `min` / `max` become OpAtomicSMin or OpAtomicUMin depending on
+ * the pointee's signedness, and `add` / `min` / `max` become the F*EXT form
+ * for a floating-point pointee. */
+enum ACLEXPR_ATOM_ {
+	ACLEXPR_ATOM_LOAD,
+	ACLEXPR_ATOM_STORE,
+	ACLEXPR_ATOM_EXCHANGE,
+	ACLEXPR_ATOM_COMPARE_EXCHANGE,
+	ACLEXPR_ATOM_INCREMENT,
+	ACLEXPR_ATOM_DECREMENT,
+	ACLEXPR_ATOM_ADD,
+	ACLEXPR_ATOM_SUB,
+	ACLEXPR_ATOM_MIN,
+	ACLEXPR_ATOM_MAX,
+	ACLEXPR_ATOM_AND,
+	ACLEXPR_ATOM_OR,
+	ACLEXPR_ATOM_XOR
+};
+
+/** the largest atomic shapes: compare-exchange has three value operands and
+ * three constant words (scope, equal semantics, unequal semantics). */
+enum {
+	ACLEXPR_ATOM_MAX_VAL	= 3,
+	ACLEXPR_ATOM_MAX_CONST	= 3
 };
 
 typedef struct {

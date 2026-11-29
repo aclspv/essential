@@ -299,6 +299,48 @@ aclcur_vid_t aclcur_cfg_opxv(
 			, c_os, c_num, c_num, 0, (const unsigned char*)c_is_val, 1, h_ctx);
 }
 
+aclspv_id_t aclcur_cfg_atomic(
+		enum SpvOp_	c_op,
+		aclty_id_t	c_ty,
+		const aclspv_vid_t c_os[],
+		aclspv_wrd_t	c_num,
+		h_aclspv_ctx_t	h_ctx
+		) {
+	aclspv_id_t	id;
+	h_aclcur_t	p;
+
+	unless(c_num)
+		return 0;
+
+	if(c_num > __ACLSPV_MAX_OPRND)
+		return 0;
+
+	/** NO dedup: two atomic accesses are two accesses even when every
+	 * operand agrees. */
+	ae2f_ifezerr(id = s_cfg_opx_build(
+				0
+				, c_op
+				, c_ty
+				, 0, 0
+				, c_os
+				, c_num
+				, c_num
+				, 0
+				, 0
+				, 0
+				, h_ctx))
+		return 0;
+
+	/** an atomic result may be discarded while its memory effect is not
+	 * (and the result-less SpvOpAtomicStore has no value to reference it). */
+	ae2f_ifezerr(p = aclcur_get_node(id, h_ctx))
+		return id;
+
+	p->m_flag0 |= aclcur_flag0(ACLCUR_FLAG0_EFFECT);
+
+	return id;
+}
+
 aclspv_id_t aclcur_cfg_extinst(
 		aclspv_id_reserved_t	c_newid_opt,
 		aclty_id_t		c_ty,

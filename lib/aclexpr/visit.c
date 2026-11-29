@@ -60,6 +60,7 @@
 #include "./visit/matptr.h"
 #include "./visit/opn/coop.h"
 #include "./visit/opn/fma.h"
+#include "./visit/opn/atom.h"
 #include "./visit/opn/shuffle.h"
 #include "./visit/opn/call.h"
 
@@ -87,6 +88,7 @@ enum OP_ {
 	OP1_BITNOT,
 	OP3_COND,
 	OP1_GLSL_MATH,
+	OPN_ATOM,
 	OPN_CALL,
 	OPN_SHUFFLE,
 	OPN_INITLIST,
@@ -584,6 +586,16 @@ enum CXChildVisitResult aclexpr_visit(
 		cgcsdef(OPN_COOPPERELM):
 		{
 			cgjmp(aclexpr_visit_opn_coopperelm(
+						h_cur, rdwr_data
+						, cgcase(OP_DONE)
+						, cgcase(OP_FAIL)
+						, cgcase(OPN_ATOM)
+						));
+		}
+
+		cgcsdef(OPN_ATOM):
+		{
+			cgjmp(aclexpr_visit_opn_atom(
 						h_cur, rdwr_data
 						, cgcase(OP_DONE)
 						, cgcase(OP_FAIL)
