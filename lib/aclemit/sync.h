@@ -26,19 +26,23 @@
  * @brief	the synchronisation builtins, lowered in place.
  *
  *	void aclspv_ctlbar(u32 scope_exec, u32 scope_mem, u32 mem_sem);  OpControlBarrier
+ *	void aclspv_ctlbar_arrive(u32 scope_exec, u32 scope_mem, u32 mem_sem);
+ *								OpControlBarrierArriveEXT
+ *	void aclspv_ctlbar_wait(u32 scope_exec, u32 scope_mem, u32 mem_sem);
+ *								OpControlBarrierWaitEXT
  *	void aclspv_membar(u32 scope_mem, u32 mem_sem);                  OpMemoryBarrier
  *	void aclspv_nmembar(aclspv_nbar bar, u32 scope_mem, u32 sem);    OpMemoryNamedBarrier
  *
- * the first two are `void` calls whose arguments are constants, and none of
- * the three has a definition anywhere: the call is recognised by spelling and
- * the instruction is written into the block being carved. no symbol is created,
- * no body is looked for, and no import is declared even when the source
- * declared a prototype.
+ * the split forms are `OpControlBarrier` broken in two (arrive, then wait),
+ * from `SPV_EXT_split_barrier`: their `SplitBarrierEXT` capability and the
+ * extension string are added on first use, unless the caller owns capabilities
+ * and extensions itself.
  *
- * `aclspv_nmembar`'s FIRST operand is a value, not a constant: the named
- * barrier object that `aclspv_nbar_init` (a value-producing lane in
- * lib/aclexpr) made. it is evaluated as an expression; the two scope words
- * that follow are folded exactly as `aclspv_ctlbar` folds its own.
+ * all of them are `void` calls whose arguments are constants (except the named
+ * barrier's object), and none has a definition anywhere: the call is recognised
+ * by spelling and the instruction is written into the block being carved. no
+ * symbol is created, no body is looked for, and no import is declared even when
+ * the source declared a prototype.
  *
  * a barrier is therefore a STATEMENT, not an expression: it has no result,
  * and every other expression lane is built around producing one. the body

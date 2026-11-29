@@ -26,6 +26,9 @@
 #include <aclexpr.h>
 #include <aclty.h>
 
+#include <aclutil/capability.h>
+#include <aclutil/extension.h>
+
 #include <string.h>
 #include <aclutil/builtin.h>
 
@@ -44,6 +47,12 @@ struct s_sync {
 
 /** the synchronisation builtins and the instruction each one emits. */
 static const struct s_sync S_SYNC[] = {
+	/** the SPLIT spellings come FIRST: `s_find` matches by prefix, and
+	 * `aclspv_ctlbar_arrive` starts with `aclspv_ctlbar`. */
+	/** scope_exec, scope_mem, mem_sem */
+	{ "aclspv_ctlbar_arrive",	SpvOpControlBarrierArriveEXT,	3, 0 },
+	{ "aclspv_ctlbar_wait",	SpvOpControlBarrierWaitEXT,	3, 0 },
+
 	/** scope_exec, scope_mem, mem_sem */
 	{ "aclspv_ctlbar",	SpvOpControlBarrier,	3, 0 },
 	/** scope_mem, mem_sem */
@@ -147,6 +156,21 @@ aclspv_bool_t aclemit_sync_barrier(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
 		err_puts("[aclemit::sync] not a barrier call");
 		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
 		return 1;
+	}
+
+	/** a split barrier is `OpControlBarrier` broken in two, and it lives in
+	 * an EXTENSION: `SplitBarrierEXT` and `SPV_EXT_split_barrier` are added on
+	 * first use, unless the caller owns capabilities and extensions itself
+	 * (`ACLSPV_CTX_FLAG0_EXPLICIT_CAPABILITY` / `_EXTENSION`). */
+	if(p_sync->m_op == SpvOpControlBarrierArriveEXT
+			|| p_sync->m_op == SpvOpControlBarrierWaitEXT) {
+		ae2f_ifezerr(aclutil_add_capability_by_flag(
+					h_ctx, SpvCapabilitySplitBarrierEXT))
+			return 1;
+
+		ae2f_ifezerr(aclutil_add_extension_by_flag(
+					h_ctx, "SPV_EXT_split_barrier"))
+			return 1;
 	}
 
 	ae2f_ifnezerr_strict(clang_Cursor_getNumArguments(c_cur)

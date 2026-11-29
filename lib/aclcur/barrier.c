@@ -114,6 +114,10 @@ static aclcur_id_t s_cfg_none(
 
 /** SpvOpControlBarrier / SpvOpMemoryBarrier: no Result Type, no Result.
  *
+ * the SPLIT forms (`OpControlBarrierArriveEXT` / `OpControlBarrierWaitEXT`)
+ * have the same shape — [op|4][execution][memory][semantics] — so they are
+ * emitted here too; the caller adds their extension and capability.
+ *
  * the words are scope / semantics values but the operands are id operands, so
  * each one is folded into an OpConstant first.
  *
@@ -133,7 +137,9 @@ aclcur_id_t aclcur_cfg_barrier(
 	aclspv_wrd_t		i;
 	aclspv_id_t		IDS[S_MAX_WORD];
 
-	if(c_op != SpvOpControlBarrier && c_op != SpvOpMemoryBarrier) {
+	if(c_op != SpvOpControlBarrier && c_op != SpvOpMemoryBarrier
+			&& c_op != SpvOpControlBarrierArriveEXT
+			&& c_op != SpvOpControlBarrierWaitEXT) {
 		err_puts("[aclcur::cfg::barrier] only a barrier has no result type");
 		_aclctx_err(h_ctx, ACLSPV_COMPILE_MET_INVAL);
 		return 0;

@@ -27,8 +27,10 @@
 /**
  * construction of the instructions that carry NO Result Type and NO Result:
  *
- *   SpvOpControlBarrier  [op|4][execution scope][memory scope][semantics]
- *   SpvOpMemoryBarrier   [op|3][memory scope][semantics]
+ *   SpvOpControlBarrier          [op|4][execution scope][memory scope][semantics]
+ *   SpvOpMemoryBarrier           [op|3][memory scope][semantics]
+ *   SpvOpControlBarrierArriveEXT [op|4][execution scope][memory scope][semantics]
+ *   SpvOpControlBarrierWaitEXT   [op|4][execution scope][memory scope][semantics]
  *
  * this is the ACLCUR_OPX shape (a linked operand chain, so the words are
  * appended in program order and emitted later like every other instruction)

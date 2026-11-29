@@ -1258,6 +1258,8 @@ ____
 | <<aclspv_mat_coop_reduce,`aclspv_mat_coop_reduce`>> | `OpCooperativeMatrixReduceEXT` (`SPV_EXT_cooperative_matrix_maintenance1`)
 | <<aclspv_mat_coop_perelm,`aclspv_mat_coop_perelm`>> | `OpCooperativeMatrixPerElementOpEXT` (`SPV_EXT_cooperative_matrix_maintenance1`)
 | <<aclspv_ctlbar,`aclspv_ctlbar`>> | `OpControlBarrier`
+| <<aclspv_ctlbar_split,`aclspv_ctlbar_arrive`>> | `OpControlBarrierArriveEXT` (`SPV_EXT_split_barrier`)
+| <<aclspv_ctlbar_split,`aclspv_ctlbar_wait`>> | `OpControlBarrierWaitEXT` (`SPV_EXT_split_barrier`)
 | <<aclspv_membar,`aclspv_membar`>> | `OpMemoryBarrier`
 | <<aclspv_nbar_init,`aclspv_nbar_init`>> | `OpNamedBarrierInitialize`
 | <<aclspv_nmembar,`aclspv_nmembar`>> | `OpMemoryNamedBarrier`
@@ -1520,6 +1522,31 @@ ____
 
 <span style="color:#a99ba3;font-style:italic">/* workgroup scope on both, acquire+release semantics */</span>
 <span style="color:#7ba9c4">aclspv_ctlbar</span><span style="color:#857780">(</span><span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d99462">0x8</span> <span style="color:#6fa6a8">|</span> <span style="color:#d99462">0x2</span><span style="color:#857780">)</span><span style="color:#857780">;</span></pre>
+</div>
+++++
+
+[[aclspv_ctlbar_split]]
+=== aclspv_ctlbar_arrive / aclspv_ctlbar_wait
+
+[quote]
+`aclspv_ctlbar_arrive(exec_scope, mem_scope, mem_semantics)` +
+`aclspv_ctlbar_wait(exec_scope, mem_scope, mem_semantics)`
+
+* emit `OpControlBarrierArriveEXT` and `OpControlBarrierWaitEXT`: `OpControlBarrier` broken into two operations, from `SPV_EXT_split_barrier`.
+* `arrive` says this invocation reached the barrier but keeps executing; `wait` says it waits for the other invocations of the split barrier to arrive. the pair is one barrier.
+* both take the same three CONSTANTS as <<aclspv_ctlbar,`aclspv_ctlbar`>>: the numbers are the spir-v `Scope` and `Memory Semantics` values.
+* the pair is a statement: neither returns a value.
+* the module gains `OpCapability SplitBarrierEXT` and `OpExtension "SPV_EXT_split_barrier"` on first use, unless the caller owns capabilities and extensions itself.
+* `SplitBarrierEXT` needs no special version: the extension is written against SPIR-V 1.0.
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68">void</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_ctlbar_arrive</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">exec_scope</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">mem_scope</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">mem_semantics</span><span style="color:#857780">)</span><span style="color:#857780">;</span>
+<span style="color:#d0aa68">void</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_ctlbar_wait</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">exec_scope</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">mem_scope</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">mem_semantics</span><span style="color:#857780">)</span><span style="color:#857780">;</span>
+
+<span style="color:#a99ba3;font-style:italic">/* a workgroup barrier split around some work */</span>
+<span style="color:#7ba9c4">aclspv_ctlbar_arrive</span><span style="color:#857780">(</span><span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d99462">0x8</span> <span style="color:#6fa6a8">|</span> <span style="color:#d99462">0x2</span><span style="color:#857780">)</span><span style="color:#857780">;</span>
+<span style="color:#7ba9c4">aclspv_ctlbar_wait</span><span style="color:#857780">(</span><span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d99462">0x8</span> <span style="color:#6fa6a8">|</span> <span style="color:#d99462">0x2</span><span style="color:#857780">)</span><span style="color:#857780">;</span></pre>
 </div>
 ++++
 
