@@ -1115,7 +1115,7 @@ the memory model and the version are module-wide settings, so they are the calle
 * `scope` and `use` are operands of that type: `scope` is `2` workgroup | `3` subgroup, and `use` is `0` matrix A | `1` matrix B | `2` accumulator.
 * the operands are IDS, not literals, so each may be a specialization constant: `&id` names the id, `#v` and a bare `v` are literals — the same sigils <<aclspv_execmode,aclspv_execmode>> uses.
 * the tile shape still comes from the struct: the vector width is the row count and the column array's length is the column count.
-* a cooperative matrix is opaque: its memory size is 0, and it has no addressable element. the struct is only the tile's SHAPE — reading or writing `m.<member>[i]` on one is refused (`ACLSPV_COMPILE_UNHANDLED_CARVE`), because no such value exists in the module. the way in and out is <<aclspv_mat_coopload,`aclspv_mat_coopload`>> and `aclspv_mat_coopstore`.
+* a cooperative matrix is opaque: its memory size is 0, and it has no addressable element. the struct is only the tile's SHAPE — reading or writing `m.<member>[i]` on one is refused (`ACLSPV_COMPILE_UNHANDLED_CARVE`), because no such value exists in the module. the way in and out is <<aclspv_mat_coopload,`aclspv_mat_coopload`>> and <<aclspv_mat_coopstore,`aclspv_mat_coopstore`>>.
 * its component may be an INTEGER: `OpTypeCooperativeMatrixKHR` takes any numeric component, where `OpTypeMatrix` takes a f32. `aclspv_matcvrt` then converts with `OpSConvert` | `OpUConvert`, which change the bit width as they go; a signedness change alone renames the same bits, so `OpBitcast` carries it.
 * it is a VALUE type, so it travels through an ordinary function's parameter and result like any other value. its storage stays Function | Private, or a parameter: a buffer never holds one.
 * the `Scope` | `Use` RULES of `SPV_EXT_cooperative_matrix_maintenance1` compare VALUES, and a specialization constant has none until specialization. one constant is one value, though: a pair naming the SAME id settles a "must be equal" rule and refutes a "must differ" one. a pair of DIFFERENT ids cannot be settled, and is reported as `ACLSPV_COMPILE_COOP_SPECID_UNKNOWN`.
@@ -1246,20 +1246,21 @@ ____
 
 | <<aclspv_matmul,`aclspv_matmul`>> | `OpMatrixTimesMatrix` / `OpMatrixTimesVector` / `OpVectorTimesMatrix`
 | <<aclspv_matdiag,`aclspv_matdiag`>> | a matrix whose diagonal is the operand
-| <<aclspv_matadd,`aclspv_matadd`>> / <<aclspv_matadd,`aclspv_matsub`>> | column-wise `OpFAdd` / `OpFSub` assembled by `OpCompositeConstruct`
+| <<aclspv_matadd,`aclspv_matadd`>> | column-wise `OpFAdd` assembled by `OpCompositeConstruct`
+| <<aclspv_matsub,`aclspv_matsub`>> | column-wise `OpFSub` assembled by `OpCompositeConstruct`
 | <<aclspv_matcvrt,`aclspv_matcvrt`>> | nothing: a re-type between one type's c spellings
 | <<aclspv_mat_transpose,`aclspv_mat_transpose`>> | `OpTranspose` into the mirror-shaped matrix
 | <<aclspv_mat_coopload,`aclspv_mat_coopload`>> | `OpCooperativeMatrixLoadKHR`
-| <<aclspv_mat_coopload,`aclspv_mat_coopstore`>> | `OpCooperativeMatrixStoreKHR`
-| <<aclspv_mat_coopload,`aclspv_mat_coop_fma`>> | `OpCooperativeMatrixMulAddKHR`
-| <<aclspv_mat_coopload,`aclspv_mat_coop_len`>> | `OpCooperativeMatrixLengthKHR`
+| <<aclspv_mat_coopstore,`aclspv_mat_coopstore`>> | `OpCooperativeMatrixStoreKHR`
+| <<aclspv_mat_coop_fma,`aclspv_mat_coop_fma`>> | `OpCooperativeMatrixMulAddKHR`
+| <<aclspv_mat_coop_len,`aclspv_mat_coop_len`>> | `OpCooperativeMatrixLengthKHR`
 | <<aclspv_mat_coop_cvrtuse,`aclspv_mat_coop_cvrtuse`>> | `OpCooperativeMatrixConvertUseEXT` (`SPV_EXT_cooperative_matrix_maintenance1`)
 | <<aclspv_mat_coop_get_coord,`aclspv_mat_coop_get_coord`>> | `OpCooperativeMatrixGetCoordinateEXT` (`SPV_EXT_cooperative_matrix_maintenance1`)
 | <<aclspv_mat_coop_reduce,`aclspv_mat_coop_reduce`>> | `OpCooperativeMatrixReduceEXT` (`SPV_EXT_cooperative_matrix_maintenance1`)
 | <<aclspv_mat_coop_perelm,`aclspv_mat_coop_perelm`>> | `OpCooperativeMatrixPerElementOpEXT` (`SPV_EXT_cooperative_matrix_maintenance1`)
 | <<aclspv_ctlbar,`aclspv_ctlbar`>> | `OpControlBarrier`
-| <<aclspv_ctlbar_split,`aclspv_ctlbar_arrive`>> | `OpControlBarrierArriveEXT` (`SPV_EXT_split_barrier`)
-| <<aclspv_ctlbar_split,`aclspv_ctlbar_wait`>> | `OpControlBarrierWaitEXT` (`SPV_EXT_split_barrier`)
+| <<aclspv_ctlbar_arrive,`aclspv_ctlbar_arrive`>> | `OpControlBarrierArriveEXT` (`SPV_EXT_split_barrier`)
+| <<aclspv_ctlbar_wait,`aclspv_ctlbar_wait`>> | `OpControlBarrierWaitEXT` (`SPV_EXT_split_barrier`)
 | <<aclspv_membar,`aclspv_membar`>> | `OpMemoryBarrier`
 | <<aclspv_nbar_init,`aclspv_nbar_init`>> | `OpNamedBarrierInitialize`
 | <<aclspv_nmembar,`aclspv_nmembar`>> | `OpMemoryNamedBarrier`
@@ -1318,21 +1319,36 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 ++++
 
 [[aclspv_matadd]]
-=== aclspv_matadd / aclspv_matsub
+=== aclspv_matadd
 
 [quote]
-`aclspv_matadd(a, b)` +
-`aclspv_matsub(a, b)`
+`aclspv_matadd(a, b)`
 
-* the element-wise sum and difference of two matrices of the SAME type: nothing else has a shape for the result, so a mismatch is `ACLSPV_COMPILE_UNHANDLED_CARVE` rather than a coercion.
+* the element-wise SUM of two matrices of the SAME type: nothing else has a shape for the result, so a mismatch is `ACLSPV_COMPILE_UNHANDLED_CARVE` rather than a coercion.
 * spir-v admits no matrix as an arithmetic RESULT — `OpFAdd` takes a scalar or a vector — so each column is added as a vector and the matrix is assembled with `OpCompositeConstruct`. the module still carries one instruction per column, not per component.
 * a cooperative matrix is a different spir-v type, so it is not summed here.
-* c has no matrix operator, so the calls are the only spelling.
+* c has no matrix operator, so the call is the only spelling.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
-<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68;font-weight:bold">f32x4x4</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_matadd</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">f32x4x4</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">f32x4x4</span><span style="color:#857780">)</span> <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span>
-<span style="color:#d0aa68;font-weight:bold">f32x4x4</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_matsub</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">f32x4x4</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">f32x4x4</span><span style="color:#857780">)</span> <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span></pre>
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68;font-weight:bold">f32x4x4</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_matadd</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">f32x4x4</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">f32x4x4</span><span style="color:#857780">)</span> <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span></pre>
+</div>
+++++
+
+[[aclspv_matsub]]
+=== aclspv_matsub
+
+[quote]
+`aclspv_matsub(a, b)`
+
+* the element-wise DIFFERENCE of two matrices of the SAME type: nothing else has a shape for the result, so a mismatch is `ACLSPV_COMPILE_UNHANDLED_CARVE` rather than a coercion.
+* spir-v admits no matrix as an arithmetic RESULT — `OpFSub` takes a scalar or a vector — so each column is subtracted as a vector and the matrix is assembled with `OpCompositeConstruct`. the module still carries one instruction per column, not per component.
+* a cooperative matrix is a different spir-v type, so it is not subtracted here.
+* c has no matrix operator, so the call is the only spelling.
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68;font-weight:bold">f32x4x4</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_matsub</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">f32x4x4</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">f32x4x4</span><span style="color:#857780">)</span> <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span></pre>
 </div>
 ++++
 
@@ -1371,30 +1387,72 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 * two matrices that differ in the type itself — component, rows, columns, cooperative — are not convertible and are a hard error.
 
 [[aclspv_mat_coopload]]
-=== aclspv_mat_coopload, aclspv_mat_coopstore
+=== aclspv_mat_coopload
 
 [quote]
-____
-`aclspv_mat_coopload(p : T* [, stride : u32])` +
-`aclspv_mat_coopstore(p : T*, m : coopmatrix [, stride : u32])` +
-`aclspv_mat_coop_fma(a, b, c)` +
-`aclspv_mat_coop_len(m)`
-____
+`aclspv_mat_coopload(p : T* [, stride : u32])`
 
-* a cooperative matrix is opaque, so it can never be an interface variable: the way in and out is an element array in a buffer, loaded with `OpCooperativeMatrixLoadKHR` and stored with `OpCooperativeMatrixStoreKHR`.
-* both instructions take the memory layout and the stride as IDS of 32-bit integer constants — not as decorations, and not as literals.
+* loads a cooperative matrix from an element array in a buffer with `OpCooperativeMatrixLoadKHR`. the matrix is opaque, so it can never be an interface variable: this is the way in.
+* the memory layout and the stride are IDS of 32-bit integer constants — not decorations, and not literals.
 * the memory layout comes from the matrix type's declaration: `aclspv_rowmgr` is `0` (row-major), and the column-major default is `1`.
 * the stride is the type's own step — the same value a `MatrixStride` would be, one column or one row, depending on the major order.
 * a call MAY spell its own stride, for a buffer whose columns are packed with a padding the type does not name. the argument is the LAST one and is a literal: it is evaluated at the call site and rides as a number, so it never enters the operand stream. a stride smaller than one component cannot describe a step and is rejected, as is an argument that is not a constant.
-* the fma is the product plus an accumulator; spir-v identifies each operand by the USE of its type, so the order is `A`, `B`, `accumulator` and is not the compiler's to choose.
-* the length answers the component count the implementation gives that matrix type: a cooperative matrix is opaque, so its shape is not the declaration's. its declared result must be an UNSIGNED 32-bit integer — `OpCooperativeMatrixLengthKHR` says so, and a signed declaration is refused rather than emitted into a module a validator rejects.
-* the declarations are the user's, marked `__attribute__((overloadable))`; the name carries the matrix kind — `aclspv_mat_coopload_a` | `_b` | `_acc` — because a c signature cannot be selected by its result type.
+* the declaration is the user's, marked `__attribute__((overloadable))`; the name carries the matrix kind — `aclspv_mat_coopload_a` | `_b` | `_acc` — because a c signature cannot be selected by its result type.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
 <pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#d0aa68">float</span> <span style="color:#d8ccd3">f32</span><span style="color:#857780">;</span>
-<span style="color:#d0aa68;font-weight:bold">coop_row</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_coopload</span><span style="color:#857780">(</span><span style="color:#c47791;font-weight:bold">const</span> <span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#6fa6a8;font-style:italic">*</span> <span style="color:#d8ccd3">p</span><span style="color:#857780">,</span> <span style="color:#d0aa68">unsigned</span> <span style="color:#d8ccd3">stride</span><span style="color:#857780">)</span> <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span>
-<span style="color:#d0aa68">void</span>     <span style="color:#7ba9c4;font-weight:bold">aclspv_coopstore</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#6fa6a8;font-style:italic">*</span> <span style="color:#d8ccd3">p</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">coop_row</span> <span style="color:#d8ccd3">m</span><span style="color:#857780">,</span> <span style="color:#d0aa68">unsigned</span> <span style="color:#d8ccd3">stride</span><span style="color:#857780">)</span> <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span></pre>
+<span style="color:#d0aa68;font-weight:bold">coop_row</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_coopload</span><span style="color:#857780">(</span><span style="color:#c47791;font-weight:bold">const</span> <span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#6fa6a8;font-style:italic">*</span> <span style="color:#d8ccd3">p</span><span style="color:#857780">,</span> <span style="color:#d0aa68">unsigned</span> <span style="color:#d8ccd3">stride</span><span style="color:#857780">)</span> <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span></pre>
+</div>
+++++
+
+[[aclspv_mat_coopstore]]
+=== aclspv_mat_coopstore
+
+[quote]
+`aclspv_mat_coopstore(p : T*, m : coopmatrix [, stride : u32])`
+
+* stores a cooperative matrix to an element array in a buffer with `OpCooperativeMatrixStoreKHR`. this is the way out of the opaque value.
+* the memory layout and the stride are IDS of 32-bit integer constants, exactly as <<aclspv_mat_coopload,`aclspv_mat_coopload`>> describes them; the layout is read from the MATRIX argument's declaration.
+* the optional stride is the LAST argument and is a literal, evaluated at the call site — the same rule <<aclspv_mat_coopload,`aclspv_mat_coopload`>> follows.
+* the declaration is the user's, marked `__attribute__((overloadable))`.
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#d0aa68">float</span> <span style="color:#d8ccd3">f32</span><span style="color:#857780">;</span>
+<span style="color:#d0aa68">void</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_coopstore</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#6fa6a8;font-style:italic">*</span> <span style="color:#d8ccd3">p</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">coop_row</span> <span style="color:#d8ccd3">m</span><span style="color:#857780">,</span> <span style="color:#d0aa68">unsigned</span> <span style="color:#d8ccd3">stride</span><span style="color:#857780">)</span> <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span></pre>
+</div>
+++++
+
+[[aclspv_mat_coop_fma]]
+=== aclspv_mat_coop_fma
+
+[quote]
+`aclspv_mat_coop_fma(a, b, c)`
+
+* emits `OpCooperativeMatrixMulAddKHR`: the product of `a` and `b` plus the accumulator `c`.
+* spir-v identifies each operand by the USE of its type, so the order is `A`, `B`, `accumulator` and is not the compiler's to choose.
+* the declaration is the user's, marked `__attribute__((overloadable))`.
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68;font-weight:bold">coop_acc</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_mat_coop_fma</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">coop_a</span> <span style="color:#d8ccd3">a</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">coop_b</span> <span style="color:#d8ccd3">b</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">coop_acc</span> <span style="color:#d8ccd3">c</span><span style="color:#857780">)</span> <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span></pre>
+</div>
+++++
+
+[[aclspv_mat_coop_len]]
+=== aclspv_mat_coop_len
+
+[quote]
+`aclspv_mat_coop_len(m)`
+
+* emits `OpCooperativeMatrixLengthKHR`: the component count the implementation gives that matrix type. a cooperative matrix is opaque, so its shape is not the declaration's.
+* its declared result must be an UNSIGNED 32-bit integer — `OpCooperativeMatrixLengthKHR` says so, and a signed declaration is refused rather than emitted into a module a validator rejects.
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#d0aa68">unsigned</span> <span style="color:#d0aa68">int</span> <span style="color:#d8ccd3">u32</span><span style="color:#857780">;</span>
+<span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_mat_coop_len</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">coop_acc</span> <span style="color:#d8ccd3">m</span><span style="color:#857780">)</span> <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span></pre>
 </div>
 ++++
 
@@ -1465,7 +1523,7 @@ ____
 `aclspv_mat_coop_get_coord(m, i)`
 
 * `OpCooperativeMatrixGetCoordinateEXT`, from `SPV_EXT_cooperative_matrix_maintenance1`: it turns an INDEX in `[0, OpCooperativeMatrixLengthKHR - 1]` into the (row, column) that element sits at. an index out of that range is undefined.
-* a cooperative matrix is opaque and its index space belongs to the implementation, so this is how a lane learns where its element is — pair it with <<aclspv_mat_coopload,`aclspv_mat_coop_len`>>.
+* a cooperative matrix is opaque and its index space belongs to the implementation, so this is how a lane learns where its element is — pair it with <<aclspv_mat_coop_len,`aclspv_mat_coop_len`>>.
 * the result is a two-component 32-bit integer vector — `i32x2` in c — and the index is a 32-bit integer. the module gains `OpCapability CooperativeMatrixGetCoordinateEXT` and `OpExtension "SPV_EXT_cooperative_matrix_maintenance1"` on first use.
 * a declaration that says otherwise is refused with `ACLSPV_COMPILE_UNHANDLED_CARVE`, because the instruction's own operands would disagree with it.
 
@@ -1525,27 +1583,45 @@ ____
 </div>
 ++++
 
-[[aclspv_ctlbar_split]]
-=== aclspv_ctlbar_arrive / aclspv_ctlbar_wait
+[[aclspv_ctlbar_arrive]]
+=== aclspv_ctlbar_arrive
 
 [quote]
-`aclspv_ctlbar_arrive(exec_scope, mem_scope, mem_semantics)` +
-`aclspv_ctlbar_wait(exec_scope, mem_scope, mem_semantics)`
+`aclspv_ctlbar_arrive(exec_scope, mem_scope, mem_semantics)`
 
-* emit `OpControlBarrierArriveEXT` and `OpControlBarrierWaitEXT`: `OpControlBarrier` broken into two operations, from `SPV_EXT_split_barrier`.
-* `arrive` says this invocation reached the barrier but keeps executing; `wait` says it waits for the other invocations of the split barrier to arrive. the pair is one barrier.
-* both take the same three CONSTANTS as <<aclspv_ctlbar,`aclspv_ctlbar`>>: the numbers are the spir-v `Scope` and `Memory Semantics` values.
-* the pair is a statement: neither returns a value.
+* emits `OpControlBarrierArriveEXT`: this invocation reached the split barrier but keeps executing. it may allow other invocations waiting on the same split barrier to continue.
+* it is the first half of `OpControlBarrier` broken into two operations, from `SPV_EXT_split_barrier`; the second half is <<aclspv_ctlbar_wait,`aclspv_ctlbar_wait`>>.
+* the three arguments are CONSTANTS of the same meaning as <<aclspv_ctlbar,`aclspv_ctlbar`>>: a spir-v `Scope` and `Memory Semantics` value.
+* it is a statement and returns no value.
 * the module gains `OpCapability SplitBarrierEXT` and `OpExtension "SPV_EXT_split_barrier"` on first use, unless the caller owns capabilities and extensions itself.
 * `SplitBarrierEXT` needs no special version: the extension is written against SPIR-V 1.0.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
 <pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68">void</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_ctlbar_arrive</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">exec_scope</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">mem_scope</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">mem_semantics</span><span style="color:#857780">)</span><span style="color:#857780">;</span>
-<span style="color:#d0aa68">void</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_ctlbar_wait</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">exec_scope</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">mem_scope</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">mem_semantics</span><span style="color:#857780">)</span><span style="color:#857780">;</span>
 
 <span style="color:#a99ba3;font-style:italic">/* a workgroup barrier split around some work */</span>
-<span style="color:#7ba9c4">aclspv_ctlbar_arrive</span><span style="color:#857780">(</span><span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d99462">0x8</span> <span style="color:#6fa6a8">|</span> <span style="color:#d99462">0x2</span><span style="color:#857780">)</span><span style="color:#857780">;</span>
+<span style="color:#7ba9c4">aclspv_ctlbar_arrive</span><span style="color:#857780">(</span><span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d99462">0x8</span> <span style="color:#6fa6a8">|</span> <span style="color:#d99462">0x2</span><span style="color:#857780">)</span><span style="color:#857780">;</span></pre>
+</div>
+++++
+
+[[aclspv_ctlbar_wait]]
+=== aclspv_ctlbar_wait
+
+[quote]
+`aclspv_ctlbar_wait(exec_scope, mem_scope, mem_semantics)`
+
+* emits `OpControlBarrierWaitEXT`: this invocation waits for the other invocations of the split barrier to arrive before executing further.
+* it is the second half of `OpControlBarrier` broken into two operations, from `SPV_EXT_split_barrier`; the first half is <<aclspv_ctlbar_arrive,`aclspv_ctlbar_arrive`>>.
+* the three arguments are CONSTANTS of the same meaning as <<aclspv_ctlbar,`aclspv_ctlbar`>>: a spir-v `Scope` and `Memory Semantics` value.
+* it is a statement and returns no value.
+* the module gains `OpCapability SplitBarrierEXT` and `OpExtension "SPV_EXT_split_barrier"` on first use, unless the caller owns capabilities and extensions itself.
+* `SplitBarrierEXT` needs no special version: the extension is written against SPIR-V 1.0.
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68">void</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_ctlbar_wait</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">exec_scope</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">mem_scope</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">mem_semantics</span><span style="color:#857780">)</span><span style="color:#857780">;</span>
+
 <span style="color:#7ba9c4">aclspv_ctlbar_wait</span><span style="color:#857780">(</span><span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d99462">0x8</span> <span style="color:#6fa6a8">|</span> <span style="color:#d99462">0x2</span><span style="color:#857780">)</span><span style="color:#857780">;</span></pre>
 </div>
 ++++
