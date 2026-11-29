@@ -37,7 +37,10 @@
 /** what operand 0 of the instruction is. */
 enum S_IMG_OP0_ {
 	S_IMG_OP0_IMAGE,
-	S_IMG_OP0_SAMPLED
+	S_IMG_OP0_SAMPLED,
+	/** OpImageSparseTexelsResident: the operand is a residency code, not an
+	 * image. */
+	S_IMG_OP0_RESIDENCY
 };
 
 /** the `ImageOperands` bits this lane can spell. the literal is a 32-bit
@@ -83,6 +86,35 @@ struct s_img {
 
 /** the image builtins, longest prefix first. */
 static const struct s_img S_IMG[] = {
+	/** ---- sparse image ---- */
+	{ "aclspv_img_sparse_sample_proj_dref_implicit_lod"
+		, SpvOpImageSparseSampleProjDrefImplicitLod, 3, S_IMG_OP0_SAMPLED, 1, 0 },
+	{ "aclspv_img_sparse_sample_proj_dref_explicit_lod"
+		, SpvOpImageSparseSampleProjDrefExplicitLod, 3, S_IMG_OP0_SAMPLED, 1, 0 },
+	{ "aclspv_img_sparse_sample_proj_implicit_lod"
+		, SpvOpImageSparseSampleProjImplicitLod, 2, S_IMG_OP0_SAMPLED, 1, 0 },
+	{ "aclspv_img_sparse_sample_proj_explicit_lod"
+		, SpvOpImageSparseSampleProjExplicitLod, 2, S_IMG_OP0_SAMPLED, 1, 0 },
+	{ "aclspv_img_sparse_sample_dref_implicit_lod"
+		, SpvOpImageSparseSampleDrefImplicitLod, 3, S_IMG_OP0_SAMPLED, 1, 0 },
+	{ "aclspv_img_sparse_sample_dref_explicit_lod"
+		, SpvOpImageSparseSampleDrefExplicitLod, 3, S_IMG_OP0_SAMPLED, 1, 0 },
+	{ "aclspv_img_sparse_sample_implicit_lod"
+		, SpvOpImageSparseSampleImplicitLod, 2, S_IMG_OP0_SAMPLED, 1, 0 },
+	{ "aclspv_img_sparse_sample_explicit_lod"
+		, SpvOpImageSparseSampleExplicitLod, 2, S_IMG_OP0_SAMPLED, 1, 0 },
+	{ "aclspv_img_sparse_dref_gather"
+		, SpvOpImageSparseDrefGather, 3, S_IMG_OP0_SAMPLED, 1, 0 },
+	{ "aclspv_img_sparse_fetch"
+		, SpvOpImageSparseFetch, 2, S_IMG_OP0_IMAGE, 1, 0 },
+	{ "aclspv_img_sparse_gather"
+		, SpvOpImageSparseGather, 3, S_IMG_OP0_SAMPLED, 1, 0 },
+	{ "aclspv_img_sparse_read"
+		, SpvOpImageSparseRead, 2, S_IMG_OP0_IMAGE, 1, 0 },
+	{ "aclspv_img_sparse_texels_resident"
+		, SpvOpImageSparseTexelsResident, 1, S_IMG_OP0_RESIDENCY, 0, 0 },
+
+	/** ---- ordinary image ---- */
 	{ "aclspv_img_sample_proj_dref_implicit_lod"
 		, SpvOpImageSampleProjDrefImplicitLod, 3, S_IMG_OP0_SAMPLED, 1, 0 },
 	{ "aclspv_img_sample_proj_dref_explicit_lod"

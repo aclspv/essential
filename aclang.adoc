@@ -1949,6 +1949,53 @@ a runtime descriptor array adds `RuntimeDescriptorArray` and `SPV_EXT_descriptor
 * `Nontemporal` and `Offsets` are not supported either; the supported mask is exactly the list above.
 * the module is not raised in version by any of these: they are all SPIR-V 1.0 core instructions.
 
+==== sparse image
+
+[quote]
+`aclspv_img_sparse_sample_implicit_lod(sampled_image, coord, mask, ...)` +
+`aclspv_img_sparse_sample_explicit_lod(sampled_image, coord, mask, ...)` +
+`aclspv_img_sparse_sample_dref_implicit_lod(sampled_image, coord, dref, mask, ...)` +
+`aclspv_img_sparse_sample_dref_explicit_lod(sampled_image, coord, dref, mask, ...)` +
+`aclspv_img_sparse_sample_proj_implicit_lod(sampled_image, coord, mask, ...)` +
+`aclspv_img_sparse_sample_proj_explicit_lod(sampled_image, coord, mask, ...)` +
+`aclspv_img_sparse_sample_proj_dref_implicit_lod(sampled_image, coord, dref, mask, ...)` +
+`aclspv_img_sparse_sample_proj_dref_explicit_lod(sampled_image, coord, dref, mask, ...)` +
+`aclspv_img_sparse_fetch(image, coord, mask, ...)` +
+`aclspv_img_sparse_gather(sampled_image, coord, component, mask, ...)` +
+`aclspv_img_sparse_dref_gather(sampled_image, coord, dref, mask, ...)` +
+`aclspv_img_sparse_read(image, coord, mask, ...)` +
+`aclspv_img_sparse_texels_resident(residency_code)`
+
+[cols="2,5",options="header"]
+|===
+| builtin | emitted
+| `aclspv_img_sparse_sample_implicit_lod` | `OpImageSparseSampleImplicitLod`
+| `aclspv_img_sparse_sample_explicit_lod` | `OpImageSparseSampleExplicitLod`
+| `aclspv_img_sparse_sample_dref_implicit_lod` | `OpImageSparseSampleDrefImplicitLod`
+| `aclspv_img_sparse_sample_dref_explicit_lod` | `OpImageSparseSampleDrefExplicitLod`
+| `aclspv_img_sparse_sample_proj_implicit_lod` | `OpImageSparseSampleProjImplicitLod`
+| `aclspv_img_sparse_sample_proj_explicit_lod` | `OpImageSparseSampleProjExplicitLod`
+| `aclspv_img_sparse_sample_proj_dref_implicit_lod` | `OpImageSparseSampleProjDrefImplicitLod`
+| `aclspv_img_sparse_sample_proj_dref_explicit_lod` | `OpImageSparseSampleProjDrefExplicitLod`
+| `aclspv_img_sparse_fetch` | `OpImageSparseFetch`
+| `aclspv_img_sparse_gather` | `OpImageSparseGather`
+| `aclspv_img_sparse_dref_gather` | `OpImageSparseDrefGather`
+| `aclspv_img_sparse_read` | `OpImageSparseRead`
+| `aclspv_img_sparse_texels_resident` | `OpImageSparseTexelsResident`
+|===
+
+* every sparse image instruction except `texels_resident` returns a TWO-MEMBER struct: member 0 is the `u32` residency code, member 1 is the sampled/read value. the c declaration spells that struct explicitly.
++
+[source,c]
+----
+typedef struct { u32 m_residency; f32x4 m_value; } sparse4;
+sparse4 aclspv_img_sparse_sample_implicit_lod(
+    aclspv_sampled_img2d si, f32x2 coord, u32 mask, ...);
+----
+* `aclspv_img_sparse_texels_resident(code)` takes the `u32` residency code and returns `_Bool`.
+* the optional `mask` is the same `ImageOperands` word as the non-sparse form, and the operand rules are otherwise the same: the sample/gather forms take a sampled image, `fetch` takes a `Sampled=1` image, and `read` takes a storage image.
+* the instruction adds `SparseResidency`; sampling/gathering still add `Shader`, and sparse read with an Unknown-format storage image adds `StorageImageReadWithoutFormat`.
+
 [[aclspv_grp]]
 === aclspv_grp
 

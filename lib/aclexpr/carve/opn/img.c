@@ -47,8 +47,14 @@ static aclspv_wrd_t s_img_fixed(enum SpvOp_ c_op) {
 		case (aclspv_wrd_t)SpvOpImageSampleExplicitLod:
 		case (aclspv_wrd_t)SpvOpImageSampleProjImplicitLod:
 		case (aclspv_wrd_t)SpvOpImageSampleProjExplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleImplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleExplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleProjImplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleProjExplicitLod:
 		case (aclspv_wrd_t)SpvOpImageFetch:
+		case (aclspv_wrd_t)SpvOpImageSparseFetch:
 		case (aclspv_wrd_t)SpvOpImageRead:
+		case (aclspv_wrd_t)SpvOpImageSparseRead:
 		case (aclspv_wrd_t)SpvOpImageQueryLod:
 		case (aclspv_wrd_t)SpvOpImageQuerySizeLod:
 			return 2;
@@ -57,8 +63,14 @@ static aclspv_wrd_t s_img_fixed(enum SpvOp_ c_op) {
 		case (aclspv_wrd_t)SpvOpImageSampleDrefExplicitLod:
 		case (aclspv_wrd_t)SpvOpImageSampleProjDrefImplicitLod:
 		case (aclspv_wrd_t)SpvOpImageSampleProjDrefExplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleDrefImplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleDrefExplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleProjDrefImplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleProjDrefExplicitLod:
 		case (aclspv_wrd_t)SpvOpImageGather:
+		case (aclspv_wrd_t)SpvOpImageSparseGather:
 		case (aclspv_wrd_t)SpvOpImageDrefGather:
+		case (aclspv_wrd_t)SpvOpImageSparseDrefGather:
 		case (aclspv_wrd_t)SpvOpImageWrite:
 			return 3;
 
@@ -67,6 +79,7 @@ static aclspv_wrd_t s_img_fixed(enum SpvOp_ c_op) {
 		case (aclspv_wrd_t)SpvOpImageQuerySize:
 		case (aclspv_wrd_t)SpvOpImageQueryLevels:
 		case (aclspv_wrd_t)SpvOpImageQuerySamples:
+		case (aclspv_wrd_t)SpvOpImageSparseTexelsResident:
 			return 1;
 
 		default:
@@ -85,10 +98,22 @@ static aclspv_bool_t s_img_has_mask(enum SpvOp_ c_op) {
 		case (aclspv_wrd_t)SpvOpImageSampleProjExplicitLod:
 		case (aclspv_wrd_t)SpvOpImageSampleProjDrefImplicitLod:
 		case (aclspv_wrd_t)SpvOpImageSampleProjDrefExplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleImplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleExplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleDrefImplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleDrefExplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleProjImplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleProjExplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleProjDrefImplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleProjDrefExplicitLod:
 		case (aclspv_wrd_t)SpvOpImageFetch:
+		case (aclspv_wrd_t)SpvOpImageSparseFetch:
 		case (aclspv_wrd_t)SpvOpImageGather:
+		case (aclspv_wrd_t)SpvOpImageSparseGather:
 		case (aclspv_wrd_t)SpvOpImageDrefGather:
+		case (aclspv_wrd_t)SpvOpImageSparseDrefGather:
 		case (aclspv_wrd_t)SpvOpImageRead:
+		case (aclspv_wrd_t)SpvOpImageSparseRead:
 		case (aclspv_wrd_t)SpvOpImageWrite:
 			return 1;
 
@@ -99,6 +124,28 @@ static aclspv_bool_t s_img_has_mask(enum SpvOp_ c_op) {
 
 static aclspv_bool_t s_img_is_write(enum SpvOp_ c_op) {
 	return (aclspv_bool_t)(c_op == SpvOpImageWrite);
+}
+
+static aclspv_bool_t s_img_is_sparse(enum SpvOp_ c_op) {
+	switch((aclspv_wrd_t)c_op) {
+		case (aclspv_wrd_t)SpvOpImageSparseSampleImplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleExplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleDrefImplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleDrefExplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleProjImplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleProjExplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleProjDrefImplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleProjDrefExplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseFetch:
+		case (aclspv_wrd_t)SpvOpImageSparseGather:
+		case (aclspv_wrd_t)SpvOpImageSparseDrefGather:
+		case (aclspv_wrd_t)SpvOpImageSparseTexelsResident:
+		case (aclspv_wrd_t)SpvOpImageSparseRead:
+			return 1;
+
+		default:
+			return 0;
+	}
 }
 
 /** 1 when operand 0 is the sampled image, 0 when it is the image. */
@@ -113,8 +160,18 @@ static aclspv_bool_t	s_img_op0_sampled(enum SpvOp_ c_op) {
 		case (aclspv_wrd_t)SpvOpImageSampleProjExplicitLod:
 		case (aclspv_wrd_t)SpvOpImageSampleProjDrefImplicitLod:
 		case (aclspv_wrd_t)SpvOpImageSampleProjDrefExplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleImplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleExplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleDrefImplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleDrefExplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleProjImplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleProjExplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleProjDrefImplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleProjDrefExplicitLod:
 		case (aclspv_wrd_t)SpvOpImageGather:
+		case (aclspv_wrd_t)SpvOpImageSparseGather:
 		case (aclspv_wrd_t)SpvOpImageDrefGather:
+		case (aclspv_wrd_t)SpvOpImageSparseDrefGather:
 		case (aclspv_wrd_t)SpvOpImageQueryLod:
 			return 1;
 
@@ -158,11 +215,28 @@ static aclspv_bool_t s_img_caps(
 		const aclspv_wrd_t	c_mask,
 		h_aclspv_ctx_t		h_ctx
 		) {
-	aclty_t* ae2f_restrict p0 = aclty_find(c_ty0, h_ctx);
+	aclty_t* ae2f_restrict p0;
 	aclty_t* ae2f_restrict pimg;
 	aclspv_wrd_t sampled;
 	aclspv_wrd_t format;
 
+	/** TexelsResident has no image operand: its operand is the residency
+	 * code. it is the only sparse instruction outside the image shapes. */
+	if(c_op == SpvOpImageSparseTexelsResident) {
+		ae2f_ifezerr(aclutil_add_capability_by_flag(
+					h_ctx, SpvCapabilitySparseResidency))
+			return 1;
+
+		return 0;
+	}
+
+	if(s_img_is_sparse(c_op)) {
+		ae2f_ifezerr(aclutil_add_capability_by_flag(
+					h_ctx, SpvCapabilitySparseResidency))
+			return 1;
+	}
+
+	p0 = aclty_find(c_ty0, h_ctx);
 	ae2f_ifezerr(p0) {
 		err_puts("[carve::opn::img] the first operand has no type");
 		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
@@ -199,8 +273,18 @@ static aclspv_bool_t s_img_caps(
 		case (aclspv_wrd_t)SpvOpImageSampleProjExplicitLod:
 		case (aclspv_wrd_t)SpvOpImageSampleProjDrefImplicitLod:
 		case (aclspv_wrd_t)SpvOpImageSampleProjDrefExplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleImplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleExplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleDrefImplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleDrefExplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleProjImplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleProjExplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleProjDrefImplicitLod:
+		case (aclspv_wrd_t)SpvOpImageSparseSampleProjDrefExplicitLod:
 		case (aclspv_wrd_t)SpvOpImageGather:
+		case (aclspv_wrd_t)SpvOpImageSparseGather:
 		case (aclspv_wrd_t)SpvOpImageDrefGather:
+		case (aclspv_wrd_t)SpvOpImageSparseDrefGather:
 			unless(p0->m_class == ACLTY_SAMPLED_IMG) {
 				err_puts("[carve::opn::img] a sampling instruction needs a sampled image");
 				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
@@ -214,6 +298,7 @@ static aclspv_bool_t s_img_caps(
 			break;
 
 		case (aclspv_wrd_t)SpvOpImageFetch:
+		case (aclspv_wrd_t)SpvOpImageSparseFetch:
 			unless(p0->m_class == ACLTY_IMG) {
 				err_puts("[carve::opn::img] OpImageFetch needs an image");
 				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
@@ -229,6 +314,7 @@ static aclspv_bool_t s_img_caps(
 			break;
 
 		case (aclspv_wrd_t)SpvOpImageRead:
+		case (aclspv_wrd_t)SpvOpImageSparseRead:
 			unless(p0->m_class == ACLTY_IMG) {
 				err_puts("[carve::opn::img] OpImageRead needs an image");
 				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
@@ -365,6 +451,38 @@ static aclspv_bool_t s_img_caps(
 	return 0;
 }
 
+/** the sparse image result is a two-member struct: residency code first,
+ * value second. the value's own shape is the validator's to judge. */
+static aclspv_bool_t s_img_sparse_result_ok(
+		const aclty_id_t	c_ty,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	aclty_t* ae2f_restrict p = aclty_find(c_ty, h_ctx);
+	aclty_t* ae2f_restrict m0;
+
+	unless(p && p->m_class == ACLTY_STRUCT) {
+		err_puts("[carve::opn::img] a sparse result must be a struct");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		return 1;
+	}
+
+	unless(p->m_info.m_struct.m_num_mbr == 2) {
+		err_puts("[carve::opn::img] a sparse result needs exactly two members");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		return 1;
+	}
+
+	m0 = aclty_get_struct_mbr(p, 0, h_ctx);
+
+	unless(m0 && m0->m_info.m_struct_mbr.m_id_mbr == ACLSPV_ID_U32) {
+		err_puts("[carve::opn::img] the sparse residency member must be u32");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		return 1;
+	}
+
+	return 0;
+}
+
 aclspv_bool_t aclexpr_carve_opn_img(
 		struct aclexpr_visit_data	ae2fcc_arg_sarr_restrict(rdwr_data, 1),
 		aclspv_wrd_t			ae2fcc_arg_sarr_restrict(rdwr_prv_idval, 1),
@@ -423,8 +541,21 @@ aclspv_bool_t aclexpr_carve_opn_img(
 		return ACLEXPR_CARVE_NO;
 	}
 
-	/** the first operand's kind is the instruction's contract. */
-	{
+	/** TexelsResident is the one sparse instruction without an image: its
+	 * operand is a u32 residency code and its result is bool. */
+	if(OP == SpvOpImageSparseTexelsResident) {
+		unless(TY0 == ACLSPV_ID_U32) {
+			err_puts("[carve::opn::img] TexelsResident needs a u32 residency code");
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return ACLEXPR_CARVE_NO;
+		}
+
+		unless(TY_RES == ACLSPV_ID_BOOL) {
+			err_puts("[carve::opn::img] TexelsResident returns bool");
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return ACLEXPR_CARVE_NO;
+		}
+	} else {
 		const aclty_t* ae2f_restrict p0 = aclty_find(TY0, CTX);
 
 		ae2f_ifezerr(p0) {
@@ -498,6 +629,13 @@ aclspv_bool_t aclexpr_carve_opn_img(
 			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
 			return ACLEXPR_CARVE_NO;
 		}
+	}
+
+	/** every sparse image form except TexelsResident returns the two-member
+	 * residency struct. */
+	if(s_img_is_sparse(OP) && OP != SpvOpImageSparseTexelsResident) {
+		if(s_img_sparse_result_ok(TY_RES, CTX))
+			return ACLEXPR_CARVE_NO;
 	}
 
 	if(s_img_caps(OP, TY0, MASK, CTX))
