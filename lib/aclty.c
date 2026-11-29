@@ -40,8 +40,7 @@ aclconst_specsz	aclty_getsize(const aclspv_id_t c, const h_aclspv_ctx_t h_ctx) {
 	ae2f_ifneznrm_strict(c >= ACLSPV_ID_END) {
 		aclty_t* ae2f_restrict cxtp = aclty_find(c, h_ctx);
 		ae2f_ifezerr(cxtp) {
-			r.m_id = 0;
-			r.m_lit.m_wrd = 0;
+			aclconst_specsz_set_wrd(&r, 0);
 			return r;
 		}
 
@@ -50,8 +49,7 @@ aclconst_specsz	aclty_getsize(const aclspv_id_t c, const h_aclspv_ctx_t h_ctx) {
 	}
 
 	{
-		r.m_id = 0;
-		r.m_lit.m_wrd = (aclty_get_sclr_width(c) + 7) >> 3;
+		aclconst_specsz_set_wrd(&r, (aclty_get_sclr_width(c) + 7) >> 3);
 		return r;
 	}
 }

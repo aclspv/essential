@@ -67,7 +67,7 @@ static const char* const S_SRC_ATOM_FLOAT[] = {
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "void t_atom_float(\n",
 "    __attribute__((annotate(\"aclspv_storage_class(4)\"))) f32* wf32,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(4)\"))) f64* wf64,\n"
+"    __attribute__((annotate(\"aclspv_storage_class(4)\"))) f64* wf64,\n",
 "    __attribute__((annotate(\"aclspv_storage_class(4)\"))) f16* wf16\n",
 ") {\n",
 "    f32 v32 = aclspv_atom_load(wf32, 2, ACQ);\n",

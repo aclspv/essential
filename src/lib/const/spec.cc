@@ -48,7 +48,7 @@ ae2f_MAC((L, )) aclconst_specsize_op3_sel(
 	ae2f_ifnezerr_strict(0u == L$$size_ty) {
 		_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED);
 		(r).m_id	= 0u;
-		(r).m_lit.m_wrd	= 0u;
+		aclconst_specsz_set_wrd(&(r), 0u);
 		break;
 	}
 
@@ -58,7 +58,7 @@ ae2f_MAC((L, )) aclconst_specsize_op3_sel(
 	}
 
 	(r).m_id = 0u;
-	(r).m_lit.m_wrd = 0u;
+	aclconst_specsz_set_wrd(&(r), 0u);
 
 	{
 		aclspv_id_t	L$$T = (c_t).m_id, L$$F = (c_f).m_id, L$$v0, L$$C_bool;
@@ -78,7 +78,7 @@ ae2f_MAC((L, )) aclconst_specsize_op3_sel(
 		ae2f_ifnezerr_strict((L$$C_bool = aclconst_specop(&L$$arr[0], 6u, (h_ctx))) == 0) {
 			_aclctx_err((h_ctx), ACLSPV_COMPILE_ALLOC_FAILED);
 			(r).m_id	= 0u;
-			(r).m_lit.m_wrd	= 0u;
+			aclconst_specsz_set_wrd(&(r), 0u);
 			break;
 		}
 
@@ -93,7 +93,7 @@ ae2f_MAC((L, )) aclconst_specsize_op3_sel(
 		ae2f_ifnezerr_strict(((r).m_id = aclconst_specop(&L$$arr[0], 7u, (h_ctx))) == 0) {
 			_aclctx_err((h_ctx), ACLSPV_COMPILE_ALLOC_FAILED);
 			(r).m_id	= 0u;
-			(r).m_lit.m_wrd	= 0u;
+			aclconst_specsz_set_wrd(&(r), 0u);
 			break;
 		}
 	}
@@ -116,7 +116,7 @@ ae2f_MAC((L, )) aclconst_specsize_op2_bool(
 
 	ae2f_ifneznrm(L$$size_ty) {
 		(r).m_id = 0;
-		(r).m_lit.m_wrd = 0;
+		aclconst_specsz_set_wrd(&(r), 0u);
 		if((c_x).m_id || (c_y).m_id) { do {
 			aclconst_specsz	L$$X = (c_x), L$$Y = (c_y);
 			aclspv_id_t	L$$id, L$$v0, L$$v1;
@@ -153,7 +153,7 @@ ae2f_MAC((L, )) aclconst_specsize_op2_bool(
 			ae2f_ifezerr(L$$id = aclconst_specop(&L$$arr[0], 6, h_ctx)) {
 				_aclctx_err((h_ctx), ACLSPV_COMPILE_ALLOC_FAILED);
 				(r).m_id	= 0;
-				(r).m_lit.m_wrd	= 0;
+				aclconst_specsz_set_wrd(&(r), 0u);
 				break;
 			}
 
@@ -168,7 +168,7 @@ ae2f_MAC((L, )) aclconst_specsize_op2_bool(
 			ae2f_ifezerr((r).m_id = aclconst_specop(&L$$arr[0], 7, h_ctx)) {
 				_aclctx_err((h_ctx), ACLSPV_COMPILE_ALLOC_FAILED);
 				(r).m_id	= 0;
-				(r).m_lit.m_wrd	= 0;
+				aclconst_specsz_set_wrd(&(r), 0u);
 				break;
 			}
 		} while(0); } else {
@@ -178,7 +178,7 @@ ae2f_MAC((L, )) aclconst_specsize_op2_bool(
 	} else {
 		_aclctx_err((h_ctx), ACLSPV_COMPILE_ALLOC_FAILED);
 		(r).m_id	= 0;
-		(r).m_lit.m_wrd	= 0;
+		aclconst_specsz_set_wrd(&(r), 0u);
 	}
 }
 
@@ -199,7 +199,7 @@ ae2f_MAC((L, )) aclconst_specsize_op2(
 
 	ae2f_ifneznrm(L$$size_ty) {
 		(r).m_id = 0;
-		(r).m_lit.m_wrd = 0;
+		aclconst_specsz_set_wrd(&(r), 0u);
 		if((c_x).m_id || (c_y).m_id) { do {
 			aclconst_specsz	L$$X = (c_x), L$$Y = (c_y);
 			aclspv_wrd_t	L$$arr[6];
@@ -229,7 +229,7 @@ ae2f_MAC((L, )) aclconst_specsize_op2(
 			ae2f_ifezerr((r).m_id = aclconst_specop(&L$$arr[0], 6, h_ctx)) {
 				_aclctx_err((h_ctx), ACLSPV_COMPILE_ALLOC_FAILED);
 				(r).m_id	= 0;
-				(r).m_lit.m_wrd	= 0;
+				aclconst_specsz_set_wrd(&(r), 0u);
 				break;
 			}
 
@@ -239,7 +239,7 @@ ae2f_MAC((L, )) aclconst_specsize_op2(
 		}
 	} else {
 		(r).m_id	= 0;
-		(r).m_lit.m_wrd	= 0;
+		aclconst_specsz_set_wrd(&(r), 0u);
 	}
 }
 
@@ -259,7 +259,7 @@ ae2f_MAC((L, )) aclconst_specsize_op1(
 
 	ae2f_ifneznrm(L$$size_ty) {
 		(r).m_id = 0;
-		(r).m_lit.m_wrd = 0;
+		aclconst_specsz_set_wrd(&(r), 0u);
 		if((c).m_id) { do {
 			aclconst_specsz	L$$X = (c);
 			aclspv_wrd_t	L$$arr[5];
@@ -282,7 +282,7 @@ ae2f_MAC((L, )) aclconst_specsize_op1(
 			ae2f_ifezerr((r).m_id = aclconst_specop(&L$$arr[0], 5, h_ctx)) {
 				_aclctx_err((h_ctx), ACLSPV_COMPILE_ALLOC_FAILED);
 				(r).m_id	= 0;
-				(r).m_lit.m_wrd	= 0;
+				aclconst_specsz_set_wrd(&(r), 0u);
 				break;
 			}
 		} while(0); } else {
@@ -291,7 +291,7 @@ ae2f_MAC((L, )) aclconst_specsize_op1(
 		}
 	} else {
 		(r).m_id	= 0;
-		(r).m_lit.m_wrd	= 0;
+		aclconst_specsz_set_wrd(&(r), 0u);
 	}
 }
 

@@ -228,11 +228,13 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 		/** the parameter's value node: its id IS the OpFunctionParameter
 		 * result. it is left unbound (null cursor) because it only feeds
 		 * the variable below — a body reference must resolve to something
-		 * assignable. */
+		 * assignable. the storage class is an `enum SpvStorageClass_`
+		 * here and a word on the register: an enum's underlying type is
+		 * the compiler's to pick, so the widening is spelled out. */
 		ae2f_ifezerr(id_reg = aclcur_cfg_reg(
 					clang_getNullCursor()
 					, p_arg->m_info.m_fn_arg.m_prm_id
-					, c_param_storage
+					, (aclspv_wrd_t)c_param_storage
 					, 0
 					, ctx))
 			return CXChildVisit_Break;

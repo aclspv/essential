@@ -70,6 +70,19 @@ cmake --build build
 * this is how the SPIR-V enum headers become available: they are found through `find_path`, and the result decides the include directories of `aclspv::common`.
 * the headers are copied through `port89` into `3rdinc/`, converting the C++ spellings into C90 the sources can include, so a change here invalidates the generated headers.
 
+[[aclspv_poison_uninit]]
+=== aclspv_poison_uninit
+
+[quote]
+`aclspv_poison_uninit` : `ON`
+
+* compile the library targets with `-ftrivial-auto-var-init=pattern`, so an automatic variable nobody defined holds a pattern no size, id or count can hold rather than a zero.
+* the framework's warning set spells `-ftrivial-auto-var-init=zero` for GNU C, and a zero is a legal-looking answer for a size, an id or a count: the code continues with it and the tests pass. this option is appended after that set, where the compiler reads it last, so the pattern is the one that takes effect.
+* a read of such a variable then becomes a *wrong value* the tests reject — a failing test instead of a plausible answer. that is the whole point of the switch, and it is why the pattern, not the zero, is what this project builds with.
+* it is a build-time knob only: it changes what an uninitialised automatic holds, never what a defined one means, so a build with it off emits the same modules.
+* a compiler-side error is not available here: writing one member of a union counts as defining the whole object, so `-Wmaybe-uninitialized` has nothing to say about a member of another width being read back. catching that needs a *runtime* checker — valgrind's memcheck, or clang's `-fsanitize=memory` with an instrumented libc — which this switch cannot replace, only keep from being masked in the meantime.
+* it is skipped, with no diagnostic, where the compiler has no such flag (GNU C before 12, Clang before 16).
+
 == cache variables
 
 [NOTE]

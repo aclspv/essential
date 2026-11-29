@@ -39,8 +39,7 @@ ae2f_inline_f static aclconst_specsz aclconst_alignup1(
 		h_aclspv_ctx_t	h_ctx
 		) {
 	aclconst_specsz algn;
-	algn.m_id = 0;
-	algn.m_lit.m_wrd = c_algn;
+	aclconst_specsz_set_wrd(&algn, c_algn);
 
 	return aclconst_alignup(c, algn, h_ctx);
 }

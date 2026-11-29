@@ -98,7 +98,7 @@ aclspv_id_t aclty_mk_ptr(
 	TAR.m_alignof			= s_aclcfg_get_ptrsz(h_ctx);
 
 	TAR.m_sizeof.m_id = 0;
-	TAR.m_sizeof.m_lit.m_wrd = TAR.m_alignof;
+	aclconst_specsz_set_wrd(&TAR.m_sizeof, TAR.m_alignof);
 
 	unless(s_aclcfg_get_ptrsz(h_ctx)) {
 		TAR.m_field0 |= ACLTY_FIELD0_NOPOD;

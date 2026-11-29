@@ -26,6 +26,9 @@ option(aclspv_example		"build examples" OFF)
 option(aclspv_example_vk	"build vulkan examples" OFF)
 option(aclspv_spv_head_from_source "it clones spirv-header without trying to find spir-v headers" ON)
 
+# what an uninitialised automatic variable holds when it is read. see the file.
+include(./cmake/uninit.cmake)
+
 # Set this source directory as the tree root for project.
 set(ae2f_ProjRoot ${CMAKE_CURRENT_SOURCE_DIR} CACHE STRING "Tree root for project")
 set(ae2f_BinRoot ${CMAKE_CURRENT_BINARY_DIR} CACHE STRING "Tree root for project")
@@ -275,6 +278,10 @@ target_link_libraries(aclspv-essential
 	PRIVATE	$<BUILD_INTERFACE:aclspv::aclval>
 	PRIVATE $<BUILD_INTERFACE:aclspv::essential-public>
 	)
+
+# the shared object compiles no source of its own, so this is a no-op today;
+# it keeps the answer the same if that changes. see cmake/uninit.cmake.
+aclspv_poison_uninit_apply(aclspv-essential)
 
 target_link_libraries(aclspv-common
 	INTERFACE	${Clang_FOUND}

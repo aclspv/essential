@@ -269,7 +269,7 @@ aclspv_id_t aclty_mk_mat(
 		/** cooperative matrix is opaque: its memory size is 0. */
 		TAR.m_alignof		= 0;
 		TAR.m_sizeof.m_id	= 0;
-		TAR.m_sizeof.m_lit.m_wrd = 0;
+		aclconst_specsz_set_wrd(&TAR.m_sizeof, 0);
 		TAR.m_field0		|= ACLTY_FIELD0_NOPOD;
 	} else {
 		TAR.m_alignof		= aclty_getalign(COL_VEC, h_ctx);

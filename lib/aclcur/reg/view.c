@@ -290,10 +290,8 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 
 				/** `p[0]` IS `p`: no instruction at all, and the chain comes
 				 * from the pointer it already names. */
-				if(c_zero) {
-					id_base = id_base;
+				if(c_zero)
 					continue;
-				}
 
 				unless(s_aclcfg_get_ptrsz(h_ctx)) {
 					err_puts("[aclcur::regview] this pointer's pointee is not an "

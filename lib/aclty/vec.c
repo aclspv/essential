@@ -149,7 +149,7 @@ aclspv_id_t aclty_mk_vec(
 			, h_ctx
 			).m_lit.m_wrd;
 
-	TAR.m_sizeof.m_lit.m_wrd	= TAR.m_alignof;
+	aclconst_specsz_set_wrd(&TAR.m_sizeof, TAR.m_alignof);
 	TAR.m_sizeof.m_id		= 0;
 
 	assert(aclconst_align_from_size2(c_num_arr, h_ctx).m_lit.m_wrd);

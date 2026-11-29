@@ -57,7 +57,7 @@ aclspv_id_t aclty_mk_nbar(h_aclspv_ctx_t h_ctx) {
 	/** abstract: a named barrier is a value, never storage. */
 	TAR.m_alignof		= 0;
 	TAR.m_sizeof.m_id	= 0;
-	TAR.m_sizeof.m_lit.m_wrd = 0;
+	aclconst_specsz_set_wrd(&TAR.m_sizeof, 0);
 	TAR.m_field0		|= ACLTY_FIELD0_NOPOD;
 
 	{
