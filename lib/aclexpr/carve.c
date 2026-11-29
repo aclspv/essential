@@ -39,6 +39,7 @@
 #include "./carve/opn/call.h"
 #include "./carve/opn/coop.h"
 #include "./carve/opn/atom.h"
+#include "./carve/opn/group.h"
 #include "./carve/op2/arithmetic.h"
 #include "./carve/op2/cmp.h"
 #include "./carve/op2/shift.h"
@@ -114,6 +115,16 @@ static aclspv_bool_t s_carve(
 
 		case ACLEXPR_OPN_ATOM:
 			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve_opn_atom(
+						rdwr_data
+						, rdwr_prv_idval
+						, rdwr_prv_extra
+						, LST_SCALE_BUF
+						, LST_EXTRA
+						, RET_LITERAL
+						));
+
+		case ACLEXPR_OPN_GROUP:
+			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve_opn_group(
 						rdwr_data
 						, rdwr_prv_idval
 						, rdwr_prv_extra

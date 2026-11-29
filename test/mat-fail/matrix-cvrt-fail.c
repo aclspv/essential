@@ -87,6 +87,8 @@ static const char* s_mk(
 		) {
 	unsigned	i;
 
+	ae2f_ifezerr(c_out) return 0;
+
 	c_out[0] = 0;
 
 	for(i = 0; i < c_num_line; ++i) {

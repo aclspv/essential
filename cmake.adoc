@@ -1,0 +1,411 @@
+= aclspv-essential cmake
+
+[WARNING]
+====
+it is incomplete project. please keep your expectation of this application low.
+====
+
+summary
+
+* this file documents what a BUILD may be told: the `option()`s, the cache variables, and the preprocessor switches.
+* every switch below is a CMake variable of the same name, so it is set on the command line with `-D`, and it becomes a `__`-prefixed macro for the C sources.
+* a switch that this project turns into a macro does so through `aclspv_predef_switch`, see <<predef,predef>>.
+
+[source,sh]
+----
+cmake -S. -Bbuild -DACLSPV_SUPPORT_INTEL=1 -DACLSPV_SCLR_F16=0
+cmake --build build
+----
+
+== options
+
+[[aclspv_llvm_from_source]]
+=== aclspv_llvm_from_source
+
+[quote]
+`aclspv_llvm_from_source` : `OFF`
+
+* build LLVM (and the clang-c library this project links against) from source instead of finding an installed one, even when `find_package(Clang)` would succeed.
+* this is a build-time knob only: it changes where libclang comes from, not what the compiler emits.
+* the source tree is taken from the `ae2f_submod` path, see <<ae2f_submod,ae2f_submod>>. when it is not there it is cloned, which is a long build.
+* leaving it `OFF` still builds LLVM from source when no libclang can be found at all: the search falls back to `clang`, `libclang` and the `.lib` spellings before it gives up.
+
+[[aclspv_essential_shared]]
+=== aclspv_essential_shared
+
+[quote]
+`aclspv_essential_shared` : `ON`
+
+* build `aclspv::essential` as a SHARED object rather than a STATIC one.
+* the internal object libraries (`aclspv-aclcur`, `aclspv-aclexpr`, ...) are built with position-independent code when this is on, so the shared object can hold them.
+* it also decides the default of <<ACLSPV_SHARED,ACLSPV_SHARED>>, which is what decorates the public API for import and export: the two are meant to be set together, and the option wins unless the switch is given explicitly.
+
+[[aclspv_example]]
+=== aclspv_example
+
+[quote]
+`aclspv_example` : `OFF`
+
+* build `example/`, the plain examples that drive the library without a graphics API.
+* the examples are executables outside the test tree, so they are not registered with CTest and are not validated with `spirv-val`.
+* `ae2f_TEST` is independent of this: the test tree is configured by the framework, not by this option.
+
+[[aclspv_example_vk]]
+=== aclspv_example_vk
+
+[quote]
+`aclspv_example_vk` : `OFF`
+
+* build the Vulkan examples under `example/vk/`: they create a device, compile a shader at run time and draw with it.
+* those need a real Vulkan driver and a loader, so they are off by default and are not part of the test run.
+* it is a sub-switch of <<aclspv_example,aclspv_example>> for the Vulkan half of `example/`.
+
+[[aclspv_spv_head_from_source]]
+=== aclspv_spv_head_from_source
+
+[quote]
+`aclspv_spv_head_from_source` : `ON`
+
+* clone `SPIRV-Headers` into the submodule path instead of looking for an installed copy.
+* this is how the SPIR-V enum headers become available: they are found through `find_path`, and the result decides the include directories of `aclspv::common`.
+* the headers are copied through `port89` into `3rdinc/`, converting the C++ spellings into C90 the sources can include, so a change here invalidates the generated headers.
+
+== cache variables
+
+[NOTE]
+====
+these four belong to the `ae2f` framework this project is built on. they are listed because they are set in this project's `CMakeLists.txt` and are the ones a reader is most likely to need. +
+they are `CACHE STRING`, so `-D` overrides them and the value sticks in `CMakeCache.txt`.
+====
+
+[[ae2f_ProjRoot]]
+=== ae2f_ProjRoot
+
+[quote]
+`ae2f_ProjRoot` : `${CMAKE_CURRENT_SOURCE_DIR}`
+
+* the source tree root the framework resolves its own includes and generated files against.
+* this project also uses it to find the submodules and to bake <<ACLSPV_ROOT_PATH,ACLSPV_ROOT_PATH>>.
+
+[[ae2f_BinRoot]]
+=== ae2f_BinRoot
+
+[quote]
+`ae2f_BinRoot` : `${CMAKE_CURRENT_BINARY_DIR}`
+
+* the binary tree root the framework puts its generated sources under.
+
+[[ae2f_submod]]
+=== ae2f_submod
+
+[quote]
+`ae2f_submod` : `.submod`
+
+* the path, RELATIVE to <<ae2f_ProjRoot,ae2f_ProjRoot>>, where the dependencies are cloned.
+* `ae2f/CoreScript`, `ae2f/port89` and, when <<aclspv_spv_head_from_source,aclspv_spv_head_from_source>> is on, `KhronosGroup/SPIRV-Headers` all land under it.
+
+[[ae2f_host]]
+=== ae2f_host
+
+[quote]
+`ae2f_host` : `http://talkischeap.work.gd/`
+
+* the git host the `ae2f` dependencies are cloned from.
+* the Khronos dependencies ignore it and are fetched from `github.com`, which is spelled at the call site.
+
+[[predef]]
+== predef
+
+[quote]
+____
+A predef switch is a CMake variable that becomes one macro. +
+`aclspv_predef_switch(target visibility SWITCH default)` defines `__SWITCH` on the target, and sets the CMake variable to the default when the caller did not. ____
+
+* the macro name is the switch with two leading underscores: `ACLSPV_MATRIX` becomes `__ACLSPV_MATRIX`.
+* a switch given on the command line wins over the default, so `-DACLSPV_MATRIX=0` turns the feature off.
+* the value is pasted verbatim, so a string-valued switch has to be quoted: `-DACLSPV_ROOT_PATH='"/src"'`.
+* the visibility is the target's: `INTERFACE` travels to everything that links the library, `PUBLIC`/`PRIVATE` stay with the module that owns the switch. a PRIVATE switch is therefore a property of THIS BUILD, not something a consumer can read back.
+* switching a feature off does not remove the API that names it: the declaration stays, and a call to it is refused at compile time. that is deliberate — a header whose surface changes with the build flags is one a caller cannot write against.
+
+=== ACLSPV_SHARED
+
+[quote]
+`ACLSPV_SHARED` : `0` | target `aclspv-common` | `INTERFACE`
+
+* decorates the public API for a DLL. when `1`, the declaration expands to the EXPORT decoration while the library is being built and to the IMPORT one in a consumer; the library tells the two apart with `ACLSPVLIB`, which it defines for itself. the build sets this switch from <<aclspv_essential_shared,aclspv_essential_shared>>.
+* when `0` the decoration is empty, so a static build and an ELF build need nothing.
+* it changes no emitted word: it is the visibility of the C API, not of the module the API produces.
+
+=== ACLSPV_SCLR_F8_E4M3
+
+[quote]
+`ACLSPV_SCLR_F8_E4M3` : `1` | target `aclspv-common` | `INTERFACE`
+
+* allows the 8-bit float `ACLSPV_ID_F8_E4M3` to be named, which is what `OpTypeFloat 8` with the E4M3 encoding becomes.
+* with it off, an `__f8_e4m3`-ish declaration is not a scalar this compiler knows, and a conversion or arithmetic that names it is refused.
+* it gates the compile tests in `test/comp-fp8/`.
+* it also gates the literal and type spelling recognition of <<ACLSPV_TYPE_FLOAT_ALIAS,ACLSPV_TYPE_FLOAT_ALIAS>>.
+
+=== ACLSPV_SCLR_F8_E5M2
+
+[quote]
+`ACLSPV_SCLR_F8_E5M2` : `1` | target `aclspv-common` | `INTERFACE`
+
+* the E5M2 half of the 8-bit floats, exactly as <<ACLSPV_SCLR_F8_E4M3,ACLSPV_SCLR_F8_E4M3>>.
+* the two are tested together: `test/comp-fp8/` is configured only when BOTH are on.
+* off means the type is not nameable and any use of it is refused.
+
+=== ACLSPV_SCLR_F16
+
+[quote]
+`ACLSPV_SCLR_F16` : `1` | target `aclspv-common` | `INTERFACE`
+
+* allows the 16-bit float `ACLSPV_ID_F16` (`OpCapability Float16`), which is what `half` becomes.
+* it gates the conversions, the arithmetic and the literal path for `f16`, and the GLSL.std.450 family's `f16` spellings.
+* it gates the compile tests in `test/comp-f16/`.
+* off means `f16` is not a scalar this compiler knows.
+
+=== ACLSPV_SCLR_BF16
+
+[quote]
+`ACLSPV_SCLR_BF16` : `1` | target `aclspv-common` | `INTERFACE`
+
+* allows the bfloat16 type `ACLSPV_ID_BF16` (`OpCapability BFloat16TypeKHR`).
+* it gates the compile tests in `test/comp-bf16/`, and the bfloat16 atomics under `test/atomic-intel-noval/`.
+* off means `bf16` is not a scalar this compiler knows.
+
+=== ACLSPV_BF16_ARITHMETIC
+
+[quote]
+`ACLSPV_BF16_ARITHMETIC` : `1` | target `aclspv-common` | `INTERFACE`
+
+* allows bfloat16 to take part in ARITHMETIC and comparison, which needs `BFloat16ArithmeticEXT`.
+* with it off, `bf16` is a type bfloat16 can be stored in and converted through, but not one it can be added, multiplied or compared in: the carve falls back to widening, or refuses.
+* it is the switch that separates "bf16 as storage" from "bf16 as a number", and the two spell different SPIR-V.
+* it needs <<ACLSPV_SCLR_BF16,ACLSPV_SCLR_BF16>>: with the type off there is nothing to do arithmetic on.
+
+=== ACLSPV_OpCapabilityKernel
+
+[quote]
+`ACLSPV_OpCapabilityKernel` : `0` | target `aclspv-common-essential` | `INTERFACE`
+
+* allows the compiler to ADD `OpCapability Kernel` when a construct needs it, rather than refusing the construct.
+* the paths that ask are the ones only a Kernel module can spell: an opaque struct member (`OpTypeOpaque`), the `SpecConstantOp` bit-cast, and the constant fold of a float subtraction.
+* it is `0` because this project targets SHADER modules by default, and a module that declares both is not what a Vulkan consumer expects.
+* turning it on does not make a module Kernel: it only lets the compiler reach for the capability when nothing else expresses the construct.
+
+=== ACLSPV_OpCapabilityShader
+
+[quote]
+`ACLSPV_OpCapabilityShader` : `1` | target `aclspv-common-essential` | `INTERFACE`
+
+* allows the compiler to ADD `OpCapability Shader` when a construct needs it.
+* the path that asks is `OpTypeRuntimeArray`, which is a Shader construct.
+* it is `1` because a shader module is what this project emits; turning it off leaves the capability to the caller, who then owns declaring it.
+
+=== ACLSPV_CHECK_EXTRA
+
+[quote]
+`ACLSPV_CHECK_EXTRA` : `1` | target `aclspv-common-essential` | `INTERFACE`
+
+* turns the library's internal ASSUMPTIONS into CHECKS: an emitter that would normally assume "this node is a jump" validates the class and the ids first, and reports `ACLSPV_COMPILE_UNHANDLED` when the assumption does not hold.
+* on, a broken internal invariant becomes a diagnostic. off, it becomes `ae2f_assume` and the compiler is free to treat the contradiction as unreachable.
+* it is a debugging aid, not a feature: it changes no emitted word, only what happens when the caller's input has already broken something.
+
+=== ACLSPV_ATTR_ALIASES
+
+[quote]
+`ACLSPV_ATTR_ALIASES` : `0` | target `aclspv-common-essential` | `INTERFACE`
+
+* recognises clang's OWN attributes as aliases of the `annotate` forms this project defines: `reqd_work_group_size`, `flat`, `noperspective` and the like.
+* clang exposes them as an unexposed attribute with an EMPTY spelling, so the alias is recovered by tokenising the cursor's source extent. that only works when the translation unit still has its source, which is why it is opt-in.
+* with it off, only `__attribute__((annotate("aclspv_...")))` is read, as documented in link:aclang.adoc[aclang].
+* it changes no emitted word for a source that spells the `annotate` form.
+
+=== ACLSPV_SYMBOL
+
+[quote]
+`ACLSPV_SYMBOL` : `0` | target `aclspv-common-essential` | `INTERFACE`
+
+[WARNING]
+====
+defined but not referenced by any source in this tree: the macro is produced, and nothing reads it. +
+it is kept so that the build flag a consumer may already pass keeps working; do not rely on it.
+====
+
+* it was the symbol-table switch. a build that sets it gets the same library as one that does not.
+
+=== ACLSPV_ATOMIC_ID
+
+[quote]
+`ACLSPV_ATOMIC_ID` : `0` | target `aclspv-common-essential` | `INTERFACE`
+
+* allocates an id with an ATOMIC increment (`c89atomic_fetch_add_32`) instead of `h->m_id++`.
+* only a build that shares ONE context between several threads needs it. a context is otherwise the caller's to serialise, and the plain increment is what a single-threaded build should pay.
+* it pulls in `c89atomic`; the plain path needs nothing.
+
+=== ACLSPV_OPACC_IDX_MAX
+
+[quote]
+`ACLSPV_OPACC_IDX_MAX` : `64` | target `aclspv-common-essential` | `INTERFACE`
+
+* the depth cap of one `OpAccessChain` index chain: a register VIEW is accumulated in a fixed-size array of this many indices.
+* a subscript chain deeper than this is refused rather than truncated, so it is a limit on the SOURCE shape — `a[i][j][k]...` past the cap — not on the module.
+* raising it costs stack in the view builder; lowering it refuses more shapes.
+
+=== ACLSPV_NO_MALLOC
+
+[quote]
+`ACLSPV_NO_MALLOC` : `1` | target `aclspv-common-essential` | `INTERFACE`
+
+* uses the `ae2f::Sys` page allocator as the DEFAULT allocator instead of `malloc` / `free`.
+* it only decides the default: a caller that passes its own `m_malloc` / `m_free` through `aclspv_usrcfg_t` is unaffected either way.
+* it is what makes the library usable where a heap is absent. the page allocator comes from `ae2f::Sys`, which the library links regardless: with this off it is simply not consulted.
+
+=== ACLSPV_ROOT_PATH
+
+[quote]
+`ACLSPV_ROOT_PATH` : the source tree root | target `aclspv-common-essential` | `INTERFACE`
+
+* the source tree prefix that diagnostics strip from `__FILE__`, so an error names `lib/aclexpr/carve.c:98` instead of the absolute path it was built from.
+* it is baked into the generated error-reporting translation unit, so it has to be a STRING: `-DACLSPV_ROOT_PATH='"/src"'`.
+* it changes nothing but the text of a diagnostic.
+
+=== ACLSPV_TYPE_FLOAT_ALIAS
+
+[quote]
+`ACLSPV_TYPE_FLOAT_ALIAS` : `1` | target `aclspv-aclty` | `PUBLIC`
+
+* recognises the FLOAT spellings a declaration may carry instead of the project's own typedef: `__bf16`, `__nv_bfloat16`, `__f8_e4m3`, `__fp8_e4m3`, `__nv_fp8_e4m3`, `__f8_e5m2`, `__fp8_e5m2`, `__nv_fp8_e5m2`.
+* each spelling is only recognised for a type its own switch enables, so this one does not grant a type: see <<ACLSPV_SCLR_BF16,ACLSPV_SCLR_BF16>>, <<ACLSPV_SCLR_F8_E4M3,ACLSPV_SCLR_F8_E4M3>> and <<ACLSPV_SCLR_F8_E5M2,ACLSPV_SCLR_F8_E5M2>>.
+* with it off, only the `f16` / `bf16` / `f8` typedefs the caller writes reach the scalar table.
+
+=== ACLSPV_MATRIX
+
+[quote]
+`ACLSPV_MATRIX` : `1` | target `aclspv-aclty` | `PUBLIC`
+
+* enables the MATRIX type: a struct of a single array-of-vector, marked by a matrix annotation, is `OpTypeMatrix` rather than a struct.
+* it is the switch behind every `aclspv_mat*` builtin, the `aclspv_rowmgr` / `aclspv_colmgr` markers and the cooperative matrix family.
+* it gates the compile tests in `test/mat/` and the rejections in `test/mat-fail/`.
+* with it off, a matrix is an ordinary struct: it stores and loads, and no matrix instruction can be spelled.
+
+=== ACLMEMCPY
+
+[quote]
+`ACLMEMCPY` : `0` | target `aclspv-aclmem` | `PUBLIC`
+
+* `1` uses the platform's `memcpy`, `0` the in-tree byte loop (`aclmem/memcpy.c`).
+* the default is `0` so the library needs no libc for it; the in-tree path is also the one that copies an unaligned buffer a `memcpy` would be allowed to assume aligned.
+* it changes no emitted word: it is how the compiler copies its own memory.
+
+=== ACLMEMZERO
+
+[quote]
+`ACLMEMZERO` : `0` | target `aclspv-aclmem` | `PUBLIC`
+
+* the `memset` twin of <<ACLMEMCPY,ACLMEMCPY>>: `1` uses the platform's `memset`, `0` the in-tree zeroing loop.
+* it is the one a "no libc" build depends on, so it is `0` by default.
+
+=== ACLSPV_SUPPORT_INTEL
+
+[quote]
+`ACLSPV_SUPPORT_INTEL` : `0` | target `aclspv-aclexpr` | `PRIVATE`
+
+* enables the INTEL VENDOR shapes: the 16-bit integer atomics (`SPV_INTEL_16bit_atomics`) and the bfloat16 atomics.
+* a vendor capability is NEVER added implicitly. with this on, the caller still declares `SPV_INTEL_16bit_atomics` and its capability first, and a missing one is a hard rejection — see link:aclang.adoc[aclang].
+* with it off, the declarations stay and a call to one is refused with `ACLSPV_COMPILE_UNHANDLED_CARVE`.
+* it gates the compile tests in `test/atomic-intel/` (validated) and `test/atomic-intel-noval/` (compile-only, the installed validator does not accept them yet).
+
+=== ACLSPV_SUPPORT_AMD
+
+[quote]
+`ACLSPV_SUPPORT_AMD` : `0` | target `aclspv-aclexpr` | `PRIVATE`
+
+* enables the AMD VENDOR shapes: `aclspv_grp_iadd_nonuniform` and the seven relatives, which are `OpGroupIAddNonUniformAMD` and its siblings under `SPV_AMD_shader_ballot`.
+* those are NOT aliases of anything: the opcodes are the vendor's own, so with this off the builtin names do not exist at all.
+* like the Intel ones, the extension and the capability are checked, never added: the caller declares `SPV_AMD_shader_ballot` and `Groups`, and a missing one is a hard rejection.
+* because nothing is added, the `Operation` operand's own requirement is the caller's too — one of `Kernel`, `GroupNonUniformArithmetic` or `GroupNonUniformBallot` — and a module with none of them is refused rather than emitted. `Kernel` keeps the module at 1.0 but forbids SIGNED integer types, so in practice the non-uniform route is the one taken, and that means SPIR-V 1.3.
+* it gates the compile tests in `test/comp-amd/`.
+
+=== ACLSPV_SUPPORT_NV
+
+[quote]
+`ACLSPV_SUPPORT_NV` : `0` | target `aclspv-aclexpr` | `PRIVATE`
+
+* enables the NVIDIA VENDOR name `SPV_NV_shader_subgroup_partitioned`, which is the pre-ratification spelling of `SPV_EXT_shader_subgroup_partitioned`.
+* the two name the SAME instruction (`5296`) and the SAME capability (`5297`) — the headers keep the NV names as aliases — so there is no NV instruction to turn on. what this switch decides is whether a module that declared the NV spelling is RECOGNISED as having met the requirement, or is asked for the EXT one too.
+* with it off the NV spelling is not looked at, and the requirement is met the ordinary way, by adding `SPV_EXT_shader_subgroup_partitioned`.
+* `aclspv_subgrp_partition` and the partitioned operation words are core-plus-EXT and need no vendor flag: this is not the switch that enables them.
+* it gates the compile tests in `test/comp-nv/`.
+
+=== ACLSPV_MATH_LITERAL
+
+[quote]
+`ACLSPV_MATH_LITERAL` : `1` | target `aclspv-aclexpr` | `PRIVATE`
+
+* folds a GLSL.std.450 call whose operand is a LITERAL at compile time, using the host's `libm`, and emits an `OpConstant` instead of an `OpExtInst`.
+* it is what makes `sin(0.5f)` a constant word rather than an instruction, which matters because a constant that reached the module as an instruction would still have to be computed by the driver.
+* it links `libm` when CMake finds it; with it off, every math call is an `OpExtInst` and no `libm` is needed.
+* it is `1` because a constant that reached the module as an instruction still has to be computed by the driver, which is the thing a shader usually cannot afford.
+
+=== ACLSPV_MATH_DEFUALT
+
+[quote]
+`ACLSPV_MATH_DEFUALT` : `ACLSPV_ID_F32` | target `aclspv-aclexpr` | `PRIVATE`
+
+[WARNING]
+====
+defined but not referenced by any source in this tree: the macro is produced, and nothing reads it. +
+the spelling is the one the build uses (`DEFUALT`, not `DEFAULT`); it is kept as-is so a consumer's flag keeps working.
+====
+
+* it was meant to be the scalar type a math builtin falls back to when a spelling fixes no type. the fallback is spelled in the lane itself today.
+
+=== ACLSPV_MATH_NR
+
+[quote]
+`ACLSPV_MATH_NR` : `0` | target `aclspv-aclexpr` | `PRIVATE`
+
+* enables the NEWTON-RAPHSON `rsqrt` lowering: `1 / sqrt(x)` expanded into a magic-constant estimate plus a fixed number of refinement steps, using only arithmetic.
+* it is `0` and marked "not ready" in the build: the expansion is there, and it is not what the project wants to emit yet.
+* with it off, `rsqrt` is the `OpExtInst` the instruction set gives, which is one instruction instead of a dozen.
+
+=== ACLSPV_MATH_NR_RSQRTF_MAGIC
+
+[quote]
+`ACLSPV_MATH_NR_RSQRTF_MAGIC` : `0x5f375a86` | target `aclspv-aclexpr` | `PRIVATE`
+
+* the initial guess of the Newton-Raphson `rsqrt`: the bit pattern the float is reinterpreted from before the refinement steps.
+* it is only read when <<ACLSPV_MATH_NR,ACLSPV_MATH_NR>> is on.
+* the default is the usual `float` magic constant, and it is an approximation: it decides the ANSWER, not a shape.
+
+=== ACLSPV_MATH_NR_IT
+
+[quote]
+`ACLSPV_MATH_NR_IT` : `2` | target `aclspv-aclexpr` | `PRIVATE`
+
+* how many refinement steps follow the initial guess: each one roughly doubles the correct mantissa bits.
+* it is only read when <<ACLSPV_MATH_NR,ACLSPV_MATH_NR>> is on, and it is what buys accuracy at the cost of instructions.
+
+=== ACLSPV_MAX_OPRND
+
+[quote]
+`ACLSPV_MAX_OPRND` : `0x100` | target `aclspv-aclcur` and `aclspv-aclexpr` | `PRIVATE`
+
+* the operand cap of one variable-arity instruction: an `ACLCUR_OPX` node's operand chain, and the fixed accumulator a carve builds its operand list in.
+* a call or a construct that needs more is refused rather than split, so it is a limit on the SOURCE shape — a call with this many arguments — not on the module.
+* the two libraries read the same value on purpose: the carve fills the array the cursor emits from.
+
+== test helpers
+
+[NOTE]
+====
+these are functions in `cmake/test.cmake`, not switches. they are what the project calls to register a test together with its module and its validation, so a reader adding a test needs them.
+====
+
+* `aclspv_CoreTestTentVerbose(library dir)` registers every `*.c` under `dir` as a test (`*.c*` when the framework was told C++ is available) AND, when `spirv-val` was found, a `Test-spirv-val-*` that validates the module the test wrote.
+* `aclspv_test_cxx(library dir)` does the same for `*.cc`.
+* `ae2f_CoreTestTentVerbose(library dir)` is the plain registration: a directory of tests that write NO module and therefore carry no `spirv-val`. the rejection tests use this one.
+* `aclspv_spv_target()` adds the `aclspv-spv` target, which materialises every module the compile tests can write without running the tests.
+* a test writes its module to `ACLTEST_OUT`, which the build defines per target as `result-<ext>-<name>.spv` in the test's binary directory. the name is derived from the source file, so a validator test is registered from the same value instead of a hand-kept table.

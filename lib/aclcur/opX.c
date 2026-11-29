@@ -341,6 +341,61 @@ aclspv_id_t aclcur_cfg_atomic(
 	return id;
 }
 
+aclspv_id_t aclcur_cfg_group(
+		enum SpvOp_	c_op,
+		aclty_id_t	c_ty,
+		const aclspv_vid_t c_os[],
+		aclspv_wrd_t	c_num,
+		const unsigned char* c_is_val,
+		h_aclspv_ctx_t	h_ctx
+		) {
+	aclspv_id_t	id;
+	h_aclcur_t	p;
+	aclspv_wrd_t	i;
+
+	unless(c_num)
+		return 0;
+
+	if(c_num > __ACLSPV_MAX_OPRND)
+		return 0;
+
+	/** every VALUE operand must resolve, exactly as aclcur_cfg_opxv requires;
+	 * the literal words are emitted as written. this runs BEFORE the node is
+	 * allocated, so a rejected operand leaves no instruction behind. */
+	for(i = 0; i < c_num; ++i) {
+		unless(c_is_val[i]) continue;
+
+		ae2f_ifezerr(aclcur_get_load(c_os[i], h_ctx).m_val)
+			return 0;
+	}
+
+	/** NO dedup: `OpGroupNonUniformElect` elects one invocation, and the quad
+	 * forms are convergence control — two equal calls are two instructions. */
+	ae2f_ifezerr(id = s_cfg_opx_build(
+				0
+				, c_op
+				, c_ty
+				, 0, 0
+				, c_os
+				, c_num
+				, c_num
+				, 0
+				, c_is_val
+				, 0
+				, h_ctx))
+		return 0;
+
+	/** a group result may be discarded while the instruction still matters:
+	 * a `quad_all` at a merge point controls convergence whether or not its
+	 * value is read. */
+	ae2f_ifezerr(p = aclcur_get_node(id, h_ctx))
+		return id;
+
+	p->m_flag0 |= aclcur_flag0(ACLCUR_FLAG0_EFFECT);
+
+	return id;
+}
+
 aclspv_id_t aclcur_cfg_extinst(
 		aclspv_id_reserved_t	c_newid_opt,
 		aclty_id_t		c_ty,

@@ -103,8 +103,7 @@ aclspv_id_t aclcur_cfg_call(
 		);
 
 /** one atomic instruction: like aclcur_cfg_opx, but NEVER deduplicated and
- * always carries ACLCUR_FLAG0_EFFECT.
- *
+ * always carries ACLCUR_FLAG0_EFFECT. *
  * two atomic accesses to one location are two accesses: folding them into one
  * changes the program (an atomic increment invoked twice must increment
  * twice), so the ordinary opX dedup is wrong here. an atomic result may also
@@ -121,8 +120,26 @@ aclspv_id_t aclcur_cfg_atomic(
 		h_aclspv_ctx_t	h_ctx
 		);
 
-/** SpvOpExtInst: [type][result][set id][instruction][operands...] */
-aclspv_id_t aclcur_cfg_extinst(
+/** one group / subgroup instruction: like aclcur_cfg_opxv — the value operands
+ * are referenced and resolved, the others emitted verbatim — but NEVER
+ * deduplicated and always carrying ACLCUR_FLAG0_EFFECT.
+ *
+ * `OpGroupNonUniformElect` picks ONE invocation, and the quad forms are
+ * convergence control: two equal calls are not one instruction, and neither may
+ * be dropped because its result is unused. the reason is the same one an atomic
+ * gives — the instruction is not a pure function of its operands.
+ *
+ * @see aclcur_cfg_opxv for the mixed value / raw operand form. */
+aclspv_id_t aclcur_cfg_group(
+		enum SpvOp_	c_op,
+		aclty_id_t	c_ty,
+		const aclspv_vid_t c_os[],
+		aclspv_wrd_t	c_num,
+		const unsigned char* c_is_val,
+		h_aclspv_ctx_t	h_ctx
+		);
+
+/** SpvOpExtInst: [type][result][set id][instruction][operands...] */aclspv_id_t aclcur_cfg_extinst(
 		aclspv_id_reserved_t	c_newid_opt,
 		aclty_id_t		c_ty,
 		aclspv_id_t		c_set,

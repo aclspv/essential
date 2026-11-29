@@ -1277,6 +1277,56 @@ ____
 | <<aclspv_atom,`aclspv_atom_and`>> | `OpAtomicAnd`
 | <<aclspv_atom,`aclspv_atom_or`>> | `OpAtomicOr`
 | <<aclspv_atom,`aclspv_atom_xor`>> | `OpAtomicXor`
+| <<aclspv_grp,`aclspv_grp_all`>> | `OpGroupAll`
+| <<aclspv_grp,`aclspv_grp_any`>> | `OpGroupAny`
+| <<aclspv_grp,`aclspv_grp_broadcast`>> | `OpGroupBroadcast`
+| <<aclspv_grp,`aclspv_grp_iadd`>> | `OpGroupIAdd`
+| <<aclspv_grp,`aclspv_grp_fadd`>> | `OpGroupFAdd`
+| <<aclspv_grp,`aclspv_grp_fmin`>> | `OpGroupFMin`
+| <<aclspv_grp,`aclspv_grp_umin`>> | `OpGroupUMin`
+| <<aclspv_grp,`aclspv_grp_smin`>> | `OpGroupSMin`
+| <<aclspv_grp,`aclspv_grp_fmax`>> | `OpGroupFMax`
+| <<aclspv_grp,`aclspv_grp_umax`>> | `OpGroupUMax`
+| <<aclspv_grp,`aclspv_grp_smax`>> | `OpGroupSMax`
+| <<aclspv_grp,`aclspv_grp_iadd_nonuniform`>> | `OpGroupIAddNonUniformAMD` (`SPV_AMD_shader_ballot`)
+| <<aclspv_subgrp,`aclspv_subgrp_elect`>> | `OpGroupNonUniformElect`
+| <<aclspv_subgrp,`aclspv_subgrp_all`>> | `OpGroupNonUniformAll`
+| <<aclspv_subgrp,`aclspv_subgrp_any`>> | `OpGroupNonUniformAny`
+| <<aclspv_subgrp,`aclspv_subgrp_all_equal`>> | `OpGroupNonUniformAllEqual`
+| <<aclspv_subgrp,`aclspv_subgrp_ballot`>> | `OpGroupNonUniformBallot`
+| <<aclspv_subgrp,`aclspv_subgrp_inverse_ballot`>> | `OpGroupNonUniformInverseBallot`
+| <<aclspv_subgrp,`aclspv_subgrp_ballot_bit_extract`>> | `OpGroupNonUniformBallotBitExtract`
+| <<aclspv_subgrp,`aclspv_subgrp_ballot_bit_count`>> | `OpGroupNonUniformBallotBitCount`
+| <<aclspv_subgrp,`aclspv_subgrp_ballot_find_lsb`>> | `OpGroupNonUniformBallotFindLSB`
+| <<aclspv_subgrp,`aclspv_subgrp_ballot_find_msb`>> | `OpGroupNonUniformBallotFindMSB`
+| <<aclspv_subgrp,`aclspv_subgrp_broadcast`>> | `OpGroupNonUniformBroadcast`
+| <<aclspv_subgrp,`aclspv_subgrp_broadcast_first`>> | `OpGroupNonUniformBroadcastFirst`
+| <<aclspv_subgrp,`aclspv_subgrp_shuffle`>> | `OpGroupNonUniformShuffle`
+| <<aclspv_subgrp,`aclspv_subgrp_shuffle_xor`>> | `OpGroupNonUniformShuffleXor`
+| <<aclspv_subgrp,`aclspv_subgrp_shuffle_up`>> | `OpGroupNonUniformShuffleUp`
+| <<aclspv_subgrp,`aclspv_subgrp_shuffle_down`>> | `OpGroupNonUniformShuffleDown`
+| <<aclspv_subgrp,`aclspv_subgrp_iadd`>> | `OpGroupNonUniformIAdd`
+| <<aclspv_subgrp,`aclspv_subgrp_fadd`>> | `OpGroupNonUniformFAdd`
+| <<aclspv_subgrp,`aclspv_subgrp_imul`>> | `OpGroupNonUniformIMul`
+| <<aclspv_subgrp,`aclspv_subgrp_fmul`>> | `OpGroupNonUniformFMul`
+| <<aclspv_subgrp,`aclspv_subgrp_smin`>> | `OpGroupNonUniformSMin`
+| <<aclspv_subgrp,`aclspv_subgrp_umin`>> | `OpGroupNonUniformUMin`
+| <<aclspv_subgrp,`aclspv_subgrp_fmin`>> | `OpGroupNonUniformFMin`
+| <<aclspv_subgrp,`aclspv_subgrp_smax`>> | `OpGroupNonUniformSMax`
+| <<aclspv_subgrp,`aclspv_subgrp_umax`>> | `OpGroupNonUniformUMax`
+| <<aclspv_subgrp,`aclspv_subgrp_fmax`>> | `OpGroupNonUniformFMax`
+| <<aclspv_subgrp,`aclspv_subgrp_bitwise_and`>> | `OpGroupNonUniformBitwiseAnd`
+| <<aclspv_subgrp,`aclspv_subgrp_bitwise_or`>> | `OpGroupNonUniformBitwiseOr`
+| <<aclspv_subgrp,`aclspv_subgrp_bitwise_xor`>> | `OpGroupNonUniformBitwiseXor`
+| <<aclspv_subgrp,`aclspv_subgrp_logical_and`>> | `OpGroupNonUniformLogicalAnd`
+| <<aclspv_subgrp,`aclspv_subgrp_logical_or`>> | `OpGroupNonUniformLogicalOr`
+| <<aclspv_subgrp,`aclspv_subgrp_logical_xor`>> | `OpGroupNonUniformLogicalXor`
+| <<aclspv_subgrp,`aclspv_subgrp_quad_broadcast`>> | `OpGroupNonUniformQuadBroadcast`
+| <<aclspv_subgrp,`aclspv_subgrp_quad_swap`>> | `OpGroupNonUniformQuadSwap`
+| <<aclspv_subgrp,`aclspv_subgrp_quad_all`>> | `OpGroupNonUniformQuadAllKHR` (`SPV_KHR_quad_control`)
+| <<aclspv_subgrp,`aclspv_subgrp_quad_any`>> | `OpGroupNonUniformQuadAnyKHR` (`SPV_KHR_quad_control`)
+| <<aclspv_subgrp,`aclspv_subgrp_rotate`>> | `OpGroupNonUniformRotateKHR` (`SPV_KHR_subgroup_rotate`)
+| <<aclspv_subgrp,`aclspv_subgrp_partition`>> | `OpGroupNonUniformPartitionEXT` (`SPV_EXT_shader_subgroup_partitioned`)
 |===
 
 the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names belong to clang, and the compiler only recognises the ones it lowers. the prefix is reserved all the same — a body under it is `ACLSPV_COMPILE_BUILTIN_BODY`, see <<restriction,Restriction>>.
@@ -1758,6 +1808,126 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 
 <span style="color:#a99ba3;font-style:italic">/* workgroup scope, acquire+release */</span>
 <span style="color:#6fa6a8">*</span><span style="color:#d8ccd3">out</span> <span style="color:#6fa6a8">=</span> <span style="color:#7ba9c4">aclspv_atom_add</span><span style="color:#857780">(</span><span style="color:#d8ccd3">out</span><span style="color:#857780">,</span> <span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d99462">8</span><span style="color:#857780">,</span> <span style="color:#6fa6a8">*</span><span style="color:#d8ccd3">out</span><span style="color:#857780">)</span><span style="color:#857780">;</span></pre>
+</div>
+++++
+
+[[aclspv_grp]]
+=== aclspv_grp
+
+[quote]
+`aclspv_grp_all(scope, predicate)` +
+`aclspv_grp_any(scope, predicate)` +
+`aclspv_grp_broadcast(scope, value, local_id)` +
+`aclspv_grp_iadd(scope, operation, x)` +
+`aclspv_grp_fadd(scope, operation, x)` +
+`aclspv_grp_fmin(scope, operation, x)` +
+`aclspv_grp_umin(scope, operation, x)` +
+`aclspv_grp_smin(scope, operation, x)` +
+`aclspv_grp_fmax(scope, operation, x)` +
+`aclspv_grp_umax(scope, operation, x)` +
+`aclspv_grp_smax(scope, operation, x)`
+
+[WARNING]
+====
+`aclspv_grp_*` is the UNIFORM group family — `OpGroupAll` and its siblings, the `Groups` capability. +
+the shader-friendly family is <<aclspv_subgrp,`aclspv_subgrp_*`>>, the non-uniform one.
+====
+
+* the argument order is the SPIR-V OPERAND order: `Execution`, then — for the arithmetic forms — `Operation`, then the values.
+* the two are not the same kind of thing. `scope` is an `IdScope`, an ID, so it is an ordinary value the compiler emits as an unsigned 32-bit constant; `operation` is a LITERAL of the instruction, spelled in the call as one of `SpvGroupOperation` — `0` reduce, `1` inclusive scan, `2` exclusive scan, `3` clustered reduce, `6` / `7` / `8` the partitioned forms.
+* `all` / `any` / `broadcast` are `OpCapability Groups` alone, which is core in SPIR-V 1.0.
+* the arithmetic forms are `Groups` for the instruction, but their `Operation` operand is enabled by `Kernel` or by one of the shader non-uniform capabilities — never by `Groups` alone. a SHADER module therefore gains `OpCapability GroupNonUniformArithmetic` with them, which drags in `GroupNonUniform` and with it SPIR-V 1.3; a module that already declares `Kernel` stays at 1.0.
+* `f16` / `bf16` operands need the capability the type layer adds when the type is made.
+* an operand the instruction constrains structurally is refused rather than converted: `scope` and `local_id` must be 32-bit integers, and `predicate` a scalar.
+* the result is the value's own type for `broadcast` and the arithmetic forms, and `bool` for `all` / `any`.
+* the vendor `SPV_AMD_shader_ballot` forms — `aclspv_grp_iadd_nonuniform` and the seven relatives — are `OpGroupIAddNonUniformAMD` and its siblings. they are NEVER added implicitly: the caller declares `SPV_AMD_shader_ballot` and `Groups` first, and a missing one is a hard rejection. the build must also enable `ACLSPV_SUPPORT_AMD` (off by default; `-DACLSPV_SUPPORT_AMD=1`).
+* because nothing is added for those calls, the `Operation` operand's own requirement is the caller's too: it must be satisfied either by `Kernel` — which keeps the module at SPIR-V 1.0 — or by `GroupNonUniformArithmetic`, which is what the non-vendor forms get added for them.
+* a group instruction is not deduplicated into an equal one and is emitted even when its result is unused: `elect` is non-deterministic and the quad forms control convergence.
+* `OpGroupWaitEvents` is NOT lowered: it is `Kernel`-only and takes `OpTypeEvent` operands — event objects the compiler has no type for — so it waits for a way to name one before it can be spelled.
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#d0aa68">unsigned</span> <span style="color:#d0aa68">int</span> <span style="color:#d8ccd3">u32</span><span style="color:#857780">;</span>
+<span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#d8ccd3">_Bool</span> <span style="color:#d8ccd3">b32</span><span style="color:#857780">;</span>
+
+<span style="color:#d0aa68;font-weight:bold">b32</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_grp_all</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">scope</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">b32</span> <span style="color:#d8ccd3">predicate</span><span style="color:#857780">)</span><span style="color:#857780">;</span>
+<span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_grp_iadd</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">scope</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">operation</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">x</span><span style="color:#857780">)</span><span style="color:#857780">;</span>
+
+<span style="color:#a99ba3;font-style:italic">/* workgroup scope, reduce */</span>
+<span style="color:#d0aa68;font-weight:bold">b32</span> <span style="color:#d8ccd3">every</span> <span style="color:#857780">=</span> <span style="color:#7ba9c4">aclspv_grp_all</span><span style="color:#857780">(</span><span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d8ccd3">v</span> <span style="color:#6fa6a8">!=</span> <span style="color:#d99462">0</span><span style="color:#857780">)</span><span style="color:#857780">;</span>
+<span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">total</span> <span style="color:#857780">=</span> <span style="color:#7ba9c4">aclspv_grp_iadd</span><span style="color:#857780">(</span><span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d99462">0</span><span style="color:#857780">,</span> <span style="color:#d8ccd3">v</span><span style="color:#857780">)</span><span style="color:#857780">;</span></pre>
+</div>
+++++
+
+[[aclspv_subgrp]]
+=== aclspv_subgrp
+
+[quote]
+`aclspv_subgrp_elect(scope)` +
+`aclspv_subgrp_all(scope, predicate)` +
+`aclspv_subgrp_any(scope, predicate)` +
+`aclspv_subgrp_all_equal(scope, value)` +
+`aclspv_subgrp_ballot(scope, predicate)` +
+`aclspv_subgrp_inverse_ballot(scope, mask)` +
+`aclspv_subgrp_ballot_bit_extract(scope, mask, index)` +
+`aclspv_subgrp_ballot_bit_count(scope, operation, mask)` +
+`aclspv_subgrp_ballot_find_lsb(scope, mask)` +
+`aclspv_subgrp_ballot_find_msb(scope, mask)` +
+`aclspv_subgrp_broadcast(scope, value, invocation)` +
+`aclspv_subgrp_broadcast_first(scope, value)` +
+`aclspv_subgrp_shuffle(scope, value, invocation)` +
+`aclspv_subgrp_shuffle_xor(scope, value, mask)` +
+`aclspv_subgrp_shuffle_up(scope, value, delta)` +
+`aclspv_subgrp_shuffle_down(scope, value, delta)` +
+`aclspv_subgrp_iadd(scope, operation, x [, cluster_size])` +
+`aclspv_subgrp_fadd(scope, operation, x [, cluster_size])` +
+`aclspv_subgrp_imul(scope, operation, x [, cluster_size])` +
+`aclspv_subgrp_fmul(scope, operation, x [, cluster_size])` +
+`aclspv_subgrp_smin(scope, operation, x [, cluster_size])` +
+`aclspv_subgrp_umin(scope, operation, x [, cluster_size])` +
+`aclspv_subgrp_fmin(scope, operation, x [, cluster_size])` +
+`aclspv_subgrp_smax(scope, operation, x [, cluster_size])` +
+`aclspv_subgrp_umax(scope, operation, x [, cluster_size])` +
+`aclspv_subgrp_fmax(scope, operation, x [, cluster_size])` +
+`aclspv_subgrp_bitwise_and(scope, operation, x [, cluster_size])` +
+`aclspv_subgrp_bitwise_or(scope, operation, x [, cluster_size])` +
+`aclspv_subgrp_bitwise_xor(scope, operation, x [, cluster_size])` +
+`aclspv_subgrp_logical_and(scope, operation, x [, cluster_size])` +
+`aclspv_subgrp_logical_or(scope, operation, x [, cluster_size])` +
+`aclspv_subgrp_logical_xor(scope, operation, x [, cluster_size])` +
+`aclspv_subgrp_quad_broadcast(scope, value, index)` +
+`aclspv_subgrp_quad_swap(scope, value, direction)` +
+`aclspv_subgrp_quad_all(predicate)` +
+`aclspv_subgrp_quad_any(predicate)` +
+`aclspv_subgrp_rotate(scope, value, delta [, cluster_size])` +
+`aclspv_subgrp_partition(value)`
+
+* emits the SPIR-V "Non-Uniform Instructions": `OpGroupNonUniformElect` and its siblings. the argument order is the SPIR-V operand order, so `Execution` — the scope — comes first and `Operation` second; the two exceptions are `quad_all` / `quad_any`, which act on the implicit quad and take no scope, and `partition`, which takes only its value.
+* `GroupNonUniform` is introduced in SPIR-V 1.3 and every subclass lists it as a prerequisite, so the module gains it together with the subclass the instruction needs, and the version must be 1.3 or later. a module the compiler builds at 1.0 refuses the call rather than emitting it.
+* the subclass capability is the instruction's: `GroupNonUniformVote` for `all` / `any` / `all_equal`, `GroupNonUniformBallot` for the ballot family, `GroupNonUniformShuffle` for `shuffle` / `shuffle_xor`, `GroupNonUniformShuffleRelative` for `shuffle_up` / `shuffle_down`, `GroupNonUniformQuad` for the quad forms, and `GroupNonUniformArithmetic` (or `GroupNonUniformClustered`) for the arithmetic, bitwise and logical forms.
+* the RESULT is fixed by the instruction: a scalar `bool` for `elect`, the votes and the ballot extraction; a four-component 32-bit vector for `ballot`; a 32-bit integer for `ballot_bit_count` and the two bit searches; and the value operand's own type for everything else. a declaration that says otherwise is refused.
+* `operation` is a LITERAL, `SpvGroupOperation`: `0` reduce, `1` inclusive scan, `2` exclusive scan, `3` clustered reduce, and `6` / `7` / `8` for the partitioned forms of `SPV_EXT_shader_subgroup_partitioned`.
+* the trailing `cluster_size` is OPTIONAL and the ARGUMENT COUNT decides which form was written: `aclspv_subgrp_iadd(s, op, x)` reduces the whole group, `aclspv_subgrp_iadd(s, op, x, n)` reduces in clusters of `n`. the clustered form demands `operation` `3` and adds `GroupNonUniformClustered`. `rotate` takes one too, without any operation word.
+* `scope`, `invocation`, `index`, `direction`, `mask`, `delta` and `cluster_size` are unsigned 32-bit integers in the instruction, so an `int` literal is converted for them. a ballot mask must already be `uvec4`: there is no converting one.
+* `SPV_KHR_quad_control` (`quad_all` / `quad_any`), `SPV_KHR_subgroup_rotate` (`rotate`) and `SPV_EXT_shader_subgroup_partitioned` (`partition`, and the partitioned operation words) are added IMPLICITLY, together with the capability that defines them — the call already names the feature.
+* that last one has TWO extension spellings for one thing: `SPV_NV_shader_subgroup_partitioned` is the NVIDIA name and `SPV_EXT_shader_subgroup_partitioned` the ratified one. they define the SAME instruction (`5296`) and the SAME capability (`5297`) — the headers name the enumerants `...EXT` and keep the NV names as aliases — so `OpGroupNonUniformPartitionNV` is not a second instruction to lower, and a caller who declared the NV spelling has already met the requirement: that name is left alone and only the capability is added.
+* that NVIDIA name is a VENDOR name, so it is honoured only with `ACLSPV_SUPPORT_NV` (off by default; `-DACLSPV_SUPPORT_NV=1`). without it the compiler does not look at the NV spelling at all and the requirement is met the ordinary way, by `SPV_EXT_shader_subgroup_partitioned`. the instruction itself is unaffected either way — `aclspv_subgrp_partition` and the partitioned operation words are core-plus-EXT and need no vendor flag.
+* a group instruction is not deduplicated into an equal one and is emitted even when its result is unused: `elect` picks exactly one invocation, and the quad forms control convergence.
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#d0aa68">unsigned</span> <span style="color:#d0aa68">int</span> <span style="color:#d8ccd3">u32</span><span style="color:#857780">;</span>
+<span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#d8ccd3">_Bool</span> <span style="color:#d8ccd3">b32</span><span style="color:#857780">;</span>
+<span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d0aa68">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">ext_vector_type</span><span style="color:#857780">(</span><span style="color:#d99462">4</span><span style="color:#857780">)))</span> <span style="color:#d8ccd3">u32x4</span><span style="color:#857780">;</span>
+
+<span style="color:#d0aa68;font-weight:bold">b32</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_subgrp_elect</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">scope</span><span style="color:#857780">)</span><span style="color:#857780">;</span>
+<span style="color:#d0aa68;font-weight:bold">u32x4</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_subgrp_ballot</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">scope</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">b32</span> <span style="color:#d8ccd3">predicate</span><span style="color:#857780">)</span><span style="color:#857780">;</span>
+<span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_subgrp_iadd</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">scope</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">operation</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">x</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">cluster_size</span><span style="color:#857780">)</span><span style="color:#857780">;</span>
+
+<span style="color:#a99ba3;font-style:italic">/* subgroup scope */</span>
+<span style="color:#d0aa68;font-weight:bold">u32x4</span> <span style="color:#d8ccd3">mask</span> <span style="color:#857780">=</span> <span style="color:#7ba9c4">aclspv_subgrp_ballot</span><span style="color:#857780">(</span><span style="color:#d99462">3</span><span style="color:#857780">,</span> <span style="color:#d8ccd3">v</span> <span style="color:#6fa6a8">!=</span> <span style="color:#d99462">0</span><span style="color:#857780">)</span><span style="color:#857780">;</span>
+<span style="color:#a99ba3;font-style:italic">/* clustered reduce, clusters of 4 */</span>
+<span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">c</span> <span style="color:#857780">=</span> <span style="color:#7ba9c4">aclspv_subgrp_iadd</span><span style="color:#857780">(</span><span style="color:#d99462">3</span><span style="color:#857780">,</span> <span style="color:#d99462">3</span><span style="color:#857780">,</span> <span style="color:#d8ccd3">v</span><span style="color:#857780">,</span> <span style="color:#d99462">4</span><span style="color:#857780">)</span><span style="color:#857780">;</span></pre>
 </div>
 ++++
 

@@ -244,7 +244,105 @@ enum ACLEXPR_OP_ {
 
 	/** `aclspv_mat_coop_len(m)`: OpCooperativeMatrixLengthKHR, the component
 	 * count the implementation gives that matrix type. */
-	ACLEXPR_OPN_COOPLEN
+	ACLEXPR_OPN_COOPLEN,
+
+	/** one `aclspv_grp_*` / `aclspv_subgrp_*` builtin: a group or subgroup
+	 * (non-uniform) instruction from SPIR-V 3.3.21. ONE lane lowers forty-odd
+	 * of them, so the concrete SpvOp rides ACLEXPR_OPBINCFG_SPECCONSTANTOP
+	 * instead of a distinct ACLEXPR_OP_ per instruction — the same split
+	 * ACLEXPR_OPN_ATOM makes for the atomics.
+	 *
+	 * the execution scope and the `GroupOperation` word are the two operands
+	 * that are not free values: the scope has to be a CONSTANT, and the
+	 * operation is a LITERAL of the instruction rather than an id at all.
+	 * the scope is still an operand — an `IdScope` is an id — so it is
+	 * cascaded and made the u32 the instruction wants; the operation rides
+	 * the scale's meta extras and is emitted verbatim. */
+	ACLEXPR_OPN_GROUP
+};
+
+/** what a group instruction needs besides its operand ids.
+ *
+ * these sit in the scale's meta extras, AFTER the operand extras: meta extra
+ * `i` is `extras[NUMOPRND + i]`, resolved through the same index the operand
+ * extras use — see the record layout in this header. */
+enum ACLEXPR_GROUP_CONST_ {
+	/** the `GroupOperation` word, which IS a literal of the instruction. */
+	ACLEXPR_GROUP_CONST_GROUPOP,
+	/** which of the optional operands the instruction carries, see
+	 * ACLEXPR_GROUP_SHAPE_. */
+	ACLEXPR_GROUP_CONST_SHAPE,
+	/** what the declared result is allowed to be, see
+	 * ACLEXPR_GROUP_RES_. it rides the scale because the rule is a property
+	 * of the table the visit already matched, not of the opcode name. */
+	ACLEXPR_GROUP_CONST_RES,
+	/** the kind of each value operand, packed 8 bits apiece (see
+	 * ACLEXPR_GROUP_VAL_): operand 0 is the low byte. */
+	ACLEXPR_GROUP_CONST_VALKIND,
+	ACLEXPR_GROUP_CONST_MAX
+};
+
+/** the operands a group instruction carries, beyond its value operands.
+ *
+ * the bits are derived ONCE, from the builtin's table entry, and carried to
+ * the carve: re-deriving them from the opcode there would put the same
+ * knowledge in two places. */
+enum ACLEXPR_GROUP_SHAPE_ {
+	/** operand 0 is the execution scope. */
+	ACLEXPR_GROUP_SHAPE_SCOPE	= 0x1,
+	/** the instruction takes a `GroupOperation` literal. */
+	ACLEXPR_GROUP_SHAPE_GROUPOP	= 0x2,
+	/** the instruction takes the optional trailing `ClusterSize`. */
+	ACLEXPR_GROUP_SHAPE_CLUSTER	= 0x4
+};
+
+/** what a group instruction's declared result may be.
+ *
+ * the rule belongs to the instruction, so it is looked up with the builtin and
+ * carried to the carve rather than re-decided there. */
+enum ACLEXPR_GROUP_RES_ {
+	/** the result is the value operand's own type, which spir-v requires to
+	 * be identical — the arithmetic, shuffle and broadcast forms. */
+	ACLEXPR_GROUP_RES_SAME,
+	/** a scalar bool: the vote, elect and ballot-extract forms. */
+	ACLEXPR_GROUP_RES_BOOL,
+	/** a four-component 32-bit unsigned vector: the ballot mask. */
+	ACLEXPR_GROUP_RES_BALLOT,
+	/** a 32-bit integer scalar: the ballot count and the bit searches. */
+	ACLEXPR_GROUP_RES_I32
+};
+
+/** what one value operand is allowed to be.
+ *
+ * the rule is the instruction's, so it travels with the builtin the way the
+ * result rule does, and the operand ids alone cannot carry it: an id says
+ * nothing about the type it names. */
+enum ACLEXPR_GROUP_VAL_ {
+	/** the execution scope: an `IdScope` operand the caller wrote as an
+	 * integer constant expression, made the u32 the instruction wants. */
+	ACLEXPR_GROUP_VAL_SCOPE,
+	/** anything the instruction can take — the arithmetic operands, whose type
+	 * the result type already constrains. */
+	ACLEXPR_GROUP_VAL_ANY,
+	/** a scalar bool: a predicate, or the value an equal-vote reads. */
+	ACLEXPR_GROUP_VAL_BOOL,
+	/** the four-component 32-bit ballot mask. */
+	ACLEXPR_GROUP_VAL_BALLOT,
+	/** a 32-bit integer scalar: an invocation index, a delta, a direction
+	 * or a cluster size. */
+	ACLEXPR_GROUP_VAL_I32,
+	ACLEXPR_GROUP_VAL_MAX
+};
+
+/** the largest value-operand count a group instruction takes.
+ *
+ * `OpGroupBroadcast` and the shuffles take two values; the arithmetic forms
+ * take an operation plus one, and a cluster size is one more, so three values
+ * plus the scope is the ceiling. */
+enum {
+	ACLEXPR_GROUP_MAX_VAL	= 4,
+	/** one per ACLEXPR_GROUP_CONST_. */
+	ACLEXPR_GROUP_MAX_CONST	= ACLEXPR_GROUP_CONST_MAX
 };
 
 /** the atomic-instruction family, carried in ACLEXPR_OPBINCFG_SPECCONSTANTOP.
@@ -275,6 +373,12 @@ enum {
 	ACLEXPR_ATOM_MAX_VAL	= 3,
 	ACLEXPR_ATOM_MAX_CONST	= 3
 };
+
+/** "this instruction carries no such operand".
+ *
+ * a scope, a `GroupOperation` word and a cluster size are all small
+ * enumerants, so the all-ones word cannot be one of them. */
+#define	ACLEXPR_GROUP_NONE	((aclspv_wrd_t)0xFFFFFFFFu)
 
 typedef struct {
 	aclspv_wrd_t	m_type_original;

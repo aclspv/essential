@@ -80,35 +80,6 @@ static aclspv_bool_t s_float_cap(
 }
 
 #if	__ACLSPV_SUPPORT_INTEL
-/** require one of the Intel vendor's extensions/capabilities.
- *
- * Intel capabilities are NEVER added implicitly: the caller owns the vendor
- * extension and its capabilities, and a missing one is a hard rejection. the
- * check is by id, so the caller must have declared it before the build.
- *
- * @param c_cap_opt the capability the shape needs, or 0 for extension-only. */
-static aclspv_bool_t s_intel_require(
-		enum SpvCapability_	c_cap_opt,
-		h_aclspv_ctx_t		h_ctx
-		) {
-	unless(aclspv_chck_extension_from_ctx(h_ctx, "SPV_INTEL_16bit_atomics")) {
-		err_puts("[carve::opn::atom] the Intel 16-bit atomics extension "
-				"SPV_INTEL_16bit_atomics was not declared by the caller");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_EXTENSION);
-		return 1;
-	}
-
-	if(c_cap_opt
-			&& !aclspv_chck_capability_from_ctx(h_ctx, c_cap_opt)) {
-		err_puts("[carve::opn::atom] the Intel 16-bit atomics capability "
-				"was not declared by the caller");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_CAPABILITY);
-		return 1;
-	}
-
-	return 0;
-}
-
 /** the 16-bit integer atomic's Intel requirements.
  *
  * load/store/exchange take the extension alone; compare-exchange has its own
@@ -147,7 +118,26 @@ static aclspv_bool_t s_intel_i16(
 			return 1;
 	}
 
-	return s_intel_require(cap, h_ctx);
+	/** an Intel capability is NEVER added implicitly: the caller owns the
+	 * vendor extension and its capabilities, and a missing one is a hard
+	 * rejection. both are checked by id, so the caller must have declared
+	 * them before the build. */
+	unless(aclspv_chck_extension_from_ctx(h_ctx, "SPV_INTEL_16bit_atomics")) {
+		err_puts("[carve::opn::atom] the Intel 16-bit atomics extension "
+				"SPV_INTEL_16bit_atomics was not declared by the caller");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_EXTENSION);
+		return 1;
+	}
+
+	/** load/store/exchange take the extension alone. */
+	if(cap && !aclspv_chck_capability_from_ctx(h_ctx, cap)) {
+		err_puts("[carve::opn::atom] the Intel 16-bit atomics capability "
+				"was not declared by the caller");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_CAPABILITY);
+		return 1;
+	}
+
+	return 0;
 }
 
 /** the bfloat16 atomic's Intel requirements and opcode.
@@ -211,9 +201,22 @@ static aclspv_bool_t s_intel_bf16(
 			return 1;
 	}
 
-	if(s_intel_require(cap, h_ctx))
+	unless(aclspv_chck_extension_from_ctx(h_ctx, "SPV_INTEL_16bit_atomics")) {
+		err_puts("[carve::opn::atom] the Intel 16-bit atomics extension "
+				"SPV_INTEL_16bit_atomics was not declared by the caller");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_EXTENSION);
 		return 1;
+	}
 
+	unless(aclspv_chck_capability_from_ctx(h_ctx, cap)) {
+		err_puts("[carve::opn::atom] the Intel bfloat16 atomics capability "
+				"was not declared by the caller");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_CAPABILITY);
+		return 1;
+	}
+
+	/** add/min/max ALSO need the non-Intel float-atomic extension, which is
+	 * an ordinary one and is added as such. */
 	if(ext_opt) {
 		ae2f_ifezerr(aclutil_add_extension_by_flag(h_ctx, ext_opt))
 			return 1;

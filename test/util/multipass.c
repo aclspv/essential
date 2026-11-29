@@ -88,8 +88,11 @@ static const char* const s_defining_ext_lines[] = {
 /** C90 caps a concatenated string literal at 509 characters. */
 static char s_src[4][1024];
 
-static void s_concat(char* wr, const char* const* rd_lines, unsigned c) {
+#include <ae2f/cc/branches/naive.h>
+static void s_concat(char* ae2f_restrict wr, const char*  const* rd_lines, unsigned c) {
 	unsigned i;
+
+	ae2f_ifezerr(wr) return;
 
 	wr[0] = 0;
 

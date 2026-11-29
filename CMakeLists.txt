@@ -383,6 +383,8 @@ aclspv_predef_switch(aclspv-aclty	PUBLIC		"ACLSPV_MATRIX" 1)
 aclspv_predef_switch(aclspv-aclmem	PUBLIC		"ACLMEMCPY" 0)
 aclspv_predef_switch(aclspv-aclmem	PUBLIC		"ACLMEMZERO" 0)
 aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_SUPPORT_INTEL"	0)
+aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_SUPPORT_AMD"	0)
+aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_SUPPORT_NV"	0)
 aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_MATH_LITERAL"	1)
 aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_MATH_DEFUALT"	"ACLSPV_ID_F32")
 aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_MATH_NR" 0)	# not ready
@@ -421,6 +423,20 @@ endif()
 
 # the atomic rejections write no module, so they carry no spirv-val.
 ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/atomic-fail/)
+
+# the group rejections write no module either: each is a call the instruction
+# does not allow, refused before anything is emitted.
+ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/group-fail/)
+
+# the NVIDIA vendor names are opt-in at build time, exactly like the Intel and
+# AMD ones: none of them is ever added to a module implicitly.
+if(ACLSPV_SUPPORT_NV)
+	aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/comp-nv/)
+endif()
+
+if(ACLSPV_SUPPORT_AMD)
+	aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/comp-amd/)
+endif()
 
 if(ACLSPV_SUPPORT_INTEL)
 	# i16 atomics can be validated by the installed SPIRV-Tools.
