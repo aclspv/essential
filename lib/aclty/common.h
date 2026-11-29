@@ -68,7 +68,11 @@ enum ACLTY_FIELD0_ {
 	/** 
 	 * it is not plain old data.
 	 * its size could not be known on compile*/
-	ACLTY_FIELD0_NOPOD	= 1
+	ACLTY_FIELD0_NOPOD	= 1,
+
+	/** this array was emitted as `OpTypeRuntimeArray` (an incomplete array),
+	 * not `OpTypeArray`; it is unsized but it is NOT opaque. */
+	ACLTY_FIELD0_RUNTIME_ARRAY	= 2
 };
 
 enum ACLTY_FIELD0_OFF_ {

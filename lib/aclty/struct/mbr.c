@@ -28,6 +28,22 @@
 
 /*** STRUCT MEMBER ***/
 
+/** 1 when the member is an opaque resource handle or a descriptor array of
+ * them. Vulkan forbids both inside an OpTypeStruct, whatever the storage. */
+static aclspv_bool_t s_is_opaque_member(
+		const aclspv_id_t	c_id,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	aclty_t* ae2f_restrict p;
+
+	if(aclty_is_opaque_resource(c_id, h_ctx))
+		return 1;
+
+	p = aclty_find(c_id, h_ctx);
+
+	return p && p->m_class == ACLTY_ARR && aclty_is_nopod(c_id, h_ctx);
+}
+
 ae2f_ccpure static aclty_t* s_get_last_mbr(aclty_t* ae2f_restrict rd_mbr, h_aclspv_ctx_t h_ctx) {
 	while(rd_mbr->m_info.m_struct_mbr.m_nxt)
 	{
@@ -309,6 +325,13 @@ aclty_t* aclty_add_struct_mbr_std430(
 	aclspv_wrd_t new_algn = aclty_getalign(c_id, h_ctx);
 	aclconst_specsz new_sz = aclty_getsize(c_id, h_ctx);
 
+	/** an opaque resource handle or descriptor array cannot sit in a struct. */
+	if(s_is_opaque_member(c_id, h_ctx)) {
+		err_puts("an opaque resource cannot be a struct member");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 0;
+	}
+
 	/** an opaque member poisons the struct: a type with no memory layout
 	 * cannot sit in one. */
 	if(aclty_is_nopod(c_id, h_ctx)) {
@@ -420,6 +443,13 @@ aclty_t* aclty_add_struct_mbr_std140(
 
 	aclspv_wrd_t new_algn = aclty_getalign(c_id, h_ctx);
 	aclconst_specsz new_sz = aclty_getsize(c_id, h_ctx);
+
+	/** an opaque resource handle or descriptor array cannot sit in a struct. */
+	if(s_is_opaque_member(c_id, h_ctx)) {
+		err_puts("an opaque resource cannot be a struct member");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 0;
+	}
 
 	/** an opaque member poisons the struct: a type with no memory layout
 	 * cannot sit in one. */
@@ -544,6 +574,12 @@ aclty_t* aclty_add_struct_mbr_un(
 		h_aclspv_ctx_t h_ctx) {
 	aclspv_wrd_t new_algn = aclty_getalign(c_id, h_ctx);
 	aclconst_specsz new_sz = (aclty_getsize(c_id, h_ctx));
+
+	if(s_is_opaque_member(c_id, h_ctx)) {
+		err_puts("an opaque resource cannot be a struct member");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 0;
+	}
 
 	/** an opaque member poisons the struct: a type with no memory layout
 	 * cannot sit in one. (mirrors aclty_add_struct_mbr_std430) */

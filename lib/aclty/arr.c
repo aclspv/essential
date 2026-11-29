@@ -31,6 +31,26 @@
 
 #include <.aclspv/const/spec.h>
 
+/** a descriptor array has a COUNT but no byte layout: its element is an
+ * opaque resource handle, so neither size nor stride can be derived. */
+static aclspv_id_t s_mk_opaque_arr(
+		const aclspv_id_t	c_type_elm,
+		const aclconst_specsz	c_num_arr,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	aclty_t* ae2f_restrict arr;
+	aclty_t* ae2f_restrict r;
+
+	ae2f_ifezerr(arr = aclty_cfg_arr2(
+				c_type_elm, c_num_arr, 0xFFFFFFFF, h_ctx))
+		return 0;
+
+	ae2f_ifezerr(r = aclty_build_arr(arr, h_ctx))
+		return 0;
+
+	return r->m_type_id;
+}
+
 aclspv_id_t aclty_mk_arr4(
 		const aclspv_id_t	c_type_elm,
 		const aclconst_specsz	c_num_arr,
@@ -41,6 +61,10 @@ aclspv_id_t aclty_mk_arr4(
 	typedef aclty_t* ae2f_restrict p_cxtp_t;
 	p_cxtp_t arr;
 	aclty_t* ae2f_restrict r;
+
+	/** a descriptor array has no stride to spell. */
+	if(aclty_is_opaque_resource(c_type_elm, h_ctx))
+		return s_mk_opaque_arr(c_type_elm, c_num_arr, h_ctx);
 
 	/** no spelled stride: the layout's own rule decides. */
 	if(c_stride == 0xFFFFFFFF)
@@ -89,8 +113,14 @@ aclspv_id_t aclty_mk_arr3(
 		const h_aclspv_ctx_t	h_ctx
 		) {
 	typedef aclty_t* ae2f_restrict p_cxtp_t;
-	p_cxtp_t arr = aclty_cfg_arr(c_type_elm, c_num_arr, h_ctx), r;
-	ae2f_ifezerr(arr) {
+	p_cxtp_t arr;
+	p_cxtp_t r;
+
+	/** a descriptor array has no stride to spell. */
+	if(aclty_is_opaque_resource(c_type_elm, h_ctx))
+		return s_mk_opaque_arr(c_type_elm, c_num_arr, h_ctx);
+
+	ae2f_ifezerr(arr = aclty_cfg_arr(c_type_elm, c_num_arr, h_ctx)) {
 		err_puts("aclutil_cfg_cxtp_arr has failed");
 		return 0;
 	}
@@ -257,7 +287,7 @@ aclty_t* aclty_build_arr(
 					, rdwr_arr->m_info.m_arr.m_type
 					)) return 0;
 
-		rdwr_arr->m_field0 |= SpvOpTypeRuntimeArray;
+		rdwr_arr->m_field0 |= ACLTY_FIELD0_RUNTIME_ARRAY;
 #else
 		return 0;
 #endif
@@ -352,14 +382,59 @@ aclty_t* aclty_cfg_arr2(
 		) {
 	aclty_t            tar;
 	aclconst_specsz		size_elm;
-	aclspv_id_t		size_ty = aclty_mk_default(
+	aclspv_id_t		size_ty;
+
+	aclmemzero(&tar, sizeof(tar));
+
+	/** a descriptor array: the element is an opaque resource, so the array
+	 * has a COUNT but no byte layout. */
+	if(aclty_is_opaque_resource(c_type_elm, h_ctx)) {
+		struct __ret ID;
+
+		unless(c_num_arr.m_id || c_num_arr.m_lit.m_max) {
+			err_puts("a descriptor array must have a fixed length");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+			return 0;
+		}
+
+		unless(c_stride == 0xFFFFFFFF) {
+			err_puts("a descriptor array has no byte stride");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+			return 0;
+		}
+
+		tar.m_class		= ACLTY_ARR;
+		tar.m_info.m_arr.m_type	= c_type_elm;
+		tar.m_info.m_arr.m_num	= c_num_arr;
+		tar.m_alignof		= 0;
+		tar.m_sizeof.m_id	= 0;
+		aclconst_specsz_set_wrd(&tar.m_sizeof, 0);
+		tar.m_field0		|= ACLTY_FIELD0_NOPOD;
+
+		ID = s_ret_new(h_ctx, &tar, 0, 1);
+		ae2f_ifezerr(ID.m_id) return 0;
+
+		return aclty_find(ID.m_id, h_ctx);
+	}
+
+	/** Vulkan forbids nesting arrays of opaque resources. */
+	{
+		aclty_t* ae2f_restrict p_elm = aclty_find(c_type_elm, h_ctx);
+
+		if(p_elm && p_elm->m_class == ACLTY_ARR
+				&& aclty_is_nopod(c_type_elm, h_ctx)) {
+			err_puts("a nested opaque array is not allowed");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+			return 0;
+		}
+	}
+
+	size_ty = aclty_mk_default(
 			aclty_get_sclr_uint(
 				h_ctx->m_usrcfg.m_byte_size_type << 3
 				)
 			, h_ctx
 			);
-
-	aclmemzero(&tar, sizeof(tar));
 
 	ae2f_ifezerr(size_ty) {
 		err_puts("size_ty is 0");

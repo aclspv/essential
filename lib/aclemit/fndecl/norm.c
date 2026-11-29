@@ -163,6 +163,7 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 		aclspv_id_t		id_parm;
 		aclspv_id_t		id_reg;
 		aclcur_t* ae2f_restrict	p_reg;
+		aclspv_bool_t	c_opaque_value;
 		enum SpvStorageClass_	c_param_storage = SpvStorageClassFunction;
 
 		/** the parameter type is taken from the interned signature, so the
@@ -172,6 +173,24 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 
 		ae2f_ifezerr(p_arg = aclty_get_fn_arg(p_root_ty, (aclspv_wrd_t)i, ctx))
 			return CXChildVisit_Break;
+
+		/** an opaque handle (or a descriptor array of them) is a VALUE, not an
+		 * object to copy into Function storage: its parameter id already is the
+		 * value. */
+		{
+			aclty_t* ae2f_restrict p_pty = aclty_find(
+					p_arg->m_info.m_fn_arg.m_prm_id
+					, ctx
+					);
+
+			c_opaque_value = (aclspv_bool_t)(
+					aclty_is_opaque_resource(
+						p_arg->m_info.m_fn_arg.m_prm_id, ctx)
+					|| (p_pty && p_pty->m_class == ACLTY_ARR
+						&& aclty_is_nopod(
+							p_arg->m_info.m_fn_arg.m_prm_id
+							, ctx)));
+		}
 
 		if(c_idx_arg >= 0) {
 			const CXType TY_PRM = clang_getArgType(
@@ -274,6 +293,7 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 		 * Function variable would make every `p[i]` an access chain over the
 		 * COPY — a chain whose root type is the pointer, not the pointee. */
 		if(c_ref_param
+				|| c_opaque_value
 				|| (c_param_storage != SpvStorageClassFunction
 					&& !clang_Cursor_isNull(c_parm))) {
 			p_reg->m_cur = c_parm;

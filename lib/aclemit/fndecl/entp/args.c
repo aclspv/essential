@@ -231,6 +231,34 @@ static aclspv_compile_t	s_argv_emit_load(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx)
 	ae2f_ifnezerr_strict(p_reg->m_class != ACLCUR_REG)
 		return ACLSPV_COMPILE_UNHANDLED;
 
+	/** a UniformConstant opaque handle is a VALUE: the variable is the pointer
+	 * it lives behind, so the load reads it out. */
+	if(aclty_is_opaque_resource(p_reg->m_ty, h_ctx)) {
+		ae2f_ifezerr(h_ctx->m_count.m_fnimpl = aclutil_emitx_4(
+					&h_ctx->m_section.m_fnimpl
+					, h_ctx->m_count.m_fnimpl
+					, SpvOpLoad
+					, p_reg->m_ty
+					, c_id
+					, p_reg->m_d.m_reg.m_id_addr))
+			return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+
+		return ACLSPV_COMPILE_OK;
+	}
+
+	/** a descriptor array is an addressable resource, not a loadable value:
+	 * its element is reached through OpAccessChain. */
+	{
+		aclty_t* ae2f_restrict p_ty = aclty_find(p_reg->m_ty, h_ctx);
+
+		if(p_ty && p_ty->m_class == ACLTY_ARR
+				&& aclty_is_nopod(p_reg->m_ty, h_ctx)) {
+			err_puts("[args] an opaque descriptor array has no loadable value");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+			return ACLSPV_COMPILE_UNHANDLED;
+		}
+	}
+
 	{
 		aclspv_id_t IDX0;
 		aclspv_wrd_t NUM_IDX;
@@ -535,7 +563,6 @@ static aclspv_compile_t s_arg_ty(
 			 * std430 could be supported under extension & core feature of vulkan
 			 * */
 		case SpvStorageClassUniform:
-		case SpvStorageClassUniformConstant:
 			switch(aclattr_get_layout(h_cur, PARAM_TY, CTX)) {
 				case ACLSPV_LAYOUT_STD430:
 					/** standard layout under vulkan 1.2 */
@@ -646,6 +673,41 @@ static aclspv_compile_t s_arg_ty(
 			}
 
 			break;
+
+			/** a UniformConstant argument is an opaque resource HANDLE, not a
+			 * pointer: the C surface spells the image/sampler/sampled-image, or
+			 * a fixed descriptor array of them, directly. the variable is the
+			 * pointer the handle lives behind; that pointer is built in the
+			 * variable stage. */
+		case SpvStorageClassUniformConstant:
+			ae2f_ifezerr(var_type_id = aclty_mk_by_cursor_default3(
+						h_cur
+						, PARAM_TY
+						, CTX
+						, CFG
+						)) {
+				return ACLSPV_COMPILE_UNHANDLED_ARGS;
+			}
+
+			{
+				aclty_t* ae2f_restrict p_ty = aclty_find(var_type_id, CTX);
+
+				if(aclty_is_opaque_resource(var_type_id, CTX)) {
+					var_elm_type_id = var_type_id;
+					break;
+				}
+
+				/** a fixed descriptor array of opaque resources. */
+				if(p_ty && p_ty->m_class == ACLTY_ARR
+						&& aclty_is_nopod(var_type_id, CTX)) {
+					var_elm_type_id = var_type_id;
+					break;
+				}
+
+				err_prefix(0);
+				err_puts("a UniformConstant argument must be an opaque resource or a descriptor array\n");
+				return ACLSPV_COMPILE_UNHANDLED_ARGS;
+			}
 	}
 	*r_var_type_id		= var_type_id;
 	*r_var_elm_type_id	= var_elm_type_id;
@@ -1104,8 +1166,11 @@ static aclspv_compile_t s_arg_reg(
 					aclspv_id_t cst0, id_nat;
 					aclty_t* ae2f_restrict p_elm
 						= aclty_find(var_elm_type_id, CTX);
+					/** only the Vulkan BLOCK wrapper has a member 0 to
+					 * descend through; an opaque handle or descriptor array
+					 * has none. */
 					const aclty_t* ae2f_restrict p_mbr0
-						= p_elm
+						= (p_elm && p_elm->m_class == ACLTY_STRUCT)
 						? aclty_get_struct_mbr(p_elm, 0, CTX)
 						: 0;
 
@@ -1236,15 +1301,24 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg(
 				);
 
 	/** a const resource is read-only: declare it, so a vertex-stage storage
-	 * buffer does not demand vertexPipelineStoresAndAtomics. */
+	 * buffer does not demand vertexPipelineStoresAndAtomics. an opaque handle
+	 * is not a memory resource, so the decoration does not apply to it. */
 	if(!RET && c_nonwritable) {
-		ae2f_ifezerr(DAT->m_ctx->m_count.m_decorate = aclutil_emitx_3(
-					&DAT->m_ctx->m_section.m_decorate
-					, DAT->m_ctx->m_count.m_decorate
-					, SpvOpDecorate
-					, var_id
-					, SpvDecorationNonWritable))
-			RET = ACLSPV_COMPILE_UNHANDLED_ARGS;
+		aclty_t* ae2f_restrict p_elm = aclty_find(var_elm_type_id, DAT->m_ctx);
+		aclspv_bool_t c_opaque = (aclspv_bool_t)(
+				aclty_is_opaque_resource(var_elm_type_id, DAT->m_ctx)
+				|| (p_elm && p_elm->m_class == ACLTY_ARR
+					&& aclty_is_nopod(var_elm_type_id, DAT->m_ctx)));
+
+		if(!c_opaque) {
+			ae2f_ifezerr(DAT->m_ctx->m_count.m_decorate = aclutil_emitx_3(
+						&DAT->m_ctx->m_section.m_decorate
+						, DAT->m_ctx->m_count.m_decorate
+						, SpvOpDecorate
+						, var_id
+						, SpvDecorationNonWritable))
+				RET = ACLSPV_COMPILE_UNHANDLED_ARGS;
+		}
 	}
 
 	if(!RET)

@@ -286,6 +286,12 @@ static aclspv_id_t s_helper2(
 				const CXType ELM		= clang_getArrayElementType(c_ty);
 				const aclspv_id_t	ELMID = aclty_mk_by_cursor(c_cursor, ELM, h_ctx, rd_info);
 
+				if(aclty_is_opaque_resource(ELMID, h_ctx)) {
+					err_puts("[cxtp] a runtime array of opaque resources is not allowed");
+					_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+					return 0;
+				}
+
 				clang_visitChildren(TYPEDEF, s_attr_specid, &SPECID);
 				clang_visitChildren(c_cursor, s_attr_specid, &SPECID);
 
@@ -348,6 +354,20 @@ static aclspv_id_t s_helper2(
 
 				clang_visitChildren(TYPEDEF, s_attr_specid, &SPECID);
 				clang_visitChildren(c_cursor, s_attr_specid, &SPECID);
+
+				if(aclty_is_opaque_resource(ELMID, h_ctx)) {
+					unless(rd_info->m_storage == SpvStorageClassUniformConstant) {
+						err_puts("[cxtp] an opaque descriptor array must live in UniformConstant");
+						_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+						return 0;
+					}
+
+					if(SPECID != 0xFFFFFFFF) {
+						err_puts("[cxtp] an opaque descriptor array must have a fixed length");
+						_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+						return 0;
+					}
+				}
 
 				if(SPECID != 0xFFFFFFFF) {
 					/** specid */

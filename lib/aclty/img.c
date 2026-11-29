@@ -19,6 +19,7 @@
 #include "./img.h"
 #include "./implutil.h"
 #include "./default.h"
+#include "../aclty.h"
 
 #include <aclattr/img.h>
 
@@ -417,6 +418,24 @@ aclspv_id_t aclty_mk_sampler(h_aclspv_ctx_t h_ctx) {
 		return 0;
 
 	return ID.m_id;
+}
+
+ae2f_ccpure aclspv_bool_t aclty_is_opaque_resource(
+		const aclty_id_t	c,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	aclty_t* ae2f_restrict p;
+
+	if(!c || c < ACLSPV_ID_END)
+		return 0;
+
+	p = aclty_find(c, h_ctx);
+
+	return p
+		? (aclspv_bool_t)(p->m_class == ACLTY_IMG
+				|| p->m_class == ACLTY_SAMPLER
+				|| p->m_class == ACLTY_SAMPLED_IMG)
+		: 0;
 }
 
 aclspv_id_t aclty_mk_sampled_img(
