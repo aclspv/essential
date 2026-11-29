@@ -102,6 +102,12 @@ typedef struct {
 
 	/** see SpvMemoryModel */
 	aclspv_wrd_t		m_mdl_mem;
+
+	/** nonzero for the compiler's private scratch context. a scratch context
+	 * is not a module: it carries no user declarations, so vendor checks that
+	 * look for a declared extension or capability are skipped there and run
+	 * again on the module context at use. */
+	aclspv_wrd_t		m_is_slave;
 } aclspv_usrcfg_t;	/** user can configurate this */
 
 #endif

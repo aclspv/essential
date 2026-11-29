@@ -22,6 +22,18 @@
 #include <aclty/vec.h>
 #include <acltrl.h>
 
+/** some installed SPIR-V headers predate the QCOM vector image extension.
+ * the enumerants are stable, so spell the missing ones here. */
+#ifndef SpvOpImageVectorReadQCOM
+#define SpvOpImageVectorReadQCOM	((enum SpvOp_)4537)
+#endif
+#ifndef SpvOpImageVectorWriteQCOM
+#define SpvOpImageVectorWriteQCOM	((enum SpvOp_)4538)
+#endif
+#ifndef SpvCapabilityVectorImageOperationsQCOM
+#define SpvCapabilityVectorImageOperationsQCOM	((enum SpvCapability_)4509)
+#endif
+
 /** @file op.h
  *
  * THE SCALE RECORD. an expression's op lives in a "scale": one WORD vector,

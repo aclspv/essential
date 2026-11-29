@@ -167,6 +167,13 @@ static aclspv_id_t s_helper2(
 		if(SI) return SI;
 	}
 
+	/** an `aclspv_vme_img` declaration wraps one image type as the Intel VME
+	 * image type. */
+	{
+		const aclspv_id_t VI = s_vme_img(TYPE, c_cursor, h_ctx);
+		if(VI) return VI;
+	}
+
 	dbg_prefix();
 	dbg_call((void), fprintf(stderr, "cxtp_by_cursor2 tykind %u\n", (unsigned)TYPE.kind));
 

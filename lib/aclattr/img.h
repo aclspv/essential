@@ -223,4 +223,15 @@ ae2f_unused static aclspv_bool_t aclattr_is_sampled_img(CXCursor c_cur, CXType c
 	return S.m_hit;
 }
 
+ae2f_unused static aclspv_bool_t aclattr_is_vme_img(CXCursor c_cur, CXType c_ty) {
+	struct s_aclattr_text_scan_t S;
+
+	S.m_needle	= "aclspv_vme_img";
+	S.m_hit		= 0;
+
+	(void)s_aclattr_scan_all(c_cur, c_ty, s_aclattr_text_annot, &S);
+
+	return S.m_hit;
+}
+
 #endif

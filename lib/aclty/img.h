@@ -57,6 +57,13 @@ aclspv_id_t aclty_mk_sampled_img(
 		const aclty_id_t	c_img,
 		h_aclspv_ctx_t		h_ctx);
 
+/** the module's `OpTypeVmeImageINTEL` id for one image type. this is a VENDOR
+ * type: the caller declares `SPV_INTEL_device_side_avc_motion_estimation` and
+ * `SubgroupAvcMotionEstimationINTEL` first. */
+aclspv_id_t aclty_mk_vme_img(
+		const aclty_id_t	c_img,
+		h_aclspv_ctx_t		h_ctx);
+
 /** 1 when the type is one of the opaque resource handles: image, sampler or
  * sampled image. this is the SEMANTIC predicate; `aclty_is_nopod` is the
  * layout one. */

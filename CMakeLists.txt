@@ -439,6 +439,10 @@ ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/group-fail/)
 # before the module is written.
 ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/img-fail/)
 
+# the installed validator predates the QCOM vector-image capability (4509),
+# so the vendor image family is compile-only here.
+ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/img-vendor/)
+
 # the NVIDIA vendor names are opt-in at build time, exactly like the Intel and
 # AMD ones: none of them is ever added to a module implicitly.
 if(ACLSPV_SUPPORT_NV)

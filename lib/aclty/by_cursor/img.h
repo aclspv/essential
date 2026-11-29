@@ -271,4 +271,56 @@ static aclspv_id_t s_sampled_img(
 	return aclty_mk_sampled_img(IMG, h_ctx);
 }
 
+/** an `aclspv_vme_img` declaration wraps exactly one image type as the Intel
+ * `OpTypeVmeImageINTEL` opaque type. */
+static aclspv_id_t s_vme_img(
+		const CXType		c_ty,
+		const CXCursor		c_cur,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	const CXType CANON = clang_getCanonicalType(c_ty);
+	struct s_aclty_img_carrier_t C;
+	aclspv_id_t IMG;
+
+	unless(CANON.kind == CXType_Record)
+		return 0;
+
+	unless(aclattr_is_vme_img(c_cur, c_ty))
+		return 0;
+
+	{
+		const CXCursor REC = clang_getTypeDeclaration(CANON);
+
+		unless(clang_getCursorKind(REC) == CXCursor_StructDecl) {
+			err_puts("[cxtp::img] an aclspv_vme_img carrier must be a struct");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+			return 0;
+		}
+
+		C.m_num = 0;
+		C.m_field = clang_getNullCursor();
+
+		(void)clang_visitChildren(REC, s_aclty_img_field, &C);
+	}
+
+	unless(C.m_num == 1) {
+		err_puts("[cxtp::img] an aclspv_vme_img carrier needs exactly one image member");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 0;
+	}
+
+	IMG = s_img(
+			clang_getCursorType(C.m_field)
+			, C.m_field
+			, h_ctx);
+
+	unless(IMG) {
+		err_puts("[cxtp::img] an aclspv_vme_img member is not an image");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 0;
+	}
+
+	return aclty_mk_vme_img(IMG, h_ctx);
+}
+
 #endif

@@ -47,6 +47,7 @@
 #include <aclval.h>
 
 #include <aclattr/storage_class.h>
+#include <aclattr/qcom.h>
 #include <aclattr/arr_stride.h>
 #include <aclattr/location.h>
 #include <aclattr/layout.h>
@@ -1299,6 +1300,35 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg(
 				, &var_id
 				, &var_native_type_id
 				);
+
+	/** a QCOM marker on the parameter or its type becomes a decoration on the
+	 * interface variable. the vendor extension is the caller's to declare. */
+	if(!RET) {
+		const aclspv_wrd_t QCOM = aclattr_get_qcom_decor(
+				h_cur, clang_getCursorType(h_cur));
+
+		if(QCOM != ACLATTR_QCOM_NONE) {
+			const char* ae2f_restrict EXT
+				= QCOM == (aclspv_wrd_t)SpvDecorationBlockMatchSamplerQCOM
+				? "SPV_QCOM_image_processing2"
+				: "SPV_QCOM_image_processing";
+
+			unless(aclspv_chck_extension_from_ctx(DAT->m_ctx, EXT)) {
+				err_prefix();
+				err_call((void), fprintf(stderr
+							, "[args] the QCOM decoration needs %s\n", EXT));
+				RET = ACLSPV_COMPILE_NOIMPL_EXTENSION;
+			} else {
+				ae2f_ifezerr(DAT->m_ctx->m_count.m_decorate = aclutil_emitx_3(
+							&DAT->m_ctx->m_section.m_decorate
+							, DAT->m_ctx->m_count.m_decorate
+							, SpvOpDecorate
+							, var_id
+							, QCOM))
+					RET = ACLSPV_COMPILE_UNHANDLED_ARGS;
+			}
+		}
+	}
 
 	/** a const resource is read-only: declare it, so a vertex-stage storage
 	 * buffer does not demand vertexPipelineStoresAndAtomics. an opaque handle

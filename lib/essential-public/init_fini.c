@@ -64,6 +64,7 @@ static void s_fini_vectors(h_aclspv_ctx_t d) {
 	aclmem_fini(&d->m_section.m_fndef);
 	aclmem_fini(&d->m_section.m_execmode);
 	aclmem_fini(&d->m_section.m_ext);
+	aclmem_fini(&d->m_section.m_memmodel);
 	aclmem_fini(&d->m_section.m_extinst);
 	aclmem_fini(&d->m_section.m_name);
 	aclmem_fini(&d->m_section.m_name_symbol);
@@ -225,6 +226,7 @@ static ae2f_inline_f aclspv_compile_t s_init_vectors(h_aclspv_ctx_t i_ctx) {
 	aclmem_init(&i_ctx->m_section.m_capability	, i_ctx);
 	aclmem_init(&i_ctx->m_section.m_entp		, i_ctx);
 	aclmem_init(&i_ctx->m_section.m_ext		, i_ctx);
+	aclmem_init(&i_ctx->m_section.m_memmodel	, i_ctx);
 	aclmem_init(&i_ctx->m_section.m_extinst		, i_ctx);
 	aclmem_init(&i_ctx->m_section.m_vars		, i_ctx);
 	aclmem_init(&i_ctx->m_section.m_execmode		, i_ctx);
@@ -277,6 +279,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_init_ctx(
 
 	aclmemzero(i_ctx->m_ctx_slave, sizeof(*i_ctx->m_ctx_slave));
 	i_ctx->m_ctx_slave->m_usrcfg = i_ctx->m_usrcfg;
+	i_ctx->m_ctx_slave->m_usrcfg.m_is_slave = 1;
 	/** the same id base as the main context: a sub-context builds real
 	 * type ids, and 0 is not a valid id. */
 	i_ctx->m_ctx_slave->m_id = ACLSPV_ID_END;

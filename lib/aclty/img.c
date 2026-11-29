@@ -274,9 +274,10 @@ static aclspv_id_t s_find_sampler(h_aclspv_ctx_t h_ctx) {
 	return 0;
 }
 
-/** find the sampled image of one image type. */
+/** find the sampled image (or the VME image) of one image type. */
 static aclspv_id_t s_find_sampled_img(
 		const aclty_id_t	c_img,
+		const aclspv_bool_t	c_vme,
 		h_aclspv_ctx_t		h_ctx
 		) {
 	aclspv_wrd_t i;
@@ -286,7 +287,8 @@ static aclspv_id_t s_find_sampled_img(
 			= &__get_type_uniques(h_ctx)[i];
 
 		if(P->m_class == ACLTY_SAMPLED_IMG
-				&& P->m_info.m_sampled_img.m_img == c_img)
+				&& P->m_info.m_sampled_img.m_img == c_img
+				&& P->m_info.m_sampled_img.m_vme == c_vme)
 			return P->m_type_id;
 	}
 
@@ -446,8 +448,9 @@ ae2f_ccpure aclspv_bool_t aclty_is_opaque_resource(
 		: 0;
 }
 
-aclspv_id_t aclty_mk_sampled_img(
+static aclspv_id_t s_mk_wrapped_img(
 		const aclty_id_t	c_img,
+		const aclspv_bool_t	c_vme,
 		h_aclspv_ctx_t		h_ctx
 		) {
 	aclty_t		TAR;
@@ -458,12 +461,12 @@ aclspv_id_t aclty_mk_sampled_img(
 		return 0;
 
 	ae2f_ifezerr(c_img) {
-		err_puts("[cxtp::img] no image type for the sampled image");
+		err_puts("[cxtp::img] no image type for the wrapped image");
 		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 
-	FOUND = s_find_sampled_img(c_img, h_ctx);
+	FOUND = s_find_sampled_img(c_img, c_vme, h_ctx);
 	if(FOUND)
 		return FOUND;
 
@@ -471,6 +474,7 @@ aclspv_id_t aclty_mk_sampled_img(
 
 	TAR.m_class				= ACLTY_SAMPLED_IMG;
 	TAR.m_info.m_sampled_img.m_img	= c_img;
+	TAR.m_info.m_sampled_img.m_vme	= c_vme;
 
 	TAR.m_alignof		= 0;
 	TAR.m_sizeof.m_id	= 0;
@@ -485,14 +489,59 @@ aclspv_id_t aclty_mk_sampled_img(
 	unless(ID.m_isfirst)
 		return ID.m_id;
 
-	/** OpTypeSampledImage: [op|3][result id][image type]. */
-	ae2f_ifezerr(h_ctx->m_count.m_types = aclutil_emitx_3(
-				&h_ctx->m_section.m_types
-				, h_ctx->m_count.m_types
-				, SpvOpTypeSampledImage
-				, ID.m_id
-				, c_img))
-		return 0;
+	if(c_vme) {
+		/** OpTypeVmeImageINTEL: [op|3][result id][image type]. the Intel
+		 * VME image is a vendor type: the caller declares its extension and
+		 * capability. */
+		ae2f_ifezerr(h_ctx->m_count.m_types = aclutil_emitx_3(
+					&h_ctx->m_section.m_types
+					, h_ctx->m_count.m_types
+					, SpvOpTypeVmeImageINTEL
+					, ID.m_id
+					, c_img))
+			return 0;
+	} else {
+		/** OpTypeSampledImage: [op|3][result id][image type]. */
+		ae2f_ifezerr(h_ctx->m_count.m_types = aclutil_emitx_3(
+					&h_ctx->m_section.m_types
+					, h_ctx->m_count.m_types
+					, SpvOpTypeSampledImage
+					, ID.m_id
+					, c_img))
+			return 0;
+	}
 
 	return ID.m_id;
+}
+
+aclspv_id_t aclty_mk_sampled_img(
+		const aclty_id_t	c_img,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	return s_mk_wrapped_img(c_img, 0, h_ctx);
+}
+
+aclspv_id_t aclty_mk_vme_img(
+		const aclty_id_t	c_img,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	/** the scratch context carries no user declarations: skip the vendor
+	 * check there and run it again on the module context. */
+	if(!h_ctx->m_usrcfg.m_is_slave) {
+		unless(aclspv_chck_extension_from_ctx(
+					h_ctx, "SPV_INTEL_device_side_avc_motion_estimation")) {
+			err_puts("[cxtp::img] SPV_INTEL_device_side_avc_motion_estimation was not declared");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_EXTENSION);
+			return 0;
+		}
+
+		unless(aclspv_chck_capability_from_ctx(
+					h_ctx, SpvCapabilitySubgroupAvcMotionEstimationINTEL)) {
+			err_puts("[cxtp::img] SubgroupAvcMotionEstimationINTEL was not declared");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_CAPABILITY);
+			return 0;
+		}
+	}
+
+	return s_mk_wrapped_img(c_img, 1, h_ctx);
 }

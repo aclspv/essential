@@ -139,9 +139,12 @@ struct aclty {
 			aclspv_wrd_t	m_access;
 		} m_img;
 
-		/** `OpTypeSampledImage`: the image type it wraps. */
+		/** `OpTypeSampledImage` / `OpTypeVmeImageINTEL`: the image type it
+		 * wraps. `m_vme` distinguishes the Intel VME image type from the
+		 * ordinary sampled image; both have the same opaque layout. */
 		struct {
 			aclty_id_t	m_img;
+			aclspv_bool_t	m_vme;
 		} m_sampled_img;
 
 		struct {

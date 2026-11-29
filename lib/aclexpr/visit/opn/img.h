@@ -25,7 +25,10 @@
 #include <aclutil/scale.h>
 #include <util/visitfromroot.h>
 #include <aclutil/wrdemit.h>
+#include <aclutil/emitx.h>
 #include <aclutil/builtin.h>
+#include <aclutil/extension.h>
+#include <aclutil/capability.h>
 
 #include <aclexpr/carve.h>
 
@@ -92,6 +95,58 @@ struct s_img {
 
 /** the image builtins, longest prefix first. */
 static const struct s_img S_IMG[] = {
+	/** ---- vendor: QCOM / NV / INTEL ---- */
+	{ "aclspv_img_sampler_addressing_mode_nv"
+		, SpvOpSamplerImageAddressingModeNV, 1, S_IMG_OP0_NONE, 0, 1, 0 },
+	{ "aclspv_img_sampled_from_u_nv"
+		, SpvOpConvertUToSampledImageNV, 1, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_img_sampled_to_u_nv"
+		, SpvOpConvertSampledImageToUNV, 1, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_img_from_u_nv"
+		, SpvOpConvertUToImageNV, 1, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_img_to_u_nv"
+		, SpvOpConvertImageToUNV, 1, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_img_subgrp_media_blk_read_intel"
+		, SpvOpSubgroupImageMediaBlockReadINTEL, 4, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_img_subgrp_media_blk_write_intel"
+		, SpvOpSubgroupImageMediaBlockWriteINTEL, 5, S_IMG_OP0_NONE, 0, 1, 0 },
+	{ "aclspv_img_subgrp_blk_read_intel"
+		, SpvOpSubgroupImageBlockReadINTEL, 2, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_img_subgrp_blk_write_intel"
+		, SpvOpSubgroupImageBlockWriteINTEL, 3, S_IMG_OP0_NONE, 0, 1, 0 },
+	{ "aclspv_vme_img"
+		, SpvOpVmeImageINTEL, 1, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_img_sample_weighted_qcom"
+		, SpvOpImageSampleWeightedQCOM, 3, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_img_box_filter_qcom"
+		, SpvOpImageBoxFilterQCOM, 3, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_img_block_match_ssd_qcom"
+		, SpvOpImageBlockMatchSSDQCOM, 5, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_img_block_match_sad_qcom"
+		, SpvOpImageBlockMatchSADQCOM, 5, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_img_block_match_window_ssd_qcom"
+		, SpvOpImageBlockMatchWindowSSDQCOM, 5, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_img_block_match_window_sad_qcom"
+		, SpvOpImageBlockMatchWindowSADQCOM, 5, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_img_block_match_gather_ssd_qcom"
+		, SpvOpImageBlockMatchGatherSSDQCOM, 5, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_img_block_match_gather_sad_qcom"
+		, SpvOpImageBlockMatchGatherSADQCOM, 5, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_img_vector_read_qcom"
+		, SpvOpImageVectorReadQCOM, 3, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_img_vector_write_qcom"
+		, SpvOpImageVectorWriteQCOM, 4, S_IMG_OP0_NONE, 0, 1, 0 },
+	{ "aclspv_img_gather_qcom"
+		, SpvOpImageGatherQCOM, 4, S_IMG_OP0_NONE, 1, 0, 0 },
+	{ "aclspv_img_sample_footprint_nv"
+		, SpvOpImageSampleFootprintNV, 4, S_IMG_OP0_NONE, 1, 0, 0 },
+	{ "aclspv_img_from_handle"
+		, SpvOpConvertHandleToImageINTEL, 1, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_img_sampler_from_handle"
+		, SpvOpConvertHandleToSamplerINTEL, 1, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_img_sampled_from_handle"
+		, SpvOpConvertHandleToSampledImageINTEL, 1, S_IMG_OP0_NONE, 0, 0, 0 },
+
 	/** ---- EXT tile image attachment reads ---- */
 	{ "aclspv_img_color_attachment_read"
 		, SpvOpColorAttachmentReadEXT, 1, S_IMG_OP0_IMAGE, 0, 0, 1 },
@@ -192,6 +247,34 @@ static const struct s_img* s_img_find(const char* c_name) {
 	return 0;
 }
 
+/** the literal operands of the QCOM vector read/write instructions. */
+static aclspv_wrd_t s_img_lit_n(enum SpvOp_ c_op) {
+	if(c_op == SpvOpImageVectorReadQCOM)
+		return 1;
+
+	if(c_op == SpvOpImageVectorWriteQCOM)
+		return 2;
+
+	return 0;
+}
+
+static aclspv_wrd_t s_img_lit_arg(enum SpvOp_ c_op, aclspv_wrd_t c_k) {
+	if(c_op == SpvOpImageVectorReadQCOM)
+		return 3;
+
+	if(c_op == SpvOpImageVectorWriteQCOM)
+		return c_k ? 3 : 2;
+
+	return 0xFFFFFFFF;
+}
+
+static aclspv_wrd_t s_img_val_arg(enum SpvOp_ c_op, aclspv_wrd_t c_k) {
+	if(c_op == SpvOpImageVectorWriteQCOM)
+		return c_k < 2 ? c_k : c_k + 2;
+
+	return c_k;
+}
+
 /** how many optional value operands a mask carries, or 0xFFFFFFFF when a bit
  * this lane cannot spell is present. */
 static aclspv_wrd_t s_img_mask_nval(aclspv_wrd_t c_mask) {
@@ -269,8 +352,11 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img(
 	aclspv_wrd_t				MASK = 0;
 	aclspv_wrd_t				N_OPT = 0;
 	aclspv_wrd_t				N_SAMPLE = 0;
+	aclspv_wrd_t				N_LIT;
+	aclspv_wrd_t				N_FIXED_ARG;
 	aclspv_wrd_t				N_VAL;
 	aclspv_wrd_t				N_ARG;
+	aclspv_wrd_t				LIT[2] = { 0, 0 };
 	aclspv_wrd_t				i;
 	CXString				SPL;
 
@@ -285,20 +371,37 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img(
 		return c_lbl_pass;
 
 	N_ARG = (aclspv_wrd_t)clang_Cursor_getNumArguments(c_cur);
+	N_LIT = s_img_lit_n(P->m_op);
+	N_FIXED_ARG = P->m_nval + N_LIT;
 
-	if(N_ARG < P->m_nval) {
+	if(N_ARG < N_FIXED_ARG) {
 		err_prefix();
 		err_call((void), fprintf(stderr
 					, "[visit::opn::img] %s takes at least %u argument(s)\n"
 					, P->m_name
-					, (unsigned)P->m_nval));
+					, (unsigned)N_FIXED_ARG));
 		_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
 		return c_lbl_fail;
 	}
 
+	/** QCOM's AccessShape / ImageFormat are compile-time literals. */
+	for(i = 0; i < N_LIT; ++i) {
+		const CXCursor ARG = clang_Cursor_getArgument(
+				c_cur, (unsigned)s_img_lit_arg(P->m_op, i));
+
+		ae2f_ifnezerr_strict(clang_Cursor_isNull(ARG)) {
+			err_puts("[visit::opn::img] a literal operand is missing");
+			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			return c_lbl_fail;
+		}
+
+		if(s_img_word(ARG, &LIT[i], rdwr_data->m_ctx))
+			return c_lbl_fail;
+	}
+
 	if(P->m_mask) {
 		const CXCursor MASK_ARG = clang_Cursor_getArgument(
-				c_cur, (unsigned)P->m_nval);
+				c_cur, (unsigned)N_FIXED_ARG);
 
 		ae2f_ifnezerr_strict(clang_Cursor_isNull(MASK_ARG)) {
 			err_puts("[visit::opn::img] the ImageOperands mask is missing");
@@ -321,35 +424,35 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img(
 		}
 
 		ae2f_ifnezerr_strict(
-				N_ARG != (aclspv_wrd_t)(P->m_nval + 1u + N_OPT)) {
+				N_ARG != (aclspv_wrd_t)(N_FIXED_ARG + 1u + N_OPT)) {
 			err_prefix();
 			err_call((void), fprintf(stderr
 						, "[visit::opn::img] %s takes %u argument(s)\n"
 						, P->m_name
-						, (unsigned)(P->m_nval + 1u + N_OPT)));
+						, (unsigned)(N_FIXED_ARG + 1u + N_OPT)));
 			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
 			return c_lbl_fail;
 		}
 	} else if(P->m_opt_sample) {
-		if(N_ARG == (aclspv_wrd_t)(P->m_nval + 1u))
+		if(N_ARG == (aclspv_wrd_t)(N_FIXED_ARG + 1u))
 			N_SAMPLE = 1;
-		else ae2f_ifnezerr_strict(N_ARG != P->m_nval) {
+		else ae2f_ifnezerr_strict(N_ARG != N_FIXED_ARG) {
 			err_prefix();
 			err_call((void), fprintf(stderr
 						, "[visit::opn::img] %s takes %u or %u argument(s)\n"
 						, P->m_name
-						, (unsigned)P->m_nval
-						, (unsigned)(P->m_nval + 1u)));
+						, (unsigned)N_FIXED_ARG
+						, (unsigned)(N_FIXED_ARG + 1u)));
 			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
 			return c_lbl_fail;
 		}
 	} else {
-		ae2f_ifnezerr_strict(N_ARG != P->m_nval) {
+		ae2f_ifnezerr_strict(N_ARG != N_FIXED_ARG) {
 			err_prefix();
 			err_call((void), fprintf(stderr
 						, "[visit::opn::img] %s takes %u argument(s)\n"
 						, P->m_name
-						, (unsigned)P->m_nval));
+						, (unsigned)N_FIXED_ARG));
 			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
 			return c_lbl_fail;
 		}
@@ -357,12 +460,20 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img(
 
 	N_VAL = P->m_nval + N_OPT + N_SAMPLE;
 
+	/** the NV addressing-mode word is a literal, not a runtime operand. */
+	if(P->m_op == SpvOpSamplerImageAddressingModeNV) {
+		const CXCursor ARG = clang_Cursor_getArgument(c_cur, 0);
+
+		if(s_img_word(ARG, &MASK, rdwr_data->m_ctx))
+			return c_lbl_fail;
+	}
+
 	NEW_SCALE = mk_scale_from_vec(
 			&rdwr_data->m_ctx->m_body.m_bootscale
 			, (aclspv_wrd_t)(aclutil_count_to_sz(
 					ACLEXPR_OPBINCFG_END + N_VAL)
 				+ (sizeof(aclexpr_opbincfg_extra)
-					* ((size_t)N_VAL + 1u)))
+					* ((size_t)N_VAL + 3u)))
 			);
 	ae2f_ifezerr(NEW_SCALE)
 		return c_lbl_fail;
@@ -377,17 +488,24 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img(
 
 	VEC[ACLEXPR_OPBINCFG_NUMOPRND]		= N_VAL;
 	VEC[ACLEXPR_OPBINCFG_SPECCONSTANTOP]	= (aclspv_wrd_t)P->m_op;
+	VEC[ACLEXPR_OPBINCFG_RESTYID]		= 0;
 	VEC[ACLEXPR_OPBINCFG_RESID]		= 0;
 	VEC[ACLEXPR_OPBINCFG_OPCODE]		= ACLEXPR_OPN_IMG;
 
 	aclmemzero(
 			&VEC[ACLEXPR_OPBINCFG_END + N_VAL]
 			, (aclspv_wrd_t)(sizeof(aclexpr_opbincfg_extra)
-				* ((size_t)N_VAL + 1u)));
+				* ((size_t)N_VAL + 3u)));
 
-	/** the mask sits after the operand extras: meta word N_VAL. */
+	/** the mask and the QCOM literals sit after the operand extras: meta
+	 * words N_VAL, N_VAL+1 and N_VAL+2. */
 	((aclexpr_opbincfg_extra* ae2f_restrict)(void*)
 	 &VEC[ACLEXPR_OPBINCFG_END + N_VAL])[N_VAL].m_literal.m_wrd = MASK;
+
+	for(i = 0; i < N_LIT; ++i)
+		((aclexpr_opbincfg_extra* ae2f_restrict)(void*)
+		 &VEC[ACLEXPR_OPBINCFG_END + N_VAL])[N_VAL + 1u + i]
+			.m_literal.m_wrd = LIT[i];
 
 	if(!P->m_write) {
 		ae2f_ifezerr(VEC[ACLEXPR_OPBINCFG_RESTYID]
@@ -464,7 +582,8 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img(
 		[rdwr_data->m_num_cmdcounter - 1].m_count_oprnd = 0;
 
 	for(i = 0; i < P->m_nval; ++i) {
-		const CXCursor ARG = clang_Cursor_getArgument(c_cur, (unsigned)i);
+		const CXCursor ARG = clang_Cursor_getArgument(
+				c_cur, (unsigned)s_img_val_arg(P->m_op, i));
 
 		ae2f_ifnezerr_strict(clang_Cursor_isNull(ARG)) {
 			err_puts("[visit::opn::img] a fixed operand is missing");
@@ -480,7 +599,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img(
 
 	for(i = 0; i < N_OPT; ++i) {
 		const CXCursor ARG = clang_Cursor_getArgument(
-				c_cur, (unsigned)(P->m_nval + 1u + i));
+				c_cur, (unsigned)(N_FIXED_ARG + 1u + i));
 
 		ae2f_ifnezerr_strict(clang_Cursor_isNull(ARG)) {
 			err_puts("[visit::opn::img] an optional operand is missing");
@@ -496,7 +615,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img(
 
 	if(N_SAMPLE) {
 		const CXCursor ARG = clang_Cursor_getArgument(
-				c_cur, (unsigned)P->m_nval);
+				c_cur, (unsigned)N_FIXED_ARG);
 
 		ae2f_ifnezerr_strict(clang_Cursor_isNull(ARG)) {
 			err_puts("[visit::opn::img] the sample index is missing");
