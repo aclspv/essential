@@ -63,3 +63,20 @@ ae2f_ccpure	aclspv_wrd_t	aclty_getalign(const aclspv_id_t c, const h_aclspv_ctx_
 
 	return (aclty_get_sclr_width(c) + 7) >> 3;
 }
+
+ae2f_ccpure	aclspv_bool_t	aclty_is_nopod(
+		const aclty_id_t	c,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	aclty_t* ae2f_restrict p;
+
+	/** a builtin id has no type node and is never opaque. */
+	if(!c || c < ACLSPV_ID_END)
+		return 0;
+
+	p = aclty_find(c, h_ctx);
+
+	return p
+		? (aclspv_bool_t)((p->m_field0 & ACLTY_FIELD0_NOPOD) != 0)
+		: 0;
+}

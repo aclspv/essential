@@ -45,7 +45,19 @@ enum ACLTY_ {
 
 	/** an OPAQUE named-barrier object (`OpTypeNamedBarrier`). it is an
 	 * abstract value: zero size, and it lives only in SSA — never in memory. */
-	ACLTY_NBAR
+	ACLTY_NBAR,
+
+	/** an OPAQUE image type (`OpTypeImage`). its sampled type and literals
+	 * are part of the type identity; the type has no memory layout. */
+	ACLTY_IMAGE,
+
+	/** an OPAQUE sampler (`OpTypeSampler`). it has no operands and no
+	 * memory layout. */
+	ACLTY_SAMPLER,
+
+	/** an OPAQUE sampled image (`OpTypeSampledImage`), which wraps one image
+	 * type. it has no memory layout. */
+	ACLTY_SAMPLED_IMAGE
 };
 
 enum {
@@ -107,6 +119,25 @@ struct aclty {
 			aclty_id_t		m_type;
 			enum SpvStorageClass_	m_storage;
 		} m_ptr;
+
+		/** `OpTypeImage`: the sampled type is a type id, the rest are the
+		 * literal operands of the type. `m_access` is `0xFFFFFFFF` when the
+		 * optional access qualifier is omitted. */
+		struct {
+			aclty_id_t	m_sampled_type;
+			aclspv_wrd_t	m_dim;
+			aclspv_wrd_t	m_depth;
+			aclspv_wrd_t	m_arrayed;
+			aclspv_wrd_t	m_ms;
+			aclspv_wrd_t	m_sampled;
+			aclspv_wrd_t	m_format;
+			aclspv_wrd_t	m_access;
+		} m_image;
+
+		/** `OpTypeSampledImage`: the image type it wraps. */
+		struct {
+			aclty_id_t	m_image;
+		} m_sampled_image;
 
 		struct {
 			aclty_id_t	m_ret_id;

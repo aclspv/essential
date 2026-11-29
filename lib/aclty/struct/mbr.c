@@ -309,20 +309,15 @@ aclty_t* aclty_add_struct_mbr_std430(
 	aclspv_wrd_t new_algn = aclty_getalign(c_id, h_ctx);
 	aclconst_specsz new_sz = aclty_getsize(c_id, h_ctx);
 
-	/** opaque type kill: builtin ids (< ACLSPV_ID_END) have no type node
-	 * and are never opaque, so the check only applies to dynamic ids. */
-	{
-		aclty_t* mbrid = aclty_find(c_id, h_ctx);
-		ae2f_ifnezerr(mbrid) {
-			if(mbrid->m_field0 & ACLTY_FIELD0_NOPOD) {
-				ae2f_ifnezerr_strict(rdwr_struct->m_field0 >> ACLTY_FIELD0_OFF_NOPOD & 1) {
-					err_puts("it is already not pod.");
-					return 0;
-				}
-
-				rdwr_struct->m_field0 |= ACLTY_FIELD0_NOPOD;
-			}
+	/** an opaque member poisons the struct: a type with no memory layout
+	 * cannot sit in one. */
+	if(aclty_is_nopod(c_id, h_ctx)) {
+		ae2f_ifnezerr_strict(rdwr_struct->m_field0 >> ACLTY_FIELD0_OFF_NOPOD & 1) {
+			err_puts("it is already not pod.");
+			return 0;
 		}
+
+		rdwr_struct->m_field0 |= ACLTY_FIELD0_NOPOD;
 	}
 
 
@@ -426,20 +421,15 @@ aclty_t* aclty_add_struct_mbr_std140(
 	aclspv_wrd_t new_algn = aclty_getalign(c_id, h_ctx);
 	aclconst_specsz new_sz = aclty_getsize(c_id, h_ctx);
 
-	/** opaque type kill: builtin ids (< ACLSPV_ID_END) have no type node
-	 * and are never opaque, so the check only applies to dynamic ids. */
-	{
-		aclty_t* mbrid = aclty_find(c_id, h_ctx);
-		ae2f_ifnezerr(mbrid) {
-			if(mbrid->m_field0 & ACLTY_FIELD0_NOPOD) {
-				ae2f_ifnezerr_strict(rdwr_struct->m_field0 >> ACLTY_FIELD0_OFF_NOPOD & 1) {
-					err_puts("it is already not pod.");
-					return 0;
-				}
-
-				rdwr_struct->m_field0 |= ACLTY_FIELD0_NOPOD;
-			}
+	/** an opaque member poisons the struct: a type with no memory layout
+	 * cannot sit in one. */
+	if(aclty_is_nopod(c_id, h_ctx)) {
+		ae2f_ifnezerr_strict(rdwr_struct->m_field0 >> ACLTY_FIELD0_OFF_NOPOD & 1) {
+			err_puts("it is already not pod.");
+			return 0;
 		}
+
+		rdwr_struct->m_field0 |= ACLTY_FIELD0_NOPOD;
 	}
 
 
@@ -555,22 +545,15 @@ aclty_t* aclty_add_struct_mbr_un(
 	aclspv_wrd_t new_algn = aclty_getalign(c_id, h_ctx);
 	aclconst_specsz new_sz = (aclty_getsize(c_id, h_ctx));
 
-	{
-		aclty_t* mbrid = aclty_find(c_id, h_ctx);
-
-		/** builtin ids (< ACLSPV_ID_END) have no type node and are never
-		 * opaque, so the check only applies to dynamic ids. (mirrors
-		 * aclty_add_struct_mbr_std430) */
-		ae2f_ifnezerr(mbrid) {
-			if(mbrid->m_field0 & ACLTY_FIELD0_NOPOD) {
-				ae2f_ifnezerr_strict(rdwr_struct->m_field0 >> ACLTY_FIELD0_OFF_NOPOD & 1) {
-					err_puts("it is already not pod.");
-					return 0;
-				}
-
-				rdwr_struct->m_field0 |= ACLTY_FIELD0_NOPOD;
-			}
+	/** an opaque member poisons the struct: a type with no memory layout
+	 * cannot sit in one. (mirrors aclty_add_struct_mbr_std430) */
+	if(aclty_is_nopod(c_id, h_ctx)) {
+		ae2f_ifnezerr_strict(rdwr_struct->m_field0 >> ACLTY_FIELD0_OFF_NOPOD & 1) {
+			err_puts("it is already not pod.");
+			return 0;
 		}
+
+		rdwr_struct->m_field0 |= ACLTY_FIELD0_NOPOD;
 	}
 
 	rdwr_struct->m_alignof = rdwr_struct->m_alignof < new_algn ? new_algn : rdwr_struct->m_alignof;

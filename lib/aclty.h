@@ -35,5 +35,19 @@ ae2f_ccpure	aclty_t*	aclty_find(const aclspv_id_t c, const h_aclspv_ctx_t h_ctx)
 aclconst_specsz			aclty_getsize(const aclspv_id_t c, const h_aclspv_ctx_t h_ctx);
 ae2f_ccpure	aclspv_wrd_t	aclty_getalign(const aclspv_id_t c, const h_aclspv_ctx_t h_ctx);
 
+/** 1 when the type has no complete memory layout (opaque/unsized).
+ *
+ * this is a LAYOUT predicate, not a semantic one: it is true for
+ * image/sampler/sampled-image, cooperative matrix, named barrier, function
+ * type, logical pointer, and a struct containing an opaque member. a runtime
+ * array is NOT nopod: it is unsized, but it still has an array shape.
+ *
+ * a builtin id (< ACLSPV_ID_END) has no type node and is never opaque, so it
+ * answers 0.
+ * */
+ae2f_ccpure	aclspv_bool_t	aclty_is_nopod(
+		const aclty_id_t	c,
+		const h_aclspv_ctx_t	h_ctx);
+
 
 #endif
