@@ -404,6 +404,35 @@ aclspv_id_t aclcur_cfg_img(
 		const unsigned char* c_is_val,
 		h_aclspv_ctx_t	h_ctx
 		) {
+	/** a result-only image instruction (the EXT depth/stencil attachment
+	 * reads with no sample index) has no operand to chain. */
+	if(!c_num) {
+		aclspv_id_t id = aclcur_cfg_node(0, h_ctx);
+		h_aclcur_t p = aclcur_get_node(id, h_ctx);
+
+		ae2f_ifezerr(p)
+			return 0;
+
+		p->m_class = ACLCUR_OPX;
+		p->m_ty = c_ty;
+
+		if(c_ty) {
+			p->m_val = p->m_id;
+			p->m_flag0 = aclcur_flag0(ACLCUR_FLAG0_VALUE)
+				| aclcur_flag0(ACLCUR_FLAG0_EFFECT);
+		} else {
+			p->m_flag0 = aclcur_flag0(ACLCUR_FLAG0_EFFECT);
+		}
+
+		p->m_d.m_opx.m_op = c_op;
+		p->m_d.m_opx.m_num = 0;
+		p->m_d.m_opx.m_o_head = 0;
+		p->m_d.m_opx.m_set = 0;
+		p->m_d.m_opx.m_inst = 0;
+
+		return id;
+	}
+
 	/** the operand form and the no-dedup / EFFECT rule are exactly the group
 	 * instruction's; only the spelling of the entry differs. */
 	return aclcur_cfg_group(c_op, c_ty, c_os, c_num, c_is_val, h_ctx);

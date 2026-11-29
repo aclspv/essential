@@ -80,7 +80,12 @@ static aclspv_wrd_t s_img_fixed(enum SpvOp_ c_op) {
 		case (aclspv_wrd_t)SpvOpImageQueryLevels:
 		case (aclspv_wrd_t)SpvOpImageQuerySamples:
 		case (aclspv_wrd_t)SpvOpImageSparseTexelsResident:
+		case (aclspv_wrd_t)SpvOpColorAttachmentReadEXT:
 			return 1;
+
+		case (aclspv_wrd_t)SpvOpDepthAttachmentReadEXT:
+		case (aclspv_wrd_t)SpvOpStencilAttachmentReadEXT:
+			return 0;
 
 		default:
 			return S_IMG_NONE;
@@ -124,6 +129,14 @@ static aclspv_bool_t s_img_has_mask(enum SpvOp_ c_op) {
 
 static aclspv_bool_t s_img_is_write(enum SpvOp_ c_op) {
 	return (aclspv_bool_t)(c_op == SpvOpImageWrite);
+}
+
+/** 1 for the EXT attachment reads, whose optional trailing operand is a
+ * sample index (not an ImageOperands mask). */
+static aclspv_bool_t s_img_has_opt_sample(enum SpvOp_ c_op) {
+	return (aclspv_bool_t)(c_op == SpvOpColorAttachmentReadEXT
+			|| c_op == SpvOpDepthAttachmentReadEXT
+			|| c_op == SpvOpStencilAttachmentReadEXT);
 }
 
 static aclspv_bool_t s_img_is_sparse(enum SpvOp_ c_op) {
@@ -225,6 +238,31 @@ static aclspv_bool_t s_img_caps(
 	if(c_op == SpvOpImageSparseTexelsResident) {
 		ae2f_ifezerr(aclutil_add_capability_by_flag(
 					h_ctx, SpvCapabilitySparseResidency))
+			return 1;
+
+		return 0;
+	}
+
+	/** the depth/stencil attachment reads carry no image operand at all. */
+	if(c_op == SpvOpDepthAttachmentReadEXT) {
+		ae2f_ifezerr(aclutil_add_extension_by_flag(
+					h_ctx, "SPV_EXT_shader_tile_image"))
+			return 1;
+
+		ae2f_ifezerr(aclutil_add_capability_by_flag(
+					h_ctx, SpvCapabilityTileImageDepthReadAccessEXT))
+			return 1;
+
+		return 0;
+	}
+
+	if(c_op == SpvOpStencilAttachmentReadEXT) {
+		ae2f_ifezerr(aclutil_add_extension_by_flag(
+					h_ctx, "SPV_EXT_shader_tile_image"))
+			return 1;
+
+		ae2f_ifezerr(aclutil_add_capability_by_flag(
+					h_ctx, SpvCapabilityTileImageStencilReadAccessEXT))
 			return 1;
 
 		return 0;
@@ -405,6 +443,29 @@ static aclspv_bool_t s_img_caps(
 
 			break;
 
+		case (aclspv_wrd_t)SpvOpColorAttachmentReadEXT:
+			unless(p0->m_class == ACLTY_IMG) {
+				err_puts("[carve::opn::img] OpColorAttachmentReadEXT needs an image");
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				return 1;
+			}
+
+			unless(p0->m_info.m_img.m_dim == 4173) {
+				err_puts("[carve::opn::img] a color attachment read needs Dim=TileImageDataEXT");
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				return 1;
+			}
+
+			ae2f_ifezerr(aclutil_add_extension_by_flag(
+						h_ctx, "SPV_EXT_shader_tile_image"))
+				return 1;
+
+			ae2f_ifezerr(aclutil_add_capability_by_flag(
+						h_ctx, SpvCapabilityTileImageColorReadAccessEXT))
+				return 1;
+
+			break;
+
 		case (aclspv_wrd_t)SpvOpSampledImage:
 			unless(p0->m_class == ACLTY_IMG) {
 				err_puts("[carve::opn::img] OpSampledImage needs an image");
@@ -536,14 +597,23 @@ aclspv_bool_t aclexpr_carve_opn_img(
 			return ACLEXPR_CARVE_NO;
 		}
 	} else if(N_OPT) {
-		err_puts("[carve::opn::img] the instruction takes no ImageOperands");
-		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
-		return ACLEXPR_CARVE_NO;
+		/** the EXT attachment reads take one optional SAMPLE index instead
+		 * of an ImageOperands mask. */
+		unless(s_img_has_opt_sample(OP) && N_OPT == 1u) {
+			err_puts("[carve::opn::img] the instruction takes no ImageOperands");
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return ACLEXPR_CARVE_NO;
+		}
 	}
 
+	/** the depth/stencil attachment reads have no image operand. */
+	if(OP == SpvOpDepthAttachmentReadEXT || OP == SpvOpStencilAttachmentReadEXT) {
+		/* the validator owns the result type; the operand, when present, is
+		 * the optional sample index. */
+	}
 	/** TexelsResident is the one sparse instruction without an image: its
 	 * operand is a u32 residency code and its result is bool. */
-	if(OP == SpvOpImageSparseTexelsResident) {
+	else if(OP == SpvOpImageSparseTexelsResident) {
 		unless(TY0 == ACLSPV_ID_U32) {
 			err_puts("[carve::opn::img] TexelsResident needs a u32 residency code");
 			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);

@@ -181,6 +181,14 @@ static aclspv_bool_t s_img_caps(
 			cap = SpvCapabilityInputAttachment;
 			break;
 
+		case 4173:	/** TileImageDataEXT */
+			ae2f_ifezerr(aclutil_add_extension_by_flag(
+						h_ctx, "SPV_EXT_shader_tile_image"))
+				return 1;
+
+			cap = SpvCapabilityTileImageColorReadAccessEXT;
+			break;
+
 		default:
 			err_prefix();
 			err_call((void), fprintf(stderr

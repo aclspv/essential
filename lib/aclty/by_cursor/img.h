@@ -61,6 +61,7 @@ static aclspv_wrd_t s_aclty_img_arity(aclspv_wrd_t c_dim) {
 		case 1:		/** 2D */
 		case 4:		/** Rect */
 		case 6:		/** SubpassData */
+		case 4173:	/** TileImageDataEXT */
 			return 2;
 
 		case 2:		/** 3D */

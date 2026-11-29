@@ -611,6 +611,7 @@ enum CXChildVisitResult aclexpr_visit(
 			cgjmp(aclexpr_visit_opn_img(
 						h_cur, rdwr_data
 						, cgcase(OP_DONE)
+						, cgcase(OP0_)
 						, cgcase(OP_FAIL)
 						, cgcase(OPN_CALL)
 						));

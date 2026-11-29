@@ -1200,7 +1200,8 @@ struct { f32 m_sampled[1][1]; } aclspv_img2d;
 +
 the member is never emitted as `OpTypeStruct`; the type builder reads its innermost element type as the SPIR-V Sampled Type.
 * the array rank is the COORDINATE ARITY, not `dim` on its own: `1D`=1, `2D`=2, `3D`=3, `Cube`=3, `Rect`=2, `Buffer`=1, `SubpassData`=2, plus one when `arrayed` is set. the extents are ignored. a rank that disagrees with `dim`/`arrayed` is refused.
-* `dim` values follow `SpvDim_` (0=`1D`, 1=`2D`, 2=`3D`, 3=`Cube`, 4=`Rect`, 5=`Buffer`, 6=`SubpassData`). `depth` is 0/1/2, `arrayed` and `ms` are 0/1, `sampled` is 0/1/2, `format` follows `SpvImageFormat_`, and `access` follows `SpvAccessQualifier_`; `-1` omits the optional access qualifier.
+* `dim` values follow `SpvDim_` (0=`1D`, 1=`2D`, 2=`3D`, 3=`Cube`, 4=`Rect`, 5=`Buffer`, 6=`SubpassData`, 4173=`TileImageDataEXT`). `depth` is 0/1/2, `arrayed` and `ms` are 0/1, `sampled` is 0/1/2, `format` follows `SpvImageFormat_`, and `access` follows `SpvAccessQualifier_`; `-1` omits the optional access qualifier.
+* `Dim=TileImageDataEXT` is the EXT tile image: it needs `SPV_EXT_shader_tile_image` and `TileImageColorReadAccessEXT`, and its carrier uses rank 2.
 * the type is OPAQUE and unsized: zero size, no alignment, and never in memory. it lives in SSA, or behind a `UniformConstant` pointer.
 * dimension/format capabilities are emitted with the type on first use, not when the c typedef is merely parsed.
 * an access qualifier needs the `Kernel` capability; under Vulkan it must be omitted (`-1`), and a specified one is refused.
@@ -1948,6 +1949,32 @@ a runtime descriptor array adds `RuntimeDescriptorArray` and `SPV_EXT_descriptor
 * `Offset` / `ConstOffsets` add `ImageGatherExtended`; `MinLod` adds `MinLod`; `Bias` adds `Shader`.
 * `Nontemporal` and `Offsets` are not supported either; the supported mask is exactly the list above.
 * the module is not raised in version by any of these: they are all SPIR-V 1.0 core instructions.
+
+==== EXT tile image attachment reads
+
+[quote]
+`aclspv_img_color_attachment_read(image)` +
+`aclspv_img_color_attachment_read_sample(image, sample)` +
+`aclspv_img_depth_attachment_read()` +
+`aclspv_img_depth_attachment_read_sample(sample)` +
+`aclspv_img_stencil_attachment_read()` +
+`aclspv_img_stencil_attachment_read_sample(sample)`
+
+[cols="2,5",options="header"]
+|===
+| builtin | emitted
+| `aclspv_img_color_attachment_read` | `OpColorAttachmentReadEXT`
+| `aclspv_img_color_attachment_read_sample` | `OpColorAttachmentReadEXT` with the sample index
+| `aclspv_img_depth_attachment_read` | `OpDepthAttachmentReadEXT`
+| `aclspv_img_depth_attachment_read_sample` | `OpDepthAttachmentReadEXT` with the sample index
+| `aclspv_img_stencil_attachment_read` | `OpStencilAttachmentReadEXT`
+| `aclspv_img_stencil_attachment_read_sample` | `OpStencilAttachmentReadEXT` with the sample index
+|===
+
+* this is `SPV_EXT_shader_tile_image`. the color form takes a `Dim=TileImageDataEXT` image and returns a vector/scalar of its sampled type; depth returns `f32`, stencil returns `u32`. the depth/stencil forms take no image.
+* the optional sample index is a separate argument, not an `ImageOperands` word. the `_sample` spelling carries it; the unsuffixed spelling omits it.
+* the image type adds `TileImageColorReadAccessEXT`; the depth and stencil reads add `TileImageDepthReadAccessEXT` / `TileImageStencilReadAccessEXT`. all three add the `SPV_EXT_shader_tile_image` extension at use.
+* a fragment execution model is expected for the attachment reads; the usual fragment-stage rules apply.
 
 ==== sparse image
 
