@@ -292,6 +292,7 @@ ae2f_inline_f static aclspv_id_t aclexpr_sub_elm_ty(
 						, h_ctx
 						);
 
+			case ACLTY_NBAR:
 			default:
 				return 0;
 		}

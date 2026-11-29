@@ -105,6 +105,7 @@ aclspv_bool_t aclexpr_carve_opn_initlist(
 		case ACLTY_PTR:
 		case ACLTY_STRUCT_MBR:
 		case ACLTY_DCR:
+		case ACLTY_NBAR:
 		default:
 			err_prefix();
 			err_call((void), fprintf(stderr

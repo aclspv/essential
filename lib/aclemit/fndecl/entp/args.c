@@ -423,6 +423,7 @@ static aclspv_compile_t s_arg_ty(
 					case ACLTY_RESERVED:
 					case ACLTY_STRUCT_MBR:
 					case ACLTY_MAT:
+					case ACLTY_NBAR:
 					default:
 						return ACLSPV_COMPILE_UNHANDLED_ARGS;
 				}
@@ -628,6 +629,7 @@ static aclspv_compile_t s_arg_ty(
 						break;
 
 					case ACLTY_MAT:
+					case ACLTY_NBAR:
 					default:
 						/** fixed-size value (struct, vector, ...): used as-is. */
 						break;

@@ -48,4 +48,20 @@ aclcur_id_t aclcur_cfg_barrier(
 		h_aclspv_ctx_t		h_ctx
 		);
 
+/** SpvOpMemoryNamedBarrier: [op|4][named barrier][memory scope][semantics].
+ *
+ * the first operand is a VALUE — the object `aclspv_nbar_init` made — not a
+ * scope/semantics constant; the other two are folded into OpConstants exactly
+ * as `aclcur_cfg_barrier` folds its words. the named barrier is referenced so
+ * its initialisation is not dropped.
+ *
+ * @return the new node id, or 0 on failure.
+ * */
+aclcur_id_t aclcur_cfg_nmembar(
+		aclcur_vid_t		c_bar,
+		aclspv_wrd_t		c_scope_mem,
+		aclspv_wrd_t		c_sem,
+		h_aclspv_ctx_t		h_ctx
+		);
+
 #endif

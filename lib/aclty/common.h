@@ -41,7 +41,11 @@ enum ACLTY_ {
 	ACLTY_PTR,
 	ACLTY_STRUCT,
 	ACLTY_STRUCT_MBR,
-	ACLTY_DCR
+	ACLTY_DCR,
+
+	/** an OPAQUE named-barrier object (`OpTypeNamedBarrier`). it is an
+	 * abstract value: zero size, and it lives only in SSA — never in memory. */
+	ACLTY_NBAR
 };
 
 enum {
