@@ -286,16 +286,26 @@ static aclspv_id_t s_helper2(
 				const CXType ELM		= clang_getArrayElementType(c_ty);
 				const aclspv_id_t	ELMID = aclty_mk_by_cursor(c_cursor, ELM, h_ctx, rd_info);
 
-				if(aclty_is_opaque_resource(ELMID, h_ctx)) {
-					err_puts("[cxtp] a runtime array of opaque resources is not allowed");
-					_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
-					return 0;
-				}
-
 				clang_visitChildren(TYPEDEF, s_attr_specid, &SPECID);
 				clang_visitChildren(c_cursor, s_attr_specid, &SPECID);
 
 #define	SPECID	((aclspv_wrd_t)SPECID)
+
+				/** a runtime array of opaque handles is a runtime descriptor
+				 * array: UniformConstant only, and only the unsized form. */
+				if(aclty_is_opaque_resource(ELMID, h_ctx)) {
+					unless(rd_info->m_storage == SpvStorageClassUniformConstant) {
+						err_puts("[cxtp] a runtime opaque array must live in UniformConstant");
+						_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+						return 0;
+					}
+
+					if(SPECID != 0xFFFFFFFF) {
+						err_puts("[cxtp] a spec-length runtime opaque array is not supported");
+						_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+						return 0;
+					}
+				}
 
 				if(SPECID ^ 0xFFFFFFFF) {
 					/** specid */

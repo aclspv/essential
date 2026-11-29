@@ -718,7 +718,7 @@ ____
 * `T*`, `T[]` lower to a block whose member is a runtime array of `T`: `struct { T[] }`. the length is the buffer's, so a subscript on it is a dynamic index by construction.
 * a pointee that is not a plain old value — a function, a pointer, an opaque matrix — is refused rather than wrapped.
 * the pointer's `aclspv_storage_class` and `aclspv_layout` decide the variable's storage class and the block's member layout, as for any other declaration.
-* `UniformConstant` is the one exception: an opaque image/sampler/sampled-image handle is written DIRECTLY, not as a pointer. a fixed array of handles is a descriptor array; a pointer to a handle is refused.
+* `UniformConstant` is the one exception: an opaque image/sampler/sampled-image handle is written DIRECTLY, not as a pointer. a fixed array of handles is a descriptor array, and `texs[]` is a runtime descriptor array; a pointer to a handle is refused.
 
 
 [NOTE]
@@ -739,7 +739,7 @@ Possible inputs are defined as enum `SpvStorageClass_` on spirv-header. +
 pointer type with same element type and different storage class is considered different pointer type. +
 an entry point's pointer argument MUST spell it: without one there is no storage to bind. +
 a POINTER PARAMETER of an ordinary function must spell it too when the caller hands it a pointer into storage that function does not own — a buffer, a push constant, workgroup memory. without one the parameter is `Function` storage, and passing a buffer pointer is a storage-class mismatch and is refused. +
-a `UniformConstant` entry-point argument spells the opaque handle directly (image / sampler / sampled image) or a fixed array of handles; a pointer to an opaque handle is refused.
+a `UniformConstant` entry-point argument spells the opaque handle directly (image / sampler / sampled image) or a fixed/runtime array of handles; a pointer to an opaque handle is refused.
 ____
 
 ++++
@@ -1205,6 +1205,7 @@ the member is never emitted as `OpTypeStruct`; the type builder reads its innerm
 * dimension/format capabilities are emitted with the type on first use, not when the c typedef is merely parsed.
 * an access qualifier needs the `Kernel` capability; under Vulkan it must be omitted (`-1`), and a specified one is refused.
 * a fixed-size descriptor array of image handles is a `UniformConstant` array, not a struct member. the array carries a COUNT but no byte stride.
+* `texs[]` is a runtime descriptor array: it emits `OpTypeRuntimeArray` and adds `RuntimeDescriptorArray` with `SPV_EXT_descriptor_indexing`. it carries no ArrayStride either.
 * a struct containing an image is refused: Vulkan forbids an opaque type inside `OpTypeStruct`.
 * the type has no C size: `sizeof` of an opaque type evaluates to the signed `-1` sentinel, and pointer arithmetic on it is refused. `sizeof` of any other type is still unsupported.
 
@@ -1924,7 +1925,7 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 | `aclspv_img_query_samples` | `OpImageQuerySamples`
 |===
 
-* image handles live in `UniformConstant`. an entry-point argument spells the handle DIRECTLY, not a pointer to it; a fixed array of handles is a descriptor array:
+* image handles live in `UniformConstant`. an entry-point argument spells the handle DIRECTLY, not a pointer to it; a fixed array of handles is a descriptor array, and `texs[]` is a runtime descriptor array:
 +
 [source,c]
 ----
@@ -1932,7 +1933,10 @@ __attribute__((annotate("aclspv_storage_class(0)"))) aclspv_img2d tex;
 __attribute__((annotate("aclspv_storage_class(0)"))) aclspv_sampler smp;
 __attribute__((annotate("aclspv_storage_class(0)"))) aclspv_sampled_img2d comb;
 __attribute__((annotate("aclspv_storage_class(0)"))) aclspv_img2d texs[4];
+__attribute__((annotate("aclspv_storage_class(0)"))) aclspv_img2d runtime_texs[];
 ----
++
+a runtime descriptor array adds `RuntimeDescriptorArray` and `SPV_EXT_descriptor_indexing`; it has a dynamic length and no byte stride.
 * `aclspv_img_sampled` combines an image and a sampler into a sampled image; the sampling and gather forms take that sampled image. `aclspv_img_from_sampled` extracts the image back out of it.
 * `aclspv_img_fetch`, `read`, `write` and the image queries take an IMAGE. `OpImageFetch` needs an image type whose `Sampled` is 1; `read`/`write` take `Sampled` 0 or 2 (a storage image).
 * the `mask` is a CONSTANT `u32` `ImageOperands` word. the optional operands follow it in SPIR-V bit order: `Bias`, `Lod`, `Grad` (two operands), `ConstOffset`, `Offset`, `ConstOffsets`, `Sample`, `MinLod`. `SignExtend` and `ZeroExtend` carry no operand. `0` means `None`.

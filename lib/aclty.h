@@ -41,7 +41,8 @@ ae2f_ccpure	aclspv_wrd_t	aclty_getalign(const aclspv_id_t c, const h_aclspv_ctx_
  * this is a LAYOUT predicate, not a semantic one: it is true for
  * image/sampler/sampled-image, cooperative matrix, named barrier, function
  * type, logical pointer, and a struct containing an opaque member. a runtime
- * array is NOT nopod: it is unsized, but it still has an array shape.
+ * array of ordinary elements is NOT nopod: it is unsized, but it still has an
+ * array shape. a runtime DESCRIPTOR array of opaque handles IS nopod.
  *
  * a builtin id (< ACLSPV_ID_END) has no type node and is never opaque, so it
  * answers 0.

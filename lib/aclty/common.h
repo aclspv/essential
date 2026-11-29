@@ -71,7 +71,8 @@ enum ACLTY_FIELD0_ {
 	ACLTY_FIELD0_NOPOD	= 1,
 
 	/** this array was emitted as `OpTypeRuntimeArray` (an incomplete array),
-	 * not `OpTypeArray`; it is unsized but it is NOT opaque. */
+	 * not `OpTypeArray`; it is unsized. an ordinary-element runtime array is
+	 * not opaque; an opaque-element runtime descriptor array is also NOPOD. */
 	ACLTY_FIELD0_RUNTIME_ARRAY	= 2
 };
 

@@ -26,6 +26,7 @@
 
 #include <aclutil/emitx.h>
 #include <aclutil/capability.h>
+#include <aclutil/extension.h>
 
 #include <ae2f/pat/dbg.h>
 
@@ -273,10 +274,26 @@ aclty_t* aclty_build_arr(
 					, rdwr_arr->m_info.m_arr.m_num.m_id
 					)) return 0;
 	} else {
+		/** a runtime array of opaque handles is a descriptor array: it needs
+		 * the descriptor-indexing extension and RuntimeDescriptorArray. */
+		if(aclty_is_opaque_resource(rdwr_arr->m_info.m_arr.m_type, h_ctx)) {
+			ae2f_ifezerr(aclutil_add_extension_by_flag(
+						h_ctx, "SPV_EXT_descriptor_indexing"))
+				return 0;
+
+			ae2f_ifezerr(aclutil_add_capability_by_flag(
+						h_ctx, SpvCapabilityRuntimeDescriptorArray))
+				return 0;
+		} else {
 #if	__ACLSPV_OpCapabilityShader
-		ae2f_ifezerr(aclutil_add_capability_by_flag(h_ctx, SpvCapabilityShader)) {
-			err_puts("SpvOpTypeRuntimeArray, SpvCapabilityShader");
+			ae2f_ifezerr(aclutil_add_capability_by_flag(
+						h_ctx, SpvCapabilityShader)) {
+				err_puts("SpvOpTypeRuntimeArray, SpvCapabilityShader");
+				return 0;
+			}
+#else
 			return 0;
+#endif
 		}
 
 		ae2f_ifezerr(h_ctx->m_count.m_types = aclutil_emitx_3(
@@ -288,9 +305,6 @@ aclty_t* aclty_build_arr(
 					)) return 0;
 
 		rdwr_arr->m_field0 |= ACLTY_FIELD0_RUNTIME_ARRAY;
-#else
-		return 0;
-#endif
 	}
 
 	ae2f_ifnezerr_strict(rdwr_arr->m_info.m_arr.m_dcr && aclty_build_dcr(
@@ -391,8 +405,10 @@ aclty_t* aclty_cfg_arr2(
 	if(aclty_is_opaque_resource(c_type_elm, h_ctx)) {
 		struct __ret ID;
 
-		unless(c_num_arr.m_id || c_num_arr.m_lit.m_max) {
-			err_puts("a descriptor array must have a fixed length");
+		/** a spec-length descriptor array is not a runtime descriptor array;
+		 * the runtime form has neither an id nor a literal count. */
+		if(c_num_arr.m_id) {
+			err_puts("a spec-length descriptor array is not supported");
 			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 0;
 		}
