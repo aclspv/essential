@@ -50,6 +50,43 @@ enum ACLTEST_SPV_OP_ {
 	ACLTEST_SPV_OP_UNREACHABLE		= 255
 };
 
+/** the GLSL.std.450 instruction numbers this checker counts. */
+enum ACLTEST_GLSL_ {
+	ACLTEST_GLSL_ROUND		= 1,
+	ACLTEST_GLSL_ROUND_EVEN		= 2,
+	ACLTEST_GLSL_TRUNC		= 3,
+	ACLTEST_GLSL_FABS		= 4,
+	ACLTEST_GLSL_FLOOR		= 8,
+	ACLTEST_GLSL_CEIL		= 9,
+	ACLTEST_GLSL_SIN		= 13,
+	ACLTEST_GLSL_COS		= 14,
+	ACLTEST_GLSL_TAN		= 15,
+	ACLTEST_GLSL_ASIN		= 16,
+	ACLTEST_GLSL_ACOS		= 17,
+	ACLTEST_GLSL_ATAN		= 18,
+	ACLTEST_GLSL_SINH		= 19,
+	ACLTEST_GLSL_COSH		= 20,
+	ACLTEST_GLSL_TANH		= 21,
+	ACLTEST_GLSL_ASINH		= 22,
+	ACLTEST_GLSL_ACOSH		= 23,
+	ACLTEST_GLSL_ATANH		= 24,
+	ACLTEST_GLSL_ATAN2		= 25,
+	ACLTEST_GLSL_POW		= 26,
+	ACLTEST_GLSL_EXP		= 27,
+	ACLTEST_GLSL_LOG		= 28,
+	ACLTEST_GLSL_EXP2		= 29,
+	ACLTEST_GLSL_LOG2		= 30,
+	ACLTEST_GLSL_SQRT		= 31,
+	ACLTEST_GLSL_MODF		= 35,
+	ACLTEST_GLSL_FMIN		= 37,
+	ACLTEST_GLSL_FMAX		= 40,
+	ACLTEST_GLSL_FMA		= 50,
+	ACLTEST_GLSL_FREXP		= 51,
+	ACLTEST_GLSL_LDEXP		= 53,
+	ACLTEST_GLSL_NMIN		= 79,
+	ACLTEST_GLSL_NMAX		= 80
+};
+
 /** `OpFunction` control bits (FunctionControl). */
 enum ACLTEST_SPV_FNCTRL_ {
 	ACLTEST_SPV_FNCTRL_NONE		= 0x0,
@@ -105,6 +142,35 @@ ae2f_unused static unsigned acltest_spirv_count_op(
 			break;
 
 		if((unsigned)(rd[i] & 0xffff) == c_op)
+			++n;
+
+		i += wc;
+	}
+
+	return n;
+}
+
+/** number of OpExtInst instructions naming GLSL.std.450 instruction
+ * `c_inst`.
+ *
+ * OpExtInst layout is [op][type][result][set][instruction][operand...]. */
+ae2f_unused static unsigned acltest_spirv_count_extinst(
+		const aclspv_wrd_t*	rd,
+		aclspv_wrdcount_t	c,
+		unsigned		c_inst
+		) {
+	aclspv_wrdcount_t i = 5;
+	unsigned n = 0;
+
+	while(i < c) {
+		const unsigned wc = (unsigned)(rd[i] >> 16);
+
+		if(!wc || i + wc > c)
+			break;
+
+		if((unsigned)(rd[i] & 0xffff) == ACLTEST_SPV_OP_EXT_INST
+				&& wc >= 6
+				&& (unsigned)rd[i + 4] == c_inst)
 			++n;
 
 		i += wc;

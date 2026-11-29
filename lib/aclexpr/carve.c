@@ -23,7 +23,7 @@
 #include "./carve/op1/incr.h"
 #include "./carve/op1/memberread.h"
 #include "./carve/op1/subscript.h"
-#include "./carve/op1/glslmath.h"
+#include "./carve/opn/glslmath.h"
 #include "./carve/op1/matdiag.h"
 #include "./carve/op1/nbar_init.h"
 #include "./carve/op1/mattranspose.h"
@@ -38,7 +38,6 @@
 #include "./carve/opn/shuffle.h"
 #include "./carve/opn/call.h"
 #include "./carve/opn/coop.h"
-#include "./carve/opn/fma.h"
 #include "./carve/opn/atom.h"
 #include "./carve/op2/arithmetic.h"
 #include "./carve/op2/cmp.h"
@@ -341,16 +340,6 @@ static aclspv_bool_t s_carve(
 						, RET_LITERAL
 						));
 
-		case ACLEXPR_OPN_FMA:
-			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve_opn_fma(
-						rdwr_data
-						, rdwr_prv_idval
-						, rdwr_prv_extra
-						, LST_SCALE_BUF
-						, LST_EXTRA
-						, RET_LITERAL
-						));
-
 		case ACLEXPR_OPN_COOPLOAD:
 		case ACLEXPR_OPN_COOPSTORE:
 		case ACLEXPR_OPN_COOPFMA:
@@ -487,38 +476,8 @@ static aclspv_bool_t s_carve(
 						, RET_LITERAL
 						));
 
-		case ACLEXPR_OP1_SIN:
-			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve1_sin(
-						rdwr_data
-						, rdwr_prv_idval
-						, rdwr_prv_extra
-						, LST_SCALE_BUF
-						, LST_EXTRA
-						, RET_LITERAL
-						));
-
-		case ACLEXPR_OP1_COS:
-			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve1_cos(
-						rdwr_data
-						, rdwr_prv_idval
-						, rdwr_prv_extra
-						, LST_SCALE_BUF
-						, LST_EXTRA
-						, RET_LITERAL
-						));
-
-		case ACLEXPR_OP1_TAN:
-			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve1_tan(
-						rdwr_data
-						, rdwr_prv_idval
-						, rdwr_prv_extra
-						, LST_SCALE_BUF
-						, LST_EXTRA
-						, RET_LITERAL
-						));
-
-		case ACLEXPR_OP1_FLOOR:
-			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve1_floor(
+		case ACLEXPR_OPN_GLSL_MATH:
+			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve_opn_glsl_math(
 						rdwr_data
 						, rdwr_prv_idval
 						, rdwr_prv_extra

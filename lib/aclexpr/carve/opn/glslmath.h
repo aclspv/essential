@@ -16,19 +16,30 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#ifndef	aclexpr_carve_opn_fma_h
-#define	aclexpr_carve_opn_fma_h
+#ifndef	aclexpr_carve_opn_glslmath_h
+#define	aclexpr_carve_opn_glslmath_h
 
+#include <aclexpr.h>
+#include <aclexpr/op.h>
 #include <aclexpr/carve/api.h>
 
-/** `__builtin_elementwise_fma(a, b, c)` — one `GLSL.std.450` `Fma`. */
-aclspv_bool_t aclexpr_carve_opn_fma(
+/** one carve for the GLSL.std.450 float math family.
+ *
+ * ACLEXPR_OPBINCFG_RESID carries the GLSL.std.450 instruction; RESTYID
+ * carries the builtin's expected operand type, or 0 for a generic spelling.
+ * float operands are cast to the result type; an integer or pointer operand
+ * (Ldexp, Frexp, Modf) is passed through unchanged.
+ *
+ * a scalar f32/f16 literal folds on the host. vectors and the pointer
+ * instructions use OpExtInst.
+ * */
+aclspv_bool_t aclexpr_carve_opn_glsl_math(
 		struct aclexpr_visit_data	ae2fcc_arg_sarr_restrict(rdwr_data, 1),
 		aclspv_wrd_t			ae2fcc_arg_sarr_restrict(rdwr_prv_idval, 1),
 		aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_prv_extra, 1),
-		aclspv_wrd_t			ae2fcc_arg_sarr_restrict(rdwr_lst_scale_buf, ACLEXPR_OPBINCFG_END + 2),
-		aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_lst_extra, 2),
-		ae2f_unused acltrl_t		ae2fcc_arg_sarr_restrict(r_ltrl, 1)
+		aclspv_wrd_t			ae2fcc_arg_sarr_restrict(rdwr_lst_scale_buf, ACLEXPR_OPBINCFG_END + 3),
+		aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_lst_extra, 3),
+		acltrl_t			ae2fcc_arg_sarr_restrict(r_ltrl, 1)
 		);
 
 #endif

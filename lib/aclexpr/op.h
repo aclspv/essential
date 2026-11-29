@@ -96,16 +96,13 @@ enum ACLEXPR_OP_ {
 	/** bitwise not (`~x`): OpNot on the promoted integer type. */
 	ACLEXPR_OP1_BITNOT,
 
-	/** GLSL.std.450 unary float math:
-	 * `__builtin_{sin,cos,tan}f` (f32), `__builtin_{sin,cos,tan}f16`
-	 * (f16), and `__builtin_elementwise_sin` (f32 scalar/vector). */
-	ACLEXPR_OP1_SIN,
-	ACLEXPR_OP1_COS,
-	ACLEXPR_OP1_TAN,
-
-	/** `__builtin_floorf` (f32), `__builtin_floorf16` (f16), and
-	 * `__builtin_elementwise_floor` (f32 scalar/vector). GLSLstd450Floor. */
-	ACLEXPR_OP1_FLOOR,
+	/** one GLSL.std.450 float math builtin: the `__builtin_*f` / `*f16`
+	 * spellings and the `__builtin_elementwise_*` family. a builtin names
+	 * one instruction (ACLEXPR_OPBINCFG_RESID) and carries one, two, or
+	 * three operands; a spelling whose signature fixes the operand type
+	 * carries it in ACLEXPR_OPBINCFG_RESTYID, while the generic elementwise
+	 * spelling leaves it 0 and lets the operand type decide. */
+	ACLEXPR_OPN_GLSL_MATH,
 
 #if	__ACLSPV_MATH_NR
 	ACLEXPR_OP1_RSQRTF_NR,
@@ -244,10 +241,6 @@ enum ACLEXPR_OP_ {
 	/** `aclspv_mat_coop_fma(a, b, c [, operands])`:
 	 * OpCooperativeMatrixMulAddKHR, a product plus an accumulator. */
 	ACLEXPR_OPN_COOPFMA,
-
-	/** `__builtin_elementwise_fma(a, b, c)`: GLSL.std.450 `Fma`, a * b + c on
-	 * a scalar or vector float. */
-	ACLEXPR_OPN_FMA,
 
 	/** `aclspv_mat_coop_len(m)`: OpCooperativeMatrixLengthKHR, the component
 	 * count the implementation gives that matrix type. */

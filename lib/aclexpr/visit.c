@@ -51,7 +51,7 @@
 #include "./visit/opn/coopreduce.h"
 #include "./visit/opn/coopperelm.h"
 #include "./visit/op3/cond.h"
-#include "./visit/op1/glslmath.h"
+#include "./visit/opn/glslmath.h"
 #include "./visit/op1/nbar_init.h"
 #include "./visit/op1/matdiag.h"
 #include "./visit/op1/mattranspose.h"
@@ -59,7 +59,6 @@
 #include "./visit/op1/matcvrt.h"
 #include "./visit/matptr.h"
 #include "./visit/opn/coop.h"
-#include "./visit/opn/fma.h"
 #include "./visit/opn/atom.h"
 #include "./visit/opn/shuffle.h"
 #include "./visit/opn/call.h"
@@ -87,7 +86,7 @@ enum OP_ {
 	OP1_NOT,
 	OP1_BITNOT,
 	OP3_COND,
-	OP1_GLSL_MATH,
+	OPN_GLSL_MATH,
 	OPN_ATOM,
 	OPN_CALL,
 	OPN_SHUFFLE,
@@ -420,7 +419,7 @@ enum CXChildVisitResult aclexpr_visit(
 			cgjmp(
 					aclexpr_beforevisit(h_cur, rdwr_data, GETLASTEL_CMDCOUNTERSTCK(a).m_count_oprnd)
 					? cgcase(OP_FAIL)
-					: cgcase(OP1_GLSL_MATH)
+					: cgcase(OPN_GLSL_MATH)
 			     );
 		}
 
@@ -463,9 +462,9 @@ enum CXChildVisitResult aclexpr_visit(
 			cgjmp(cgcase(OP0_));
 		}
 
-		cgcsdef(OP1_GLSL_MATH):
+		cgcsdef(OPN_GLSL_MATH):
 		{
-			cgjmp(aclexpr_visit_op1_glsl_math(
+			cgjmp(aclexpr_visit_opn_glsl_math(
 						h_cur, rdwr_data
 						, cgcase(OP_DONE)
 						, cgcase(OP_FAIL)
@@ -546,16 +545,6 @@ enum CXChildVisitResult aclexpr_visit(
 		cgcsdef(OP2_COOPCOORD):
 		{
 			cgjmp(aclexpr_visit_op2_coopcoord(
-						h_cur, rdwr_data
-						, cgcase(OP_DONE)
-						, cgcase(OP_FAIL)
-						, cgcase(OPN_FMA)
-						));
-		}
-
-		cgcsdef(OPN_FMA):
-		{
-			cgjmp(aclexpr_visit_opn_fma(
 						h_cur, rdwr_data
 						, cgcase(OP_DONE)
 						, cgcase(OP_FAIL)

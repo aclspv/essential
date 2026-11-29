@@ -190,12 +190,12 @@ the same operation on fp8 does not compile:
 
 === builtin math
 
-* <<__builtin_sinf16,__builtin_sinf16>>, <<__builtin_cosf16,__builtin_cosf16>> and <<__builtin_tanf16,__builtin_tanf16>> emit `GLSL.std.450` `Sin` / `Cos` / `Tan` (13 / 14 / 15) with a 16-bit operand and result.
-* <<__builtin_floorf,__builtin_floorf>> / <<__builtin_floorf16,__builtin_floorf16>> / <<__builtin_elementwise_floor,__builtin_elementwise_floor>> emit `GLSL.std.450` `Floor` (instruction 8), the rounding builtin that is not a trigonometric one.
-* a literal operand is folded on the host into a binary16 `OpConstant`, because an extension instruction is not a legal `OpSpecConstantOp`. This is gated by `ACLSPV_MATH_LITERAL` (default on).
+* the f32 and f16 `GLSL.std.450` math builtins are lowered as one family: <<__builtin_sinf,`__builtin_sinf`>> and its `f16` counterpart, the other `__builtin_*f` / `*f16` math spellings clang offers, and the generic `__builtin_elementwise_*` forms. See <<__builtin_glslmath,the lowering table>>.
+* a scalar f32 or f16 literal is folded on the host into an `OpConstant`, because an extension instruction is not a legal `OpSpecConstantOp`. This is gated by `ACLSPV_MATH_LITERAL` (default on). Vectors, `Ldexp`'s exponent, and the pointer-writing `Frexp` / `Modf` forms are emitted as `OpExtInst`.
+* the `__builtin_elementwise_*` family keeps the operand's scalar type: an f32 vector stays f32, and an f16 vector stays f16. It also accepts a scalar of either type.
 * `bf16` has no `GLSL.std.450` lowering: a literal operand folds, a runtime operand is rejected with `ACLSPV_COMPILE_UNHANDLED_CARVE`.
 * fp8 has no math builtin and no `GLSL.std.450` lowering.
-* the `__builtin_elementwise_*` family is 32-bit (`f32`) by specification, see <<__builtin_elementwise_sin,__builtin_elementwise_sin>>; a narrow operand is converted to `f32` for the call.
+* f64 is not lowered: the family takes 16- and 32-bit floats only.
 
 === shapes and limits
 
@@ -1773,6 +1773,56 @@ a name is matched by its EXACT spelling. the one exception is this compiler's ow
 a `__builtin_` name never carries a suffix: `__builtin_elementwise_fma_x` is an ordinary function, not the `Fma` lowering that `__builtin_elementwise_fma` names.
 ____
 
+[[__builtin_glslmath]]
+=== GLSL.std.450 math family
+
+[quote]
+one table for the f32/f16 math builtins. a `-` means clang has no spelling with that shape.
+
+[cols="2,2,2,1",options="header"]
+|===
+| f32 scalar | f16 scalar | generic elementwise | instruction
+
+| `__builtin_roundf` | `__builtin_roundf16` | `__builtin_elementwise_round` | `Round`
+| `__builtin_roundevenf` | `__builtin_roundevenf16` | `__builtin_elementwise_roundeven` | `RoundEven`
+| `__builtin_truncf` | `__builtin_truncf16` | `__builtin_elementwise_trunc` | `Trunc`
+| `__builtin_fabsf` | `__builtin_fabsf16` | `__builtin_elementwise_abs` | `FAbs`
+| `__builtin_floorf` | `__builtin_floorf16` | `__builtin_elementwise_floor` | `Floor`
+| `__builtin_ceilf` | `__builtin_ceilf16` | `__builtin_elementwise_ceil` | `Ceil`
+| `__builtin_sinf` | `__builtin_sinf16` | `__builtin_elementwise_sin` | `Sin`
+| `__builtin_cosf` | `__builtin_cosf16` | `__builtin_elementwise_cos` | `Cos`
+| `__builtin_tanf` | `__builtin_tanf16` | `__builtin_elementwise_tan` | `Tan`
+| `__builtin_asinf` | `__builtin_asinf16` | `__builtin_elementwise_asin` | `Asin`
+| `__builtin_acosf` | `__builtin_acosf16` | `__builtin_elementwise_acos` | `Acos`
+| `__builtin_atanf` | `__builtin_atanf16` | `__builtin_elementwise_atan` | `Atan`
+| `__builtin_sinhf` | `__builtin_sinhf16` | `__builtin_elementwise_sinh` | `Sinh`
+| `__builtin_coshf` | `__builtin_coshf16` | `__builtin_elementwise_cosh` | `Cosh`
+| `__builtin_tanhf` | `__builtin_tanhf16` | `__builtin_elementwise_tanh` | `Tanh`
+| `__builtin_asinhf` | - | - | `Asinh`
+| `__builtin_acoshf` | - | - | `Acosh`
+| `__builtin_atanhf` | - | - | `Atanh`
+| `__builtin_atan2f` | `__builtin_atan2f16` | `__builtin_elementwise_atan2` | `Atan2`
+| `__builtin_powf` | `__builtin_powf16` | `__builtin_elementwise_pow` | `Pow`
+| `__builtin_expf` | `__builtin_expf16` | `__builtin_elementwise_exp` | `Exp`
+| `__builtin_logf` | `__builtin_logf16` | `__builtin_elementwise_log` | `Log`
+| `__builtin_exp2f` | `__builtin_exp2f16` | `__builtin_elementwise_exp2` | `Exp2`
+| `__builtin_log2f` | `__builtin_log2f16` | `__builtin_elementwise_log2` | `Log2`
+| `__builtin_sqrtf` | `__builtin_sqrtf16` | `__builtin_elementwise_sqrt` | `Sqrt`
+| `__builtin_fminf` | `__builtin_fminf16` | `__builtin_elementwise_min`, `__builtin_elementwise_minnum` | `FMin`
+| `__builtin_fmaxf` | `__builtin_fmaxf16` | `__builtin_elementwise_max`, `__builtin_elementwise_maxnum` | `FMax`
+| `__builtin_fminimum_numf` | `__builtin_fminimum_numf16` | `__builtin_elementwise_minimumnum` | `NMin`
+| `__builtin_fmaximum_numf` | `__builtin_fmaximum_numf16` | `__builtin_elementwise_maximumnum` | `NMax`
+| `__builtin_fmaf` | `__builtin_fmaf16` | `__builtin_elementwise_fma` | `Fma`
+| `__builtin_ldexpf`, `__builtin_scalbnf` | `__builtin_ldexpf16` | `__builtin_elementwise_ldexp` | `Ldexp`
+| `__builtin_frexpf` | `__builtin_frexpf16` | - | `Frexp`
+| `__builtin_modff` | - | - | `Modf`
+|===
+
+* every spelling is matched EXACTLY: a suffix makes it an ordinary function, as the <<builtin,Builtin>> introduction says.
+* `FMin` / `FMax` are the minNum forms, `NMin` / `NMax` the minimumNumber / maximumNumber forms. `__builtin_elementwise_minimum` and `__builtin_elementwise_maximum` are NaN-propagating and have no `GLSL.std.450` counterpart here, so they are not lowered.
+* `Ldexp` takes an integer exponent; `Frexp` writes its exponent through an `int*`, and `Modf` writes its integral part through a float pointer. The pointer operand is passed through unchanged.
+* a scalar literal folds for every row except `Ldexp`, `Frexp` and `Modf`; a vector literal has no fold and uses `OpExtInst`.
+
 [[__builtin_sinf]]
 === __builtin_sinf
 
@@ -1859,8 +1909,8 @@ ____
 `__builtin_elementwise_floor(x)`
 
 * emits `GLSL.std.450` `Floor` (instruction 8), elementwise.
-* accepts a scalar or a vector; the result has the same shape with 32-bit floating point (`f32`) components.
-* same scalar/vector `f32` rules as <<__builtin_elementwise_sin,__builtin_elementwise_sin>>.
+* accepts a scalar or a vector; the result has the same shape and the operand's `f32` or `f16` component type.
+* same scalar/vector rules as <<__builtin_elementwise_sin,__builtin_elementwise_sin>>.
 
 [[__builtin_sinf16]]
 === __builtin_sinf16
@@ -1913,9 +1963,9 @@ ____
 `__builtin_elementwise_sin(x)`
 
 * emits `GLSL.std.450` `Sin` (instruction 13), elementwise.
-* accepts a scalar or a vector; the result has the same shape with 32-bit floating point (`f32`) components.
+* accepts a scalar or a vector; the result has the same shape and the operand's `f32` or `f16` component type.
 * the operand is cast to the result type before the call is emitted.
-* a scalar `f32` literal folds exactly like <<__builtin_sinf,__builtin_sinf>>.
+* a scalar `f32` or `f16` literal folds exactly like <<__builtin_sinf,__builtin_sinf>>.
 * the `GLSL.std.450` import is emitted on first use.
 
 ++++

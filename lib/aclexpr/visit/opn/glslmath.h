@@ -16,28 +16,31 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#ifndef	aclexpr_visit_op1_glslmath_h
-#define	aclexpr_visit_op1_glslmath_h
+#ifndef	aclexpr_visit_opn_glslmath_h
+#define	aclexpr_visit_opn_glslmath_h
 
 #include <aclexpr.h>
 #include <aclexpr/visit/api.h>
 #include <aclspv.h>
 
-/** handles the GLSL.std.450 unary float math builtins, all of which take
- * exactly one argument:
+/** handles the GLSL.std.450 float math builtins that clang exposes with a
+ * matching f32/f16 spelling:
  *
- *   __builtin_sinf / __builtin_cosf / __builtin_tanf      (f32)
- *   __builtin_sinf16 / __builtin_cosf16 / __builtin_tanf16 (f16)
- *   __builtin_elementwise_sin / __builtin_elementwise_cos /
- *   __builtin_elementwise_tan                             (f32 scalar/vector)
- *   __builtin_floorf / __builtin_floorf16 / __builtin_elementwise_floor
+ *   __builtin_{round,roundeven,trunc,fabs,floor,ceil}f / *f16
+ *   __builtin_{sin,cos,tan,asin,acos,atan,sinh,cosh,tanh}f / *f16
+ *   __builtin_{asinh,acosh,atanh}f
+ *   __builtin_{exp,log,exp2,log2,sqrt,pow,atan2,fmin,fmax}f / *f16
+ *   __builtin_{fminimum_num,fmaximum_num}f / *f16
+ *   __builtin_{fma,ldexp,frexp}f / *f16; __builtin_modff
+ *   __builtin_scalbnf
+ *   __builtin_elementwise_* for the same unary/binary/ternary operations
  *
- * the spellings share one visitor: the builtin's own signature fixes the
- * expected operand type (f32 for `*f`, f16 for `*f16`), and the generic
- * elementwise spelling expects a simd float. the expected type rides the
- * scale's RESTYID slot; the carve does the conversion.
+ * the call's own signature fixes the expected operand type (`*f` is f32,
+ * `*f16` is f16). the generic elementwise spelling leaves the type 0 and
+ * keeps the operand's scalar type. the expected type rides the scale's
+ * RESTYID slot; the carve does the conversion.
  * */
-aclexpr_visit_lbl_t aclexpr_visit_op1_glsl_math(
+aclexpr_visit_lbl_t aclexpr_visit_opn_glsl_math(
 		CXCursor				c_cur,
 		struct aclexpr_visit_data* ae2f_restrict	rdwr_data,
 		aclexpr_visit_lbl_t			c_lbl_success,
