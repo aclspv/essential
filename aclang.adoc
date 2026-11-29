@@ -709,7 +709,7 @@ ____
 
 [quote]
 ____
-An entry point's argument is a pointer, and the pointer is a storage the shader declares. +
+An entry point's argument is normally a pointer, and the pointer is a storage the shader declares. +
 Its pointee decides the block: a pointer to a named struct becomes a block of one struct, and every other pointee becomes a runtime array of it — `T*` and `T[]` are therefore one form, `struct { T[] }`. +
 A matrix is a struct, so `f32x4x4*` — and any pointer to a named type — is the single-struct form rather than an array.
 ____
@@ -718,6 +718,8 @@ ____
 * `T*`, `T[]` lower to a block whose member is a runtime array of `T`: `struct { T[] }`. the length is the buffer's, so a subscript on it is a dynamic index by construction.
 * a pointee that is not a plain old value — a function, a pointer, an opaque matrix — is refused rather than wrapped.
 * the pointer's `aclspv_storage_class` and `aclspv_layout` decide the variable's storage class and the block's member layout, as for any other declaration.
+* `UniformConstant` is the one exception: an opaque image/sampler/sampled-image handle is written DIRECTLY, not as a pointer. a fixed array of handles is a descriptor array; a pointer to a handle is refused.
+
 
 [NOTE]
 ====
@@ -736,7 +738,8 @@ Specifies the storage class for the target pointer type. +
 Possible inputs are defined as enum `SpvStorageClass_` on spirv-header. +
 pointer type with same element type and different storage class is considered different pointer type. +
 an entry point's pointer argument MUST spell it: without one there is no storage to bind. +
-a POINTER PARAMETER of an ordinary function must spell it too when the caller hands it a pointer into storage that function does not own — a buffer, a push constant, workgroup memory. without one the parameter is `Function` storage, and passing a buffer pointer is a storage-class mismatch and is refused.
+a POINTER PARAMETER of an ordinary function must spell it too when the caller hands it a pointer into storage that function does not own — a buffer, a push constant, workgroup memory. without one the parameter is `Function` storage, and passing a buffer pointer is a storage-class mismatch and is refused. +
+a `UniformConstant` entry-point argument spells the opaque handle directly (image / sampler / sampled image) or a fixed array of handles; a pointer to an opaque handle is refused.
 ____
 
 ++++
@@ -1200,10 +1203,10 @@ the member is never emitted as `OpTypeStruct`; the type builder reads its innerm
 * `dim` values follow `SpvDim_` (0=`1D`, 1=`2D`, 2=`3D`, 3=`Cube`, 4=`Rect`, 5=`Buffer`, 6=`SubpassData`). `depth` is 0/1/2, `arrayed` and `ms` are 0/1, `sampled` is 0/1/2, `format` follows `SpvImageFormat_`, and `access` follows `SpvAccessQualifier_`; `-1` omits the optional access qualifier.
 * the type is OPAQUE and unsized: zero size, no alignment, and never in memory. it lives in SSA, or behind a `UniformConstant` pointer.
 * dimension/format capabilities are emitted with the type on first use, not when the c typedef is merely parsed.
-* an access qualifier needs the `Kernel` capability; under Vulkan it is omitted.
+* an access qualifier needs the `Kernel` capability; under Vulkan it must be omitted (`-1`), and a specified one is refused.
 * a fixed-size descriptor array of image handles is a `UniformConstant` array, not a struct member. the array carries a COUNT but no byte stride.
 * a struct containing an image is refused: Vulkan forbids an opaque type inside `OpTypeStruct`.
-* `sizeof` of the type is `-1`; pointer arithmetic on it is refused.
+* the type has no C size: `sizeof` of an opaque type evaluates to the signed `-1` sentinel, and pointer arithmetic on it is refused. `sizeof` of any other type is still unsupported.
 
 ==== aclspv_sampler
 
@@ -1936,8 +1939,10 @@ __attribute__((annotate("aclspv_storage_class(0)"))) aclspv_img2d texs[4];
 * the supported mask bits are exactly those above; a Vulkan-memory-model bit (`MakeTexelAvailable`, `MakeTexelVisible`, `NonPrivateTexel`, `VolatileTexel`, `Offsets`) is refused rather than emitted.
 * `aclspv_img_write` returns `void`; the instruction is never deduplicated and is always emitted, like an atomic write.
 * `aclspv_img_query_format` and `aclspv_img_query_order` need the `Kernel` capability. the other queries add `ImageQuery`; sampling and gathering add `Shader`.
+* `aclspv_img_query_samples` needs an image whose `MS` is 1.
 * a storage image with format `Unknown` adds `StorageImageReadWithoutFormat` on read and `StorageImageWriteWithoutFormat` on write.
 * `Offset` / `ConstOffsets` add `ImageGatherExtended`; `MinLod` adds `MinLod`; `Bias` adds `Shader`.
+* `Nontemporal` and `Offsets` are not supported either; the supported mask is exactly the list above.
 * the module is not raised in version by any of these: they are all SPIR-V 1.0 core instructions.
 
 [[aclspv_grp]]

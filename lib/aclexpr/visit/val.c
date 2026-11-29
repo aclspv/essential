@@ -20,6 +20,65 @@
 #include <aclval.h>
 #include <aclty/sclr.h>
 
+#include <string.h>
+
+struct s_sizeof_child_t {
+	CXCursor	m_child;
+	aclspv_bool_t	m_has;
+};
+
+static enum CXChildVisitResult s_sizeof_child(
+		CXCursor			c_cur,
+		ae2f_unused CXCursor		c_par,
+		CXClientData			r_child
+		) {
+	struct s_sizeof_child_t* ae2f_restrict C = r_child;
+
+	unless(C->m_has) {
+		C->m_child = c_cur;
+		C->m_has = 1;
+	}
+
+	return CXChildVisit_Break;
+}
+
+/** 1 when the cursor is the C `sizeof` type-trait expression. libclang maps
+ * `UnaryExprOrTypeTraitExpr` to `CXCursor_UnaryExpr` and gives it no spelling,
+ * so the kind is what identifies it. */
+static aclspv_bool_t s_is_sizeof(CXCursor c_cur) {
+	return (aclspv_bool_t)(c_cur.kind == CXCursor_UnaryExpr);
+}
+
+/** 1 for a type whose `sizeof` is the -1 sentinel: an opaque handle, an
+ * opaque descriptor array, a cooperative matrix or a named barrier. a
+ * pointer is NOT one: its C size is a pointer size, not an opaque size. */
+static aclspv_bool_t s_is_opaque_size_type(
+		const aclty_id_t	c_ty,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	aclty_t* ae2f_restrict p;
+
+	if(aclty_is_opaque_resource(c_ty, h_ctx))
+		return 1;
+
+	p = aclty_find(c_ty, h_ctx);
+
+	unless(p)
+		return 0;
+
+	if(p->m_class == ACLTY_PTR)
+		return 0;
+
+	if(p->m_class == ACLTY_NBAR)
+		return 1;
+
+	if((p->m_class == ACLTY_ARR || p->m_class == ACLTY_MAT)
+			&& aclty_is_nopod(c_ty, h_ctx))
+		return 1;
+
+	return 0;
+}
+
 /** 
  * binary expression with 1 operators.
  * */
@@ -169,6 +228,49 @@ aclexpr_visit_lbl_t aclexpr_visit_op0_val(
 
 				ae2f_ifezerr(*wr_newid = aclcur_load_reg(
 							h_ctx->m_this, h_ctx, rwr_literal))
+					return c_lbl_fail;
+
+				return c_lbl_success;
+			}
+
+		case CXCursor_UnaryExpr:
+			{
+				struct s_sizeof_child_t	C;
+				aclty_id_t		TY;
+
+				unless(s_is_sizeof(c_cur))
+					return c_lbl_pass;
+
+				C.m_has = 0;
+				C.m_child = clang_getNullCursor();
+
+				(void)clang_visitChildren(c_cur, s_sizeof_child, &C);
+
+				ae2f_ifezerr_strict(C.m_has) {
+					err_puts("[visit::0::val] sizeof has no operand");
+					return c_lbl_fail;
+				}
+
+				ae2f_ifezerr(TY = aclty_mk_by_cursor_default2(C.m_child, h_ctx)) {
+					err_puts("[visit::0::val] sizeof operand type is unresolved");
+					return c_lbl_fail;
+				}
+
+				/** only an OPAQUE type has the -1 sentinel; every other
+				 * sizeof is still unsupported and falls through to the
+				 * operator reject. */
+				unless(s_is_opaque_size_type(TY, h_ctx))
+					return c_lbl_pass;
+
+				ae2f_ifezerr(aclty_mk_default(ACLSPV_ID_I32, h_ctx))
+					return c_lbl_fail;
+
+				*wr_type_fetched = ACLSPV_ID_I32;
+				rdwr_extra->m_mask_literal = ACLTRL_MASK_LTRL;
+				rdwr_extra->m_literal.m_api_intmax = -1;
+
+				ae2f_ifezerr(*wr_newid = aclutil_mk_constant_val_id(
+							(aclspv_wrd_t)~0u, h_ctx))
 					return c_lbl_fail;
 
 				return c_lbl_success;
