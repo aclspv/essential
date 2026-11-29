@@ -24,6 +24,7 @@
 #include "../arr.h"
 
 #include "./simd.h"
+#include "./nbar.h"
 
 #include <aclty.h>
 #include <aclval/spec.h>
@@ -137,6 +138,13 @@ static aclspv_id_t s_helper2(
 		if(M) return M;
 	}
 #endif
+
+	/** an `aclspv_nbar` declaration is opaque: it is the named-barrier type,
+	 * not the void pointer c spells it as. */
+	{
+		const aclspv_id_t N = s_nbar(TYPE, c_cursor, h_ctx);
+		if(N) return N;
+	}
 
 	dbg_prefix();
 	dbg_call((void), fprintf(stderr, "cxtp_by_cursor2 tykind %u\n", (unsigned)TYPE.kind));

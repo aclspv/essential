@@ -23,6 +23,12 @@
 #include <aclcur/common.h>
 #include <aclcur/op.h>
 
+#include <aclexpr.h>
+#include <aclty.h>
+
+#include <aclutil/capability.h>
+#include <aclutil/extension.h>
+
 #include <string.h>
 #include <aclutil/builtin.h>
 
@@ -34,14 +40,25 @@ struct s_sync {
 	/** the instruction's word count, which is also the builtin's argument
 	 * count. */
 	aclspv_wrd_t	m_narg;
+	/** 1 when operand 0 is a VALUE (the named barrier object), not a
+	 * scope/semantics constant. */
+	aclspv_bool_t	m_first_value;
 };
 
 /** the synchronisation builtins and the instruction each one emits. */
 static const struct s_sync S_SYNC[] = {
+	/** the SPLIT spellings come FIRST: `s_find` matches by prefix, and
+	 * `aclspv_ctlbar_arrive` starts with `aclspv_ctlbar`. */
 	/** scope_exec, scope_mem, mem_sem */
-	{ "aclspv_ctlbar",	SpvOpControlBarrier,	3 },
+	{ "aclspv_ctlbar_arrive",	SpvOpControlBarrierArriveEXT,	3, 0 },
+	{ "aclspv_ctlbar_wait",	SpvOpControlBarrierWaitEXT,	3, 0 },
+
+	/** scope_exec, scope_mem, mem_sem */
+	{ "aclspv_ctlbar",	SpvOpControlBarrier,	3, 0 },
 	/** scope_mem, mem_sem */
-	{ "aclspv_membar",	SpvOpMemoryBarrier,	2 }
+	{ "aclspv_membar",	SpvOpMemoryBarrier,	2, 0 },
+	/** nbar value, scope_mem, mem_sem */
+	{ "aclspv_nmembar",	SpvOpMemoryNamedBarrier,	3, 1 }
 };
 
 #define	S_NUM_SYNC	((aclspv_wrd_t)(sizeof(S_SYNC) / sizeof(S_SYNC[0])))
@@ -120,6 +137,8 @@ aclspv_bool_t aclemit_sync_barrier(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
 	/* every element is written before use: the count is the instruction's
 	 * word count, which is at most 3. */
 	aclspv_wrd_t		WORDS[4] = { 0, 0, 0, 0 };
+	aclspv_id_t		BAR = 0;
+	aclspv_wrd_t		I_FROM = 0;
 	aclspv_wrd_t		i;
 
 	ae2f_ifezerr(h_ctx) return 1;
@@ -139,6 +158,21 @@ aclspv_bool_t aclemit_sync_barrier(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
 		return 1;
 	}
 
+	/** a split barrier is `OpControlBarrier` broken in two, and it lives in
+	 * an EXTENSION: `SplitBarrierEXT` and `SPV_EXT_split_barrier` are added on
+	 * first use, unless the caller owns capabilities and extensions itself
+	 * (`ACLSPV_CTX_FLAG0_EXPLICIT_CAPABILITY` / `_EXTENSION`). */
+	if(p_sync->m_op == SpvOpControlBarrierArriveEXT
+			|| p_sync->m_op == SpvOpControlBarrierWaitEXT) {
+		ae2f_ifezerr(aclutil_add_capability_by_flag(
+					h_ctx, SpvCapabilitySplitBarrierEXT))
+			return 1;
+
+		ae2f_ifezerr(aclutil_add_extension_by_flag(
+					h_ctx, "SPV_EXT_split_barrier"))
+			return 1;
+	}
+
 	ae2f_ifnezerr_strict(clang_Cursor_getNumArguments(c_cur)
 			!= (int)p_sync->m_narg) {
 		err_prefix();
@@ -151,10 +185,58 @@ aclspv_bool_t aclemit_sync_barrier(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
 		return 1;
 	}
 
-	/** every argument is checked BEFORE the instruction's node exists: a
-	 * node is appended to the arena, and a later instruction of the block
-	 * (the next statement's) must not land in front of it. */
-	for(i = 0; i < p_sync->m_narg; ++i) {
+	/** a named barrier's first operand is a VALUE: it is evaluated as an
+	 * expression, so the object `aclspv_nbar_init` made (however it was
+	 * spelled — a local, a nested call) reaches the wait. */
+	if(p_sync->m_first_value) {
+		const CXCursor ARG = clang_Cursor_getArgument(c_cur, 0);
+		aclty_id_t	ty = 0;
+		aclspv_id_t	id = 0;
+
+		ae2f_ifnezerr_strict(clang_Cursor_isNull(ARG)) {
+			err_puts("[aclemit::sync] a barrier argument is missing");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			return 1;
+		}
+
+		switch(aclspv_get_expr2(&id, &ty, ARG, 0, h_ctx)) {
+			default:
+			case ACLEXPR_RET_NOT_THE_CASE:
+			case ACLEXPR_RET_FAILURE:
+				err_puts("[aclemit::sync] the named barrier operand did not evaluate");
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+				return 1;
+
+			case ACLEXPR_RET_SUCCESS:
+			case ACLEXPR_RET_SUCCESS_CONSTANT:
+			case ACLEXPR_RET_SUCCESS_LITERAL:
+				break;
+		}
+
+		{
+			const aclty_t* const ae2f_restrict P = aclty_find(ty, h_ctx);
+
+			unless(P && P->m_class == ACLTY_NBAR) {
+				err_puts("[aclemit::sync] the operand is not a named barrier");
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+				return 1;
+			}
+		}
+
+		ae2f_ifnezerr_strict(!id) {
+			err_puts("[aclemit::sync] the named barrier has no value");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			return 1;
+		}
+
+		BAR = id;
+		I_FROM = 1;
+	}
+
+	/** every remaining argument is checked BEFORE the instruction's node
+	 * exists: a node is appended to the arena, and a later instruction of the
+	 * block (the next statement's) must not land in front of it. */
+	for(i = I_FROM; i < p_sync->m_narg; ++i) {
 		const CXCursor ARG = clang_Cursor_getArgument(c_cur, (unsigned)i);
 
 		ae2f_ifnezerr_strict(clang_Cursor_isNull(ARG)) {
@@ -167,8 +249,16 @@ aclspv_bool_t aclemit_sync_barrier(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
 			return 1;
 	}
 
-	ae2f_ifezerr(aclcur_cfg_barrier(p_sync->m_op, WORDS, p_sync->m_narg, h_ctx))
-		return 1;
+	if(p_sync->m_first_value) {
+		ae2f_ifezerr(aclcur_cfg_nmembar(
+					BAR, WORDS[1], WORDS[2], h_ctx))
+			return 1;
+	}
+	else {
+		ae2f_ifezerr(aclcur_cfg_barrier(
+					p_sync->m_op, WORDS, p_sync->m_narg, h_ctx))
+			return 1;
+	}
 
 	return 0;
 }

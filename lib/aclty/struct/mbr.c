@@ -462,6 +462,7 @@ aclty_t* aclty_add_struct_mbr_std140(
 					: 16;
 				break;
 
+			case ACLTY_NBAR:
 			default:
 				break;
 		}

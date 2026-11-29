@@ -27,8 +27,10 @@
 /**
  * construction of the instructions that carry NO Result Type and NO Result:
  *
- *   SpvOpControlBarrier  [op|4][execution scope][memory scope][semantics]
- *   SpvOpMemoryBarrier   [op|3][memory scope][semantics]
+ *   SpvOpControlBarrier          [op|4][execution scope][memory scope][semantics]
+ *   SpvOpMemoryBarrier           [op|3][memory scope][semantics]
+ *   SpvOpControlBarrierArriveEXT [op|4][execution scope][memory scope][semantics]
+ *   SpvOpControlBarrierWaitEXT   [op|4][execution scope][memory scope][semantics]
  *
  * this is the ACLCUR_OPX shape (a linked operand chain, so the words are
  * appended in program order and emitted later like every other instruction)
@@ -45,6 +47,22 @@ aclcur_id_t aclcur_cfg_barrier(
 		enum SpvOp_	c_op,
 		const aclspv_wrd_t	c_words[],
 		aclspv_wrd_t		c_num,
+		h_aclspv_ctx_t		h_ctx
+		);
+
+/** SpvOpMemoryNamedBarrier: [op|4][named barrier][memory scope][semantics].
+ *
+ * the first operand is a VALUE — the object `aclspv_nbar_init` made — not a
+ * scope/semantics constant; the other two are folded into OpConstants exactly
+ * as `aclcur_cfg_barrier` folds its words. the named barrier is referenced so
+ * its initialisation is not dropped.
+ *
+ * @return the new node id, or 0 on failure.
+ * */
+aclcur_id_t aclcur_cfg_nmembar(
+		aclcur_vid_t		c_bar,
+		aclspv_wrd_t		c_scope_mem,
+		aclspv_wrd_t		c_sem,
 		h_aclspv_ctx_t		h_ctx
 		);
 

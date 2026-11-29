@@ -206,6 +206,11 @@ enum ACLEXPR_OP_ {
 	 * CooperativeMatrixTransposeEXT when the call asks for one. */
 	ACLEXPR_OP1_COOPCVRTUSE,
 
+	/** named barrier creation (`aclspv_nbar_init`):
+	 * OpNamedBarrierInitialize, whose result is the opaque
+	 * OpTypeNamedBarrier value. */
+	ACLEXPR_OP1_NBARINIT,
+
 	/** `c ? t : f` — OpSelect(condition, true, false). */
 	ACLEXPR_OP3_COND,
 

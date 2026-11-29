@@ -25,6 +25,7 @@
 #include "./carve/op1/subscript.h"
 #include "./carve/op1/glslmath.h"
 #include "./carve/op1/matdiag.h"
+#include "./carve/op1/nbar_init.h"
 #include "./carve/op1/mattranspose.h"
 #include "./carve/op1/coopcvrtuse.h"
 #include "./carve/op1/matcvrt.h"
@@ -311,6 +312,16 @@ static aclspv_bool_t s_carve(
 
 		case ACLEXPR_OP1_MATDIAG:
 			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve1_matdiag(
+						rdwr_data
+						, rdwr_prv_idval
+						, rdwr_prv_extra
+						, LST_SCALE_BUF
+						, LST_EXTRA
+						, RET_LITERAL
+						));
+
+		case ACLEXPR_OP1_NBARINIT:
+			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve1_nbar_init(
 						rdwr_data
 						, rdwr_prv_idval
 						, rdwr_prv_extra

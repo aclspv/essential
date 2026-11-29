@@ -184,6 +184,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_initlist(
 				case ACLTY_STRUCT:
 				case ACLTY_DCR:
 				case ACLTY_VEC:
+				case ACLTY_NBAR:
 				default:
 					break;
 			}

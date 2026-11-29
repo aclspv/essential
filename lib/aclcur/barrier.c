@@ -22,62 +22,33 @@
 #include "./class.h"
 #include "./common.h"
 #include "./util.h"
+#include "./load/get.h"
 
 #include <aclval.h>
 
-/** SpvOpControlBarrier / SpvOpMemoryBarrier: no Result Type, no Result.
+/** build one result-less OPX node over already-resolved operand ids.
  *
  * the node is an ACLCUR_OPX with a zero type and a zero value — i.e. not a
  * value — so EMIT_aclcur_opx skips the type / result words and the node needs
  * neither a new id nor a value.
  *
- * the words are scope / semantics values but the operands are id operands, so
- * each one is folded into an OpConstant first.
+ * `c_ref0` references the first operand: a named barrier is a VALUE whose
+ * initialisation must survive its wait. the remaining operands are constants,
+ * which are emitted from the type section regardless of references.
  *
- * reference is unconditional: an unreferenced barrier is still a barrier, and
- * unlike a store these operands are plain constants that carry no effect of
- * their own.
+ * @return the new node id, or 0 on failure.
  * */
-aclcur_id_t aclcur_cfg_barrier(
+static aclcur_id_t s_cfg_none(
 		enum SpvOp_		c_op,
-		const aclspv_wrd_t	c_words[],
+		const aclspv_id_t	c_ids[],
 		aclspv_wrd_t		c_num,
+		aclspv_bool_t		c_ref0,
 		h_aclspv_ctx_t		h_ctx
 		) {
-	/** a barrier takes at most three scope words. */
-	enum { S_MAX_WORD = 4 };
-
 	aclspv_id_t		node;
 	h_aclcur_t		p_node;
 	aclspv_id_t		mbr_prv = 0;
 	aclspv_wrd_t		i;
-	aclspv_id_t		IDS[S_MAX_WORD];
-
-	if(c_op != SpvOpControlBarrier && c_op != SpvOpMemoryBarrier) {
-		err_puts("[aclcur::cfg::barrier] only a barrier has no result type");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_MET_INVAL);
-		return 0;
-	}
-
-	ae2f_ifnezerr(!c_num || !c_words) {
-		err_puts("[aclcur::cfg::barrier] barrier needs its scope words");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_PRM_INVAL_NIL);
-		return 0;
-	}
-
-	if(c_num > S_MAX_WORD) {
-		err_puts("[aclcur::cfg::barrier] too many scope words");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
-		return 0;
-	}
-
-	/** the operands are constants of the builtin's u32 parameter type. this
-	 * runs before the node is allocated: a later instruction of the block must
-	 * not end up in front of the barrier. */
-	for(i = 0; i < c_num; ++i) {
-		ae2f_ifezerr(IDS[i] = aclval_cfg_by_enum(c_words[i], h_ctx, ACLSPV_ID_U32))
-			return 0;
-	}
 
 	ae2f_ifezerr(node = aclcur_cfg_node(0, h_ctx))
 		return 0;
@@ -112,7 +83,7 @@ aclcur_id_t aclcur_cfg_barrier(
 		ae2f_ifezerr(p_mbr = aclcur_get_node(mbr, h_ctx)) return 0;
 
 		p_mbr->m_class			= ACLCUR_OPX_MBR;
-		p_mbr->m_d.m_opx_mbr.m_operand	= IDS[i];
+		p_mbr->m_d.m_opx_mbr.m_operand	= c_ids[i];
 		p_mbr->m_d.m_opx_mbr.m_nxt	= 0;
 
 		if(!i) {
@@ -129,5 +100,108 @@ aclcur_id_t aclcur_cfg_barrier(
 		mbr_prv = mbr;
 	}
 
+	/** reference the named barrier LAST: the operand links may have regrown
+	 * (realloc'd) the cursor buffer. */
+	if(c_ref0) {
+		h_aclcur_t p_bar = aclcur_get_node(c_ids[0], h_ctx);
+
+		if(p_bar)
+			(void)++p_bar->m_num_ref;
+	}
+
 	return node;
+}
+
+/** SpvOpControlBarrier / SpvOpMemoryBarrier: no Result Type, no Result.
+ *
+ * the SPLIT forms (`OpControlBarrierArriveEXT` / `OpControlBarrierWaitEXT`)
+ * have the same shape — [op|4][execution][memory][semantics] — so they are
+ * emitted here too; the caller adds their extension and capability.
+ *
+ * the words are scope / semantics values but the operands are id operands, so
+ * each one is folded into an OpConstant first.
+ *
+ * reference is unconditional: an unreferenced barrier is still a barrier, and
+ * unlike a store these operands are plain constants that carry no effect of
+ * their own.
+ * */
+aclcur_id_t aclcur_cfg_barrier(
+		enum SpvOp_		c_op,
+		const aclspv_wrd_t	c_words[],
+		aclspv_wrd_t		c_num,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	/** a barrier takes at most three scope words. */
+	enum { S_MAX_WORD = 4 };
+
+	aclspv_wrd_t		i;
+	aclspv_id_t		IDS[S_MAX_WORD];
+
+	if(c_op != SpvOpControlBarrier && c_op != SpvOpMemoryBarrier
+			&& c_op != SpvOpControlBarrierArriveEXT
+			&& c_op != SpvOpControlBarrierWaitEXT) {
+		err_puts("[aclcur::cfg::barrier] only a barrier has no result type");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_MET_INVAL);
+		return 0;
+	}
+
+	ae2f_ifnezerr(!c_num || !c_words) {
+		err_puts("[aclcur::cfg::barrier] barrier needs its scope words");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_PRM_INVAL_NIL);
+		return 0;
+	}
+
+	if(c_num > S_MAX_WORD) {
+		err_puts("[aclcur::cfg::barrier] too many scope words");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		return 0;
+	}
+
+	/** the operands are constants of the builtin's u32 parameter type. this
+	 * runs before the node is allocated: a later instruction of the block must
+	 * not end up in front of the barrier. */
+	for(i = 0; i < c_num; ++i) {
+		ae2f_ifezerr(IDS[i] = aclval_cfg_by_enum(c_words[i], h_ctx, ACLSPV_ID_U32))
+			return 0;
+	}
+
+	return s_cfg_none(c_op, IDS, c_num, 0, h_ctx);
+}
+
+/** SpvOpMemoryNamedBarrier: [op|4][named barrier][memory scope][semantics].
+ *
+ * unlike the plain barriers, the FIRST operand is a value — the object
+ * `aclspv_nbar_init` made — not a scope/semantics constant. the two words are
+ * folded into constants as every barrier's are, and the named barrier is
+ * referenced so its initialisation survives emission.
+ * */
+aclcur_id_t aclcur_cfg_nmembar(
+		aclcur_vid_t		c_bar,
+		aclspv_wrd_t		c_scope_mem,
+		aclspv_wrd_t		c_sem,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	aclspv_id_t	IDS[3];
+
+	/** the named barrier operand is a VALUE: it must have a node, and the
+	 * walk must not be handed its storage. */
+	{
+		const aclcur_t B = aclcur_get_load(c_bar, h_ctx);
+
+		ae2f_ifnezerr(!B.m_val) {
+			err_puts("[aclcur::cfg::nmembar] the named barrier is not a value");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_PRM_INVAL_NIL);
+			return 0;
+		}
+	}
+
+	ae2f_ifezerr(IDS[1] = aclval_cfg_by_enum(c_scope_mem, h_ctx, ACLSPV_ID_U32))
+		return 0;
+
+	ae2f_ifezerr(IDS[2] = aclval_cfg_by_enum(c_sem, h_ctx, ACLSPV_ID_U32))
+		return 0;
+
+	IDS[0] = c_bar;
+
+	return s_cfg_none(SpvOpMemoryNamedBarrier, IDS, 3, 1, h_ctx);
 }
