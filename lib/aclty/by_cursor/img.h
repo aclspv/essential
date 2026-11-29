@@ -249,6 +249,24 @@ static aclspv_id_t s_sampled_img(
 		return 0;
 	}
 
+	/** OpTypeSampledImage requires an image whose Sampled operand is 0 or 1:
+	 * a storage image (2) has no sampled form. */
+	{
+		aclty_t* ae2f_restrict p_img = aclty_find(IMG, h_ctx);
+
+		unless(p_img && p_img->m_class == ACLTY_IMG) {
+			err_puts("[cxtp::img] an aclspv_sampled_img member is not an image");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+			return 0;
+		}
+
+		if(p_img->m_info.m_img.m_sampled == 2) {
+			err_puts("[cxtp::img] a storage image cannot be a sampled image");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+			return 0;
+		}
+	}
+
 	return aclty_mk_sampled_img(IMG, h_ctx);
 }
 

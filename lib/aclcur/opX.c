@@ -396,6 +396,19 @@ aclspv_id_t aclcur_cfg_group(
 	return id;
 }
 
+aclspv_id_t aclcur_cfg_img(
+		enum SpvOp_	c_op,
+		aclty_id_t	c_ty,
+		const aclspv_vid_t c_os[],
+		aclspv_wrd_t	c_num,
+		const unsigned char* c_is_val,
+		h_aclspv_ctx_t	h_ctx
+		) {
+	/** the operand form and the no-dedup / EFFECT rule are exactly the group
+	 * instruction's; only the spelling of the entry differs. */
+	return aclcur_cfg_group(c_op, c_ty, c_os, c_num, c_is_val, h_ctx);
+}
+
 aclspv_id_t aclcur_cfg_extinst(
 		aclspv_id_reserved_t	c_newid_opt,
 		aclty_id_t		c_ty,

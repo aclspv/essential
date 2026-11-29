@@ -139,6 +139,18 @@ aclspv_id_t aclcur_cfg_group(
 		h_aclspv_ctx_t	h_ctx
 		);
 
+/** one image instruction: the same mixed value/raw operand form as a group
+ * instruction, never deduplicated and always EFFECT (an image write is an
+ * effect, and an image read observes state the function does not own). */
+aclspv_id_t aclcur_cfg_img(
+		enum SpvOp_	c_op,
+		aclty_id_t	c_ty,
+		const aclspv_vid_t c_os[],
+		aclspv_wrd_t	c_num,
+		const unsigned char* c_is_val,
+		h_aclspv_ctx_t	h_ctx
+		);
+
 /** SpvOpExtInst: [type][result][set id][instruction][operands...] */aclspv_id_t aclcur_cfg_extinst(
 		aclspv_id_reserved_t	c_newid_opt,
 		aclty_id_t		c_ty,

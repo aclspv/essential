@@ -1181,6 +1181,62 @@ a named barrier needs SPIR-V 1.1 or later: `NamedBarrier` is missing before it. 
 </div>
 ++++
 
+==== aclspv_img
+
+[quote]
+`aclspv_img(dim, depth, arrayed, ms, sampled, format, access)`
+
+* marks a declaration as the opaque `OpTypeImage`.
+* the c carrier is a struct whose only member is a multidimensional array of the sampled type:
++
+[source,c]
+----
+typedef __attribute__((annotate("aclspv_img(1, 0, 0, 0, 1, 0, -1)")))
+struct { f32 m_sampled[1][1]; } aclspv_img2d;
+----
++
+the member is never emitted as `OpTypeStruct`; the type builder reads its innermost element type as the SPIR-V Sampled Type.
+* the array rank is the COORDINATE ARITY, not `dim` on its own: `1D`=1, `2D`=2, `3D`=3, `Cube`=3, `Rect`=2, `Buffer`=1, `SubpassData`=2, plus one when `arrayed` is set. the extents are ignored. a rank that disagrees with `dim`/`arrayed` is refused.
+* `dim` values follow `SpvDim_` (0=`1D`, 1=`2D`, 2=`3D`, 3=`Cube`, 4=`Rect`, 5=`Buffer`, 6=`SubpassData`). `depth` is 0/1/2, `arrayed` and `ms` are 0/1, `sampled` is 0/1/2, `format` follows `SpvImageFormat_`, and `access` follows `SpvAccessQualifier_`; `-1` omits the optional access qualifier.
+* the type is OPAQUE and unsized: zero size, no alignment, and never in memory. it lives in SSA, or behind a `UniformConstant` pointer.
+* dimension/format capabilities are emitted with the type on first use, not when the c typedef is merely parsed.
+* an access qualifier needs the `Kernel` capability; under Vulkan it is omitted.
+* a fixed-size descriptor array of image handles is a `UniformConstant` array, not a struct member. the array carries a COUNT but no byte stride.
+* a struct containing an image is refused: Vulkan forbids an opaque type inside `OpTypeStruct`.
+* `sizeof` of the type is `-1`; pointer arithmetic on it is refused.
+
+==== aclspv_sampler
+
+[quote]
+`aclspv_sampler`
+
+* marks a declaration as the opaque `OpTypeSampler`.
+* c spells it as the nbar-style void pointer handle:
++
+[source,c]
+----
+typedef __attribute__((annotate("aclspv_sampler"))) void* aclspv_sampler;
+----
++
+the marker — not the pointer shape — is what makes the type. it is unsized and lives only in SSA or behind a `UniformConstant` pointer.
+
+==== aclspv_sampled_img
+
+[quote]
+`aclspv_sampled_img`
+
+* marks a declaration as the opaque `OpTypeSampledImage`.
+* the carrier is a struct of one image type:
++
+[source,c]
+----
+typedef __attribute__((annotate("aclspv_sampled_img")))
+struct { aclspv_img2d m_img; } aclspv_sampled_img2d;
+----
++
+the image member's type is the type the sampled image wraps. a storage image (`sampled=2`) cannot be wrapped.
+* it is unsized, and is the operand of the sampling/gather instructions; <<aclspv_img_builtins,aclspv_img_sampled>> makes one from an image and a sampler.
+
 ==== aclspv_bltin
 
 [quote]
@@ -1810,6 +1866,79 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 <span style="color:#6fa6a8">*</span><span style="color:#d8ccd3">out</span> <span style="color:#6fa6a8">=</span> <span style="color:#7ba9c4">aclspv_atom_add</span><span style="color:#857780">(</span><span style="color:#d8ccd3">out</span><span style="color:#857780">,</span> <span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d99462">8</span><span style="color:#857780">,</span> <span style="color:#6fa6a8">*</span><span style="color:#d8ccd3">out</span><span style="color:#857780">)</span><span style="color:#857780">;</span></pre>
 </div>
 ++++
+
+[[aclspv_img_builtins]]
+=== aclspv_img
+
+[quote]
+`aclspv_img_sampled(image, sampler)` +
+`aclspv_img_from_sampled(sampled_image)` +
+`aclspv_img_sample_implicit_lod(sampled_image, coord, mask, ...)` +
+`aclspv_img_sample_explicit_lod(sampled_image, coord, mask, ...)` +
+`aclspv_img_sample_dref_implicit_lod(sampled_image, coord, dref, mask, ...)` +
+`aclspv_img_sample_dref_explicit_lod(sampled_image, coord, dref, mask, ...)` +
+`aclspv_img_sample_proj_implicit_lod(sampled_image, coord, mask, ...)` +
+`aclspv_img_sample_proj_explicit_lod(sampled_image, coord, mask, ...)` +
+`aclspv_img_sample_proj_dref_implicit_lod(sampled_image, coord, dref, mask, ...)` +
+`aclspv_img_sample_proj_dref_explicit_lod(sampled_image, coord, dref, mask, ...)` +
+`aclspv_img_fetch(image, coord, mask, ...)` +
+`aclspv_img_gather(sampled_image, coord, component, mask, ...)` +
+`aclspv_img_dref_gather(sampled_image, coord, dref, mask, ...)` +
+`aclspv_img_read(image, coord, mask, ...)` +
+`aclspv_img_write(image, coord, texel, mask, ...)` +
+`aclspv_img_query_format(image)` +
+`aclspv_img_query_order(image)` +
+`aclspv_img_query_size_lod(image, lod)` +
+`aclspv_img_query_size(image)` +
+`aclspv_img_query_lod(sampled_image, coord)` +
+`aclspv_img_query_levels(image)` +
+`aclspv_img_query_samples(image)`
+
+[cols="2,5",options="header"]
+|===
+| builtin | emitted
+| `aclspv_img_sampled` | `OpSampledImage`
+| `aclspv_img_from_sampled` | `OpImage`
+| `aclspv_img_sample_implicit_lod` | `OpImageSampleImplicitLod`
+| `aclspv_img_sample_explicit_lod` | `OpImageSampleExplicitLod`
+| `aclspv_img_sample_dref_implicit_lod` | `OpImageSampleDrefImplicitLod`
+| `aclspv_img_sample_dref_explicit_lod` | `OpImageSampleDrefExplicitLod`
+| `aclspv_img_sample_proj_implicit_lod` | `OpImageSampleProjImplicitLod`
+| `aclspv_img_sample_proj_explicit_lod` | `OpImageSampleProjExplicitLod`
+| `aclspv_img_sample_proj_dref_implicit_lod` | `OpImageSampleProjDrefImplicitLod`
+| `aclspv_img_sample_proj_dref_explicit_lod` | `OpImageSampleProjDrefExplicitLod`
+| `aclspv_img_fetch` | `OpImageFetch`
+| `aclspv_img_gather` | `OpImageGather`
+| `aclspv_img_dref_gather` | `OpImageDrefGather`
+| `aclspv_img_read` | `OpImageRead`
+| `aclspv_img_write` | `OpImageWrite`
+| `aclspv_img_query_format` | `OpImageQueryFormat`
+| `aclspv_img_query_order` | `OpImageQueryOrder`
+| `aclspv_img_query_size_lod` | `OpImageQuerySizeLod`
+| `aclspv_img_query_size` | `OpImageQuerySize`
+| `aclspv_img_query_lod` | `OpImageQueryLod`
+| `aclspv_img_query_levels` | `OpImageQueryLevels`
+| `aclspv_img_query_samples` | `OpImageQuerySamples`
+|===
+
+* image handles live in `UniformConstant`. an entry-point argument spells the handle DIRECTLY, not a pointer to it; a fixed array of handles is a descriptor array:
++
+[source,c]
+----
+__attribute__((annotate("aclspv_storage_class(0)"))) aclspv_img2d tex;
+__attribute__((annotate("aclspv_storage_class(0)"))) aclspv_sampler smp;
+__attribute__((annotate("aclspv_storage_class(0)"))) aclspv_sampled_img2d comb;
+__attribute__((annotate("aclspv_storage_class(0)"))) aclspv_img2d texs[4];
+----
+* `aclspv_img_sampled` combines an image and a sampler into a sampled image; the sampling and gather forms take that sampled image. `aclspv_img_from_sampled` extracts the image back out of it.
+* `aclspv_img_fetch`, `read`, `write` and the image queries take an IMAGE. `OpImageFetch` needs an image type whose `Sampled` is 1; `read`/`write` take `Sampled` 0 or 2 (a storage image).
+* the `mask` is a CONSTANT `u32` `ImageOperands` word. the optional operands follow it in SPIR-V bit order: `Bias`, `Lod`, `Grad` (two operands), `ConstOffset`, `Offset`, `ConstOffsets`, `Sample`, `MinLod`. `SignExtend` and `ZeroExtend` carry no operand. `0` means `None`.
+* the supported mask bits are exactly those above; a Vulkan-memory-model bit (`MakeTexelAvailable`, `MakeTexelVisible`, `NonPrivateTexel`, `VolatileTexel`, `Offsets`) is refused rather than emitted.
+* `aclspv_img_write` returns `void`; the instruction is never deduplicated and is always emitted, like an atomic write.
+* `aclspv_img_query_format` and `aclspv_img_query_order` need the `Kernel` capability. the other queries add `ImageQuery`; sampling and gathering add `Shader`.
+* a storage image with format `Unknown` adds `StorageImageReadWithoutFormat` on read and `StorageImageWriteWithoutFormat` on write.
+* `Offset` / `ConstOffsets` add `ImageGatherExtended`; `MinLod` adds `MinLod`; `Bias` adds `Shader`.
+* the module is not raised in version by any of these: they are all SPIR-V 1.0 core instructions.
 
 [[aclspv_grp]]
 === aclspv_grp

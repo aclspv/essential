@@ -221,6 +221,11 @@ enum ACLEXPR_OP_ {
 	 * ACLEXPR_OPBINCFG_RESID, because the callee is not an operand value. */
 	ACLEXPR_OPN_CALL,
 
+	/** one `aclspv_img_*` builtin: the image-instruction family. the
+	 * concrete SpvOp rides ACLEXPR_OPBINCFG_SPECCONSTANTOP, and the
+	 * `ImageOperands` mask is a literal word in the scale's meta extras. */
+	ACLEXPR_OPN_IMG,
+
 	/** one `aclspv_atom_*` builtin: the atomic-instruction family. the
 	 * value operands are the pointer followed by the value(s); the scope /
 	 * memory-semantics words are CONSTANTS and ride in the scale's meta
