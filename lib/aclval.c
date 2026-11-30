@@ -17,6 +17,7 @@
  */
 
 #include <aclval.h>
+#include <aclty.h>
 #include <aclutil/emitx.h>
 #include <acltrl/f16.h>
 #include <ae2f/c90/stdbool.h>
@@ -250,7 +251,7 @@ aclspv_vid_t	aclval_cfg_by_enum(const aclspv_wrd2_t c_val, h_aclspv_ctx_t h_ctx,
 						&h_ctx->m_section.m_types
 						, h_ctx->m_count.m_types
 						, SpvOpConstant
-						, (aclty_id_t)c_ty
+						, aclty_type_id((aclspv_id_t)c_ty, h_ctx)
 						, h_ctx->m_id
 						, (aclspv_wrd_t)(c_val & 0xFFFFFFFF)
 						, (aclspv_wrd_t)((c_val >> 32) & 0xFFFFFFFF)
@@ -263,7 +264,7 @@ aclspv_vid_t	aclval_cfg_by_enum(const aclspv_wrd2_t c_val, h_aclspv_ctx_t h_ctx,
 						&h_ctx->m_section.m_types
 						, h_ctx->m_count.m_types
 						, SpvOpConstant
-						, (aclty_id_t)c_ty
+						, aclty_type_id((aclspv_id_t)c_ty, h_ctx)
 						, h_ctx->m_id
 						, (aclspv_wrd_t)(c_val & 0xFFFFFFFF)
 						)) return 0;
@@ -297,7 +298,7 @@ aclval_spec_t	aclval_cfg_spec_by_enum(
 						&h_ctx->m_section.m_types
 						, h_ctx->m_count.m_types
 						, SpvOpSpecConstant
-						, (aclspv_wrd_t)c_ty 
+						, aclty_type_id((aclspv_id_t)c_ty, h_ctx)
 						, h_ctx->m_id
 						, (aclspv_wrd_t)(c_val & 0xFFFFFFFF)
 						, (aclspv_wrd_t)((c_val >> 32) & 0xFFFFFFFF)
@@ -310,7 +311,7 @@ aclval_spec_t	aclval_cfg_spec_by_enum(
 						&h_ctx->m_section.m_types
 						, h_ctx->m_count.m_types
 						, SpvOpSpecConstant
-						, (aclspv_wrd_t)c_ty 
+						, aclty_type_id((aclspv_id_t)c_ty, h_ctx)
 						, h_ctx->m_id
 						, (aclspv_wrd_t)(c_val & 0xFFFFFFFF)
 						)) return ZERO;

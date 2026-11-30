@@ -20,6 +20,7 @@
 #include "../implutil.h"
 #include "../dcr.h"
 #include "./arg.h"
+#include "../../aclty.h"
 #include <aclutil/emitx.h>
 
 /*** helper: are two function types equivalent? */
@@ -75,6 +76,38 @@ static ae2f_ccpure aclspv_bool_t	s_is_fn_same(
 	return 1;
 }
 
+/** true when two function types emit the same OpTypeFunction. the semantic
+ * nodes stay distinct so each one keeps its own signed / unsigned arguments;
+ * only the emitted result id is shared. */
+static ae2f_ccpure aclspv_bool_t s_fn_emitted_same(
+		const aclty_t* ae2f_restrict a,
+		const aclty_t* ae2f_restrict b,
+		h_aclspv_ctx_t h_ctx
+		) {
+	aclspv_wrd_t i;
+
+	if(a->m_info.m_fn.m_num_arg != b->m_info.m_fn.m_num_arg)
+		return 0;
+
+	if(aclty_type_id(a->m_info.m_fn.m_ret_id, h_ctx)
+			!= aclty_type_id(b->m_info.m_fn.m_ret_id, h_ctx))
+		return 0;
+
+	for(i = 0; i < a->m_info.m_fn.m_num_arg; ++i) {
+		aclty_t* ae2f_restrict aa = aclty_get_fn_arg((aclty_t*)a, i, h_ctx);
+		aclty_t* ae2f_restrict bb = aclty_get_fn_arg((aclty_t*)b, i, h_ctx);
+
+		if(!aa || !bb)
+			return 0;
+
+		if(aclty_type_id(aa->m_info.m_fn_arg.m_prm_id, h_ctx)
+				!= aclty_type_id(bb->m_info.m_fn_arg.m_prm_id, h_ctx))
+			return 0;
+	}
+
+	return 1;
+}
+
 static void s_free_fn(aclty_t* fini, h_aclspv_ctx_t h_ctx) {
 	if(fini->m_info.m_fn.m_dcr) {
 		aclty_free_dcr(
@@ -110,7 +143,24 @@ aclspv_id_t aclty_build_fn(
 
 			if(s_is_fn_same(rdwr_fn, cxtp2, h_ctx)) {
 				s_free_fn(rdwr_fn, h_ctx);
-				return cxtp2->m_type_id;
+				return cxtp2->m_id;
+			}
+		}
+	}
+
+	/** the same emitted signature may already exist under a different semantic
+	 * node (signed vs unsigned parameters). share its declaration. */
+	{
+		aclspv_wrd_t i = h_ctx->m_num_type_uniques;
+
+		while(i --> 0) {
+			aclty_t* cxtp2 = &__get_type_uniques(h_ctx)[i];
+
+			if(cxtp2 != rdwr_fn
+					&& cxtp2->m_class == ACLTY_FN
+					&& s_fn_emitted_same(rdwr_fn, cxtp2, h_ctx)) {
+				rdwr_fn->m_type_id = cxtp2->m_type_id;
+				return rdwr_fn->m_id;
 			}
 		}
 	}
@@ -133,7 +183,7 @@ aclspv_id_t aclty_build_fn(
 			ae2f_ifezerr(arg) return 0;
 
 			aclutil_get_wrd_of_vec(&h_ctx->m_section.m_types)[pad + idx + 3]
-				= arg->m_info.m_fn_arg.m_prm_id;
+				= aclty_type_id(arg->m_info.m_fn_arg.m_prm_id, h_ctx);
 		}
 
 		aclutil_get_wrd_of_vec(&h_ctx->m_section.m_types)[pad + 0]
@@ -141,7 +191,7 @@ aclspv_id_t aclty_build_fn(
 		aclutil_get_wrd_of_vec(&h_ctx->m_section.m_types)[pad + 1]
 			= rdwr_fn->m_type_id;
 		aclutil_get_wrd_of_vec(&h_ctx->m_section.m_types)[pad + 2]
-			= ret_id;
+			= aclty_type_id(ret_id, h_ctx);
 	}
 
 	/*** build decorations */
@@ -152,5 +202,5 @@ aclspv_id_t aclty_build_fn(
 					, h_ctx)) return 0;
 	}
 
-	return rdwr_fn->m_type_id;
+	return rdwr_fn->m_id;
 }

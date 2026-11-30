@@ -449,7 +449,7 @@ aclspv_compile_t	aclcur_regvar_emit_loadof(
 					&h_ctx->m_section.m_fnimpl
 					, h_ctx->m_count.m_fnimpl
 					, SpvOpLoad
-					, p_reg->m_ty
+					, aclty_type_id(p_reg->m_ty, h_ctx)
 					, c_id
 					, id_ptr
 					, SpvMemoryAccessVolatileMask
@@ -459,7 +459,7 @@ aclspv_compile_t	aclcur_regvar_emit_loadof(
 					&h_ctx->m_section.m_fnimpl
 					, h_ctx->m_count.m_fnimpl
 					, SpvOpLoad
-					, p_reg->m_ty
+					, aclty_type_id(p_reg->m_ty, h_ctx)
 					, c_id
 					, id_ptr
 					)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;

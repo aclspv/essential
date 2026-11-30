@@ -18,6 +18,7 @@
 
 #include "./nbar.h"
 #include "./implutil.h"
+#include "../aclty.h"
 
 #include <aclctx/err.h>
 #include <aclutil/emitx.h>
@@ -39,7 +40,7 @@ aclspv_id_t aclty_mk_nbar(h_aclspv_ctx_t h_ctx) {
 		const aclty_t* const ae2f_restrict P = &__get_type_uniques(h_ctx)[i];
 
 		if(P->m_class == ACLTY_NBAR)
-			return P->m_type_id;
+			return P->m_id;
 	}
 
 	/** `NamedBarrier` is "missing before version 1.1". */
@@ -78,7 +79,7 @@ aclspv_id_t aclty_mk_nbar(h_aclspv_ctx_t h_ctx) {
 					&h_ctx->m_section.m_types
 					, h_ctx->m_count.m_types
 					, SpvOpTypeNamedBarrier
-					, ID.m_id))
+					, aclty_type_id(ID.m_id, h_ctx)))
 			return 0;
 
 		return ID.m_id;

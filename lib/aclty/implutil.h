@@ -35,6 +35,14 @@ struct __ret {
 	aclspv_bool_t		m_isfirst;
 };
 
+/** the emitted id of an earlier non-aggregate type with the same declaration,
+ * or 0. the semantic node is still the caller's; only `m_type_id` is shared. */
+aclspv_id_t aclty_emitted_dup(
+		const aclty_t* ae2f_restrict rd_tar,
+		aclspv_wrdcount_t c_skip,
+		const h_aclspv_ctx_t h_ctx
+		);
+
 ae2f_inline_f static struct __ret s_ret_new(
 		const h_aclspv_ctx_t h_ctx,
 		const aclty_t* ae2f_restrict rd_cxtp,
@@ -46,6 +54,7 @@ ae2f_inline_f static struct __ret s_ret_new(
 	struct	__ret		RET;
 
 	aclspv_wrd_t IDX;
+	aclspv_id_t DUP;
 	for(IDX = h_ctx->m_num_type_uniques; IDX --> !c_can_use_zero;) {
 		aclty_t* const ae2f_restrict ndf = &__get_type_uniques(h_ctx)[IDX];
 
@@ -57,6 +66,13 @@ ae2f_inline_f static struct __ret s_ret_new(
 			*ndf = *rd_cxtp;
 			ndf->m_id = c_id;
 			ndf->m_type_id = c_id;
+
+			DUP = aclty_emitted_dup(ndf, IDX, h_ctx);
+			if(DUP) {
+				ndf->m_type_id = DUP;
+				_return(c_id, 0);
+			}
+
 			_return(c_id, 1);
 		}
 	}
@@ -79,6 +95,13 @@ ae2f_inline_f static struct __ret s_ret_new(
 		__get_type_uniques(h_ctx)[IDX] = *rd_cxtp;
 		__get_type_uniques(h_ctx)[IDX].m_id = c_id;
 		__get_type_uniques(h_ctx)[IDX].m_type_id = c_id;
+
+		DUP = aclty_emitted_dup(&__get_type_uniques(h_ctx)[IDX], IDX, h_ctx);
+		if(DUP) {
+			__get_type_uniques(h_ctx)[IDX].m_type_id = DUP;
+			_return(c_id, 0);
+		}
+
 		_return(c_id, 1);
 	}
 #undef	_return

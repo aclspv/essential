@@ -95,7 +95,7 @@ ae2f_inline_f static struct __ret s_ret(const h_aclspv_ctx_t h_ctx, const aclty_
 
 	ae2f_ifezerr_strict(IDX == 0xFFFFFFFF) {
 		struct	__ret		RET;
-		RET.m_id	= __get_type_uniques(h_ctx)[IDX].m_type_id;
+		RET.m_id	= __get_type_uniques(h_ctx)[IDX].m_id;
 		RET.m_isfirst	= 0;
 		return RET;
 	}
@@ -173,7 +173,7 @@ static aclspv_id_t s_find_shape(
 		if(P[IDX].m_info.m_mat.m_num_cols != rd_tar->m_info.m_mat.m_num_cols)
 			continue;
 
-		return P[IDX].m_type_id;
+		return P[IDX].m_id;
 	}
 
 	return 0;
@@ -341,8 +341,8 @@ aclspv_id_t aclty_mk_mat(
 						&h_ctx->m_section.m_types
 						, h_ctx->m_count.m_types
 						, SpvOpTypeCooperativeMatrixKHR
-						, ID.m_id
-						, c_type_elm
+						, aclty_type_id(ID.m_id, h_ctx)
+						, aclty_type_id(c_type_elm, h_ctx)
 						, ID_SCOPE
 						, ID_ROWS
 						, ID_COLS
@@ -375,8 +375,8 @@ aclspv_id_t aclty_mk_mat(
 					&h_ctx->m_section.m_types
 					, h_ctx->m_count.m_types
 					, SpvOpTypeMatrix
-					, ID.m_id
-					, COL_VEC
+					, aclty_type_id(ID.m_id, h_ctx)
+					, aclty_type_id(COL_VEC, h_ctx)
 					, c_num_cols
 					)) return 0;
 

@@ -22,6 +22,7 @@
 #include <aclctx/id.h>
 
 #include <aclty/default.h>
+#include <aclty.h>
 
 aclspv_id_t aclval_cfg_nil(aclty_id_t c_ty, h_aclspv_ctx_t h) {
 	aclval_t* ae2f_restrict v = aclval_cfg_node2(0, c_ty, h);
@@ -32,7 +33,7 @@ aclspv_id_t aclval_cfg_nil(aclty_id_t c_ty, h_aclspv_ctx_t h) {
 				&h->m_section.m_types
 				, h->m_count.m_types
 				, SpvOpConstantNull
-				, c_ty
+				, aclty_type_id(c_ty, h)
 				, v->m_nil = aclctx_newid(h)
 				)) return 0;
 

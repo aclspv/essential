@@ -71,7 +71,7 @@ ae2f_inline_f static struct __ret s_ret(const h_aclspv_ctx_t h_ctx, const aclty_
 
 	ae2f_ifezerr_strict(IDX == 0xFFFFFFFF) {
 		struct	__ret		RET;
-		RET.m_id	= __get_type_uniques(h_ctx)[IDX].m_type_id;
+		RET.m_id	= __get_type_uniques(h_ctx)[IDX].m_id;
 		RET.m_isfirst	= 0;
 		return RET;
 	}
@@ -182,8 +182,8 @@ aclspv_id_t aclty_mk_vec(
 					&h_ctx->m_section.m_types
 					, h_ctx->m_count.m_types
 					, SpvOpTypeVector
-					, ID.m_id
-					, c_type_elm
+					, aclty_type_id(ID.m_id, h_ctx)
+					, aclty_type_id(c_type_elm, h_ctx)
 					, c_num_arr
 					)) return 0;
 

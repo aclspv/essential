@@ -94,7 +94,7 @@ enum CXChildVisitResult aclemit_fndecl_entp(		CXCursor h_cur,
 					, ACLSPV_ID_VOID
 					, entp.m_id
 					, 0
-					, id_void_func
+					, aclty_type_id(id_void_func, ctx)
 					)) {
 			return CXChildVisit_Break;
 		}

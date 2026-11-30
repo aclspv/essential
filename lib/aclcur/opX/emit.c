@@ -19,6 +19,7 @@
 #include "./emit.h"
 #include "../common.h"
 #include "../util.h"
+#include <aclty.h>
 #include <ae2f/cc/assume.h>
 #include <aclutil/wrdemit.h>
 
@@ -80,7 +81,7 @@ aclspv_compile_t EMIT_aclcur_opx(h_aclcur_t h, h_aclspv_ctx_t h_ctx) {
 	at = 1;
 
 	if(IS_RESULT) {
-		wr[at++] = h->m_ty;
+		wr[at++] = aclty_type_id(h->m_ty, h_ctx);
 		wr[at++] = h->m_id;
 	}
 

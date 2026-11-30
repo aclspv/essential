@@ -254,7 +254,7 @@ static aclspv_id_t s_find_img(
 				|| P->m_info.m_img.m_access != c_tar->m_info.m_img.m_access)
 			continue;
 
-		return P->m_type_id;
+		return P->m_id;
 	}
 
 	return 0;
@@ -269,7 +269,7 @@ static aclspv_id_t s_find_sampler(h_aclspv_ctx_t h_ctx) {
 			= &__get_type_uniques(h_ctx)[i];
 
 		if(P->m_class == ACLTY_SAMPLER)
-			return P->m_type_id;
+			return P->m_id;
 	}
 
 	return 0;
@@ -290,7 +290,7 @@ static aclspv_id_t s_find_sampled_img(
 		if(P->m_class == ACLTY_SAMPLED_IMG
 				&& P->m_info.m_sampled_img.m_img == c_img
 				&& P->m_info.m_sampled_img.m_vme == c_vme)
-			return P->m_type_id;
+			return P->m_id;
 	}
 
 	return 0;
@@ -362,8 +362,8 @@ aclspv_id_t aclty_mk_img(
 					&h_ctx->m_section.m_types
 					, h_ctx->m_count.m_types
 					, SpvOpTypeImage
-					, ID.m_id
-					, SAMPLED
+					, aclty_type_id(ID.m_id, h_ctx)
+					, aclty_type_id(SAMPLED, h_ctx)
 					, c_marker->m_dim
 					, c_marker->m_depth
 					, c_marker->m_arrayed
@@ -377,8 +377,8 @@ aclspv_id_t aclty_mk_img(
 					&h_ctx->m_section.m_types
 					, h_ctx->m_count.m_types
 					, SpvOpTypeImage
-					, ID.m_id
-					, SAMPLED
+					, aclty_type_id(ID.m_id, h_ctx)
+					, aclty_type_id(SAMPLED, h_ctx)
 					, c_marker->m_dim
 					, c_marker->m_depth
 					, c_marker->m_arrayed
@@ -425,7 +425,7 @@ aclspv_id_t aclty_mk_sampler(h_aclspv_ctx_t h_ctx) {
 				&h_ctx->m_section.m_types
 				, h_ctx->m_count.m_types
 				, SpvOpTypeSampler
-				, ID.m_id))
+				, aclty_type_id(ID.m_id, h_ctx)))
 		return 0;
 
 	return ID.m_id;
@@ -499,8 +499,8 @@ static aclspv_id_t s_mk_wrapped_img(
 					&h_ctx->m_section.m_types
 					, h_ctx->m_count.m_types
 					, SpvOpTypeVmeImageINTEL
-					, ID.m_id
-					, c_img))
+					, aclty_type_id(ID.m_id, h_ctx)
+					, aclty_type_id(c_img, h_ctx)))
 			return 0;
 #else
 		/* unreachable: only aclty_mk_vme_img passes a nonzero c_vme, and that
@@ -513,8 +513,8 @@ static aclspv_id_t s_mk_wrapped_img(
 					&h_ctx->m_section.m_types
 					, h_ctx->m_count.m_types
 					, SpvOpTypeSampledImage
-					, ID.m_id
-					, c_img))
+					, aclty_type_id(ID.m_id, h_ctx)
+					, aclty_type_id(c_img, h_ctx)))
 			return 0;
 	}
 
