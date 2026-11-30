@@ -1285,11 +1285,13 @@ an image carrier's data type is the image type; a single-member carrier's data
 type is the member type; `void*` has no data type. the data type is recorded per
 value and used by the untyped access chains, the untyped image texel pointer,
 and atomics.
-* a `UniformConstant` entry-point argument of this type emits
-  `OpUntypedVariableKHR` and copies the pointer value; it needs SPIR-V 1.4 or
-  later and the descriptor-heap Vulkan/extension gate.
-* TODO: function returns or other values that reach a use without either the
-  side table or a declaration cursor.
+* a `UniformConstant`, `StorageBuffer` or `Uniform` entry-point argument of
+  this type emits `OpUntypedVariableKHR` and copies the pointer value; it needs
+  SPIR-V 1.4 or later and the shader-untyped-pointer Vulkan requirement gate.
+  the image carrier additionally needs the descriptor-heap gate.
+* a pointer return travels through `SPV_KHR_variable_pointers` and the matching
+  variable-pointers capability; the call result carries the data type through
+  its carrier type.
 
 ==== aclspv_bltin
 
@@ -2240,7 +2242,7 @@ the attachment reads; the usual fragment-stage rules apply.
     return `1` (failure).
   - a failed `tryadd` raises `ACLSPV_COMPILE_NO_VK_EXT`, distinct from a
     missing SPIR-V extension/capability.
-* the data type is recovered from the value side table first, then from the declaration cursor. values that reach this use through a function return without either are TODO.
+* the data type is recovered from the value side table first, then from the declaration cursor, including a function-call result whose carrier type names it.
 
 ==== sparse image
 
@@ -2625,16 +2627,20 @@ entry-point variable.
 `aclspv_untyped_ptr_access_chain(base, element, index)` +
 `aclspv_untyped_inbounds_ptr_access_chain(base, element, index)`
 
-* emit `OpUntypedAccessChainKHR`, `OpUntypedInBoundsAccessChainKHR`,
-  `OpUntypedPtrAccessChainKHR` and `OpUntypedInBoundsPtrAccessChainKHR`.
+* emit `OpUntypedAccessChainKHR`, `OpUntypedInBoundsAccessChainKHR` and
+  `OpUntypedPtrAccessChainKHR`.
+* `aclspv_untyped_inbounds_ptr_access_chain` is a conservative hard rejection:
+  the validator rejects a logical untyped in-bounds pointer chain.
 * the base must be an `aclspv_untyped_ptr` value with a data type. the chain
   selects one index; nest the calls for more indexes.
 * the result is another `OpTypeUntypedPointerKHR` with the base's storage class;
   its data type is recorded for the next chain, texel pointer or atomic.
-* `element` in the ptr forms is the pointer step; `index` selects within the
-  base data type. the validator also requires an `ArrayStride` (or
-  `ArrayStrideIdEXT`) on the ptr-form base; the current carrier does not derive
-  one, so those two forms are compile-only.
+* `element` in the ptr form is the pointer step; `index` selects within the
+  base data type. the compiler derives the `ArrayStride` on the untyped pointer
+  type and adds `SPV_KHR_variable_pointers` plus
+  `VariablePointersStorageBuffer` (or `VariablePointers` for another storage
+  class). one untyped pointer type cannot carry two different strides; a
+  conflicting second stride is refused.
 
 [[aclspv_grp]]
 === aclspv_grp

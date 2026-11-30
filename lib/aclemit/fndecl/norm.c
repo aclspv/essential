@@ -121,6 +121,28 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 
 	id_ret = p_root_ty->m_info.m_fn.m_ret_id;
 
+	/** a logical pointer return travels through variable pointers, exactly as
+	 * a pointer parameter into storage the function does not own does. */
+	{
+		const aclty_t* ae2f_restrict p_ret = aclty_find(id_ret, ctx);
+		const aclspv_bool_t c_ptr_ret = (aclspv_bool_t)(
+				p_ret && (p_ret->m_class == ACLTY_UNTYPED_PTR
+					|| (p_ret->m_class == ACLTY_PTR
+						&& p_ret->m_info.m_ptr.m_storage
+							!= SpvStorageClassFunction)));
+
+		if(c_ptr_ret) {
+			ae2f_ifezerr(aclctx_add_extension_by_flag(
+						ctx, "SPV_KHR_variable_pointers"))
+				return CXChildVisit_Break;
+
+			ae2f_ifezerr(aclctx_add_capability_by_flag(
+						ctx
+						, SpvCapabilityVariablePointersStorageBuffer))
+				return CXChildVisit_Break;
+		}
+	}
+
 	/** the symbol carries the emitted identity for call sites. a stalled
 	 * cycle may have reserved this id before any body was carved
 	 * (aclemit_fndecl_reserve): the definition reuses it, so one function has

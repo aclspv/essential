@@ -216,6 +216,37 @@ static aclspv_id_t s_img_load_ptr(
 	return m->m_d.m_opx_mbr.m_operand;
 }
 
+/** the value of an existing OpDecorate target/decoration, or 0. */
+static aclspv_bool_t s_img_decor_get(
+		h_aclspv_ctx_t		h_ctx,
+		const aclspv_id_t	c_id,
+		const aclspv_wrd_t	c_deco,
+		aclspv_wrd_t* ae2f_restrict r_val
+		) {
+	const aclspv_wrd_t* ae2f_restrict p
+		= (const aclspv_wrd_t* ae2f_restrict)
+			h_ctx->m_section.m_decorate.m_p;
+	aclspv_wrd_t i;
+
+	for(i = 0; i < h_ctx->m_count.m_decorate;) {
+		const aclspv_wrd_t wc = p[i] >> 16;
+		const aclspv_wrd_t op = p[i] & 0xffffu;
+
+		if(!wc)
+			break;
+
+		if(op == (aclspv_wrd_t)SpvOpDecorate && wc >= 4
+				&& p[i + 1] == c_id && p[i + 2] == c_deco) {
+			*r_val = p[i + 3];
+			return 1;
+		}
+
+		i += wc;
+	}
+
+	return 0;
+}
+
 static aclspv_bool_t s_img_is_untyped_chain(enum SpvOp_ c_op) {
 	switch((aclspv_wrd_t)c_op) {
 		case (aclspv_wrd_t)SpvOpUntypedAccessChainKHR:
@@ -964,6 +995,10 @@ aclspv_bool_t aclexpr_carve_opn_img(
 		aclty_t* ae2f_restrict p_dt;
 		aclspv_wrd_t n = 0;
 
+		if(!CTX->m_usrcfg.m_is_slave
+				&& aclcfg_vk_untyped_pointers(CTX))
+			return ACLEXPR_CARVE_NO;
+
 		unless(p_base && p_base->m_class == ACLTY_UNTYPED_PTR) {
 			err_puts("[carve::opn::img] an untyped chain needs an untyped pointer base");
 			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
@@ -1053,6 +1088,68 @@ aclspv_bool_t aclexpr_carve_opn_img(
 			err_puts("[carve::opn::img] an untyped chain result type could not be made");
 			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
 			return ACLEXPR_CARVE_NO;
+		}
+
+		if(IS_PTR_CHAIN) {
+			const aclconst_specsz SZ = p_dt->m_class == ACLTY_ARR
+				? aclty_getsize(p_dt->m_info.m_arr.m_type, CTX)
+				: (p_dt->m_class == ACLTY_STRUCT
+					? aclty_getsize(BASE_DT, CTX)
+					: aclty_getsize(p_dt->m_info.m_vec.m_type, CTX));
+			aclspv_wrd_t OLD = 0;
+
+			unless(p_dt->m_class == ACLTY_ARR
+					|| p_dt->m_class == ACLTY_STRUCT
+					|| p_dt->m_class == ACLTY_VEC) {
+				err_puts("[carve::opn::img] a ptr access chain bases on an aggregate");
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				return ACLEXPR_CARVE_NO;
+			}
+
+			unless(!SZ.m_id && SZ.m_lit.m_wrd) {
+				err_puts("[carve::opn::img] a ptr access chain needs a literal ArrayStride");
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				return ACLEXPR_CARVE_NO;
+			}
+
+			if(OP == SpvOpUntypedInBoundsPtrAccessChainKHR) {
+				err_puts("[carve::opn::img] the in-bounds untyped ptr chain is not supported");
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				return ACLEXPR_CARVE_NO;
+			}
+
+			if(s_img_decor_get(CTX, TY_ACTUAL
+						, (aclspv_wrd_t)SpvDecorationArrayStride, &OLD)
+					&& OLD != SZ.m_lit.m_wrd) {
+				err_puts("[carve::opn::img] one untyped pointer type already has another stride");
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				return ACLEXPR_CARVE_NO;
+			}
+
+			if(!OLD) {
+				ae2f_ifezerr(CTX->m_count.m_decorate = aclutil_emitx_4(
+							&CTX->m_section.m_decorate
+							, CTX->m_count.m_decorate
+							, SpvOpDecorate
+							, TY_ACTUAL
+							, SpvDecorationArrayStride
+							, SZ.m_lit.m_wrd)) {
+					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					return ACLEXPR_CARVE_NO;
+				}
+			}
+
+			ae2f_ifezerr(aclctx_add_extension_by_flag(
+						CTX, "SPV_KHR_variable_pointers"))
+				return ACLEXPR_CARVE_NO;
+
+			ae2f_ifezerr(aclctx_add_capability_by_flag(
+						CTX
+						, p_base->m_info.m_untyped_ptr.m_storage
+							== SpvStorageClassStorageBuffer
+						? SpvCapabilityVariablePointersStorageBuffer
+						: SpvCapabilityVariablePointers))
+				return ACLEXPR_CARVE_NO;
 		}
 
 		OUT[n] = BASE_DT;

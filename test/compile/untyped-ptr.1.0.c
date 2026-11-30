@@ -38,16 +38,43 @@ static const char* const s_lines[] = {
 "    __attribute__((annotate(\"aclspv_untyped_ptr(12)\")));\n",
 "struct s_buf aclspv_untyped_access_chain(struct s_buf, i32);\n",
 "struct s_buf aclspv_untyped_inbounds_access_chain(struct s_buf, i32);\n",
+"struct s_buf aclspv_untyped_ptr_access_chain(struct s_buf, i32, i32);\n",
 "u32 aclspv_atom_add(struct s_buf, u32, u32, u32) __attribute__((overloadable));\n",
+"struct s_buf get_buf(struct s_buf p) { return p; }\n",
 "u32 t_chain(struct s_buf p) {\n",
-"    struct s_buf q = aclspv_untyped_access_chain(p, 0);\n",
-"    struct s_buf r = aclspv_untyped_inbounds_access_chain(p, 1);\n",
+"    struct s_buf r = get_buf(p);\n",
+"    struct s_buf q = aclspv_untyped_access_chain(r, 0);\n",
+"    struct s_buf s = aclspv_untyped_inbounds_access_chain(p, 1);\n",
+"    struct s_buf t = aclspv_untyped_ptr_access_chain(p, 0, 2);\n",
 "    return aclspv_atom_add(q, 2, 0x108, 1)\n",
-"        + aclspv_atom_add(r, 2, 0x108, 1);\n",
+"        + aclspv_atom_add(s, 2, 0x108, 1)\n",
+"        + aclspv_atom_add(t, 2, 0x108, 1);\n",
 "}\n",
 
 };
 static char s_src[4096];
+
+static aclspv_bool_t s_vk_check(
+		const char* ae2f_restrict c_name,
+		ae2f_unused aclspv_bool_t c_require_enabled,
+		ae2f_unused aclspv_usrcfg_vkext_client_t c_client
+		) {
+	(void)c_name;
+	(void)c_require_enabled;
+	(void)c_client;
+	return 0;
+}
+
+static aclspv_bool_t s_vk_tryadd(
+		const char* ae2f_restrict c_name,
+		ae2f_unused aclspv_bool_t c_require_enabled,
+		ae2f_unused aclspv_usrcfg_vkext_client_t c_client
+		) {
+	(void)c_name;
+	(void)c_require_enabled;
+	(void)c_client;
+	return 0;
+}
 
 int main(void) {
 	struct CXUnsavedFile	files[2];
@@ -73,6 +100,8 @@ int main(void) {
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0 = ACLSPV_CTX_FLAG0_SYMBOL;
 	usrcfg.m_mdl_mem = SpvMemoryModelGLSL450;
+	usrcfg.m_vk_ext_req_check = s_vk_check;
+	usrcfg.m_vk_ext_req_tryadd = s_vk_tryadd;
 
 	if(aclspv_init_ctx(&CTX, &usrcfg)) {
 		fputs("[untyped-ptr] init failed\n", stderr);
@@ -109,13 +138,16 @@ int main(void) {
 				spirv, count, (unsigned)SpvOpUntypedAccessChainKHR);
 		const unsigned c_chain_in = acltest_spirv_count_op(
 				spirv, count, (unsigned)SpvOpUntypedInBoundsAccessChainKHR);
+		const unsigned c_ptr = acltest_spirv_count_op(
+				spirv, count, (unsigned)SpvOpUntypedPtrAccessChainKHR);
 		const unsigned c_atom = acltest_spirv_count_op(
 				spirv, count, (unsigned)SpvOpAtomicIAdd);
 
-		printf("untyped-ptr: ty=%u chain=%u inbounds=%u atom=%u\n",
-				c_ty, c_chain, c_chain_in, c_atom);
+		printf("untyped-ptr: ty=%u chain=%u inbounds=%u ptr=%u atom=%u\n",
+				c_ty, c_chain, c_chain_in, c_ptr, c_atom);
 
-		if(c_ty != 1 || c_chain != 1 || c_chain_in != 1 || c_atom != 2) {
+		if(c_ty != 1 || c_chain != 1 || c_chain_in != 1
+				|| c_ptr != 1 || c_atom != 3) {
 			fputs("[untyped-ptr] the untyped chain/atomic is missing\n", stderr);
 			free(spirv);
 			return EXIT_FAILURE;

@@ -47,6 +47,28 @@ static const char* const s_lines[] = {
 };
 static char s_src[4096];
 
+static aclspv_bool_t s_vk_check(
+		const char* ae2f_restrict c_name,
+		ae2f_unused aclspv_bool_t c_require_enabled,
+		ae2f_unused aclspv_usrcfg_vkext_client_t c_client
+		) {
+	(void)c_name;
+	(void)c_require_enabled;
+	(void)c_client;
+	return 0;
+}
+
+static aclspv_bool_t s_vk_tryadd(
+		const char* ae2f_restrict c_name,
+		ae2f_unused aclspv_bool_t c_require_enabled,
+		ae2f_unused aclspv_usrcfg_vkext_client_t c_client
+		) {
+	(void)c_name;
+	(void)c_require_enabled;
+	(void)c_client;
+	return 0;
+}
+
 int main(void) {
 	struct CXUnsavedFile	files[2];
 	const char*		ARG[] = {"main.c"};
@@ -71,6 +93,8 @@ int main(void) {
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0 = ACLSPV_CTX_FLAG0_SYMBOL;
 	usrcfg.m_mdl_mem = SpvMemoryModelGLSL450;
+	usrcfg.m_vk_ext_req_check = s_vk_check;
+	usrcfg.m_vk_ext_req_tryadd = s_vk_tryadd;
 	usrcfg.m_ver_spv = aclspv_ver_spv(1, 4);
 
 	if(aclspv_init_ctx(&CTX, &usrcfg)) {

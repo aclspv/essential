@@ -413,8 +413,9 @@ static aclspv_compile_t s_arg_ty(
 						return ACLSPV_COMPILE_UNHANDLED_ARGS;
 					}
 
-					/** TODO: check VK_KHR_shader_untyped_pointers through
-					 * the usrcfg requirement callbacks here too. */
+					if(aclcfg_vk_untyped_pointers(CTX))
+						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+
 					var_elm_type_id = var_type_id;
 					break;
 				}

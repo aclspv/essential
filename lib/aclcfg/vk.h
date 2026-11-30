@@ -89,6 +89,23 @@ ae2f_unused static aclspv_bool_t s_aclcfg_vk_need(
 	return 0;
 }
 
+/** require `VK_KHR_shader_untyped_pointers` support. it is a supported-only
+ * requirement, so c_require_enabled is 0. */
+ae2f_unused static aclspv_bool_t aclcfg_vk_untyped_pointers(
+		h_aclspv_ctx_t h_ctx
+		) {
+	if(h_ctx->m_vk_untyped_ready)
+		return 0;
+
+	if(s_aclcfg_vk_need(h_ctx
+				, "VK_KHR_shader_untyped_pointers"
+				, 0))
+		return 1;
+
+	h_ctx->m_vk_untyped_ready = 1;
+	return 0;
+}
+
 /** the VK_EXT_descriptor_heap dependency set, per the Vulkan spec:
  *
  *   (VK_KHR_extended_flags or VK_KHR_maintenance5)
@@ -107,9 +124,7 @@ ae2f_unused static aclspv_bool_t aclcfg_vk_descriptor_heap(h_aclspv_ctx_t h_ctx)
 		return 0;
 
 	/** supported is enough here; the extension does not have to be enabled. */
-	if(s_aclcfg_vk_need(h_ctx
-				, "VK_KHR_shader_untyped_pointers"
-				, 0))
+	if(aclcfg_vk_untyped_pointers(h_ctx))
 		return 1;
 
 	if(VK >= aclspv_ver_vk2(1, 4)) {
