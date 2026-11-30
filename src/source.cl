@@ -259,6 +259,7 @@ typedef struct { unsigned m_uint; } std140_uint_t;
 #endif
 
 #if 1
+__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
 __attribute__((annotate("aclspv_execmodel(5)")))            /** GLCompute */
 void t11_dedup_entry(
 		     __attribute__((annotate("aclspv_storage_class(4)"))) int dedup_a[15]

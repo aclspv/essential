@@ -36,6 +36,7 @@ static const char* const s_lines[] = {
 "typedef unsigned int u32;\n",
 "typedef _Bool b32;\n",
 "b32 aclspv_subgrp_all(u32 e, b32 p);\n",
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "void t(__attribute__((annotate(\"aclspv_storage_class(4)\"))) u32* w) {\n",
 "    *w = (u32)aclspv_subgrp_all(3, *w != 0);\n",

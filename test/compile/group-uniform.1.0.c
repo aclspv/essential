@@ -60,6 +60,7 @@ static const char* const S_SRC_GRP_UNIFORM[] = {
 "b32 aclspv_grp_any(u32 e, b32 p);\n",
 "u32 aclspv_grp_broadcast(u32 e, u32 v, u32 l);\n",
 
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "void t_grp_uniform(\n",
 "    __attribute__((annotate(\"aclspv_storage_class(4)\"))) u32* w\n",

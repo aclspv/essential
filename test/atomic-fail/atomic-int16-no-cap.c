@@ -35,6 +35,7 @@ static const char* const s_lines[] = {
 "typedef unsigned short u16;\n",
 "u16 aclspv_atom_add(u16* p, u32 s, u32 m, u16 v)\n",
 "    __attribute__((overloadable));\n",
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "void t(__attribute__((annotate(\"aclspv_storage_class(4)\"))) u16* w) {\n",
 "    *w = aclspv_atom_add(w, 2, 0x108, 1);\n",

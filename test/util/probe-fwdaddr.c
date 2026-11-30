@@ -28,6 +28,7 @@ static const char* const L[] = {
 "int b(int* v) {\n",
 "    return a(v);\n",
 "}\n",
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "void main(void) {\n",
 "    int aa = 0;\n",

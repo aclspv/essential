@@ -64,6 +64,7 @@ static const char* const S_SRC_ATOM_FLOAT[] = {
 "f16 aclspv_atom_add(f16* p, u32 s, u32 m, f16 v) __attribute__((overloadable));\n",
 "f16 aclspv_atom_min(f16* p, u32 s, u32 m, f16 v) __attribute__((overloadable));\n",
 "f16 aclspv_atom_max(f16* p, u32 s, u32 m, f16 v) __attribute__((overloadable));\n",
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "void t_atom_float(\n",
 "    __attribute__((annotate(\"aclspv_storage_class(4)\"))) f32* wf32,\n",

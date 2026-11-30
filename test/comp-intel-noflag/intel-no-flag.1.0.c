@@ -44,6 +44,7 @@ static const char* const s_lines[] = {
 "    u32 texel = aclspv_img_subgrp_blk_read_intel(img, 0);\n",
 "    aclspv_img_subgrp_media_blk_write_intel(img, texel, 0, 0, 0);\n",
 "}\n",
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "void t_main(void) {}\n",
 };

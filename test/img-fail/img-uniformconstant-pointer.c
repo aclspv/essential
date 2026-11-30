@@ -29,6 +29,7 @@ static const char* const s_lines[] = {
 "typedef float f32;\n",
 "typedef __attribute__((annotate(\"aclspv_img(1, 0, 0, 0, 1, 0, -1)\")))\n",
 "struct { f32 m_sampled[1][1]; } aclspv_img2d;\n",
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "void t_main(\n",
 "    __attribute__((annotate(\"aclspv_storage_class(0)\"))) aclspv_img2d* tex\n",

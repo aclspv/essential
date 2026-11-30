@@ -40,6 +40,7 @@ static const char* const s_lines[] = {
 "    f32x4 v = aclspv_img_sample_implicit_lod(si, c, 0x200);\n",
 "    (void)v;\n",
 "}\n",
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "void t_main(void) {}\n",
 };

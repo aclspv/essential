@@ -46,6 +46,7 @@ static const char* const s_lines[] = {
 "bf16 aclspv_atom_add(bf16* p, u32 s, u32 m, bf16 v) __attribute__((overloadable));\n",
 "bf16 aclspv_atom_min(bf16* p, u32 s, u32 m, bf16 v) __attribute__((overloadable));\n",
 "bf16 aclspv_atom_max(bf16* p, u32 s, u32 m, bf16 v) __attribute__((overloadable));\n",
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "void t(__attribute__((annotate(\"aclspv_storage_class(4)\"))) bf16* w) {\n",
 "    *w = aclspv_atom_load(w, 2, 0x102);\n",

@@ -43,6 +43,7 @@ static const char* const s_lines[] = {
 "void* aclspv_sampler;\n",
 "typedef __attribute__((annotate(\"aclspv_sampled_img\")))\n",
 "struct { aclspv_img2d m_img; } aclspv_sampled_img2d;\n",
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "void main_img(\n",
 "    __attribute__((annotate(\"aclspv_storage_class(0)\"))) aclspv_img2d tex,\n",

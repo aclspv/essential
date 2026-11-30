@@ -45,6 +45,7 @@ static const char* const s_lines[] = {
 "    f32x4 r = aclspv_img_box_filter_qcom(si, c, c);\n",
 "    if(r[0] == 0.0f) { }\n",
 "}\n",
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "void t_main(void) {}\n",
 };
