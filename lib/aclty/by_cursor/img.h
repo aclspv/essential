@@ -179,9 +179,9 @@ static aclspv_id_t s_img(
 }
 
 /** an `aclspv_untyped_ptr(storage)` declaration is an `OpTypeUntypedPointerKHR`.
- * for now it is accepted only on an `aclspv_img(...)` carrier: the image type
- * supplies the data type used by `OpUntypedVariableKHR`, while the untyped
- * pointer TYPE itself carries only the storage class. */
+ * the carrier may be an `aclspv_img(...)` (image data type), a single-member
+ * struct (member data type), or `void*` (no data type). the untyped pointer
+ * TYPE itself carries only the storage class. */
 ae2f_unused static aclspv_id_t s_untyped_ptr(
 		const CXType		c_ty,
 		const CXCursor		c_cur,
@@ -207,13 +207,13 @@ ae2f_unused static aclspv_id_t s_untyped_ptr(
 		return 0;
 	}
 
-	/** TODO: other aclspv_untyped_ptr carriers. the descriptor-heap image is
-	 * the only one this lane knows today; it still builds the image type so
-	 * the variable can name it as OpUntypedVariableKHR's data type. */
-	IMG = s_img(c_ty, c_cur, h_ctx);
+	/** the carrier may be an image, a generic single-member carrier, or a
+	 * plain void* (no data type). the data type is not part of the SPIR-V
+	 * untyped-pointer type; it is recorded at the value level. */
+	IMG = aclty_mk_untyped_data_by_cursor(c_cur, c_ty, h_ctx);
 
-	unless(IMG) {
-		err_puts("[cxtp::img] aclspv_untyped_ptr currently needs an aclspv_img carrier");
+	unless(IMG || !h_ctx->m_err) {
+		err_puts("[cxtp::img] aclspv_untyped_ptr needs a usable carrier");
 		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}

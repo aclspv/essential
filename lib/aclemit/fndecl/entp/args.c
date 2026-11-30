@@ -38,6 +38,7 @@
 #include <aclcfg/vk.h>
 
 #include <aclctx/err.h>
+#include <aclctx/untyped.h>
 #include <aclctx/id.h>
 
 #include <aclcur/common.h>
@@ -240,6 +241,10 @@ static aclspv_compile_t	s_argv_emit_load(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx)
 		aclty_t* ae2f_restrict p_ty = aclty_find(p_reg->m_ty, h_ctx);
 
 		if(p_ty && p_ty->m_class == ACLTY_UNTYPED_PTR) {
+			const aclty_id_t DT = aclctx_untyped_dt_get(
+					h_ctx, p_reg->m_d.m_reg.m_id_addr);
+
+
 			ae2f_ifezerr(h_ctx->m_count.m_fnimpl = aclutil_emitx_4(
 						&h_ctx->m_section.m_fnimpl
 						, h_ctx->m_count.m_fnimpl
@@ -248,6 +253,9 @@ static aclspv_compile_t	s_argv_emit_load(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx)
 						, c_id
 						, p_reg->m_d.m_reg.m_id_addr))
 				return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+
+			if(DT && aclctx_untyped_dt_set(h_ctx, c_id, DT))
+				return h_ctx->m_err;
 
 			return ACLSPV_COMPILE_OK;
 		}
@@ -396,6 +404,19 @@ static aclspv_compile_t s_arg_ty(
 				aclty_t* ae2f_restrict p_ty = aclty_find(var_type_id, CTX);
 				ae2f_ifezerr(p_ty) {
 					return ACLSPV_COMPILE_UNHANDLED_ARGS;
+				}
+
+				if(p_ty->m_class == ACLTY_UNTYPED_PTR) {
+					if(CTX->m_usrcfg.m_ver_spv
+							< aclspv_ver_spv(1, 4)) {
+						err_puts("[args] an untyped pointer entry needs SPIR-V 1.4");
+						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					}
+
+					/** TODO: check VK_KHR_shader_untyped_pointers through
+					 * the usrcfg requirement callbacks here too. */
+					var_elm_type_id = var_type_id;
+					break;
 				}
 
 				switch(p_ty->m_class) {
@@ -905,24 +926,38 @@ static aclspv_compile_t s_arg_var(
 				}
 
 				if(c_untyped) {
-					aclspv_id_t img_type = aclty_mk_img_by_cursor(
+					const aclspv_id_t data_type = aclty_mk_untyped_data_by_cursor(
 							h_cur
 							, clang_getCursorType(h_cur)
 							, CTX);
 
-					ae2f_ifezerr(img_type) {
+					if(!data_type && CTX->m_err)
 						return ACLSPV_COMPILE_UNHANDLED_ARGS;
-					}
 
-					ae2f_ifezerr(CTX->m_count.m_vars = aclutil_emitx_5(
-								&CTX->m_section.m_vars
-								, CTX->m_count.m_vars
-								, SpvOpUntypedVariableKHR
-								, var_native_type_id
-								, var_id
-								, storage_class
-								, img_type)) {
-						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					if(data_type) {
+						ae2f_ifezerr(CTX->m_count.m_vars = aclutil_emitx_5(
+									&CTX->m_section.m_vars
+									, CTX->m_count.m_vars
+									, SpvOpUntypedVariableKHR
+									, var_native_type_id
+									, var_id
+									, storage_class
+									, data_type)) {
+							return ACLSPV_COMPILE_UNHANDLED_ARGS;
+						}
+
+						if(aclctx_untyped_dt_set(CTX, var_id, data_type))
+							return CTX->m_err;
+					} else {
+						ae2f_ifezerr(CTX->m_count.m_vars = aclutil_emitx_4(
+									&CTX->m_section.m_vars
+									, CTX->m_count.m_vars
+									, SpvOpUntypedVariableKHR
+									, var_native_type_id
+									, var_id
+									, storage_class)) {
+							return ACLSPV_COMPILE_UNHANDLED_ARGS;
+						}
 					}
 				} else {
 					ae2f_ifezerr(CTX->m_count.m_vars = aclutil_emitx_4(

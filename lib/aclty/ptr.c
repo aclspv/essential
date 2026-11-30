@@ -232,6 +232,12 @@ aclspv_id_t aclty_mk_untyped_ptr(
 				h_ctx, "SPV_KHR_untyped_pointers"))
 		return 0;
 
+	if(c_storage_class == SpvStorageClassStorageBuffer) {
+		ae2f_ifezerr(aclctx_add_extension_by_flag(
+					h_ctx, "SPV_KHR_storage_buffer_storage_class"))
+			return 0;
+	}
+
 	ae2f_ifezerr(aclctx_add_capability_by_flag(
 				h_ctx, SpvCapabilityUntypedPointersKHR))
 		return 0;

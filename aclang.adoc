@@ -1268,25 +1268,28 @@ only in SSA.
 `aclspv_untyped_ptr(storage_class)`
 
 * marks a declaration as `OpTypeUntypedPointerKHR`. the type carries ONLY the
-  storage class; the image type is not part of the untyped pointer type.
-* the marker is generic by name, but this lane currently accepts it only on an
-  `aclspv_img(...)` carrier:
+  storage class; the data type is NOT part of the untyped pointer type.
+* the carrier may be an image, a single-member struct, or `void*`:
 +
 [source,c]
 ----
 struct s_heap_img { f32 m_sampled[1][1]; }
     __attribute__((annotate("aclspv_img(1, 0, 0, 0, 2, 0, -1)")))
     __attribute__((annotate("aclspv_untyped_ptr(0)")));
+
+struct s_buf { u32 m[4]; }
+    __attribute__((annotate("aclspv_untyped_ptr(12)")));
 ----
 +
-`0` is `UniformConstant`. the `aclspv_img` marker supplies the image type used
-by `OpUntypedVariableKHR`'s data type and by
-<<aclspv_img_untyped_texel_pointer_ext,`aclspv_img_untyped_texel_pointer_ext`>>.
+an image carrier's data type is the image type; a single-member carrier's data
+type is the member type; `void*` has no data type. the data type is recorded per
+value and used by the untyped access chains, the untyped image texel pointer,
+and atomics.
 * a `UniformConstant` entry-point argument of this type emits
   `OpUntypedVariableKHR` and copies the pointer value; it needs SPIR-V 1.4 or
   later and the descriptor-heap Vulkan/extension gate.
-* TODO: other carriers (`OpUntypedAccessChainKHR`, ...) and non-declaration
-  image-type sources.
+* TODO: function returns or other values that reach a use without either the
+  side table or a declaration cursor.
 
 ==== aclspv_bltin
 
@@ -1892,6 +1895,7 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 |===
 
 * the POINTER is the first argument: any pointer VALUE (`&x`, the address of `w[i]`, a pointer parameter) that points to a scalar. the instruction's Result Type is the pointee type.
+* an `aclspv_untyped_ptr` value is also accepted: its pointee type comes from the value-level data type, which the untyped access chains and the untyped image texel pointer record.
 * the pointer must name a storage class the SPIR-V environment allows atomics on: `Workgroup`, `StorageBuffer`, `Uniform`, `Image` and `PhysicalStorageBuffer` are the usual ones. `Function` and `Private` are refused under the Shader capability — the universal validation rules and Vulkan both forbid them — while the OpenCL memory model is exempt.
 * the scope and memory-semantics arguments are CONSTANTS, exactly as the barriers take theirs. they follow the pointer in SPIR-V operand order: Pointer, Scope, Memory Semantics, [Unequal Memory Semantics,] Value(s). their numbering belongs to the memory model, and the validity of the ordering bits is the caller's, like a barrier's.
 * in the Vulkan environment a non-`Relaxed` memory order must also set at least one storage-class semantics bit — `UniformMemory`, `WorkgroupMemory`, `ImageMemory` or `OutputMemory` — or `spirv-val` rejects the module. a Workgroup atomic therefore spells `8 | 0x100` for acquire-release, not `8`.
@@ -2236,7 +2240,7 @@ the attachment reads; the usual fragment-stage rules apply.
     return `1` (failure).
   - a failed `tryadd` raises `ACLSPV_COMPILE_NO_VK_EXT`, distinct from a
     missing SPIR-V extension/capability.
-* TODO: non-declaration untyped pointer sources.
+* the data type is recovered from the value side table first, then from the declaration cursor. values that reach this use through a function return without either are TODO.
 
 ==== sparse image
 
@@ -2612,6 +2616,25 @@ entry-point variable.
   that type wraps.
 * needs `SPV_INTEL_device_side_avc_motion_estimation` and
   `SubgroupAvcMotionEstimationINTEL`.
+
+=== aclspv_untyped
+
+[quote]
+`aclspv_untyped_access_chain(base, index)` +
+`aclspv_untyped_inbounds_access_chain(base, index)` +
+`aclspv_untyped_ptr_access_chain(base, element, index)` +
+`aclspv_untyped_inbounds_ptr_access_chain(base, element, index)`
+
+* emit `OpUntypedAccessChainKHR`, `OpUntypedInBoundsAccessChainKHR`,
+  `OpUntypedPtrAccessChainKHR` and `OpUntypedInBoundsPtrAccessChainKHR`.
+* the base must be an `aclspv_untyped_ptr` value with a data type. the chain
+  selects one index; nest the calls for more indexes.
+* the result is another `OpTypeUntypedPointerKHR` with the base's storage class;
+  its data type is recorded for the next chain, texel pointer or atomic.
+* `element` in the ptr forms is the pointer step; `index` selects within the
+  base data type. the validator also requires an `ArrayStride` (or
+  `ArrayStrideIdEXT`) on the ptr-form base; the current carrier does not derive
+  one, so those two forms are compile-only.
 
 [[aclspv_grp]]
 === aclspv_grp

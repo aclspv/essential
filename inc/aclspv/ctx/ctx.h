@@ -213,6 +213,12 @@ struct a_aclspv_ctx {
 		aclspv_wrdcount_t	m_num_fn_static_name;
 	}			m_fnlist;
 
+	/** untyped pointer value -> its use-site data type. `OpTypeUntypedPointerKHR`
+	 * itself carries no data type; this side table supplies the type for
+	 * `OpUntypedAccessChainKHR`, `OpUntypedImageTexelPointerEXT` and atomics. */
+	x_aclspv_vec		m_untyped_dt;
+	aclspv_wrdcount_t	m_num_untyped_dt;
+
 	/**
 	 * @var		m_section
 	 * @brief	each section for m_ret

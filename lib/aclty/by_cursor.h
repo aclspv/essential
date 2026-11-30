@@ -98,3 +98,11 @@ ae2f_inline_f static aclty_id_t aclty_mk_by_cursor_default2(
 }
 
 #endif
+
+/** the use-site data type behind an `aclspv_untyped_ptr` carrier: the image
+ * type of an image carrier, the single member type of a generic carrier, or
+ * 0 for a plain `void*` (no data type). */
+aclspv_id_t aclty_mk_untyped_data_by_cursor(
+		const CXCursor		c_cursor,
+		const CXType		c_type,
+		const h_aclspv_ctx_t	h_ctx);

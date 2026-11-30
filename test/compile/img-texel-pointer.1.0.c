@@ -33,23 +33,20 @@
  * */
 static const char* const s_lines[] = {
 "typedef unsigned int u32;\n",
-"typedef float f32;\n",
 "typedef int i32;\n",
-"typedef f32 __attribute__((ext_vector_type(2))) f32x2;\n",
 "typedef i32 __attribute__((ext_vector_type(2))) i32x2;\n",
 "typedef __attribute__((annotate(\"aclspv_img(1, 0, 0, 0, 2, 0, -1)\")))\n",
-"struct { f32 m_sampled[1][1]; } aclspv_img2d_storage;\n",
-"f32* aclspv_img_texel_pointer(aclspv_img2d_storage, i32x2, u32);\n",
+"struct { u32 m_sampled[1][1]; } aclspv_img2d_storage;\n",
+"u32* aclspv_img_texel_pointer(aclspv_img2d_storage, i32x2, u32);\n",
+"u32 aclspv_atom_add(u32*, u32, u32, u32) __attribute__((overloadable));\n",
 "__attribute__((annotate(\"aclspv_execmode0(7)\")))\n",
 "__attribute__((annotate(\"aclspv_execmodel(4)\")))\n",
 "void main_texel(\n",
 "    __attribute__((annotate(\"aclspv_storage_class(0)\"))) aclspv_img2d_storage img,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) f32x2* out\n",
+"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) u32* out\n",
 ") {\n",
-"    f32x2 c = { 0.0f, 0.0f };\n",
 "    i32x2 t = { 0, 0 };\n",
-"    aclspv_img_texel_pointer(img, t, 0);\n",
-"    *out = c;\n",
+"    *out = aclspv_atom_add(aclspv_img_texel_pointer(img, t, 0), 2, 0x108, 1);\n",
 "}\n",
 };
 static char s_src[4096];
@@ -112,10 +109,12 @@ int main(void) {
 				spirv, count, (unsigned)SpvOpImageTexelPointer);
 		const unsigned c_img = acltest_spirv_count_op(
 				spirv, count, (unsigned)SpvOpTypeImage);
+		const unsigned c_atom = acltest_spirv_count_op(
+				spirv, count, (unsigned)SpvOpAtomicIAdd);
 
-		printf("img-texel-pointer: ptr=%u img=%u\n", c_ptr, c_img);
+		printf("img-texel-pointer: ptr=%u img=%u atom=%u\n", c_ptr, c_img, c_atom);
 
-		if(c_ptr != 1 || c_img != 1) {
+		if(c_ptr != 1 || c_img != 1 || c_atom != 1) {
 			fputs("[img-texel-pointer] the texel pointer is missing\n", stderr);
 			free(spirv);
 			return EXIT_FAILURE;

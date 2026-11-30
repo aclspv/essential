@@ -472,3 +472,77 @@ aclspv_id_t aclty_mk_img_by_cursor(
 		) {
 	return s_img(clang_getCanonicalType(c_type), c_cursor, h_ctx);
 }
+
+aclspv_id_t aclty_mk_untyped_data_by_cursor(
+		const CXCursor		c_cursor,
+		const CXType		c_type,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	const CXType CANON = clang_getCanonicalType(c_type);
+	struct aclattr_untyped_ptr_marker_t U;
+	struct s_aclty_img_carrier_t C;
+	aclty_mk_by_cursor_default_t CFG;
+	aclspv_id_t DT;
+
+	U = aclattr_get_untyped_ptr(c_cursor, c_type);
+
+	unless(U.m_any)
+		return 0;
+
+	if(U.m_malformed || U.m_storage >= (aclspv_wrd_t)SpvStorageClassMax) {
+		err_puts("[cxtp::img] aclspv_untyped_ptr has an invalid storage class");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 0;
+	}
+
+	/** an image carrier keeps its image type as the data type. */
+	DT = s_img(c_type, c_cursor, h_ctx);
+	if(DT)
+		return DT;
+
+	/** a plain void* is a generic untyped pointer with no data type. */
+	if(CANON.kind == CXType_Pointer
+			&& clang_getPointeeType(CANON).kind == CXType_Void)
+		return 0;
+
+	unless(CANON.kind == CXType_Record) {
+		err_puts("[cxtp::img] aclspv_untyped_ptr needs void*, an image, or a single-member struct");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 0;
+	}
+
+	{
+		const CXCursor REC = clang_getTypeDeclaration(CANON);
+
+		unless(clang_getCursorKind(REC) == CXCursor_StructDecl) {
+			err_puts("[cxtp::img] an aclspv_untyped_ptr carrier must be a struct");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+			return 0;
+		}
+
+		C.m_num = 0;
+		C.m_field = clang_getNullCursor();
+		(void)clang_visitChildren(REC, s_aclty_img_field, &C);
+	}
+
+	unless(C.m_num == 1) {
+		err_puts("[cxtp::img] a generic aclspv_untyped_ptr carrier needs one member");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 0;
+	}
+
+	CFG.m_storage_class = SpvStorageClassMax;
+	DT = aclty_mk_by_cursor_default3(
+			C.m_field
+			, clang_getCursorType(C.m_field)
+			, h_ctx
+			, CFG);
+
+	unless(DT && !h_ctx->m_err) {
+		err_puts("[cxtp::img] an aclspv_untyped_ptr member has no type");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 0;
+	}
+
+	return DT;
+}

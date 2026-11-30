@@ -183,6 +183,16 @@ static const struct s_img S_IMG[] = {
 	{ "aclspv_img_sparse_texels_resident"
 		, SpvOpImageSparseTexelsResident, 1, S_IMG_OP0_RESIDENCY, 0, 0, 0 },
 
+	/** ---- untyped pointer access chains ---- */
+	{ "aclspv_untyped_inbounds_ptr_access_chain"
+		, SpvOpUntypedInBoundsPtrAccessChainKHR, 3, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_untyped_ptr_access_chain"
+		, SpvOpUntypedPtrAccessChainKHR, 3, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_untyped_inbounds_access_chain"
+		, SpvOpUntypedInBoundsAccessChainKHR, 2, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_untyped_access_chain"
+		, SpvOpUntypedAccessChainKHR, 2, S_IMG_OP0_NONE, 0, 0, 0 },
+
 	/** ---- ordinary image ---- */
 	{ "aclspv_img_untyped_texel_pointer_ext"
 		, SpvOpUntypedImageTexelPointerEXT, 3, S_IMG_OP0_IMAGE, 0, 0, 0 },

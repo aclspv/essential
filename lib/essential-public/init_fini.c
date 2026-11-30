@@ -39,6 +39,7 @@ static void s_fini_vecstck(x_aclspv_vec* ae2f_restrict stck, aclspv_wrd_t* ae2f_
 static void s_fini_vectors(h_aclspv_ctx_t d) {
 	aclmem_fini(&d->m_constant_cache);
 	aclmem_fini(&d->m_type_uniques);
+	aclmem_fini(&d->m_untyped_dt);
 	aclmem_fini(&d->m_cursors);
 
 	aclmem_fini(&d->m_cur_lbl_dfs);
@@ -239,6 +240,7 @@ ACLSPV_ABI_LINK void aclspv_ctx_free(x_aclspv_ctx* d) { if(d) {
 static ae2f_inline_f aclspv_compile_t s_init_vectors(h_aclspv_ctx_t i_ctx) {
 	aclmem_init(&i_ctx->m_constant_cache		, i_ctx);
 	aclmem_init(&i_ctx->m_type_uniques		, i_ctx);
+	aclmem_init(&i_ctx->m_untyped_dt		, i_ctx);
 	aclmem_init(&i_ctx->m_cursors			, i_ctx);
 
 	aclmem_init(&i_ctx->m_cur_lbl_dfs			, i_ctx);

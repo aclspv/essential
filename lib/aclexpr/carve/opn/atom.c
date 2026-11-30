@@ -19,6 +19,7 @@
 #include "./atom.h"
 
 #include <aclctx/err.h>
+#include <aclctx/untyped.h>
 #include <aclexpr/carve/util.h>
 
 #include <aclcur/common.h>
@@ -455,6 +456,7 @@ aclspv_bool_t aclexpr_carve_opn_atom(
 	const aclty_id_t	TY_PTR = rdwr_lst_extra[0].m_type_original;
 	const aclty_t* ae2f_restrict	P_PTR;
 	aclty_id_t		TY_POI;
+	enum SpvStorageClass_	STORAGE;
 	enum SpvOp_		SPV_OP;
 	aclspv_wrd_t		N_CONST;
 	aclspv_id_t		OPS[__ACLSPV_MAX_OPRND];
@@ -473,7 +475,33 @@ aclspv_bool_t aclexpr_carve_opn_atom(
 		return ACLEXPR_CARVE_NO;
 	}
 
-	unless(P_PTR->m_class == ACLTY_PTR) {
+	if(P_PTR->m_class == ACLTY_PTR) {
+		STORAGE = P_PTR->m_info.m_ptr.m_storage;
+		TY_POI = P_PTR->m_info.m_ptr.m_type;
+	} else if(P_PTR->m_class == ACLTY_UNTYPED_PTR) {
+		STORAGE = P_PTR->m_info.m_untyped_ptr.m_storage;
+		TY_POI = aclctx_untyped_dt_get(CTX, PTR);
+
+		if(!TY_POI) {
+			/** a declaration can still name the data type when the value
+			 * arrived without passing through the side table. */
+			CXCursor CUR = rdwr_lst_extra[0].m_cursor;
+			CXCursor REF = clang_Cursor_isNull(CUR)
+				? CUR : clang_getCursorReferenced(CUR);
+
+			if(!clang_Cursor_isNull(REF))
+				CUR = REF;
+
+			TY_POI = aclty_mk_untyped_data_by_cursor(
+					CUR, clang_getCursorType(CUR), CTX);
+		}
+
+		unless(TY_POI) {
+			err_puts("[carve::opn::atom] an untyped pointer has no data type");
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return ACLEXPR_CARVE_NO;
+		}
+	} else {
 		err_puts("[carve::opn::atom] the first operand is not a pointer");
 		_aclctx_err(CTX, ACLSPV_COMPILE_NOT_A_POINTER);
 		return ACLEXPR_CARVE_NO;
@@ -482,15 +510,13 @@ aclspv_bool_t aclexpr_carve_opn_atom(
 	/** an atomic cannot target Function or Private storage under the Shader
 	 * capability: the universal validation rules reject both, and so does
 	 * Vulkan. the OpenCL memory model is the one that may allow them. */
-	if((P_PTR->m_info.m_ptr.m_storage == SpvStorageClassFunction
-				|| P_PTR->m_info.m_ptr.m_storage == SpvStorageClassPrivate)
+	if((STORAGE == SpvStorageClassFunction
+				|| STORAGE == SpvStorageClassPrivate)
 			&& CTX->m_usrcfg.m_mdl_mem != SpvMemoryModelOpenCL) {
 		err_puts("[carve::opn::atom] an atomic cannot target Function or Private storage");
 		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
 		return ACLEXPR_CARVE_NO;
 	}
-
-	TY_POI = P_PTR->m_info.m_ptr.m_type;
 
 	unless(aclty_is_sclr(TY_POI)) {
 		err_puts("[carve::opn::atom] the pointee is not a scalar");

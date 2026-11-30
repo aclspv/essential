@@ -19,6 +19,7 @@
 #include "./img.h"
 
 #include <aclctx/err.h>
+#include <aclctx/untyped.h>
 #include <aclexpr/carve/util.h>
 
 #include <aclcur/common.h>
@@ -109,7 +110,13 @@ static aclspv_wrd_t s_img_fixed(enum SpvOp_ c_op) {
 
 		case (aclspv_wrd_t)SpvOpImageTexelPointer:
 		case (aclspv_wrd_t)SpvOpUntypedImageTexelPointerEXT:
+		case (aclspv_wrd_t)SpvOpUntypedPtrAccessChainKHR:
+		case (aclspv_wrd_t)SpvOpUntypedInBoundsPtrAccessChainKHR:
 			return 3;
+
+		case (aclspv_wrd_t)SpvOpUntypedAccessChainKHR:
+		case (aclspv_wrd_t)SpvOpUntypedInBoundsAccessChainKHR:
+			return 2;
 
 		case (aclspv_wrd_t)SpvOpConvertHandleToImageINTEL:
 		case (aclspv_wrd_t)SpvOpConvertHandleToSamplerINTEL:
@@ -207,6 +214,19 @@ static aclspv_id_t s_img_load_ptr(
 		return 0;
 
 	return m->m_d.m_opx_mbr.m_operand;
+}
+
+static aclspv_bool_t s_img_is_untyped_chain(enum SpvOp_ c_op) {
+	switch((aclspv_wrd_t)c_op) {
+		case (aclspv_wrd_t)SpvOpUntypedAccessChainKHR:
+		case (aclspv_wrd_t)SpvOpUntypedInBoundsAccessChainKHR:
+		case (aclspv_wrd_t)SpvOpUntypedPtrAccessChainKHR:
+		case (aclspv_wrd_t)SpvOpUntypedInBoundsPtrAccessChainKHR:
+			return 1;
+
+		default:
+			return 0;
+	}
 }
 
 static aclspv_bool_t s_img_is_write(enum SpvOp_ c_op) {
@@ -787,31 +807,6 @@ static aclspv_bool_t s_img_caps(
 
 			break;
 
-		case (aclspv_wrd_t)SpvOpUntypedImageTexelPointerEXT:
-			unless(p0->m_class == ACLTY_UNTYPED_PTR) {
-				err_puts("[carve::opn::img] OpUntypedImageTexelPointerEXT needs an untyped pointer");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
-				return 1;
-			}
-
-			ae2f_ifezerr(aclctx_add_extension_by_flag(
-						h_ctx, "SPV_KHR_untyped_pointers"))
-				return 1;
-
-			ae2f_ifezerr(aclctx_add_extension_by_flag(
-						h_ctx, "SPV_EXT_descriptor_heap"))
-				return 1;
-
-			ae2f_ifezerr(aclctx_add_capability_by_flag(
-						h_ctx, SpvCapabilityUntypedPointersKHR))
-				return 1;
-
-			ae2f_ifezerr(aclctx_add_capability_by_flag(
-						h_ctx, SpvCapabilityDescriptorHeapEXT))
-				return 1;
-
-			break;
-
 		default:
 			err_puts("[carve::opn::img] unknown image instruction");
 			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
@@ -896,6 +891,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 	const aclty_id_t	TY0 = rdwr_lst_extra[0].m_type_original;
 	const aclty_t* ae2f_restrict p_texel;
 	aclspv_id_t		IMG_PTR = 0;
+	aclspv_id_t		TEXEL_IMG = 0;
 	aclspv_wrd_t		N_OPT;
 	aclspv_wrd_t		WIDTH;
 	aclspv_id_t		OUT[__ACLSPV_MAX_OPRND];
@@ -948,6 +944,154 @@ aclspv_bool_t aclexpr_carve_opn_img(
 		err_puts("[carve::opn::img] malformed operand count");
 		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
 		return ACLEXPR_CARVE_NO;
+	}
+
+	/** the untyped access chains: Base Type, Base, [Element,] Index.
+	 * the result is an untyped pointer; its use-site data type is the type the
+	 * single index selects from the base data type. */
+	if(s_img_is_untyped_chain(OP)) {
+		const aclspv_bool_t IS_PTR_CHAIN = (aclspv_bool_t)(
+				OP == SpvOpUntypedPtrAccessChainKHR
+				|| OP == SpvOpUntypedInBoundsPtrAccessChainKHR);
+		const aclspv_id_t BASE = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END];
+		const aclty_id_t BASE_TY = rdwr_lst_extra[0].m_type_original;
+		const aclspv_wrd_t IDX_K = IS_PTR_CHAIN ? 2u : 1u;
+		const aclspv_id_t IDX = rdwr_lst_scale_buf[
+			ACLEXPR_OPBINCFG_END + IDX_K];
+		const aclty_t* ae2f_restrict p_base = aclty_find(BASE_TY, CTX);
+		aclty_id_t BASE_DT;
+		aclty_id_t RES_DT = 0;
+		aclty_t* ae2f_restrict p_dt;
+		aclspv_wrd_t n = 0;
+
+		unless(p_base && p_base->m_class == ACLTY_UNTYPED_PTR) {
+			err_puts("[carve::opn::img] an untyped chain needs an untyped pointer base");
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return ACLEXPR_CARVE_NO;
+		}
+
+		BASE_DT = aclctx_untyped_dt_get(CTX, BASE);
+
+		if(!BASE_DT) {
+			CXCursor CUR = rdwr_lst_extra[0].m_cursor;
+			CXCursor REF = clang_Cursor_isNull(CUR)
+				? CUR : clang_getCursorReferenced(CUR);
+
+			if(!clang_Cursor_isNull(REF))
+				CUR = REF;
+
+			BASE_DT = aclty_mk_untyped_data_by_cursor(
+					CUR, clang_getCursorType(CUR), CTX);
+		}
+
+		ae2f_ifezerr(BASE_DT) {
+			err_puts("[carve::opn::img] an untyped chain base has no data type");
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return ACLEXPR_CARVE_NO;
+		}
+
+		p_dt = aclty_find(BASE_DT, CTX);
+
+		ae2f_ifezerr(p_dt) {
+			err_puts("[carve::opn::img] an untyped chain base type is missing");
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return ACLEXPR_CARVE_NO;
+		}
+
+		switch(p_dt->m_class) {
+			case ACLTY_ARR:
+				RES_DT = p_dt->m_info.m_arr.m_type;
+				break;
+
+			case ACLTY_VEC:
+				RES_DT = p_dt->m_info.m_vec.m_type;
+				break;
+
+			case ACLTY_STRUCT:
+				{
+					const aclspv_wrd_t K = rdwr_lst_extra[IDX_K]
+						.m_mask_literal & (aclspv_wrd_t)ACLTRL_LTRL
+						? rdwr_lst_extra[IDX_K]
+							.m_literal.m_wrd
+						: 0xFFFFFFFFu;
+					aclty_t* ae2f_restrict m
+						= K == 0xFFFFFFFFu
+						? 0 : aclty_get_struct_mbr(p_dt, K, CTX);
+
+					unless(m) {
+						err_puts("[carve::opn::img] an untyped struct chain needs a constant member index");
+						_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+						return ACLEXPR_CARVE_NO;
+					}
+
+					RES_DT = m->m_info.m_struct_mbr.m_id_mbr;
+				}
+				break;
+
+			case ACLTY_RESERVED:
+			case ACLTY_FN:
+			case ACLTY_FN_ARG:
+			case ACLTY_MAT:
+			case ACLTY_PTR:
+			case ACLTY_UNTYPED_PTR:
+			case ACLTY_STRUCT_MBR:
+			case ACLTY_DCR:
+			case ACLTY_NBAR:
+			case ACLTY_IMG:
+			case ACLTY_SAMPLER:
+			case ACLTY_SAMPLED_IMG:
+			default:
+				err_puts("[carve::opn::img] an untyped chain base is not indexable");
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				return ACLEXPR_CARVE_NO;
+		}
+
+		TY_ACTUAL = aclty_mk_untyped_ptr(
+				p_base->m_info.m_untyped_ptr.m_storage, CTX);
+
+		ae2f_ifezerr(TY_ACTUAL) {
+			err_puts("[carve::opn::img] an untyped chain result type could not be made");
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return ACLEXPR_CARVE_NO;
+		}
+
+		OUT[n] = BASE_DT;
+		IS_VAL[n] = 0;
+		++n;
+		OUT[n] = BASE;
+		IS_VAL[n] = 1;
+		++n;
+
+		if(IS_PTR_CHAIN) {
+			OUT[n] = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + 1u];
+			IS_VAL[n] = 1;
+			++n;
+		}
+
+		OUT[n] = IDX;
+		IS_VAL[n] = 1;
+		++n;
+
+		ae2f_ifezerr(ID = aclcur_cfg_img(
+					OP, TY_ACTUAL, OUT, n, IS_VAL, CTX)) {
+			err_puts("[carve::opn::img] the untyped chain instruction failed");
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return ACLEXPR_CARVE_NO;
+		}
+
+		if(aclctx_untyped_dt_set(CTX, ID, RES_DT)) {
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return ACLEXPR_CARVE_NO;
+		}
+
+		*rdwr_prv_idval = ID;
+		*rdwr_prv_extra = rdwr_lst_extra[0];
+		rdwr_prv_extra->m_type_original = TY_ACTUAL;
+		rdwr_prv_extra->m_mask_literal = 0;
+		rdwr_prv_extra->m_state0
+			|= (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_NOPURE;
+
+		return ACLEXPR_CARVE_OK;
 	}
 
 	N_OPT = (aclspv_wrd_t)(NUM_VAL - N_FIXED);
@@ -1120,33 +1264,44 @@ aclspv_bool_t aclexpr_carve_opn_img(
 			}
 		} else {
 			/** the untyped pointer's TYPE carries only the storage class.
-			 * the image type is the declaration's aclspv_img marker; read it
-			 * from the operand cursor.
-			 *
-			 * TODO: non-declaration untyped pointer sources.
-			 * TODO: feed the untyped result into the image atomics; this lane
-			 * currently only emits the texel pointer. */
+			 * its data type is the value-level side table; fall back to the
+			 * declaration's aclspv_img marker for older values. */
 			CXCursor CUR = rdwr_lst_extra[0].m_cursor;
 			CXCursor REF = clang_Cursor_isNull(CUR)
 				? CUR : clang_getCursorReferenced(CUR);
-			aclspv_id_t IMG_TYPE;
 
-			if(!clang_Cursor_isNull(REF))
-				CUR = REF;
+			TEXEL_IMG = aclctx_untyped_dt_get(
+					CTX, rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END]);
 
-			IMG_TYPE = aclty_mk_img_by_cursor(
-					CUR, clang_getCursorType(CUR), CTX);
+			if(!TEXEL_IMG) {
+				if(!clang_Cursor_isNull(REF))
+					CUR = REF;
 
-			ae2f_ifezerr(IMG_TYPE) {
+				TEXEL_IMG = aclty_mk_img_by_cursor(
+						CUR, clang_getCursorType(CUR), CTX);
+			}
+
+			ae2f_ifezerr(TEXEL_IMG) {
 				err_puts("[carve::opn::img] the untyped texel pointer has no image type");
 				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
 				return ACLEXPR_CARVE_NO;
 			}
 
+			{
+				const aclty_t* ae2f_restrict p_img
+					= aclty_find(TEXEL_IMG, CTX);
+
+				unless(p_img && p_img->m_class == ACLTY_IMG) {
+					err_puts("[carve::opn::img] the untyped texel pointer data type is not an image");
+					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					return ACLEXPR_CARVE_NO;
+				}
+			}
+
 			TY_ACTUAL = aclty_mk_untyped_ptr(
 					SpvStorageClassImage, CTX);
 
-			OUT[n_out] = IMG_TYPE;
+			OUT[n_out] = TEXEL_IMG;
 			IS_VAL[n_out] = 0;
 			++n_out;
 		}
@@ -1225,6 +1380,19 @@ aclspv_bool_t aclexpr_carve_opn_img(
 		err_puts("[carve::opn::img] the image instruction failed");
 		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
 		return ACLEXPR_CARVE_NO;
+	}
+
+	/** the untyped texel pointer points at the image's sampled type. record
+	 * it so the atomics lane can recover the pointee from the value id. */
+	if(OP == SpvOpUntypedImageTexelPointerEXT) {
+		const aclty_t* ae2f_restrict p_img
+			= aclty_find(TEXEL_IMG, CTX);
+
+
+		if(p_img && p_img->m_class == ACLTY_IMG
+				&& aclctx_untyped_dt_set(
+					CTX, ID, p_img->m_info.m_img.m_sampled_type))
+			return ACLEXPR_CARVE_NO;
 	}
 
 	if(IS_WRITE) {
