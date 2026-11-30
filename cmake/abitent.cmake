@@ -41,7 +41,7 @@ function(aclspv_abitent prm_postfix)
 	# here, not a zero the warning set may have planted. see cmake/uninit.cmake.
 	aclspv_poison_uninit_apply(aclspv-${prm_postfix})
 
-	if(${aclspv_essential_shared})
+	if(aclspv_essential_shared)
 		set_property(TARGET aclspv-${prm_postfix} PROPERTY POSITION_INDEPENDENT_CODE ON)
 	endif()
 endfunction()

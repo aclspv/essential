@@ -27,4 +27,10 @@ aclspv_id_t aclty_mk_ptr(
 		const h_aclspv_ctx_t	h_ctx
 		);
 
+/** the module's `OpTypeUntypedPointerKHR` id for one storage class. */
+aclspv_id_t aclty_mk_untyped_ptr(
+		const SpvStorageClass	c_storage_class,
+		const h_aclspv_ctx_t	h_ctx
+		);
+
 #endif

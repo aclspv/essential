@@ -21,7 +21,7 @@
 
 #include <aclsym/fn.h>
 
-#include <aclutil/capability.h>
+#include <aclctx/capability.h>
 #include <aclutil/linkage.h>
 
 #include <ae2f/pat/dbg.h>
@@ -89,7 +89,7 @@ static aclspv_compile_t s_cache(h_aclspv_ctx_t h_ctx) {
 			if(p_sym->m_flag0 & aclsym_fn_flag0(ACLSYM_FN_FLAG0_EXPORTED))
 				continue;
 
-			ae2f_ifezerr(aclutil_add_capability_by_flag(
+			ae2f_ifezerr(aclctx_add_capability_by_flag(
 						h_ctx, SpvCapabilityLinkage))
 				return h_ctx->m_err;
 

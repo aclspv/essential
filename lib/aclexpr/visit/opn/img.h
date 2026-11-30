@@ -27,8 +27,8 @@
 #include <aclutil/wrdemit.h>
 #include <aclutil/emitx.h>
 #include <aclutil/builtin.h>
-#include <aclutil/extension.h>
-#include <aclutil/capability.h>
+#include <aclctx/extension.h>
+#include <aclctx/capability.h>
 
 #include <aclexpr/carve.h>
 
@@ -184,6 +184,10 @@ static const struct s_img S_IMG[] = {
 		, SpvOpImageSparseTexelsResident, 1, S_IMG_OP0_RESIDENCY, 0, 0, 0 },
 
 	/** ---- ordinary image ---- */
+	{ "aclspv_img_untyped_texel_pointer_ext"
+		, SpvOpUntypedImageTexelPointerEXT, 3, S_IMG_OP0_IMAGE, 0, 0, 0 },
+	{ "aclspv_img_texel_pointer"
+		, SpvOpImageTexelPointer, 3, S_IMG_OP0_IMAGE, 0, 0, 0 },
 	{ "aclspv_img_sample_proj_dref_implicit_lod"
 		, SpvOpImageSampleProjDrefImplicitLod, 3, S_IMG_OP0_SAMPLED, 1, 0, 0 },
 	{ "aclspv_img_sample_proj_dref_explicit_lod"

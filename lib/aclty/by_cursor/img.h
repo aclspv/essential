@@ -178,6 +178,51 @@ static aclspv_id_t s_img(
 	return aclty_mk_img(&M, SAMPLED, h_ctx);
 }
 
+/** an `aclspv_untyped_ptr(storage)` declaration is an `OpTypeUntypedPointerKHR`.
+ * for now it is accepted only on an `aclspv_img(...)` carrier: the image type
+ * supplies the data type used by `OpUntypedVariableKHR`, while the untyped
+ * pointer TYPE itself carries only the storage class. */
+ae2f_unused static aclspv_id_t s_untyped_ptr(
+		const CXType		c_ty,
+		const CXCursor		c_cur,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	struct aclattr_untyped_ptr_marker_t U;
+	aclspv_id_t IMG;
+
+	U = aclattr_get_untyped_ptr(c_cur, c_ty);
+
+	unless(U.m_any)
+		return 0;
+
+	if(U.m_malformed) {
+		err_puts("[cxtp::img] aclspv_untyped_ptr needs one storage class");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 0;
+	}
+
+	if(U.m_storage >= (aclspv_wrd_t)SpvStorageClassMax) {
+		err_puts("[cxtp::img] aclspv_untyped_ptr has an invalid storage class");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 0;
+	}
+
+	/** TODO: other aclspv_untyped_ptr carriers. the descriptor-heap image is
+	 * the only one this lane knows today; it still builds the image type so
+	 * the variable can name it as OpUntypedVariableKHR's data type. */
+	IMG = s_img(c_ty, c_cur, h_ctx);
+
+	unless(IMG) {
+		err_puts("[cxtp::img] aclspv_untyped_ptr currently needs an aclspv_img carrier");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 0;
+	}
+
+	return aclty_mk_untyped_ptr(
+			(enum SpvStorageClass_)U.m_storage
+			, h_ctx);
+}
+
 /** an `aclspv_sampler` declaration is the void-pointer handle of the opaque
  * sampler type. */
 static aclspv_id_t s_sampler(
@@ -273,7 +318,7 @@ static aclspv_id_t s_sampled_img(
 
 /** an `aclspv_vme_img` declaration wraps exactly one image type as the Intel
  * `OpTypeVmeImageINTEL` opaque type. */
-static aclspv_id_t s_vme_img(
+ae2f_unused static aclspv_id_t s_vme_img(
 		const CXType		c_ty,
 		const CXCursor		c_cur,
 		const h_aclspv_ctx_t	h_ctx

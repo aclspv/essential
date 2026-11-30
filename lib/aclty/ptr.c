@@ -21,7 +21,8 @@
 
 #include <aclutil/emitx.h>
 
-#include <aclutil/capability.h>
+#include <aclctx/capability.h>
+#include <aclctx/extension.h>
 #include <aclcfg/ptr.h>
 
 #include <aclmem.h>
@@ -151,7 +152,8 @@ aclspv_id_t aclty_mk_ptr(
 		 * a DEFAULT scalar pointee (`i32`, `f32`, ...) has no type NODE — its
 		 * id is its type — so a null `p_elm` is the plain, steppable case, and
 		 * `aclty_getsize` answers for it anyway. */
-		if(s_aclcfg_get_ptrsz(h_ctx)) {
+		if(s_aclcfg_get_ptrsz(h_ctx)
+				&& c_storage_class != SpvStorageClassImage) {
 			/** every pointee with a known size carries the step: `p[i]` into
 			 * an AGGREGATE indexes the pointee and never reads it, but
 			 * `p + 1` on a pointer to a struct or an array is a step by that
@@ -176,4 +178,63 @@ aclspv_id_t aclty_mk_ptr(
 
 		return ID.m_id;
 	}
+}
+
+aclspv_id_t aclty_mk_untyped_ptr(
+		const SpvStorageClass	c_storage_class,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	aclty_t		TAR;
+	aclspv_wrd_t	i;
+	struct __ret	ID;
+
+	/** untyped pointers dedup by storage class only: the data type is not
+	 * part of OpTypeUntypedPointerKHR. */
+	for(i = h_ctx->m_num_type_uniques; i --> 0;) {
+		const aclty_t* const ae2f_restrict P
+			= &__get_type_uniques(h_ctx)[i];
+
+		if(P->m_class == ACLTY_UNTYPED_PTR
+				&& P->m_info.m_untyped_ptr.m_storage == c_storage_class)
+			return P->m_type_id;
+	}
+
+	aclmemzero(&TAR, sizeof(TAR));
+
+	TAR.m_class			= ACLTY_UNTYPED_PTR;
+	TAR.m_info.m_untyped_ptr.m_storage	= c_storage_class;
+	TAR.m_alignof			= s_aclcfg_get_ptrsz(h_ctx);
+
+	TAR.m_sizeof.m_id = 0;
+	aclconst_specsz_set_wrd(&TAR.m_sizeof, TAR.m_alignof);
+
+	unless(s_aclcfg_get_ptrsz(h_ctx))
+		TAR.m_field0 |= ACLTY_FIELD0_NOPOD;
+
+	ID = s_ret_new(h_ctx, &TAR, 0, 1);
+
+	ae2f_ifezerr(ID.m_id)
+		return 0;
+
+	unless(ID.m_isfirst)
+		return ID.m_id;
+
+	/** OpTypeUntypedPointerKHR: [op|3][result id][storage class]. */
+	ae2f_ifezerr(h_ctx->m_count.m_types = aclutil_emitx_3(
+				&h_ctx->m_section.m_types
+				, h_ctx->m_count.m_types
+				, SpvOpTypeUntypedPointerKHR
+				, ID.m_id
+				, (aclspv_wrd_t)c_storage_class))
+		return 0;
+
+	ae2f_ifezerr(aclctx_add_extension_by_flag(
+				h_ctx, "SPV_KHR_untyped_pointers"))
+		return 0;
+
+	ae2f_ifezerr(aclctx_add_capability_by_flag(
+				h_ctx, SpvCapabilityUntypedPointersKHR))
+		return 0;
+
+	return ID.m_id;
 }

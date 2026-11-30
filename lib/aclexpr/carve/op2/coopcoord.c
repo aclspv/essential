@@ -25,8 +25,8 @@
 #include <aclcur/op.h>
 #include <aclctx/err.h>
 
-#include <aclutil/capability.h>
-#include <aclutil/extension.h>
+#include <aclctx/capability.h>
+#include <aclctx/extension.h>
 
 #include <util/log.h>
 
@@ -96,11 +96,11 @@ aclspv_bool_t aclexpr_carve2_coopcoord(
 		return ACLEXPR_CARVE_NO;
 	}
 
-	ae2f_ifezerr(aclutil_add_capability_by_flag(
+	ae2f_ifezerr(aclctx_add_capability_by_flag(
 				CTX(rdwr_data), SpvCapabilityCooperativeMatrixGetCoordinateEXT))
 		return ACLEXPR_CARVE_NO;
 
-	ae2f_ifezerr(aclutil_add_extension_by_flag(
+	ae2f_ifezerr(aclctx_add_extension_by_flag(
 				CTX(rdwr_data), "SPV_EXT_cooperative_matrix_maintenance1"))
 		return ACLEXPR_CARVE_NO;
 

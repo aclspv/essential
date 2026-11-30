@@ -59,6 +59,14 @@ typedef struct {
 	enum SpvStorageClass_	m_storage_class;
 } aclty_mk_by_cursor_default_t;
 
+/** the image type an `aclspv_img(...)` carrier names, even when the carrier
+ * also carries `aclspv_untyped_ptr`. used for OpUntypedVariableKHR's data
+ * type and OpUntypedImageTexelPointerEXT's ImageType operand. */
+aclspv_id_t aclty_mk_img_by_cursor(
+		const CXCursor		c_cursor,
+		const CXType		c_type,
+		const h_aclspv_ctx_t	h_ctx);
+
 aclty_id_t aclty_mk_by_cursor_default3(
 		const CXCursor			c_cursor,
 		const CXType			c_type,

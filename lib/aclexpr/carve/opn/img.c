@@ -27,9 +27,10 @@
 #include <aclty.h>
 #include <aclval.h>
 
-#include <aclutil/capability.h>
+#include <aclctx/capability.h>
 #include <aclutil/emitx.h>
-#include <aclutil/extension.h>
+#include <aclcfg/vk.h>
+#include <aclctx/extension.h>
 
 #include <util/log.h>
 
@@ -106,6 +107,10 @@ static aclspv_wrd_t s_img_fixed(enum SpvOp_ c_op) {
 		case (aclspv_wrd_t)SpvOpImageSampleFootprintNV:
 			return 4;
 
+		case (aclspv_wrd_t)SpvOpImageTexelPointer:
+		case (aclspv_wrd_t)SpvOpUntypedImageTexelPointerEXT:
+			return 3;
+
 		case (aclspv_wrd_t)SpvOpConvertHandleToImageINTEL:
 		case (aclspv_wrd_t)SpvOpConvertHandleToSamplerINTEL:
 		case (aclspv_wrd_t)SpvOpConvertHandleToSampledImageINTEL:
@@ -171,6 +176,37 @@ static aclspv_bool_t s_img_has_mask(enum SpvOp_ c_op) {
 		default:
 			return 0;
 	}
+}
+
+/** the pointer an image VALUE was loaded from. `OpImageTexelPointer` takes
+ * the image pointer, not the loaded handle. */
+static aclspv_id_t s_img_load_ptr(
+		const aclspv_id_t	c_val,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	h_aclcur_t	p = aclcur_get_node(c_val, h_ctx);
+	h_aclcur_t	m;
+
+	/** the entry-point argument load is an ACLCUR_LOAD node; its register owns
+	 * the interface variable address. */
+	if(p && p->m_class == ACLCUR_LOAD) {
+		m = aclcur_get_node(p->m_d.m_load.m_reg, h_ctx);
+
+		return (m && m->m_class == ACLCUR_REG)
+			? m->m_d.m_reg.m_id_addr
+			: 0;
+	}
+
+	unless(p && p->m_class == ACLCUR_OPX
+			&& p->m_d.m_opx.m_op == SpvOpLoad)
+		return 0;
+
+	m = aclcur_get_node(p->m_d.m_opx.m_o_head, h_ctx);
+
+	unless(m && m->m_class == ACLCUR_OPX_MBR)
+		return 0;
+
+	return m->m_d.m_opx_mbr.m_operand;
 }
 
 static aclspv_bool_t s_img_is_write(enum SpvOp_ c_op) {
@@ -463,7 +499,7 @@ static aclspv_bool_t s_img_caps(
 	/** TexelsResident has no image operand: its operand is the residency
 	 * code. it is the only sparse instruction outside the image shapes. */
 	if(c_op == SpvOpImageSparseTexelsResident) {
-		ae2f_ifezerr(aclutil_add_capability_by_flag(
+		ae2f_ifezerr(aclctx_add_capability_by_flag(
 					h_ctx, SpvCapabilitySparseResidency))
 			return 1;
 
@@ -472,11 +508,11 @@ static aclspv_bool_t s_img_caps(
 
 	/** the depth/stencil attachment reads carry no image operand at all. */
 	if(c_op == SpvOpDepthAttachmentReadEXT) {
-		ae2f_ifezerr(aclutil_add_extension_by_flag(
+		ae2f_ifezerr(aclctx_add_extension_by_flag(
 					h_ctx, "SPV_EXT_shader_tile_image"))
 			return 1;
 
-		ae2f_ifezerr(aclutil_add_capability_by_flag(
+		ae2f_ifezerr(aclctx_add_capability_by_flag(
 					h_ctx, SpvCapabilityTileImageDepthReadAccessEXT))
 			return 1;
 
@@ -484,11 +520,11 @@ static aclspv_bool_t s_img_caps(
 	}
 
 	if(c_op == SpvOpStencilAttachmentReadEXT) {
-		ae2f_ifezerr(aclutil_add_extension_by_flag(
+		ae2f_ifezerr(aclctx_add_extension_by_flag(
 					h_ctx, "SPV_EXT_shader_tile_image"))
 			return 1;
 
-		ae2f_ifezerr(aclutil_add_capability_by_flag(
+		ae2f_ifezerr(aclctx_add_capability_by_flag(
 					h_ctx, SpvCapabilityTileImageStencilReadAccessEXT))
 			return 1;
 
@@ -496,7 +532,7 @@ static aclspv_bool_t s_img_caps(
 	}
 
 	if(s_img_is_sparse(c_op)) {
-		ae2f_ifezerr(aclutil_add_capability_by_flag(
+		ae2f_ifezerr(aclctx_add_capability_by_flag(
 					h_ctx, SpvCapabilitySparseResidency))
 			return 1;
 	}
@@ -505,6 +541,32 @@ static aclspv_bool_t s_img_caps(
 	 * vendor extension and capability are the caller's to declare. */
 	if(s_img_is_vendor(c_op))
 		return s_img_vendor_caps(c_op, h_ctx);
+
+	/** the untyped texel pointer's first operand is an untyped pointer, not
+	 * an image; its caps are added here before the image-shape walk. */
+	if(c_op == SpvOpUntypedImageTexelPointerEXT) {
+		ae2f_ifezerr(aclctx_add_extension_by_flag(
+					h_ctx, "SPV_KHR_untyped_pointers"))
+			return 1;
+
+		ae2f_ifezerr(aclctx_add_extension_by_flag(
+					h_ctx, "SPV_EXT_descriptor_heap"))
+			return 1;
+
+		ae2f_ifezerr(aclctx_add_capability_by_flag(
+					h_ctx, SpvCapabilityUntypedPointersKHR))
+			return 1;
+
+		ae2f_ifezerr(aclctx_add_capability_by_flag(
+					h_ctx, SpvCapabilityDescriptorHeapEXT))
+			return 1;
+
+		if(!h_ctx->m_usrcfg.m_is_slave
+				&& aclcfg_vk_descriptor_heap(h_ctx))
+			return 1;
+
+		return 0;
+	}
 
 	p0 = aclty_find(c_ty0, h_ctx);
 	ae2f_ifezerr(p0) {
@@ -561,7 +623,7 @@ static aclspv_bool_t s_img_caps(
 				return 1;
 			}
 
-			ae2f_ifezerr(aclutil_add_capability_by_flag(
+			ae2f_ifezerr(aclctx_add_capability_by_flag(
 						h_ctx, SpvCapabilityShader))
 				return 1;
 
@@ -598,7 +660,7 @@ static aclspv_bool_t s_img_caps(
 			}
 
 			if(sampled == 2 && !format) {
-				ae2f_ifezerr(aclutil_add_capability_by_flag(
+				ae2f_ifezerr(aclctx_add_capability_by_flag(
 							h_ctx
 							, SpvCapabilityStorageImageReadWithoutFormat))
 					return 1;
@@ -620,7 +682,7 @@ static aclspv_bool_t s_img_caps(
 			}
 
 			if(sampled == 2 && !format) {
-				ae2f_ifezerr(aclutil_add_capability_by_flag(
+				ae2f_ifezerr(aclctx_add_capability_by_flag(
 							h_ctx
 							, SpvCapabilityStorageImageWriteWithoutFormat))
 					return 1;
@@ -635,7 +697,7 @@ static aclspv_bool_t s_img_caps(
 				return 1;
 			}
 
-			ae2f_ifezerr(aclutil_add_capability_by_flag(
+			ae2f_ifezerr(aclctx_add_capability_by_flag(
 						h_ctx, SpvCapabilityImageQuery))
 				return 1;
 
@@ -651,7 +713,7 @@ static aclspv_bool_t s_img_caps(
 				return 1;
 			}
 
-			ae2f_ifezerr(aclutil_add_capability_by_flag(
+			ae2f_ifezerr(aclctx_add_capability_by_flag(
 						h_ctx, SpvCapabilityImageQuery))
 				return 1;
 
@@ -688,11 +750,11 @@ static aclspv_bool_t s_img_caps(
 				return 1;
 			}
 
-			ae2f_ifezerr(aclutil_add_extension_by_flag(
+			ae2f_ifezerr(aclctx_add_extension_by_flag(
 						h_ctx, "SPV_EXT_shader_tile_image"))
 				return 1;
 
-			ae2f_ifezerr(aclutil_add_capability_by_flag(
+			ae2f_ifezerr(aclctx_add_capability_by_flag(
 						h_ctx, SpvCapabilityTileImageColorReadAccessEXT))
 				return 1;
 
@@ -716,6 +778,40 @@ static aclspv_bool_t s_img_caps(
 
 			break;
 
+		case (aclspv_wrd_t)SpvOpImageTexelPointer:
+			unless(p0->m_class == ACLTY_IMG) {
+				err_puts("[carve::opn::img] OpImageTexelPointer needs an image");
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				return 1;
+			}
+
+			break;
+
+		case (aclspv_wrd_t)SpvOpUntypedImageTexelPointerEXT:
+			unless(p0->m_class == ACLTY_UNTYPED_PTR) {
+				err_puts("[carve::opn::img] OpUntypedImageTexelPointerEXT needs an untyped pointer");
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				return 1;
+			}
+
+			ae2f_ifezerr(aclctx_add_extension_by_flag(
+						h_ctx, "SPV_KHR_untyped_pointers"))
+				return 1;
+
+			ae2f_ifezerr(aclctx_add_extension_by_flag(
+						h_ctx, "SPV_EXT_descriptor_heap"))
+				return 1;
+
+			ae2f_ifezerr(aclctx_add_capability_by_flag(
+						h_ctx, SpvCapabilityUntypedPointersKHR))
+				return 1;
+
+			ae2f_ifezerr(aclctx_add_capability_by_flag(
+						h_ctx, SpvCapabilityDescriptorHeapEXT))
+				return 1;
+
+			break;
+
 		default:
 			err_puts("[carve::opn::img] unknown image instruction");
 			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
@@ -724,19 +820,19 @@ static aclspv_bool_t s_img_caps(
 
 	/** mask-only capabilities. */
 	if(c_mask & (0x0010u | 0x0020u)) {	/** Offset | ConstOffsets */
-		ae2f_ifezerr(aclutil_add_capability_by_flag(
+		ae2f_ifezerr(aclctx_add_capability_by_flag(
 					h_ctx, SpvCapabilityImageGatherExtended))
 			return 1;
 	}
 
 	if(c_mask & 0x0080u) {	/** MinLod */
-		ae2f_ifezerr(aclutil_add_capability_by_flag(
+		ae2f_ifezerr(aclctx_add_capability_by_flag(
 					h_ctx, SpvCapabilityMinLod))
 			return 1;
 	}
 
 	if(c_mask & 0x0001u) {	/** Bias */
-		ae2f_ifezerr(aclutil_add_capability_by_flag(
+		ae2f_ifezerr(aclctx_add_capability_by_flag(
 					h_ctx, SpvCapabilityShader))
 			return 1;
 	}
@@ -791,12 +887,15 @@ aclspv_bool_t aclexpr_carve_opn_img(
 		= (enum SpvOp_)rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_SPECCONSTANTOP];
 	const aclty_id_t	TY_RES
 		= rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_RESTYID];
+	aclty_id_t		TY_ACTUAL;
 	const aclspv_wrd_t	N_FIXED = s_img_fixed(OP);
 	const aclspv_bool_t	HAS_MASK = s_img_has_mask(OP);
 	const aclspv_bool_t	IS_WRITE = s_img_is_write(OP);
 	const aclspv_wrd_t	MASK
 		= HAS_MASK ? rdwr_lst_extra[NUM_VAL].m_literal.m_wrd : 0;
 	const aclty_id_t	TY0 = rdwr_lst_extra[0].m_type_original;
+	const aclty_t* ae2f_restrict p_texel;
+	aclspv_id_t		IMG_PTR = 0;
 	aclspv_wrd_t		N_OPT;
 	aclspv_wrd_t		WIDTH;
 	aclspv_id_t		OUT[__ACLSPV_MAX_OPRND];
@@ -897,6 +996,14 @@ aclspv_bool_t aclexpr_carve_opn_img(
 			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
 			return ACLEXPR_CARVE_NO;
 		}
+	} else if(OP == SpvOpUntypedImageTexelPointerEXT) {
+		const aclty_t* ae2f_restrict p0 = aclty_find(TY0, CTX);
+
+		unless(p0 && p0->m_class == ACLTY_UNTYPED_PTR) {
+			err_puts("[carve::opn::img] the first operand is not an untyped pointer");
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return ACLEXPR_CARVE_NO;
+		}
 	} else {
 		const aclty_t* ae2f_restrict p0 = aclty_find(TY0, CTX);
 
@@ -980,9 +1087,76 @@ aclspv_bool_t aclexpr_carve_opn_img(
 			return ACLEXPR_CARVE_NO;
 	}
 
+	TY_ACTUAL = TY_RES;
+
 	if(s_img_caps(OP, TY0, MASK, CTX))
 		return ACLEXPR_CARVE_NO;
 
+	/** the texel-pointer instructions return a pointer in the Image storage
+	 * class. the typed form names the sampled type; the untyped EXT form also
+	 * carries the image type as an explicit operand. */
+	if(OP == SpvOpImageTexelPointer || OP == SpvOpUntypedImageTexelPointerEXT) {
+		if(OP == SpvOpImageTexelPointer) {
+			p_texel = aclty_find(TY0, CTX);
+
+			ae2f_ifezerr(p_texel) {
+				err_puts("[carve::opn::img] the texel pointer image has no type");
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				return ACLEXPR_CARVE_NO;
+			}
+
+			TY_ACTUAL = aclty_mk_ptr(
+					p_texel->m_info.m_img.m_sampled_type
+					, SpvStorageClassImage
+					, CTX);
+
+			IMG_PTR = s_img_load_ptr(
+					rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END], CTX);
+
+			ae2f_ifezerr(IMG_PTR) {
+				err_puts("[carve::opn::img] a texel pointer needs an image variable");
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				return ACLEXPR_CARVE_NO;
+			}
+		} else {
+			/** the untyped pointer's TYPE carries only the storage class.
+			 * the image type is the declaration's aclspv_img marker; read it
+			 * from the operand cursor.
+			 *
+			 * TODO: non-declaration untyped pointer sources.
+			 * TODO: feed the untyped result into the image atomics; this lane
+			 * currently only emits the texel pointer. */
+			CXCursor CUR = rdwr_lst_extra[0].m_cursor;
+			CXCursor REF = clang_Cursor_isNull(CUR)
+				? CUR : clang_getCursorReferenced(CUR);
+			aclspv_id_t IMG_TYPE;
+
+			if(!clang_Cursor_isNull(REF))
+				CUR = REF;
+
+			IMG_TYPE = aclty_mk_img_by_cursor(
+					CUR, clang_getCursorType(CUR), CTX);
+
+			ae2f_ifezerr(IMG_TYPE) {
+				err_puts("[carve::opn::img] the untyped texel pointer has no image type");
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				return ACLEXPR_CARVE_NO;
+			}
+
+			TY_ACTUAL = aclty_mk_untyped_ptr(
+					SpvStorageClassImage, CTX);
+
+			OUT[n_out] = IMG_TYPE;
+			IS_VAL[n_out] = 0;
+			++n_out;
+		}
+
+		ae2f_ifezerr(TY_ACTUAL) {
+			err_puts("[carve::opn::img] the texel pointer type could not be made");
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return ACLEXPR_CARVE_NO;
+		}
+	}
 	/** OpVmeImageINTEL's first operand is the IMAGE TYPE the VME image wraps,
 	 * not a value. the result type carries it. */
 	if(OP == SpvOpVmeImageINTEL) {
@@ -1025,6 +1199,10 @@ aclspv_bool_t aclexpr_carve_opn_img(
 		}
 	}
 
+	if(OP == SpvOpImageTexelPointer) {
+		OUT[0] = IMG_PTR;
+	}
+
 	if(HAS_MASK) {
 		OUT[n_out] = MASK;
 		IS_VAL[n_out] = 0;
@@ -1039,7 +1217,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 
 	ae2f_ifezerr(ID = aclcur_cfg_img(
 				OP
-				, IS_WRITE ? 0 : TY_RES
+				, IS_WRITE ? 0 : TY_ACTUAL
 				, OUT
 				, n_out
 				, IS_VAL
@@ -1062,7 +1240,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 	} else {
 		*rdwr_prv_idval = ID;
 		*rdwr_prv_extra = rdwr_lst_extra[0];
-		rdwr_prv_extra->m_type_original = TY_RES;
+		rdwr_prv_extra->m_type_original = TY_ACTUAL;
 		rdwr_prv_extra->m_mask_literal = 0;
 	}
 

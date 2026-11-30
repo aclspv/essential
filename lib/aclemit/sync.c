@@ -26,8 +26,8 @@
 #include <aclexpr.h>
 #include <aclty.h>
 
-#include <aclutil/capability.h>
-#include <aclutil/extension.h>
+#include <aclctx/capability.h>
+#include <aclctx/extension.h>
 
 #include <string.h>
 #include <aclutil/builtin.h>
@@ -164,11 +164,11 @@ aclspv_bool_t aclemit_sync_barrier(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
 	 * (`ACLSPV_CTX_FLAG0_EXPLICIT_CAPABILITY` / `_EXTENSION`). */
 	if(p_sync->m_op == SpvOpControlBarrierArriveEXT
 			|| p_sync->m_op == SpvOpControlBarrierWaitEXT) {
-		ae2f_ifezerr(aclutil_add_capability_by_flag(
+		ae2f_ifezerr(aclctx_add_capability_by_flag(
 					h_ctx, SpvCapabilitySplitBarrierEXT))
 			return 1;
 
-		ae2f_ifezerr(aclutil_add_extension_by_flag(
+		ae2f_ifezerr(aclctx_add_extension_by_flag(
 					h_ctx, "SPV_EXT_split_barrier"))
 			return 1;
 	}

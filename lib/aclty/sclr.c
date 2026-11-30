@@ -19,8 +19,8 @@
 #include "./sclr.h"
 
 #include <aclutil/emitx.h>
-#include <aclutil/capability.h>
-#include <aclutil/extension.h>
+#include <aclctx/capability.h>
+#include <aclctx/extension.h>
 #include <ae2f/pat/dbg.h>
 
 ae2f_ccconst aclspv_bool_t aclty_is_sclr_uint(const aclty_sclr_t c) {
@@ -200,7 +200,7 @@ ae2f_ccconst aclspv_bool_t aclty_is_default(const aclty_default_t c_id_default) 
 	ae2f_unreachable();
 }
 
-ae2f_ccconst aclspv_bool_t 
+ae2f_ccconst aclspv_bool_t
 aclty_is_sclr_num(const aclty_sclr_t c_id_default) {
 	return aclty_is_sclr_int(c_id_default) || aclty_is_sclr_flt(c_id_default);
 }
@@ -348,7 +348,7 @@ aclspv_id_t aclty_mk_default(
 			break;
 
 		case ACLSPV_ID_I64:
-			ae2f_ifezerr(aclutil_add_capability_by_flag(CTX, SpvCapabilityInt64)) 
+			ae2f_ifezerr(aclctx_add_capability_by_flag(CTX, SpvCapabilityInt64))
 				return 0;
 
 			ae2f_expected_but_else(
@@ -363,7 +363,7 @@ aclspv_id_t aclty_mk_default(
 			break;
 
 		case ACLSPV_ID_U64:
-			ae2f_expected_but_else(aclutil_add_capability_by_flag(CTX, SpvCapabilityInt64))
+			ae2f_expected_but_else(aclctx_add_capability_by_flag(CTX, SpvCapabilityInt64))
 				return 0;
 
 			ae2f_expected_but_else(
@@ -409,13 +409,13 @@ aclspv_id_t aclty_mk_default(
 						, 16, 0))
 				return 0;
 
-			ae2f_ifezerr(aclutil_add_capability_by_flag(CTX, SpvCapabilityInt16)) 
+			ae2f_ifezerr(aclctx_add_capability_by_flag(CTX, SpvCapabilityInt16))
 				return 0;
 
 			break;
 
 		case ACLSPV_ID_I16:
-			ae2f_ifezerr(aclutil_add_capability_by_flag(CTX, SpvCapabilityInt16)) 
+			ae2f_ifezerr(aclctx_add_capability_by_flag(CTX, SpvCapabilityInt16))
 				return 0;
 
 			ae2f_ifezerr(
@@ -430,7 +430,7 @@ aclspv_id_t aclty_mk_default(
 			break;
 
 		case ACLSPV_ID_U8:
-			ae2f_ifezerr(aclutil_add_capability_by_flag(CTX, SpvCapabilityInt8)) 
+			ae2f_ifezerr(aclctx_add_capability_by_flag(CTX, SpvCapabilityInt8))
 				return 0;
 
 			ae2f_ifezerr(
@@ -444,7 +444,7 @@ aclspv_id_t aclty_mk_default(
 			break;
 
 		case ACLSPV_ID_I8:
-			ae2f_ifezerr(aclutil_add_capability_by_flag(CTX, SpvCapabilityInt8)) 
+			ae2f_ifezerr(aclctx_add_capability_by_flag(CTX, SpvCapabilityInt8))
 				return 0;
 
 			ae2f_ifezerr(
@@ -459,9 +459,9 @@ aclspv_id_t aclty_mk_default(
 			break;
 #if	__ACLSPV_SCLR_F8_E4M3
 		case ACLSPV_ID_F8_E4M3:
-			ae2f_ifezerr(aclutil_add_capability_by_flag(CTX, SpvCapabilityFloat8EXT))
+			ae2f_ifezerr(aclctx_add_capability_by_flag(CTX, SpvCapabilityFloat8EXT))
 				return 0;
-			ae2f_ifezerr(aclutil_add_extension_by_flag(CTX, "SPV_EXT_float8"))
+			ae2f_ifezerr(aclctx_add_extension_by_flag(CTX, "SPV_EXT_float8"))
 				return 0;
 
 			/** 8-bit float with the Float8E4M3EXT encoding. */
@@ -478,9 +478,9 @@ aclspv_id_t aclty_mk_default(
 
 #if	__ACLSPV_SCLR_F8_E5M2
 		case ACLSPV_ID_F8_E5M2:
-			ae2f_ifezerr(aclutil_add_capability_by_flag(CTX, SpvCapabilityFloat8EXT))
+			ae2f_ifezerr(aclctx_add_capability_by_flag(CTX, SpvCapabilityFloat8EXT))
 				return 0;
-			ae2f_ifezerr(aclutil_add_extension_by_flag(CTX, "SPV_EXT_float8"))
+			ae2f_ifezerr(aclctx_add_extension_by_flag(CTX, "SPV_EXT_float8"))
 				return 0;
 
 			/** 8-bit float with the Float8E5M2EXT encoding. */
@@ -497,7 +497,7 @@ aclspv_id_t aclty_mk_default(
 
 #if	__ACLSPV_SCLR_F16
 		case ACLSPV_ID_F16:
-			ae2f_ifezerr(aclutil_add_capability_by_flag(CTX, SpvCapabilityFloat16))
+			ae2f_ifezerr(aclctx_add_capability_by_flag(CTX, SpvCapabilityFloat16))
 				return 0;
 
 			ae2f_ifezerr(ret_count = aclutil_emitx_3(
@@ -512,9 +512,9 @@ aclspv_id_t aclty_mk_default(
 
 #if	__ACLSPV_SCLR_BF16
 		case ACLSPV_ID_BF16:
-			ae2f_ifezerr(aclutil_add_capability_by_flag(CTX, SpvCapabilityBFloat16TypeKHR))
+			ae2f_ifezerr(aclctx_add_capability_by_flag(CTX, SpvCapabilityBFloat16TypeKHR))
 				return 0;
-			ae2f_ifezerr(aclutil_add_extension_by_flag(CTX, "SPV_KHR_bfloat16"))
+			ae2f_ifezerr(aclctx_add_extension_by_flag(CTX, "SPV_KHR_bfloat16"))
 				return 0;
 
 			/** 16-bit float with the BFloat16KHR encoding. */
@@ -540,7 +540,7 @@ aclspv_id_t aclty_mk_default(
 			break;
 
 		case ACLSPV_ID_F64:
-			ae2f_ifezerr(aclutil_add_capability_by_flag(CTX, SpvCapabilityFloat64)) 
+			ae2f_ifezerr(aclctx_add_capability_by_flag(CTX, SpvCapabilityFloat64))
 				return 0;
 
 			ae2f_ifezerr(ret_count = aclutil_emitx_3(

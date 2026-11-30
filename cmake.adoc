@@ -149,6 +149,31 @@ A predef switch is a CMake variable that becomes one macro. +
 * when `0` the decoration is empty, so a static build and an ELF build need nothing.
 * it changes no emitted word: it is the visibility of the C API, not of the module the API produces.
 
+=== ACLSPV_LOG_DEBUG
+
+[quote]
+`ACLSPV_LOG_DEBUG` : `1` in a Debug build, `0` otherwise | target `aclspv-common-essential` | `INTERFACE`
+
+* defines `__ACLSPV_LOG_DEBUG`; `lib/util/log.h` maps it to `DBG`.
+* a Debug build turns it on; `-DACLSPV_LOG_DEBUG=0` silences it there too.
+
+=== ACLSPV_LOG_WARN
+
+[quote]
+`ACLSPV_LOG_WARN` : `1` in a Debug build, `0` otherwise | target `aclspv-common-essential` | `INTERFACE`
+
+* defines `__ACLSPV_LOG_WARN`; `lib/util/log.h` maps it to `WARN`.
+* it follows <<ACLSPV_LOG_DEBUG,ACLSPV_LOG_DEBUG>> by default, and either can be set independently.
+
+=== ACLSPV_LOG_ERROR
+
+[quote]
+`ACLSPV_LOG_ERROR` : `1` | target `aclspv-common-essential` | `INTERFACE`
+
+* defines `__ACLSPV_LOG_ERROR`; `lib/util/log.h` maps it to `ERROR`.
+* this is what keeps `_aclctx_err_log` and the `err_*` messages visible in a Release build without undefining `NDEBUG`.
+* `-DACLSPV_LOG_ERROR=0` silences the text but does not turn a compile error into a success.
+
 === ACLSPV_SCLR_F8_E4M3
 
 [quote]

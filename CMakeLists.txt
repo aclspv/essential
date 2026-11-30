@@ -21,7 +21,7 @@ enable_testing()
 project(aclspv VERSION 0)
 
 option(aclspv_llvm_from_source	"it build llvm from source when set to true without trying to find clang." OFF)
-option(aclspv_essential_shared	"build aclspv::assential as shared object" ON)
+option(aclspv_essential_shared	"build aclspv::essential as shared object" ON)
 option(aclspv_example		"build examples" OFF)
 option(aclspv_example_vk	"build vulkan examples" OFF)
 option(aclspv_spv_head_from_source "it clones spirv-header without trying to find spir-v headers" ON)
@@ -38,6 +38,7 @@ set(ae2f_host "http://talkischeap.work.gd/" CACHE STRING "Default git host for f
 if(NOT CMAKE_BUILD_TYPE)
 	set(CMAKE_BUILD_TYPE Debug)
 endif()
+
 
 set(ae2f_CoreScript_Wh ${ae2f_ProjRoot}/${ae2f_submod}/ae2f/CoreScript)
 set(llvm_Wh ${ae2f_ProjRoot}/${ae2f_submod}/llvm/llvm-project)
@@ -66,50 +67,20 @@ if(NOT TARGET ae2f::CoreScript)
 	add_subdirectory(${ae2f_CoreScript_Wh} ${ae2f_BinRoot}/${ae2f_submod}/ae2f/CoreScript)
 endif()
 
-find_package(Clang)
-message(STATUS ${Clang_FOUND})
-if(Clang_FOUND)
-	unset(Clang_FOUND)
-	set(Clang_FOUND libclang)
+if(aclspv_llvm_from_source)
+	set(Clang_FOUND "")
 else()
-	unset(Clang_FOUND)
-	message(STATUS "clang is not found as package")
-	find_library(Clang_FOUND clang
-		PATH_SUFFIXES lib
-		)
+	find_package(Clang)
+	if(Clang_FOUND)
+		unset(Clang_FOUND)
+		set(Clang_FOUND libclang)
+	else()
+		find_library(Clang_FOUND
+			NAMES clang libclang clang.lib libclang.lib
+			PATH_SUFFIXES lib
+			)
+	endif()
 endif()
-
-message(STATUS ${Clang_FOUND})
-if(Clang_FOUND)
-else()
-	unset(Clang_FOUND)
-	message(STATUS "clang is not found as library (clang)")
-	find_library(Clang_FOUND clang.lib
-		PATH_SUFFIXES lib
-		)
-endif()
-
-message(STATUS ${Clang_FOUND})
-if(Clang_FOUND)
-else()
-	unset(Clang_FOUND)
-	message(STATUS "clang is not found as library (clang.lib)")
-	find_library(Clang_FOUND libclang
-		PATH_SUFFIXES lib
-		)
-endif()
-
-message(STATUS ${Clang_FOUND})
-if(Clang_FOUND)
-else()
-	unset(Clang_FOUND)
-	message(STATUS "clang is not found as library (libclang.lib)")
-	find_library(Clang_FOUND libclang.lib
-		PATH_SUFFIXES lib
-		)
-endif()
-
-message(STATUS ${Clang_FOUND})
 
 if(Clang_FOUND)
 	message(STATUS "clang is found")
@@ -241,14 +212,11 @@ aclspv_abitent(aclval)
 
 aclspv_abitent(essential-public)
 
-file(GLOB aclspv-inc ${PROJECT_SOURCE_DIR}/inc/*)
-file(GLOB_RECURSE aclspv-src ${PROJECT_SOURCE_DIR}/lib/*)
-
 target_link_libraries(aclspv-essential-public
 	PRIVATE	$<BUILD_INTERFACE:aclspv::common>
 	)
 
-if(${aclspv_essential_shared})
+if(aclspv_essential_shared)
 	ae2f_CoreLibTentConfigCustom(
 		essential	SHARED
 		inc			aclspv
@@ -358,12 +326,6 @@ if(ae2f_TEST)
 	endforeach()
 endif()
 
-# TEMP DBG: surface _aclctx_err_log messages in a release build
-target_compile_options(aclspv-aclemit PRIVATE -UNDEBUG)
-target_compile_options(aclspv-aclexpr PRIVATE -UNDEBUG)
-target_compile_options(aclspv-aclty PRIVATE -UNDEBUG)
-target_compile_options(aclspv-aclcur PRIVATE -UNDEBUG)
-target_compile_options(aclspv-essential-public PRIVATE -UNDEBUG)
 
 include(./cmake/predef.cmake)
 
@@ -379,6 +341,18 @@ aclspv_predef_switch(aclspv-common		INTERFACE "ACLSPV_BF16_ARITHMETIC"	1)
 aclspv_predef_switch(aclspv-common-essential 	INTERFACE "ACLSPV_OpCapabilityKernel" "0")
 aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_OpCapabilityShader" "1")
 aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_CHECK_EXTRA" 1)
+# release keeps ERROR on; Debug also keeps WARN and DBG on.
+if(CMAKE_BUILD_TYPE MATCHES "^Debug$")
+	set(_aclspv_log_default 1)
+else()
+	set(_aclspv_log_default 0)
+endif()
+
+aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_LOG_DEBUG" ${_aclspv_log_default})
+aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_LOG_WARN" ${_aclspv_log_default})
+aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_LOG_ERROR" 1)
+unset(_aclspv_log_default)
+
 aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_ATTR_ALIASES" 0)
 aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_SYMBOL" 0)
 aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_ATOMIC_ID" 0)
@@ -466,18 +440,22 @@ message(STATUS ""
 	"[aclspv_essential]\n"
 	"\taclspv_llvm_from_source: ${aclspv_llvm_from_source}\n"
 	"\taclspv_essential_shared: ${aclspv_essential_shared}\n"
+	"\taclspv_spv_head_from_source: ${aclspv_spv_head_from_source}\n"
 	"\taclspv_example: ${aclspv_example}\n"
-	"\taclspv_example_vk: ${aclspv_example_vk}"
+	"\taclspv_example_vk: ${aclspv_example_vk}\n"
+	"\tACLSPV_LOG_DEBUG: ${ACLSPV_LOG_DEBUG}\n"
+	"\tACLSPV_LOG_WARN: ${ACLSPV_LOG_WARN}\n"
+	"\tACLSPV_LOG_ERROR: ${ACLSPV_LOG_ERROR}"
 	)
 
-if(${ACLSPV_MATH_LITERAL})
+if(ACLSPV_MATH_LITERAL)
 	find_library(MATH_LIBRARY m)
 	if(MATH_LIBRARY)
 		target_link_libraries(aclspv-aclexpr PRIVATE ${MATH_LIBRARY})
 	endif()
 endif()
 
-if(${aclspv_example})
+if(aclspv_example)
 	add_subdirectory(./example/)
 endif()
 

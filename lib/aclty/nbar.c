@@ -21,7 +21,7 @@
 
 #include <aclctx/err.h>
 #include <aclutil/emitx.h>
-#include <aclutil/capability.h>
+#include <aclctx/capability.h>
 #include <aclmem.h>
 
 #include <util/log.h>
@@ -69,7 +69,7 @@ aclspv_id_t aclty_mk_nbar(h_aclspv_ctx_t h_ctx) {
 		unless(ID.m_isfirst)
 			return ID.m_id;
 
-		ae2f_ifezerr(aclutil_add_capability_by_flag(
+		ae2f_ifezerr(aclctx_add_capability_by_flag(
 					h_ctx, SpvCapabilityNamedBarrier))
 			return 0;
 

@@ -27,8 +27,8 @@
 #include <aclval.h>
 #include <aclty.h>
 
-#include <aclutil/capability.h>
-#include <aclutil/extension.h>
+#include <aclctx/capability.h>
+#include <aclctx/extension.h>
 
 #include <util/log.h>
 
@@ -70,10 +70,10 @@ static aclspv_bool_t s_float_cap(
 			return 1;
 	}
 
-	ae2f_ifezerr(aclutil_add_extension_by_flag(h_ctx, ext))
+	ae2f_ifezerr(aclctx_add_extension_by_flag(h_ctx, ext))
 		return 1;
 
-	ae2f_ifezerr(aclutil_add_capability_by_flag(h_ctx, cap))
+	ae2f_ifezerr(aclctx_add_capability_by_flag(h_ctx, cap))
 		return 1;
 
 	return 0;
@@ -218,7 +218,7 @@ static aclspv_bool_t s_intel_bf16(
 	/** add/min/max ALSO need the non-Intel float-atomic extension, which is
 	 * an ordinary one and is added as such. */
 	if(ext_opt) {
-		ae2f_ifezerr(aclutil_add_extension_by_flag(h_ctx, ext_opt))
+		ae2f_ifezerr(aclctx_add_extension_by_flag(h_ctx, ext_opt))
 			return 1;
 	}
 
@@ -274,7 +274,7 @@ static aclspv_bool_t s_atom_op(
 			return 1;
 		} else if(WIDTH == 64) {
 			/** Int64 is added when the 64-bit type is made. */
-			ae2f_ifezerr(aclutil_add_capability_by_flag(
+			ae2f_ifezerr(aclctx_add_capability_by_flag(
 						h_ctx, SpvCapabilityInt64Atomics))
 				return 1;
 		}

@@ -19,7 +19,7 @@
 #include <aclexpr.h>
 #include <aclty.h>
 #include <aclty/simd/cls.h>
-#include <aclutil/capability.h>
+#include <aclctx/capability.h>
 #include <aclcur/op.h>
 
 #include <ae2f/pat/dbg.h>
@@ -56,7 +56,7 @@ static enum ACLEXPR_RET_ s_cast_bit(
 		buf[3] = SpvOpBitcast;
 		buf[4] = c_old_id;
 
-		ae2f_ifezerr(aclutil_add_capability_by_flag(h_ctx, SpvCapabilityKernel))
+		ae2f_ifezerr(aclctx_add_capability_by_flag(h_ctx, SpvCapabilityKernel))
 			return ACLEXPR_RET_FAILURE;
 
 		ae2f_ifezerr(*r_newid = aclconst_specop(buf, sizeof(buf) / sizeof(buf[0]), h_ctx))

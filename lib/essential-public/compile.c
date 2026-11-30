@@ -25,8 +25,8 @@
 #include <aclsym/fn.h>
 #include <aclctx/err.h>
 
-#include <aclutil/capability.h>
-#include <aclutil/extension.h>
+#include <aclctx/capability.h>
+#include <aclctx/extension.h>
 
 /** addressing-model and memory-model capabilities, once per context. */
 static aclspv_compile_t s_setup(h_aclspv_ctx_t h_ctx) {
@@ -37,7 +37,7 @@ static aclspv_compile_t s_setup(h_aclspv_ctx_t h_ctx) {
 			break;
 
 		case SpvAddressingModelPhysicalStorageBuffer64:
-			ae2f_ifneznrm_strict(aclutil_add_capability_by_flag(
+			ae2f_ifneznrm_strict(aclctx_add_capability_by_flag(
 						h_ctx
 						, SpvCapabilityPhysicalStorageBufferAddresses)) ;
 			else ae2f_ifnezerr_strict(1) {
@@ -54,7 +54,7 @@ static aclspv_compile_t s_setup(h_aclspv_ctx_t h_ctx) {
 
 		case SpvAddressingModelPhysical32:
 		case SpvAddressingModelPhysical64:
-			ae2f_ifneznrm_strict(aclutil_add_capability_by_flag(
+			ae2f_ifneznrm_strict(aclctx_add_capability_by_flag(
 						h_ctx
 						, SpvCapabilityAddresses)) ;
 			else ae2f_ifnezerr_strict(1) {
@@ -72,7 +72,7 @@ static aclspv_compile_t s_setup(h_aclspv_ctx_t h_ctx) {
 
 		case SpvMemoryModelSimple:
 		case SpvMemoryModelGLSL450:
-			ae2f_ifneznrm_strict(aclutil_add_capability_by_flag(
+			ae2f_ifneznrm_strict(aclctx_add_capability_by_flag(
 						h_ctx
 						, SpvCapabilityShader)) ;
 			else ae2f_ifnezerr_strict(1) {
@@ -83,7 +83,7 @@ static aclspv_compile_t s_setup(h_aclspv_ctx_t h_ctx) {
 			break;
 
 		case SpvMemoryModelOpenCL:
-			ae2f_ifneznrm_strict(aclutil_add_capability_by_flag(
+			ae2f_ifneznrm_strict(aclctx_add_capability_by_flag(
 						h_ctx
 						, SpvCapabilityKernel)) ;
 			else ae2f_ifnezerr_strict(1) {
@@ -94,7 +94,7 @@ static aclspv_compile_t s_setup(h_aclspv_ctx_t h_ctx) {
 			break;
 
 		case SpvMemoryModelVulkan:
-			ae2f_ifneznrm_strict(aclutil_add_capability_by_flag(
+			ae2f_ifneznrm_strict(aclctx_add_capability_by_flag(
 						h_ctx
 						, SpvCapabilityVulkanMemoryModel)) ;
 			else ae2f_ifnezerr_strict(1) {
@@ -104,7 +104,7 @@ static aclspv_compile_t s_setup(h_aclspv_ctx_t h_ctx) {
 
 			/** the capability is defined by the extension: declaring it
 			 * without the extension is rejected. */
-			ae2f_ifneznrm_strict(aclutil_add_extension_by_flag(
+			ae2f_ifneznrm_strict(aclctx_add_extension_by_flag(
 						h_ctx
 						, "SPV_KHR_vulkan_memory_model")) ;
 			else ae2f_ifnezerr_strict(1) {
@@ -260,7 +260,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build(
 	 * for it now that every body is out. imports and exports request it
 	 * themselves; this is the last, real reason to carry it. */
 	if(!h_ctx->m_count.m_entp) {
-		ae2f_ifezerr(aclutil_add_capability_by_flag(
+		ae2f_ifezerr(aclctx_add_capability_by_flag(
 					h_ctx, SpvCapabilityLinkage))
 			return h_ctx->m_err;
 	}
@@ -318,7 +318,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build4(
 
 	/** nothing defers, so there is no body left to complete: what a build
 	 * still owes the module is the decoration. */
-	ae2f_ifezerr(aclutil_add_capability_by_flag(
+	ae2f_ifezerr(aclctx_add_capability_by_flag(
 				h_ctx, SpvCapabilityLinkage))
 		return s_release(h_ctx);
 

@@ -1,0 +1,140 @@
+/*
+ * Copyright 2026 dalmurii
+ * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ * See the LICENSE file for the full text, including LLVM Exceptions.
+ */
+
+#include <aclspv.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <acltest/onefile.h>
+#include <acltest/spirv.h>
+
+/** OpImageTexelPointer:
+ *
+ *   aclspv_img_texel_pointer(image, coord, sample)
+ *
+ * the result is a pointer in the Image storage class to the image's sampled
+ * type. it is the pointer the image atomics consume.
+ * */
+static const char* const s_lines[] = {
+"typedef unsigned int u32;\n",
+"typedef float f32;\n",
+"typedef int i32;\n",
+"typedef f32 __attribute__((ext_vector_type(2))) f32x2;\n",
+"typedef i32 __attribute__((ext_vector_type(2))) i32x2;\n",
+"typedef __attribute__((annotate(\"aclspv_img(1, 0, 0, 0, 2, 0, -1)\")))\n",
+"struct { f32 m_sampled[1][1]; } aclspv_img2d_storage;\n",
+"f32* aclspv_img_texel_pointer(aclspv_img2d_storage, i32x2, u32);\n",
+"__attribute__((annotate(\"aclspv_execmode0(7)\")))\n",
+"__attribute__((annotate(\"aclspv_execmodel(4)\")))\n",
+"void main_texel(\n",
+"    __attribute__((annotate(\"aclspv_storage_class(0)\"))) aclspv_img2d_storage img,\n",
+"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) f32x2* out\n",
+") {\n",
+"    f32x2 c = { 0.0f, 0.0f };\n",
+"    i32x2 t = { 0, 0 };\n",
+"    aclspv_img_texel_pointer(img, t, 0);\n",
+"    *out = c;\n",
+"}\n",
+};
+static char s_src[4096];
+
+int main(void) {
+	struct CXUnsavedFile	files[2];
+	const char*		ARG[] = {"main.c"};
+	x_aclspv_ctx		CTX;
+	aclspv_usrcfg_t		usrcfg;
+	aclspv_wrd_t*		spirv = 0;
+	aclspv_wrdcount_t	count = 0;
+	acltest_spirv_stats	stats;
+	aclspv_compile_t	RET;
+
+	acltestcfg();
+	acltest_concat(s_src, s_lines, (unsigned)(sizeof(s_lines) / sizeof(s_lines[0])));
+
+	files[0].Contents	= s_src;
+	files[0].Filename	= "main.c";
+	files[0].Length		= (unsigned long)strlen(s_src);
+
+	files[1].Contents	= s_oclbase;
+	files[1].Filename	= "opencl-c-base.h";
+	files[1].Length		= sizeof(s_oclbase) - 1;
+
+	memset(&usrcfg, 0, sizeof(usrcfg));
+	usrcfg.m_flag0 = ACLSPV_CTX_FLAG0_SYMBOL;
+	usrcfg.m_mdl_mem = SpvMemoryModelGLSL450;
+
+	if(aclspv_init_ctx(&CTX, &usrcfg)) {
+		fputs("[img-texel-pointer] init failed\n", stderr);
+		return EXIT_FAILURE;
+	}
+
+	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
+
+	if(!CTX.m_err)
+		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);
+
+	RET = CTX.m_err;
+	aclspv_fini_ctx(&CTX);
+
+	printf("aclspv_compile: %d\n", (int)RET);
+	printf("output spirv: %p, %u\n", (void*)spirv, count);
+
+	if(RET != ACLSPV_COMPILE_OK) {
+		fprintf(stderr, "[img-texel-pointer] compile failed: %d\n", (int)RET);
+		free(spirv);
+		return EXIT_FAILURE;
+	}
+
+	if(!spirv || acltest_spirv_scan(spirv, count, &stats) != 0) {
+		fputs("[img-texel-pointer] invalid spir-v output\n", stderr);
+		free(spirv);
+		return EXIT_FAILURE;
+	}
+
+	{
+		const unsigned c_ptr = acltest_spirv_count_op(
+				spirv, count, (unsigned)SpvOpImageTexelPointer);
+		const unsigned c_img = acltest_spirv_count_op(
+				spirv, count, (unsigned)SpvOpTypeImage);
+
+		printf("img-texel-pointer: ptr=%u img=%u\n", c_ptr, c_img);
+
+		if(c_ptr != 1 || c_img != 1) {
+			fputs("[img-texel-pointer] the texel pointer is missing\n", stderr);
+			free(spirv);
+			return EXIT_FAILURE;
+		}
+	}
+
+	{
+		FILE* const fp = fopen(ACLTEST_OUT, "wb");
+
+		if(!fp) {
+			fprintf(stderr, "[img-texel-pointer] cannot write %s\n", ACLTEST_OUT);
+			free(spirv);
+			return EXIT_FAILURE;
+		}
+
+		fwrite(spirv, sizeof(aclspv_wrd_t), (size_t)count, fp);
+		fclose(fp);
+	}
+
+	free(spirv);
+	return EXIT_SUCCESS;
+}

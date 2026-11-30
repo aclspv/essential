@@ -27,8 +27,8 @@
 #include <aclval.h>
 #include <aclty.h>
 
-#include <aclutil/capability.h>
-#include <aclutil/extension.h>
+#include <aclctx/capability.h>
+#include <aclctx/extension.h>
 
 #include <util/log.h>
 
@@ -38,10 +38,10 @@ static aclspv_bool_t s_group_nu_cap(
 		const enum SpvCapability_	c_sub,
 		h_aclspv_ctx_t			h_ctx
 		) {
-	ae2f_ifezerr(aclutil_add_capability_by_flag(h_ctx, c_sub))
+	ae2f_ifezerr(aclctx_add_capability_by_flag(h_ctx, c_sub))
 		return 1;
 
-	ae2f_ifezerr(aclutil_add_capability_by_flag(
+	ae2f_ifezerr(aclctx_add_capability_by_flag(
 				h_ctx, SpvCapabilityGroupNonUniform))
 		return 1;
 
@@ -62,10 +62,10 @@ static aclspv_bool_t s_group_khr_cap(
 		const enum SpvCapability_	c_cap,
 		h_aclspv_ctx_t			h_ctx
 		) {
-	ae2f_ifezerr(aclutil_add_extension_by_flag(h_ctx, c_ext))
+	ae2f_ifezerr(aclctx_add_extension_by_flag(h_ctx, c_ext))
 		return 1;
 
-	ae2f_ifezerr(aclutil_add_capability_by_flag(h_ctx, c_cap))
+	ae2f_ifezerr(aclctx_add_capability_by_flag(h_ctx, c_cap))
 		return 1;
 
 	return 0;
@@ -90,7 +90,7 @@ static aclspv_bool_t s_group_partitioned_ext(h_aclspv_ctx_t h_ctx) {
 #if	__ACLSPV_SUPPORT_NV
 	if(aclspv_chck_extension_from_ctx(
 				h_ctx, "SPV_NV_shader_subgroup_partitioned")) {
-		ae2f_ifezerr(aclutil_add_capability_by_flag(
+		ae2f_ifezerr(aclctx_add_capability_by_flag(
 					h_ctx
 					, SpvCapabilityGroupNonUniformPartitionedEXT))
 			return 1;
@@ -179,7 +179,7 @@ static aclspv_bool_t s_group_caps(
 		case (aclspv_wrd_t)SpvOpGroupBroadcast:
 			*r_needs13 = 0;
 
-			ae2f_ifezerr(aclutil_add_capability_by_flag(
+			ae2f_ifezerr(aclctx_add_capability_by_flag(
 						h_ctx, SpvCapabilityGroups))
 				return 1;
 
@@ -196,7 +196,7 @@ static aclspv_bool_t s_group_caps(
 		case (aclspv_wrd_t)SpvOpGroupFMax:
 		case (aclspv_wrd_t)SpvOpGroupUMax:
 		case (aclspv_wrd_t)SpvOpGroupSMax:
-			ae2f_ifezerr(aclutil_add_capability_by_flag(
+			ae2f_ifezerr(aclctx_add_capability_by_flag(
 						h_ctx, SpvCapabilityGroups))
 				return 1;
 
@@ -286,13 +286,13 @@ static aclspv_bool_t s_group_caps(
 
 			/** a rotated CLUSTER is a clustered reduce's sibling. */
 			if(c_cluster) {
-				ae2f_ifezerr(aclutil_add_capability_by_flag(
+				ae2f_ifezerr(aclctx_add_capability_by_flag(
 							h_ctx
 							, SpvCapabilityGroupNonUniformClustered))
 					return 1;
 			}
 
-			ae2f_ifezerr(aclutil_add_capability_by_flag(
+			ae2f_ifezerr(aclctx_add_capability_by_flag(
 						h_ctx, SpvCapabilityGroupNonUniform))
 				return 1;
 

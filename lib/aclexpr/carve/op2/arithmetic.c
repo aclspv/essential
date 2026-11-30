@@ -29,8 +29,8 @@
 #include <aclmem.h>
 
 #include <aclutil/wrdemit.h>
-#include <aclutil/capability.h>
-#include <aclutil/extension.h>
+#include <aclctx/capability.h>
+#include <aclctx/extension.h>
 #include <ae2f/cc/switchctl.h>
 #include <ae2f/pat/dbg.h>
 
@@ -382,7 +382,7 @@ aclspv_bool_t aclexpr_carve2_arithmetic_do(
 			|| aclty_is_sclr_flt(aclty_get_simd_sclr(rd_extra[1].m_type_original, h_ctx))
 	  ) {
 #if	__ACLSPV_OpCapabilityKernel
-		if(aclutil_add_capability_by_flag(h_ctx, SpvCapabilityKernel))
+		if(aclctx_add_capability_by_flag(h_ctx, SpvCapabilityKernel))
 #endif
 		{
 			fixme_puts("this is float. make sure we can do it constantly with Kernel capability.");
@@ -402,10 +402,10 @@ aclspv_bool_t aclexpr_carve2_arithmetic_do(
 	if(aclty_get_simd_sclr(
 				rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_RESTYID], h_ctx)
 			== ACLSPV_ID_BF16) {
-		ae2f_ifezerr(aclutil_add_extension_by_flag(
+		ae2f_ifezerr(aclctx_add_extension_by_flag(
 					h_ctx, "SPV_EXT_bfloat16_arithmetic"))
 			return 1;
-		ae2f_ifezerr(aclutil_add_capability_by_flag(
+		ae2f_ifezerr(aclctx_add_capability_by_flag(
 					h_ctx, SpvCapabilityBFloat16ArithmeticEXT))
 			return 1;
 	}

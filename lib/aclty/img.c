@@ -25,8 +25,8 @@
 
 #include <aclctx/err.h>
 #include <aclutil/emitx.h>
-#include <aclutil/capability.h>
-#include <aclutil/extension.h>
+#include <aclctx/capability.h>
+#include <aclctx/extension.h>
 #include <aclmem.h>
 
 #include <util/log.h>
@@ -59,7 +59,7 @@ static aclspv_bool_t s_img_format_cap(
 		case 31:
 		case 32:
 		case 33:
-			ae2f_ifezerr(aclutil_add_capability_by_flag(
+			ae2f_ifezerr(aclctx_add_capability_by_flag(
 						h_ctx, SpvCapabilityShader))
 				return 1;
 
@@ -92,7 +92,7 @@ static aclspv_bool_t s_img_format_cap(
 		case 37:
 		case 38:
 		case 39:
-			ae2f_ifezerr(aclutil_add_capability_by_flag(
+			ae2f_ifezerr(aclctx_add_capability_by_flag(
 						h_ctx
 						, SpvCapabilityStorageImageExtendedFormats))
 				return 1;
@@ -102,11 +102,11 @@ static aclspv_bool_t s_img_format_cap(
 		/** the 64-bit integer formats, defined by their extension. */
 		case 40:
 		case 41:
-			ae2f_ifezerr(aclutil_add_extension_by_flag(
+			ae2f_ifezerr(aclctx_add_extension_by_flag(
 						h_ctx, "SPV_EXT_shader_image_int64"))
 				return 1;
 
-			ae2f_ifezerr(aclutil_add_capability_by_flag(
+			ae2f_ifezerr(aclctx_add_capability_by_flag(
 						h_ctx, SpvCapabilityInt64ImageEXT))
 				return 1;
 
@@ -182,7 +182,7 @@ static aclspv_bool_t s_img_caps(
 			break;
 
 		case 4173:	/** TileImageDataEXT */
-			ae2f_ifezerr(aclutil_add_extension_by_flag(
+			ae2f_ifezerr(aclctx_add_extension_by_flag(
 						h_ctx, "SPV_EXT_shader_tile_image"))
 				return 1;
 
@@ -199,13 +199,13 @@ static aclspv_bool_t s_img_caps(
 	}
 
 	if(has_cap) {
-		ae2f_ifezerr(aclutil_add_capability_by_flag(h_ctx, cap))
+		ae2f_ifezerr(aclctx_add_capability_by_flag(h_ctx, cap))
 			return 1;
 	}
 
 	/** a multisampled STORAGE image needs its own capability. */
 	if(c_marker->m_sampled == 2 && c_marker->m_ms) {
-		ae2f_ifezerr(aclutil_add_capability_by_flag(
+		ae2f_ifezerr(aclctx_add_capability_by_flag(
 					h_ctx, SpvCapabilityStorageImageMultisample))
 			return 1;
 	}

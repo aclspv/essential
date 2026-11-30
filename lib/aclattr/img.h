@@ -235,3 +235,64 @@ ae2f_unused static aclspv_bool_t aclattr_is_vme_img(CXCursor c_cur, CXType c_ty)
 }
 
 #endif
+
+struct aclattr_untyped_ptr_marker_t {
+	aclspv_bool_t	m_any;
+	aclspv_bool_t	m_malformed;
+	aclspv_wrd_t	m_storage;
+};
+
+ae2f_unused static enum CXChildVisitResult s_aclattr_untyped_ptr_annot(
+		CXCursor			c_cur,
+		ae2f_unused CXCursor		c_par,
+		CXClientData			r_marker
+		) {
+	struct aclattr_untyped_ptr_marker_t* ae2f_restrict M = r_marker;
+	CXString	TXT;
+	const char*	S;
+	unsigned	V = 0;
+	int		N;
+
+	unless(c_cur.kind == CXCursor_AnnotateAttr)
+		return CXChildVisit_Recurse;
+
+	TXT = clang_getCursorSpelling(c_cur);
+	S = clang_getCString(TXT);
+
+	if(!S) {
+		clang_disposeString(TXT);
+		return CXChildVisit_Continue;
+	}
+
+	if(!strstr(S, "aclspv_untyped_ptr")) {
+		clang_disposeString(TXT);
+		return CXChildVisit_Continue;
+	}
+
+	M->m_any = 1;
+	N = sscanf(S, "aclspv_untyped_ptr ( %u )", &V);
+
+	if(N != 1) {
+		M->m_malformed = 1;
+		clang_disposeString(TXT);
+		return CXChildVisit_Break;
+	}
+
+	M->m_storage = (aclspv_wrd_t)V;
+	clang_disposeString(TXT);
+	return CXChildVisit_Break;
+}
+
+ae2f_unused static struct aclattr_untyped_ptr_marker_t
+aclattr_get_untyped_ptr(CXCursor c_cur, CXType c_ty) {
+	struct aclattr_untyped_ptr_marker_t M;
+
+	memset(&M, 0, sizeof(M));
+
+	(void)s_aclattr_scan_all(
+			c_cur, c_ty
+			, s_aclattr_untyped_ptr_annot
+			, &M);
+
+	return M;
+}

@@ -24,8 +24,8 @@
 
 #include <aclexpr/carve/coopcvrt.h>
 
-#include <aclutil/capability.h>
-#include <aclutil/extension.h>
+#include <aclctx/capability.h>
+#include <aclctx/extension.h>
 #include <aclutil/emitx.h>
 
 #include <util/log.h>

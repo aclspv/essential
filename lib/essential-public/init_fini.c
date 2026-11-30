@@ -156,6 +156,28 @@ static void s_free(void* fini_mem, aclspv_wrd_t c_sz, ae2f_unused void* h_usr) {
 #endif
 }
 
+ae2f_unused static aclspv_bool_t s_vk_ext_check_none(
+		const char* ae2f_restrict c_name,
+		ae2f_unused aclspv_bool_t c_require_enabled,
+		ae2f_unused aclspv_usrcfg_vkext_client_t c_client
+		) {
+	(void)c_name;
+	(void)c_require_enabled;
+	(void)c_client;
+	return 1;
+}
+
+ae2f_unused static aclspv_bool_t s_vk_ext_tryadd_none(
+		const char* ae2f_restrict c_name,
+		ae2f_unused aclspv_bool_t c_require_enabled,
+		ae2f_unused aclspv_usrcfg_vkext_client_t c_client
+		) {
+	(void)c_name;
+	(void)c_require_enabled;
+	(void)c_client;
+	return 1;
+}
+
 static ae2f_inline_f ae2f_ccconst aclspv_usrcfg_t s_setup_usrcfg(aclspv_usrcfg_t c_usrcfg) {
 	unless(c_usrcfg.m_max_push_size_limit)
 		c_usrcfg.m_max_push_size_limit = 0x1000;
@@ -168,6 +190,12 @@ static ae2f_inline_f ae2f_ccconst aclspv_usrcfg_t s_setup_usrcfg(aclspv_usrcfg_t
 
 	unless(c_usrcfg.m_ver_vk)
 		c_usrcfg.m_ver_vk = aclspv_ver_vk2(1, 0);
+
+	unless(c_usrcfg.m_vk_ext_req_check)
+		c_usrcfg.m_vk_ext_req_check = s_vk_ext_check_none;
+
+	unless(c_usrcfg.m_vk_ext_req_tryadd)
+		c_usrcfg.m_vk_ext_req_tryadd = s_vk_ext_tryadd_none;
 
 	unless(c_usrcfg.m_malloc && c_usrcfg.m_free) {
 		c_usrcfg.m_malloc	= s_malloc;

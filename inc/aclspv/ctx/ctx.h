@@ -102,6 +102,10 @@ struct a_aclspv_ctx {
 
 	aclspv_compile_t	m_err;
 
+	/** the Vulkan descriptor-heap dependency set has been checked and is
+	 * ready for this module. keeps m_vk_ext_req_tryadd from being called twice. */
+	aclspv_wrd_t		m_vk_desc_heap_ready;
+
 	/** 
 	 * @brief
 	 * number of `m_cursors`.	\n

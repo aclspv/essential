@@ -39,8 +39,8 @@
 #include <aclty/fn/arg.h>
 
 #include <aclutil/emitx.h>
-#include <aclutil/capability.h>
-#include <aclutil/extension.h>
+#include <aclctx/capability.h>
+#include <aclctx/extension.h>
 #include <aclutil/fn.h>
 
 #include <ae2f/pat/dbg.h>
@@ -223,11 +223,11 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 					&& p_pty->m_class == ACLTY_PTR
 					&& p_pty->m_info.m_ptr.m_storage
 						!= SpvStorageClassFunction) {
-				ae2f_ifezerr(aclutil_add_extension_by_flag(
+				ae2f_ifezerr(aclctx_add_extension_by_flag(
 							ctx, "SPV_KHR_variable_pointers"))
 					return CXChildVisit_Break;
 
-				ae2f_ifezerr(aclutil_add_capability_by_flag(
+				ae2f_ifezerr(aclctx_add_capability_by_flag(
 							ctx
 							, SpvCapabilityVariablePointersStorageBuffer))
 					return CXChildVisit_Break;

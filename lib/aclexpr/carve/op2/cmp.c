@@ -33,8 +33,8 @@
 #include <aclmem.h>
 
 #include <aclutil/wrdemit.h>
-#include <aclutil/capability.h>
-#include <aclutil/extension.h>
+#include <aclctx/capability.h>
+#include <aclctx/extension.h>
 #include <ae2f/cc/switchctl.h>
 #include <ae2f/pat/dbg.h>
 
@@ -388,10 +388,10 @@ aclspv_bool_t aclexpr_carve2_cmp(
 	if(aclty_get_simd_sclr(
 				rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_RESTYID]
 				, CTX(rdwr_data)) == ACLSPV_ID_BF16) {
-		ae2f_ifezerr(aclutil_add_extension_by_flag(
+		ae2f_ifezerr(aclctx_add_extension_by_flag(
 					CTX(rdwr_data), "SPV_EXT_bfloat16_arithmetic"))
 			return ACLEXPR_CARVE_NO;
-		ae2f_ifezerr(aclutil_add_capability_by_flag(
+		ae2f_ifezerr(aclctx_add_capability_by_flag(
 					CTX(rdwr_data), SpvCapabilityBFloat16ArithmeticEXT))
 			return ACLEXPR_CARVE_NO;
 	}

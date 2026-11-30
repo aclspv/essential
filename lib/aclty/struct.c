@@ -20,7 +20,7 @@
 #include "./implutil.h"
 
 #include <aclmem.h>
-#include <aclutil/capability.h>
+#include <aclctx/capability.h>
 #include <.aclspv/util/u32_to_hex8.h>
 
 /*** STRUCT CONFIGURATION ***/
@@ -188,7 +188,7 @@ aclty_t* aclty_build_struct(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx) {
 
 #if	__ACLSPV_OpCapabilityKernel
 		/** opaquexxxxxxxx_t <- 4 words */
-		ae2f_ifneznrm_strict(aclutil_add_capability_by_flag(h_ctx, SpvCapabilityKernel)) {
+		ae2f_ifneznrm_strict(aclctx_add_capability_by_flag(h_ctx, SpvCapabilityKernel)) {
 			typedef aclspv_wrd_t wrd_t;
 			char hex[8];
 			_util_u32_to_hex8(cxtp->m_type_id, hex);

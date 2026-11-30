@@ -39,6 +39,9 @@ enum ACLTY_ {
 
 	ACLTY_ARR,
 	ACLTY_PTR,
+	/** an OPAQUE untyped pointer (`OpTypeUntypedPointerKHR`). its only type
+	 * operand is the storage class; an image type is NOT part of the type. */
+	ACLTY_UNTYPED_PTR,
 	ACLTY_STRUCT,
 	ACLTY_STRUCT_MBR,
 	ACLTY_DCR,
@@ -124,6 +127,10 @@ struct aclty {
 			aclty_id_t		m_type;
 			enum SpvStorageClass_	m_storage;
 		} m_ptr;
+
+		struct {
+			enum SpvStorageClass_	m_storage;
+		} m_untyped_ptr;
 
 		/** `OpTypeImage`: the sampled type is a type id, the rest are the
 		 * literal operands of the type. `m_access` is `0xFFFFFFFF` when the

@@ -147,6 +147,13 @@ static aclspv_id_t s_helper2(
 		if(N) return N;
 	}
 
+	/** an `aclspv_untyped_ptr(storage)` carrier is an untyped pointer; it
+	 * must be tried before the image marker because it also carries one. */
+	{
+		const aclspv_id_t U = s_untyped_ptr(TYPE, c_cursor, h_ctx);
+		if(U) return U;
+	}
+
 	/** an `aclspv_img(...)` declaration is the opaque image type, not the
 	 * struct carrier c spells it as. */
 	{
@@ -456,4 +463,12 @@ aclspv_id_t aclty_mk_by_cursor(
 	}
 
 	return 0;
+}
+
+aclspv_id_t aclty_mk_img_by_cursor(
+		const CXCursor		c_cursor,
+		const CXType		c_type,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	return s_img(clang_getCanonicalType(c_type), c_cursor, h_ctx);
 }
