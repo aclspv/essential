@@ -552,6 +552,7 @@ aclspv_id_t aclty_mk_untyped_data_by_cursor(
 
 	/** no storage class and no layout to name: leave both ABSENT so the
 	 * fallback applies inside `aclty_mk_by_cursor_default3`. */
+	CFG = aclty_mk_by_default_default(h_ctx);
 	CFG.m_storage_class = SpvStorageClassMax;
 	CFG.m_layout = ACLSPV_LAYOUT_MAX;
 	DT = aclty_mk_by_cursor_default3(

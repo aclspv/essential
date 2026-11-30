@@ -26,6 +26,21 @@ ae2f_ccpure	aclty_t* aclty_find(const aclspv_id_t c, const h_aclspv_ctx_t h_ctx)
 	ae2f_ifneznrm(c) {
 		size_t	C = (size_t)h_ctx->m_num_type_uniques;
 		aclty_t* ae2f_restrict P =  (aclty_t* ae2f_restrict)h_ctx->m_type_uniques.m_p;
+		while( C --> 0 && (P++)->m_id != c) {}
+		return ae2f_expected_strict(
+				(C) < (size_t)(h_ctx->m_num_type_uniques)
+				) ? P - 1 : 0;
+	}
+
+	return 0;
+}
+
+ae2f_ccpure	aclty_t* aclty_find_by_type_id(const aclty_id_t c, const h_aclspv_ctx_t h_ctx) {
+	ae2fpat_assertassume_strict(h_ctx);
+
+	ae2f_ifneznrm(c) {
+		size_t	C = (size_t)h_ctx->m_num_type_uniques;
+		aclty_t* ae2f_restrict P =  (aclty_t* ae2f_restrict)h_ctx->m_type_uniques.m_p;
 		while( C --> 0 && (P++)->m_type_id != c) {}
 		return ae2f_expected_strict(
 				(C) < (size_t)(h_ctx->m_num_type_uniques)
@@ -33,6 +48,15 @@ ae2f_ccpure	aclty_t* aclty_find(const aclspv_id_t c, const h_aclspv_ctx_t h_ctx)
 	}
 
 	return 0;
+}
+
+ae2f_ccpure	aclty_id_t aclty_type_id(const aclspv_id_t c, const h_aclspv_ctx_t h_ctx) {
+	ae2f_ifneznrm_strict(c >= ACLSPV_ID_END) {
+		const aclty_t* ae2f_restrict p = aclty_find(c, h_ctx);
+		return p ? p->m_type_id : 0;
+	}
+
+	return c;
 }
 
 aclconst_specsz	aclty_getsize(const aclspv_id_t c, const h_aclspv_ctx_t h_ctx) {

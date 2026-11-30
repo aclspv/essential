@@ -191,6 +191,14 @@ struct aclty {
 	/** constant value id */
 	aclconst_specsz		m_sizeof;
 
+	/** semantic identity of the type: signedness, C type identity and the
+	 * key `aclty_find` looks up. it is NOT necessarily the id written to the
+	 * module. */
+	aclspv_id_t		m_id;
+
+	/** the id actually emitted for this type. `aclty_id_t` is the emitted
+	 * type id; the two differ once an OpenCL module canonicalises the
+	 * integer types. */
 	aclty_id_t		m_type_id;
 	/** constant value */
 	aclspv_wrd_t		m_alignof;

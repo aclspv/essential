@@ -55,6 +55,7 @@ ae2f_inline_f static struct __ret s_ret_new(
 			}
 
 			*ndf = *rd_cxtp;
+			ndf->m_id = c_id;
 			ndf->m_type_id = c_id;
 			_return(c_id, 1);
 		}
@@ -76,6 +77,7 @@ ae2f_inline_f static struct __ret s_ret_new(
 			c_id = h_ctx->m_id++;
 		}
 		__get_type_uniques(h_ctx)[IDX] = *rd_cxtp;
+		__get_type_uniques(h_ctx)[IDX].m_id = c_id;
 		__get_type_uniques(h_ctx)[IDX].m_type_id = c_id;
 		_return(c_id, 1);
 	}
