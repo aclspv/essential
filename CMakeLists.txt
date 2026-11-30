@@ -427,6 +427,9 @@ endif()
 # the atomic rejections write no module, so they carry no spirv-val.
 ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/atomic-fail/)
 
+# init/build configuration rejections write no module either.
+ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/config-fail/)
+
 # the group rejections write no module either: each is a call the instruction
 # does not allow, refused before anything is emitted.
 ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/group-fail/)

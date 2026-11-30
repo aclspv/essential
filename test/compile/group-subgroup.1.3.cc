@@ -109,6 +109,7 @@ static const char* const S_SRC_SUBGRP[] = {
 "u32 aclspv_subgrp_rotate_cl(u32 e, u32 v, u32 d, u32 n);\n",
 "u32 aclspv_subgrp_partition(u32 v);\n",
 
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "void t_subgrp(\n",
 "    __attribute__((annotate(\"aclspv_storage_class(4)\"))) u32* w\n",

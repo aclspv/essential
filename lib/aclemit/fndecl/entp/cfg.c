@@ -264,9 +264,9 @@ aclsym_entp_t aclemit_fndecl_entp_cfg(CXCursor h_parent, h_aclspv_ctx_t CTX) {
 		EXEC_MODEL = SpvExecutionModelGLCompute;	/** fallback */
 
 	if(EXEC_MODEL == SpvExecutionModelGLCompute || EXEC_MODEL == SpvExecutionModelKernel) {
-		XYZ.m_0  = 1;
-		XYZ.m_1  = 1;
-		XYZ.m_2  = 1;
+		XYZ.m_0  = 0;
+		XYZ.m_1  = 0;
+		XYZ.m_2  = 0;
 		XYZ.m_flag_specid  = 0;
 		clang_visitChildren(h_parent, aclattr_wrkgroup, &XYZ);
 
@@ -355,19 +355,33 @@ aclsym_entp_t aclemit_fndecl_entp_cfg(CXCursor h_parent, h_aclspv_ctx_t CTX) {
 
 #endif
 
-	/** OpExecMode: the workgroup-size default, unless an annotation already
-	 * declared LocalSize. */
+	/** OpExecMode: GLCompute must name its workgroup size; Kernel may omit
+	 * it, and then nothing is emitted. an execmode LocalSize already emitted
+	 * above wins and is not duplicated. */
 	if((EXEC_MODEL == SpvExecutionModelGLCompute
 				|| EXEC_MODEL == SpvExecutionModelKernel)
-			&& !c_localsize)
-		ae2f_expected_but_else(CTX->m_count.m_execmode = aclutil_emitx_6(
-					&CTX->m_section.m_execmode
-					, CTX->m_count.m_execmode
-					, XYZ.m_flag_specid ? SpvOpExecutionModeId : SpvOpExecutionMode
-					, THIS_ENTRY_POINT.m_id
-					, SpvExecutionModeLocalSize
-					, XYZ.m_0, XYZ.m_1, XYZ.m_2
-					)) goto LBL_ABRT;
+			&& !c_localsize) {
+		const aclspv_bool_t c_has_wrkgroup = (aclspv_bool_t)(
+				XYZ.m_flag_specid
+				|| XYZ.m_0 || XYZ.m_1 || XYZ.m_2);
+
+		if(!c_has_wrkgroup) {
+			if(EXEC_MODEL == SpvExecutionModelGLCompute) {
+				err_puts("a GLCompute entry point must declare a workgroup size");
+				_aclctx_err(CTX, ACLSPV_COMPILE_WORKGROUP_SIZE_MISSING);
+				goto LBL_ABRT;
+			}
+		} else {
+			ae2f_expected_but_else(CTX->m_count.m_execmode = aclutil_emitx_6(
+						&CTX->m_section.m_execmode
+						, CTX->m_count.m_execmode
+						, XYZ.m_flag_specid ? SpvOpExecutionModeId : SpvOpExecutionMode
+						, THIS_ENTRY_POINT.m_id
+						, SpvExecutionModeLocalSize
+						, XYZ.m_0, XYZ.m_1, XYZ.m_2
+						)) goto LBL_ABRT;
+		}
+	}
 
 LBL_ABRT:
 	clang_disposeString(NAME);

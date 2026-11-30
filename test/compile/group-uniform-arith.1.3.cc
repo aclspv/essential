@@ -66,6 +66,7 @@ static const char* const S_SRC_GRP_ARITH[] = {
 "u32 aclspv_grp_umax(u32 e, u32 op, u32 x);\n",
 "i32 aclspv_grp_smax(u32 e, u32 op, i32 x);\n",
 
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "void t_grp_arith(\n",
 "    __attribute__((annotate(\"aclspv_storage_class(4)\"))) u32* w\n",

@@ -191,7 +191,19 @@ enum ACLSPV_COMPILE_ {
 	 * a missing SPIR-V extension/capability: the module may be structurally
 	 * fine, but the host could not satisfy the Vulkan requirement set.
 	 * appended, so the existing values do not move. */
-	ACLSPV_COMPILE_NO_VK_EXT
+	ACLSPV_COMPILE_NO_VK_EXT,
+
+	/** an addressing model outside the SPIR-V enumerants, after the Max
+	 * fallback. appended, so the existing values do not move. */
+	ACLSPV_COMPILE_INVALID_ADDR_MODEL,
+
+	/** the addressing model and the memory model cannot be paired: OpenCL
+	 * needs Physical32/64, Vulkan needs Logical or PhysicalStorageBuffer64,
+	 * and the shader memory models need Logical. appended. */
+	ACLSPV_COMPILE_INVALID_MDL_COMBO,
+
+	/** a GLCompute entry point declared no workgroup size. appended. */
+	ACLSPV_COMPILE_WORKGROUP_SIZE_MISSING
 };
 
 /** 

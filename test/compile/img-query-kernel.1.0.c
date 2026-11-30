@@ -86,6 +86,7 @@ int main(void) {
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0 = ACLSPV_CTX_FLAG0_SYMBOL;
 	usrcfg.m_mdl_mem = SpvMemoryModelOpenCL;
+	usrcfg.m_mdl_addr = SpvAddressingModelPhysical64;
 
 	if(aclspv_init_ctx(&CTX, &usrcfg)) {
 		fputs("[img-query-kernel] init failed\n", stderr);
