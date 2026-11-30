@@ -50,9 +50,8 @@ static const char* const s_lines[] = {
 "    u32 n,\n",
 "    struct S s\n",
 ") {\n",
-"    u64x3 gv = *gid;\n",
-"    u32 wdv = *wd;\n",
-"    out[0] = (u32)gv[0] + wdv + in[0] + cst[0] + local[0] + n + s.a;\n",
+"    out[0] = (u32)(*gid)[0] + *wd + in[0] + cst[0] + local[0] + n + s.a;\n",
+"    out[1] = (u32)gid[0][0];\n",
 "}\n",
 };
 static char s_src[2048];
