@@ -42,7 +42,14 @@ static const char* const s_lines[] = {
 "AC(\"aclspv_wrkgroup_size(2,1,1)\")\n",
 "void k(\n",
 "    AC(\"aclspv_storage_class(1)\") AC(\"aclspv_bltin(28)\") u64x3 *gid,\n",
+"    AC(\"aclspv_storage_class(1)\") AC(\"aclspv_bltin(27)\") u64x3 *lid,\n",
+"    AC(\"aclspv_storage_class(1)\") AC(\"aclspv_bltin(31)\") u64x3 *gsize,\n",
+"    AC(\"aclspv_storage_class(1)\") AC(\"aclspv_bltin(24)\") u64x3 *nwg,\n",
+"    AC(\"aclspv_storage_class(1)\") AC(\"aclspv_bltin(26)\") u64x3 *wgid,\n",
+"    AC(\"aclspv_storage_class(1)\") AC(\"aclspv_bltin(33)\") u64x3 *goff,\n",
 "    AC(\"aclspv_storage_class(1)\") AC(\"aclspv_bltin(30)\") u32 *wd,\n",
+"    AC(\"aclspv_storage_class(1)\") AC(\"aclspv_bltin(34)\") u64 *glin,\n",
+"    AC(\"aclspv_storage_class(1)\") AC(\"aclspv_bltin(29)\") u64 *lidx,\n",
 "    AC(\"aclspv_storage_class(5)\") u32 *out,\n",
 "    AC(\"aclspv_storage_class(5)\") u32 *in,\n",
 "    AC(\"aclspv_storage_class(0)\") u32 *cst,\n",
@@ -50,7 +57,10 @@ static const char* const s_lines[] = {
 "    u32 n,\n",
 "    struct S s\n",
 ") {\n",
-"    out[0] = (u32)(*gid)[0] + *wd + in[0] + cst[0] + local[0] + n + s.a;\n",
+"    out[0] = (u32)(*gid)[0] + (u32)(*lid)[1] + (u32)(*gsize)[2]\n",
+"        + (u32)(*nwg)[0] + (u32)(*wgid)[0]\n",
+"        + (u32)(*goff)[0] + *wd + (u32)*glin + (u32)*lidx\n",
+"        + in[0] + cst[0] + local[0] + n + s.a;\n",
 "    out[1] = (u32)gid[0][0];\n",
 "}\n",
 };
@@ -344,7 +354,7 @@ int main(void) {
 				, c_input, c_builtin, c_iface);
 
 		if(c_param != 6 || c_signed || !c_global || !c_local || !c_const
-				|| c_bind || c_input != 2 || c_builtin != 2 || c_iface != 2) {
+				|| c_bind || c_input != 9 || c_builtin != 9 || c_iface != 9) {
 			fputs("[ocl-kernel] the Kernel argument shape is wrong\n", stderr);
 			free(spirv);
 			return EXIT_FAILURE;
