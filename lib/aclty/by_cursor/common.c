@@ -56,7 +56,7 @@ static enum CXChildVisitResult s_field_visit(CXCursor c, ae2f_unused CXCursor c_
 	aclty_t* ae2f_restrict FIELD_PTR;
 
 	ae2f_ifnezerr_strict(clang_getCursorKind(c) != CXCursor_FieldDecl) {
-		return CXChildVisit_Break;
+		return CXChildVisit_Continue;
 	}
 
 	TY = clang_getCursorType(c);

@@ -104,6 +104,7 @@ int main(void) {
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0 = ACLSPV_CTX_FLAG0_SYMBOL;
 	usrcfg.m_mdl_mem = SpvMemoryModelGLSL450;
+	usrcfg.m_ver_spv = aclspv_ver_spv(1, 4);
 
 	if(aclspv_init_ctx(&CTX, &usrcfg)) {
 		fputs("[img-qcom-decor] init failed\n", stderr);

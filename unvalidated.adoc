@@ -47,13 +47,6 @@ a row leaves this file only when all of these hold:
   QCOM gather spellings, whose validator support is newer than the installed
   tools. keep as compile-only until the toolchain catches up; then split the
   file per family so a failure names the family.
-| `test/img-vendor/img-qcom-decor.1.0.c`
-| QCOM decorations
-| the current validator rejection is a TYPE ORDERING defect in the emitted
-  module (`%_ptr_StorageBuffer_27` names `%27` before `%27` is defined), not a
-  missing QCOM capability. this is therefore a lowering bug first; do not
-  promote it until the type ordering is fixed and the validator accepts the
-  result. the decoration checks themselves already pass.
 | `test/atomic-intel-noval/`
 | INTEL bfloat16 atomics
 | registered only when `ACLSPV_SUPPORT_INTEL=1`. the installed validator does
@@ -63,19 +56,13 @@ a row leaves this file only when all of these hold:
 
 == image-specific notes
 
-* QCOM weighted/box/block-match and the three QCOM decorations are implemented;
-  the vector read/write and gather path is the part waiting on validator
-  capability support.
+* QCOM weighted/box/block-match and the three QCOM decorations are implemented.
+  the decoration-only module is now validator-clean under
+  `test/compile/img-qcom-decor.1.0.c`; the vector read/write and gather path is
+  the part waiting on validator capability support.
 * VME has the same waiting condition: the grammar and compiler have
   `OpTypeVmeImageINTEL` / `OpVmeImageINTEL`, while the installed validator does
   not accept the type yet.
 * NV footprint and INTEL handle conversions are in the same vendor module, so
   they are compile-only by association until the QCOM vector failure stops the
   validator run. they do not add a separate toolchain dependency.
-
-== compiler-side known failure
-
-`img-qcom-decor` currently exposes a type-ordering defect independent of the
-toolchain: a pointer to a struct member is emitted before the member type it
-names. fix the ordering first; then re-run the validator and decide whether the
-QCOM decoration module itself needs a newer validator.
