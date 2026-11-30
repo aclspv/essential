@@ -41,4 +41,27 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg_ocl(
 		CXClientData ae2f_restrict h_data
 		);
 
+/** 1 when the parameter is an OpenCL built-in Input (storage class 1 plus an
+ * aclspv_bltin annotation). an Output built-in or a built-in without Input is
+ * reported as an error. */
+aclspv_bool_t aclemit_fndecl_entp_builtin_ocl(
+		CXCursor		c_param,
+		aclspv_wrd_t* ae2f_restrict	c_builtin,
+		h_aclspv_ctx_t		h_ctx
+		);
+
+/** emit the module-scope Input OpVariable for a built-in, or return the one
+ * already emitted. */
+aclspv_id_t aclemit_fndecl_entp_builtin_var_ocl(
+		CXCursor		c_param,
+		aclspv_wrd_t		c_builtin,
+		h_aclspv_ctx_t		h_ctx
+		);
+
+/** the variable id already emitted for c_builtin, or 0. */
+aclspv_id_t aclemit_fndecl_entp_builtin_find_ocl(
+		aclspv_wrd_t		c_builtin,
+		const h_aclspv_ctx_t	h_ctx
+		);
+
 #endif

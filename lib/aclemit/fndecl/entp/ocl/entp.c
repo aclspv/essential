@@ -38,6 +38,58 @@
 
 #include <ae2f/pat/dbg.h>
 
+/** build OpTypeFunction from the C signature, skipping built-in Input
+ * parameters: those are module-scope variables, not kernel arguments. */
+static aclspv_id_t s_mk_fn_ocl(CXCursor h_parent, h_aclspv_ctx_t h_ctx) {
+	const CXType	FN_TY = clang_getCursorType(h_parent);
+	const int	N = clang_Cursor_getNumArguments(h_parent);
+	aclspv_id_t	ret;
+	aclspv_id_t	fn_id;
+	aclty_t* ae2f_restrict fn;
+	int		i;
+
+	if(N < 0)
+		return 0;
+
+	ae2f_ifezerr(ret = aclty_mk_default(ACLSPV_ID_VOID, h_ctx))
+		return 0;
+
+	ae2f_ifezerr(fn = aclty_cfg_fn(ret, h_ctx))
+		return 0;
+
+	fn_id = fn->m_id;
+
+	for(i = 0; i < N; ++i) {
+		CXCursor		arg = clang_Cursor_getArgument(h_parent, (unsigned)i);
+		const CXType		ty = clang_getArgType(FN_TY, (unsigned)i);
+		aclspv_wrd_t		c_builtin;
+		aclspv_id_t		argty;
+
+		if(aclemit_fndecl_entp_builtin_ocl(arg, &c_builtin, h_ctx))
+			continue;
+
+		if(h_ctx->m_err)
+			return 0;
+
+		ae2f_ifezerr(argty = aclty_mk_by_cursor_default(
+					clang_Cursor_isNull(arg) ? h_parent : arg
+					, ty
+					, h_ctx))
+			return 0;
+
+		ae2f_ifezerr(fn = aclty_find(fn_id, h_ctx))
+			return 0;
+
+		ae2f_ifezerr(aclty_add_fn_arg(argty, h_ctx, fn))
+			return 0;
+	}
+
+	ae2f_ifezerr(fn = aclty_find(fn_id, h_ctx))
+		return 0;
+
+	return aclty_build_fn(fn, h_ctx);
+}
+
 enum CXChildVisitResult aclemit_fndecl_entp_ocl(		CXCursor h_cur,
 		CXCursor h_parent,
 		CXClientData h_ctx
@@ -72,7 +124,7 @@ enum CXChildVisitResult aclemit_fndecl_entp_ocl(		CXCursor h_cur,
 
 	/** the Kernel signature IS the C signature: every parameter becomes an
 	 * OpFunctionParameter below, and the OpTypeFunction carries their types. */
-	ae2f_ifezerr(id_fn_ty = aclty_mk_fn1(h_parent, FN_TY, ctx))
+	ae2f_ifezerr(id_fn_ty = s_mk_fn_ocl(h_parent, ctx))
 		return CXChildVisit_Break;
 
 	ae2f_ifezerr(ctx->m_count.m_fndef = aclutil_emitx_5(

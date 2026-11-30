@@ -154,7 +154,9 @@ aclspv_id_t aclty_mk_ptr(
 		 * id is its type — so a null `p_elm` is the plain, steppable case, and
 		 * `aclty_getsize` answers for it anyway. */
 		if(s_aclcfg_get_ptrsz(h_ctx)
-				&& c_storage_class != SpvStorageClassImage) {
+				&& c_storage_class != SpvStorageClassImage
+				&& c_storage_class != SpvStorageClassInput
+				&& c_storage_class != SpvStorageClassOutput) {
 			/** every pointee with a known size carries the step: `p[i]` into
 			 * an AGGREGATE indexes the pointee and never reads it, but
 			 * `p + 1` on a pointer to a struct or an array is a step by that

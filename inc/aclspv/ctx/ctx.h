@@ -29,6 +29,9 @@
 #include <aclspv/vec.h>
 #include <clang-c/Index.h>
 
+/** fixed number of distinct built-ins one module may declare. */
+#define	ACLSPV_OCL_BUILTIN_MAX	16
+
 typedef struct aclval	aclval_t;
 typedef struct aclty	aclty_t;
 typedef struct aclcur	aclcur_t;
@@ -244,6 +247,17 @@ struct a_aclspv_ctx {
 	}			m_section;
 
 	aclspv_id_t		m_id_defaults[ACLSPV_ID_END];
+
+	/** OpenCL built-in Input variables, keyed by SpvBuiltIn_. a Kernel
+	 * argument declared with aclspv_storage_class(1) + aclspv_bltin(N) is a
+	 * module-scope variable, not an OpFunctionParameter. */
+	struct {
+		aclspv_wrd_t	m_num;
+		struct {
+			aclspv_wrd_t	m_builtin;
+			aclspv_id_t	m_var;
+		} m_ent[ACLSPV_OCL_BUILTIN_MAX];
+	} m_ocl_builtin;
 
 	/** push constant should be singleton. */
 	aclspv_wrd_t		m_push_size_ty_pad;

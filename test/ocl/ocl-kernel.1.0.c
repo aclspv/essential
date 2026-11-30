@@ -34,11 +34,15 @@
  * */
 static const char* const s_lines[] = {
 "typedef unsigned int u32;\n",
+"typedef unsigned long u64;\n",
+"typedef u64 u64x3 __attribute__((ext_vector_type(3)));\n",
 "#define AC(a) __attribute__((annotate(a)))\n",
 "struct S { u32 a; };\n",
 "AC(\"aclspv_execmodel(6)\")\n",
 "AC(\"aclspv_wrkgroup_size(2,1,1)\")\n",
 "void k(\n",
+"    AC(\"aclspv_storage_class(1)\") AC(\"aclspv_bltin(28)\") u64x3 *gid,\n",
+"    AC(\"aclspv_storage_class(1)\") AC(\"aclspv_bltin(30)\") u32 *wd,\n",
 "    AC(\"aclspv_storage_class(5)\") u32 *out,\n",
 "    AC(\"aclspv_storage_class(5)\") u32 *in,\n",
 "    AC(\"aclspv_storage_class(0)\") u32 *cst,\n",
@@ -46,7 +50,9 @@ static const char* const s_lines[] = {
 "    u32 n,\n",
 "    struct S s\n",
 ") {\n",
-"    out[0] = in[0] + cst[0] + local[0] + n + s.a;\n",
+"    u64x3 gv = *gid;\n",
+"    u32 wdv = *wd;\n",
+"    out[0] = (u32)gv[0] + wdv + in[0] + cst[0] + local[0] + n + s.a;\n",
 "}\n",
 };
 static char s_src[2048];
@@ -119,6 +125,76 @@ static unsigned s_count_ptr_storage(
 	}
 
 	return n;
+}
+
+static unsigned s_count_var_storage(
+		const aclspv_wrd_t*	rd,
+		aclspv_wrdcount_t	c,
+		aclspv_wrd_t		c_storage
+		) {
+	aclspv_wrdcount_t i = 5;
+	unsigned n = 0;
+
+	while(i < c) {
+		const unsigned wc = (unsigned)(rd[i] >> 16);
+
+		if(!wc || i + wc > c)
+			return n;
+
+		if((unsigned)(rd[i] & 0xffff) == (unsigned)SpvOpVariable
+				&& wc == 4 && rd[i + 3] == c_storage)
+			++n;
+
+		i += wc;
+	}
+
+	return n;
+}
+
+static unsigned s_count_decor(
+		const aclspv_wrd_t*	rd,
+		aclspv_wrdcount_t	c,
+		aclspv_wrd_t		c_decor
+		) {
+	aclspv_wrdcount_t i = 5;
+	unsigned n = 0;
+
+	while(i < c) {
+		const unsigned wc = (unsigned)(rd[i] >> 16);
+
+		if(!wc || i + wc > c)
+			return n;
+
+		if((unsigned)(rd[i] & 0xffff) == (unsigned)SpvOpDecorate
+				&& wc >= 3 && rd[i + 2] == c_decor)
+			++n;
+
+		i += wc;
+	}
+
+	return n;
+}
+
+static unsigned s_entry_iface_count(
+		const aclspv_wrd_t*	rd,
+		aclspv_wrdcount_t	c
+		) {
+	aclspv_wrdcount_t i = 5;
+
+	while(i < c) {
+		const unsigned wc = (unsigned)(rd[i] >> 16);
+
+		if(!wc || i + wc > c)
+			return 0;
+
+		if((unsigned)(rd[i] & 0xffff) == (unsigned)SpvOpEntryPoint
+				&& rd[i + 1] == (aclspv_wrd_t)SpvExecutionModelKernel)
+			return wc > 4 ? wc - 4 : 0;
+
+		i += wc;
+	}
+
+	return 0;
 }
 
 static unsigned s_count_bind_decor(
@@ -257,12 +333,19 @@ int main(void) {
 		const unsigned c_const = s_count_ptr_storage(
 				spirv, count, (aclspv_wrd_t)SpvStorageClassUniformConstant);
 		const unsigned c_bind = s_count_bind_decor(spirv, count);
+		const unsigned c_input = s_count_var_storage(
+				spirv, count, (aclspv_wrd_t)SpvStorageClassInput);
+		const unsigned c_builtin = s_count_decor(
+				spirv, count, (aclspv_wrd_t)SpvDecorationBuiltIn);
+		const unsigned c_iface = s_entry_iface_count(spirv, count);
 
-		printf("param=%u signed=%u global=%u local=%u const=%u bind=%u\n"
-				, c_param, c_signed, c_global, c_local, c_const, c_bind);
+		printf("param=%u signed=%u global=%u local=%u const=%u bind=%u "
+				"input=%u builtin=%u iface=%u\n"
+				, c_param, c_signed, c_global, c_local, c_const, c_bind
+				, c_input, c_builtin, c_iface);
 
 		if(c_param != 6 || c_signed || !c_global || !c_local || !c_const
-				|| c_bind) {
+				|| c_bind || c_input != 2 || c_builtin != 2 || c_iface != 2) {
 			fputs("[ocl-kernel] the Kernel argument shape is wrong\n", stderr);
 			free(spirv);
 			return EXIT_FAILURE;

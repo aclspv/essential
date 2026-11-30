@@ -21,6 +21,11 @@
 #include <aclty.h>
 #include <aclty/fn/arg.h>
 
+#include <aclattr/storage_class.h>
+
+#include <stdio.h>
+#include <string.h>
+
 #include <aclctx/err.h>
 #include <aclctx/id.h>
 #include <aclctx/extension.h>
@@ -34,6 +39,172 @@
 #include <aclutil/emitx.h>
 
 #include <util/log.h>
+
+static enum CXChildVisitResult s_attr_bltin(
+		CXCursor h_cur,
+		ae2f_unused CXCursor h_parent,
+		CXClientData ae2f_restrict h_data
+		) {
+	CXString TEXT;
+	enum CXChildVisitResult RES = CXChildVisit_Break;
+	const char* NEEDLE;
+	unsigned BLTIN;
+
+	unless(h_cur.kind == CXCursor_AnnotateAttr)
+		return CXChildVisit_Recurse;
+
+	TEXT = clang_getCursorSpelling(h_cur);
+
+	unless(NEEDLE = strstr(TEXT.data, "aclspv_bltin")) {
+		RES = CXChildVisit_Continue;
+		goto LBL_FINI;
+	}
+
+	sscanf(NEEDLE, "aclspv_bltin ( %u )", &BLTIN);
+
+	*((aclspv_wrd_t* ae2f_restrict)h_data) = (aclspv_wrd_t)BLTIN;
+
+LBL_FINI:
+	clang_disposeString(TEXT);
+	return RES;
+}
+
+aclspv_bool_t aclemit_fndecl_entp_builtin_ocl(
+		CXCursor		c_param,
+		aclspv_wrd_t* ae2f_restrict	c_builtin,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	aclspv_wrd_t storage_class = (aclspv_wrd_t)SpvStorageClassMax;
+	aclspv_wrd_t builtin = (aclspv_wrd_t)SpvBuiltInMax;
+
+	if(c_param.kind != CXCursor_ParmDecl)
+		return 0;
+
+	clang_visitChildren(c_param, s_attr_storage_class, &storage_class);
+	clang_visitChildren(c_param, s_attr_bltin, &builtin);
+
+	if(builtin == (aclspv_wrd_t)SpvBuiltInMax)
+		return 0;
+
+	if(storage_class == (aclspv_wrd_t)SpvStorageClassOutput) {
+		err_puts("an OpenCL Kernel built-in must be Input, not Output");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_ARGS);
+		return 0;
+	}
+
+	if(storage_class != (aclspv_wrd_t)SpvStorageClassInput) {
+		err_puts("an OpenCL Kernel built-in needs aclspv_storage_class(1)");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_ARGS);
+		return 0;
+	}
+
+	*c_builtin = builtin;
+	return 1;
+}
+
+aclspv_id_t aclemit_fndecl_entp_builtin_find_ocl(
+		aclspv_wrd_t		c_builtin,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	aclspv_wrd_t i;
+
+	for(i = 0; i < h_ctx->m_ocl_builtin.m_num; ++i) {
+		if(h_ctx->m_ocl_builtin.m_ent[i].m_builtin == c_builtin)
+			return h_ctx->m_ocl_builtin.m_ent[i].m_var;
+	}
+
+	return 0;
+}
+
+aclspv_id_t aclemit_fndecl_entp_builtin_var_ocl(
+		CXCursor		c_param,
+		aclspv_wrd_t		c_builtin,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	aclspv_id_t id = aclemit_fndecl_entp_builtin_find_ocl(c_builtin, h_ctx);
+	aclspv_id_t ty;
+	aclspv_id_t var;
+	aclty_t* ae2f_restrict p_ty;
+
+	if(id)
+		return id;
+
+	if(h_ctx->m_ocl_builtin.m_num >= (aclspv_wrd_t)ACLSPV_OCL_BUILTIN_MAX) {
+		err_puts("too many distinct OpenCL built-ins");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_ARGS);
+		return 0;
+	}
+
+	ty = aclty_mk_by_cursor_default(
+			c_param
+			, clang_getCursorType(c_param)
+			, h_ctx);
+
+	if(!ty)
+		return 0;
+
+	p_ty = aclty_find(ty, h_ctx);
+
+	if(!p_ty || p_ty->m_class != ACLTY_PTR
+			|| p_ty->m_info.m_ptr.m_storage != SpvStorageClassInput) {
+		err_puts("an OpenCL built-in must be an Input pointer");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_ARGS);
+		return 0;
+	}
+
+	var = aclctx_newid(h_ctx);
+
+	ae2f_ifezerr(h_ctx->m_count.m_vars = aclutil_emitx_4(
+				&h_ctx->m_section.m_vars
+				, h_ctx->m_count.m_vars
+				, SpvOpVariable
+				, ty
+				, var
+				, SpvStorageClassInput))
+		return 0;
+
+	ae2f_ifezerr(h_ctx->m_count.m_decorate = aclutil_emitx_4(
+				&h_ctx->m_section.m_decorate
+				, h_ctx->m_count.m_decorate
+				, SpvOpDecorate
+				, var
+				, SpvDecorationBuiltIn
+				, c_builtin))
+		return 0;
+
+	h_ctx->m_ocl_builtin.m_ent[h_ctx->m_ocl_builtin.m_num].m_builtin = c_builtin;
+	h_ctx->m_ocl_builtin.m_ent[h_ctx->m_ocl_builtin.m_num].m_var = var;
+	++h_ctx->m_ocl_builtin.m_num;
+
+	return var;
+}
+
+/** a built-in parameter is a pointer VALUE already: copy the Input variable
+ * address into the parameter register. */
+static aclspv_compile_t s_builtin_load(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx) {
+	aclcur_t* ae2f_restrict p;
+	aclcur_t* ae2f_restrict p_reg;
+
+	ae2f_ifezerr(p = aclcur_get_node(c_id, h_ctx))
+		return ACLSPV_COMPILE_UNHANDLED;
+	ae2f_ifnezerr_strict(p->m_class != ACLCUR_LOAD)
+		return ACLSPV_COMPILE_UNHANDLED;
+	ae2f_ifezerr(p_reg = aclcur_get_node(p->m_d.m_load.m_reg, h_ctx))
+		return ACLSPV_COMPILE_UNHANDLED;
+	ae2f_ifnezerr_strict(p_reg->m_class != ACLCUR_REG)
+		return ACLSPV_COMPILE_UNHANDLED;
+
+	ae2f_ifezerr(h_ctx->m_count.m_fnimpl = aclutil_emitx_4(
+				&h_ctx->m_section.m_fnimpl
+				, h_ctx->m_count.m_fnimpl
+				, SpvOpCopyObject
+				, aclty_type_id(p_reg->m_ty, h_ctx)
+				, c_id
+				, p_reg->m_d.m_reg.m_id_addr))
+		return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+
+	return ACLSPV_COMPILE_OK;
+}
 
 /** a Kernel argument is an OpFunctionParameter, not a module-scope variable.
  *
@@ -62,8 +233,54 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg_ocl(
 	if(h_cur.kind != CXCursor_ParmDecl)
 		return CXChildVisit_Continue;
 
-	aclctx_err_check(CTX)
-		return CXChildVisit_Break;
+	{
+		aclspv_wrd_t c_builtin;
+
+		if(aclemit_fndecl_entp_builtin_ocl(h_cur, &c_builtin, CTX)) {
+			aclspv_id_t c_var = aclemit_fndecl_entp_builtin_find_ocl(
+					c_builtin, CTX);
+			aclspv_id_t ty;
+			aclspv_id_t id_breg;
+			aclcur_reg_t REGIN = aclcur_regvar_in();
+			aclcur_t* ae2f_restrict p_breg;
+
+			if(!c_var) {
+				err_puts("the OpenCL built-in variable was not prepared");
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_ARGS);
+				return CXChildVisit_Break;
+			}
+
+			ae2f_ifezerr(ty = aclty_mk_by_cursor_default(
+						h_cur
+						, clang_getCursorType(h_cur)
+						, CTX))
+				return CXChildVisit_Break;
+
+			REGIN.m_in.m_emit_reg = 0;
+			REGIN.m_in.m_emit_load = s_builtin_load;
+			REGIN.m_in.m_emit_load_explicit = s_builtin_load;
+
+			ae2f_ifezerr(id_breg = aclcur_cfg_reg(
+						h_cur
+						, ty
+						, SpvStorageClassInput
+						, &REGIN
+						, CTX))
+				return CXChildVisit_Break;
+
+			ae2f_ifezerr(p_breg = aclcur_get_node(id_breg, CTX))
+				return CXChildVisit_Break;
+
+			p_breg->m_d.m_reg.m_id_addr = c_var;
+			p_breg->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_ADDRESS);
+			p_breg->m_d.m_reg.m_id_native = 0;
+
+			return CXChildVisit_Continue;
+		}
+
+		aclctx_err_check(CTX)
+			return CXChildVisit_Break;
+	}
 
 	ae2f_ifezerr(p_fn = aclty_find(DAT->m_fn_ty, CTX))
 		return CXChildVisit_Break;
