@@ -20,6 +20,7 @@
 
 #include <aclctx/err.h>
 #include <aclctx/untyped.h>
+#include <aclctx/vendor.h>
 #include <aclexpr/carve/util.h>
 
 #include <aclcur/common.h>
@@ -351,7 +352,9 @@ static aclspv_wrd_t s_img_lit_index(enum SpvOp_ c_op, aclspv_wrd_t c_pos) {
 	return S_IMG_NONE;
 }
 
-static aclspv_bool_t s_img_is_vendor(enum SpvOp_ c_op) {
+/** the vendor behind an instruction, as its `ACLSPV_CTX_FLAG0_` bit, or 0 when
+ * the instruction is not a vendor one. */
+static aclspv_wrd_t s_img_vendor_flag(enum SpvOp_ c_op) {
 	switch((aclspv_wrd_t)c_op) {
 #if	__ACLSPV_SUPPORT_QCOM
 		case (aclspv_wrd_t)SpvOpImageSampleWeightedQCOM:
@@ -365,7 +368,7 @@ static aclspv_bool_t s_img_is_vendor(enum SpvOp_ c_op) {
 		case (aclspv_wrd_t)SpvOpImageVectorReadQCOM:
 		case (aclspv_wrd_t)SpvOpImageVectorWriteQCOM:
 		case (aclspv_wrd_t)SpvOpImageGatherQCOM:
-			return 1;
+			return (aclspv_wrd_t)ACLSPV_CTX_FLAG0_VENDOR_QCOM;
 #endif
 
 #if	__ACLSPV_SUPPORT_NV
@@ -375,7 +378,7 @@ static aclspv_bool_t s_img_is_vendor(enum SpvOp_ c_op) {
 		case (aclspv_wrd_t)SpvOpConvertUToSampledImageNV:
 		case (aclspv_wrd_t)SpvOpConvertSampledImageToUNV:
 		case (aclspv_wrd_t)SpvOpSamplerImageAddressingModeNV:
-			return 1;
+			return (aclspv_wrd_t)ACLSPV_CTX_FLAG0_VENDOR_NV;
 #endif
 
 #if	__ACLSPV_SUPPORT_INTEL
@@ -387,7 +390,7 @@ static aclspv_bool_t s_img_is_vendor(enum SpvOp_ c_op) {
 		case (aclspv_wrd_t)SpvOpSubgroupImageMediaBlockReadINTEL:
 		case (aclspv_wrd_t)SpvOpSubgroupImageMediaBlockWriteINTEL:
 		case (aclspv_wrd_t)SpvOpVmeImageINTEL:
-			return 1;
+			return (aclspv_wrd_t)ACLSPV_CTX_FLAG0_VENDOR_INTEL;
 #endif
 
 		default:
@@ -611,6 +614,7 @@ static aclspv_bool_t s_img_caps(
 	aclty_t* ae2f_restrict pimg;
 	aclspv_wrd_t sampled;
 	aclspv_wrd_t format;
+	aclspv_wrd_t vendor;
 
 	/** TexelsResident has no image operand: its operand is the residency
 	 * code. it is the only sparse instruction outside the image shapes. */
@@ -654,9 +658,16 @@ static aclspv_bool_t s_img_caps(
 	}
 
 	/** a vendor instruction's operand shape is the validator's to judge; the
-	 * vendor extension and capability are the caller's to declare. */
-	if(s_img_is_vendor(c_op))
+	 * vendor extension and capability are the caller's to declare. The lane
+	 * itself has to be built in AND enabled in the context. */
+	vendor = s_img_vendor_flag(c_op);
+
+	if(vendor) {
+		if(aclctx_vendor_require(h_ctx, vendor))
+			return 1;
+
 		return s_img_vendor_caps(c_op, h_ctx);
+	}
 
 	/** the untyped texel pointer's first operand is an untyped pointer, not
 	 * an image; its caps are added here before the image-shape walk. */
@@ -1289,7 +1300,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 
 	/** a vendor instruction's operand shape is the validator's; the vendor
 	 * extension/capability check is in s_img_caps. */
-	if(s_img_is_vendor(OP)) {
+	if(s_img_vendor_flag(OP)) {
 		/* no class contract */
 	}
 	/** the depth/stencil attachment reads have no image operand. */

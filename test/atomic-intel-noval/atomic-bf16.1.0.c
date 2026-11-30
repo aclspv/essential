@@ -160,7 +160,7 @@ int main(void) {
 	files[1].Length		= sizeof(s_oclbase) - 1;
 
 	memset(&usrcfg, 0, sizeof(usrcfg));
-	usrcfg.m_flag0 = ACLSPV_CTX_FLAG0_SYMBOL;
+	usrcfg.m_flag0 = (ACLSPV_CTX_FLAG0_SYMBOL | ACLSPV_CTX_FLAG0_VENDOR_INTEL);
 
 	if(aclspv_init_ctx(&CTX, &usrcfg)) {
 		fputs("[atom-bf16] init failed\n", stderr);

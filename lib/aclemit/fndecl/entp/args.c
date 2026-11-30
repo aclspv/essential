@@ -35,6 +35,7 @@
 
 #include <aclctx/extension.h>
 #include <aclctx/capability.h>
+#include <aclctx/vendor.h>
 #include <aclcfg/vk.h>
 
 #include <aclctx/err.h>
@@ -1420,24 +1421,29 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg(
 				h_cur, clang_getCursorType(h_cur));
 
 		if(QCOM != ACLATTR_QCOM_NONE) {
-			const char* ae2f_restrict EXT
+			if(aclctx_vendor_require(DAT->m_ctx
+						, (aclspv_wrd_t)ACLSPV_CTX_FLAG0_VENDOR_QCOM)) {
+				RET = ACLSPV_COMPILE_NOIMPL_EXTENSION;
+			} else {
+				const char* ae2f_restrict EXT
 				= QCOM == (aclspv_wrd_t)SpvDecorationBlockMatchSamplerQCOM
 				? "SPV_QCOM_image_processing2"
 				: "SPV_QCOM_image_processing";
 
-			unless(aclspv_chck_extension_from_ctx(DAT->m_ctx, EXT)) {
-				err_prefix();
-				err_call((void), fprintf(stderr
-							, "[args] the QCOM decoration needs %s\n", EXT));
-				RET = ACLSPV_COMPILE_NOIMPL_EXTENSION;
-			} else {
-				ae2f_ifezerr(DAT->m_ctx->m_count.m_decorate = aclutil_emitx_3(
-							&DAT->m_ctx->m_section.m_decorate
-							, DAT->m_ctx->m_count.m_decorate
-							, SpvOpDecorate
-							, var_id
-							, QCOM))
-					RET = ACLSPV_COMPILE_UNHANDLED_ARGS;
+				unless(aclspv_chck_extension_from_ctx(DAT->m_ctx, EXT)) {
+					err_prefix();
+					err_call((void), fprintf(stderr
+								, "[args] the QCOM decoration needs %s\n", EXT));
+					RET = ACLSPV_COMPILE_NOIMPL_EXTENSION;
+				} else {
+					ae2f_ifezerr(DAT->m_ctx->m_count.m_decorate = aclutil_emitx_3(
+									&DAT->m_ctx->m_section.m_decorate
+									, DAT->m_ctx->m_count.m_decorate
+									, SpvOpDecorate
+									, var_id
+									, QCOM))
+						RET = ACLSPV_COMPILE_UNHANDLED_ARGS;
+				}
 			}
 		}
 	}

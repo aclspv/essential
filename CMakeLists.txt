@@ -421,10 +421,16 @@ ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/group-fail/)
 # before the module is written.
 ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/img-fail/)
 
-# every VENDOR lane is opt-in at build time. with a lane off its builtin names
-# are not in the table at all, so a call to one is refused as an unknown builtin:
-# that refusal is what the img-fail-no-* directory tests. the vendor opcodes the
-# installed validator cannot name yet stay compile-only (see unvalidated.adoc).
+# every VENDOR lane is gated TWICE: the build decides whether the lane exists
+# (`ACLSPV_SUPPORT_*`), and the context decides whether one module may use it
+# (`ACLSPV_CTX_FLAG0_VENDOR_*` in usrcfg.m_flag0). both halves are tested here:
+#
+#   test/comp-<vendor>/          lane on, flags on   -> compiles
+#   test/comp-<vendor>-noflag/   lane on, flag off   -> refused at the use
+#   test/img-fail-no-<vendor>/   lane off            -> unknown builtin
+#
+# the vendor opcodes the installed validator cannot name yet stay compile-only
+# (see unvalidated.adoc).
 if(ACLSPV_SUPPORT_QCOM)
 	# the decorations and the weighted / box / block-match forms are
 	# validator-clean.
@@ -434,6 +440,10 @@ if(ACLSPV_SUPPORT_QCOM)
 	# than the installed validator, so these stay compile-only. see
 	# unvalidated.adoc.
 	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/comp-qcom-noval/)
+
+	# the lane exists, but a context without ACLSPV_CTX_FLAG0_VENDOR_QCOM may
+	# not use it, so the module is never written: no validator step here.
+	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/comp-qcom-noflag/)
 else()
 	# with the lane off, a declared QCOM builtin is refused as an unknown
 	# builtin: no vendor opcode can reach the module.
@@ -443,12 +453,20 @@ endif()
 if(ACLSPV_SUPPORT_NV)
 	# the NV image lane: footprint sampling and the bindless conversions.
 	aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/comp-nv/)
+
+	# the lane exists, but a context without ACLSPV_CTX_FLAG0_VENDOR_NV may
+	# not use it, so the module is never written: no validator step here.
+	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/comp-nv-noflag/)
 else()
 	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/img-fail-no-nv/)
 endif()
 
 if(ACLSPV_SUPPORT_AMD)
 	aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/comp-amd/)
+
+	# the lane exists, but a context without ACLSPV_CTX_FLAG0_VENDOR_AMD may
+	# not use it, so the module is never written: no validator step here.
+	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/comp-amd-noflag/)
 endif()
 
 if(ACLSPV_SUPPORT_INTEL)
@@ -466,6 +484,10 @@ if(ACLSPV_SUPPORT_INTEL)
 	# OpTypeVmeImageINTEL is a VENDOR type the installed validator does not
 	# accept yet, so the VME case stays compile-only. see unvalidated.adoc.
 	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/comp-intel-noval/)
+
+	# the lane exists, but a context without ACLSPV_CTX_FLAG0_VENDOR_INTEL may
+	# not use it, so the module is never written: no validator step here.
+	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/comp-intel-noflag/)
 else()
 	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/img-fail-no-intel/)
 endif()

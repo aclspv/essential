@@ -20,6 +20,7 @@
 
 #include <aclctx/err.h>
 #include <aclctx/untyped.h>
+#include <aclctx/vendor.h>
 #include <aclexpr/carve/util.h>
 
 #include <aclcur/common.h>
@@ -261,6 +262,10 @@ static aclspv_bool_t s_atom_op(
 	if(IS_INT) {
 		if(WIDTH == 16) {
 #if	__ACLSPV_SUPPORT_INTEL
+			if(aclctx_vendor_require(h_ctx
+						, (aclspv_wrd_t)ACLSPV_CTX_FLAG0_VENDOR_INTEL))
+			return 1;
+
 			if(s_intel_i16(c_op, h_ctx))
 				return 1;
 #else
@@ -282,6 +287,10 @@ static aclspv_bool_t s_atom_op(
 	} else {
 		if(IS_BF16) {
 #if	__ACLSPV_SUPPORT_INTEL
+			if(aclctx_vendor_require(h_ctx
+						, (aclspv_wrd_t)ACLSPV_CTX_FLAG0_VENDOR_INTEL))
+			return 1;
+
 			return s_intel_bf16(c_op, r_op, h_ctx);
 #else
 			err_puts("[carve::opn::atom] bfloat16 atomics require "

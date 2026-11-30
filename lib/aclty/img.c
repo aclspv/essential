@@ -24,6 +24,7 @@
 #include <aclattr/img.h>
 
 #include <aclctx/err.h>
+#include <aclctx/vendor.h>
 #include <aclutil/emitx.h>
 #include <aclctx/capability.h>
 #include <aclctx/extension.h>
@@ -532,8 +533,13 @@ aclspv_id_t aclty_mk_vme_img(
 		const aclty_id_t	c_img,
 		h_aclspv_ctx_t		h_ctx
 		) {
-	/** the scratch context carries no user declarations: skip the vendor
-	 * check there and run it again on the module context. */
+	/** the lane has to be built in AND enabled for this context. the scratch
+	 * context carries no user declarations: skip the vendor check there and run
+	 * it again on the module context. */
+	if(aclctx_vendor_require(h_ctx
+						, (aclspv_wrd_t)ACLSPV_CTX_FLAG0_VENDOR_INTEL))
+		return 0;
+
 	if(!h_ctx->m_usrcfg.m_is_slave) {
 		unless(aclspv_chck_extension_from_ctx(
 					h_ctx, "SPV_INTEL_device_side_avc_motion_estimation")) {

@@ -354,7 +354,8 @@ it is kept so that the build flag a consumer may already pass keeps working; do 
 * a vendor capability is NEVER added implicitly. with this on, the caller still declares `SPV_INTEL_16bit_atomics` and its capability first, and a missing one is a hard rejection — see link:aclang.adoc[aclang].
 * with it off, the atomic declarations stay and a 16-bit atomic call is refused with `ACLSPV_COMPILE_UNHANDLED_CARVE`, while the image builtin names are not in the table at all: `aclspv_img_*_intel`, `aclspv_vme_img` and the `aclspv_vme_img` marker do nothing.
 * it is registered on the shared `common-essential` target rather than on one module, because the lane is read in `aclexpr` (builtins and carve) and in `aclty` (the VME image type).
-* it gates the compile tests in `test/atomic-intel/` and `test/comp-intel/` (validated), `test/atomic-intel-noval/` and `test/comp-intel-noval/` (compile-only, the installed validator does not accept them yet), and the refusal test in `test/img-fail-no-intel/` when it is off.
+* the build switch is only half the gate: a context must also set `ACLSPV_CTX_FLAG0_VENDOR_INTEL` (see link:aclang.adoc[aclang]).
+* it gates the compile tests in `test/atomic-intel/` and `test/comp-intel/` (validated), `test/atomic-intel-noval/` and `test/comp-intel-noval/` (compile-only, the installed validator does not accept them yet), `test/comp-intel-noflag/` (the context flag is missing) and the refusal test in `test/img-fail-no-intel/` when it is off.
 
 === ACLSPV_SUPPORT_AMD
 
@@ -365,7 +366,8 @@ it is kept so that the build flag a consumer may already pass keeps working; do 
 * those are NOT aliases of anything: the opcodes are the vendor's own, so with this off the builtin names do not exist at all.
 * like the Intel ones, the extension and the capability are checked, never added: the caller declares `SPV_AMD_shader_ballot` and `Groups`, and a missing one is a hard rejection.
 * because nothing is added, the `Operation` operand's own requirement is the caller's too — one of `Kernel`, `GroupNonUniformArithmetic` or `GroupNonUniformBallot` — and a module with none of them is refused rather than emitted. `Kernel` keeps the module at 1.0 but forbids SIGNED integer types, so in practice the non-uniform route is the one taken, and that means SPIR-V 1.3.
-* it gates the compile tests in `test/comp-amd/`.
+* the build switch is only half the gate: a context must also set `ACLSPV_CTX_FLAG0_VENDOR_AMD` (see link:aclang.adoc[aclang]).
+* it gates the compile tests in `test/comp-amd/` and `test/comp-amd-noflag/` (the context flag is missing).
 
 === ACLSPV_SUPPORT_NV
 
@@ -377,7 +379,8 @@ it is kept so that the build flag a consumer may already pass keeps working; do 
 * with it off the NV spelling is not looked at, and the requirement is met the ordinary way, by adding `SPV_EXT_shader_subgroup_partitioned`.
 * `aclspv_subgrp_partition` and the partitioned operation words are core-plus-EXT and need no vendor flag: this is not the switch that enables them.
 * the switch also decides the NV IMAGE lane: `aclspv_img_sample_footprint_nv` (`SPV_NV_shader_image_footprint`) and the five bindless conversions and the addressing-mode directive (`SPV_NV_bindless_texture`). with it off those names are not in the builtin table at all.
-* it gates the compile tests in `test/comp-nv/`, and the refusal test in `test/img-fail-no-nv/` when it is off.
+* the build switch is only half the gate: a context must also set `ACLSPV_CTX_FLAG0_VENDOR_NV` (see link:aclang.adoc[aclang]).
+* it gates the compile tests in `test/comp-nv/` and `test/comp-nv-noflag/` (the context flag is missing), and the refusal test in `test/img-fail-no-nv/` when it is off.
 
 === ACLSPV_SUPPORT_QCOM
 
@@ -387,7 +390,8 @@ it is kept so that the build flag a consumer may already pass keeps working; do 
 * enables the QCOM VENDOR image lane: the eleven `aclspv_img_*_qcom` builtins (`OpImageSampleWeightedQCOM` through `OpImageGatherQCOM`) and the three `aclspv_qcom_*` decorations (`WeightTextureQCOM`, `BlockMatchTextureQCOM`, `BlockMatchSamplerQCOM`).
 * with it off those names are not in the builtin table at all, so a call to one is refused as an unknown builtin, and a `aclspv_qcom_*` annotation decorates nothing: no vendor opcode can reach the module.
 * like the Intel and AMD lanes, the extension and the capability are checked, never added: the caller declares `SPV_QCOM_image_processing`, `SPV_QCOM_image_processing2` or `SPV_QCOM_image_processing3` and the matching capability first, and a missing one is a hard rejection — see link:aclang.adoc[aclang].
-* it gates the compile tests in `test/comp-qcom/` (validator-clean) and `test/comp-qcom-noval/` (compile-only, see link:unvalidated.adoc[unvalidated]). with it off the refusal itself is tested in `test/img-fail-no-qcom/`.
+* the build switch is only half the gate: a context must also set `ACLSPV_CTX_FLAG0_VENDOR_QCOM` (see link:aclang.adoc[aclang]).
+* it gates the compile tests in `test/comp-qcom/` (validator-clean), `test/comp-qcom-noval/` (compile-only, see link:unvalidated.adoc[unvalidated]) and `test/comp-qcom-noflag/` (the context flag is missing). with it off the refusal itself is tested in `test/img-fail-no-qcom/`.
 
 === ACLSPV_MATH_LITERAL
 

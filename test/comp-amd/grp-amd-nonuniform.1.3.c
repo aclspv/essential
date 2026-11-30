@@ -185,7 +185,7 @@ int main(void) {
 	 * back. capabilities are NOT put under the same flag: the compiler adds the
 	 * ones a type needs (`Shader`, `Float64`, ...) and only the two vendor-side
 	 * ones are the caller's. */
-	usrcfg.m_flag0		= ACLSPV_CTX_FLAG0_SYMBOL
+	usrcfg.m_flag0		= (ACLSPV_CTX_FLAG0_SYMBOL | ACLSPV_CTX_FLAG0_VENDOR_AMD)
 		| ACLSPV_CTX_FLAG0_EXPLICIT_EXTENSION;
 	usrcfg.m_ver_spv	= aclspv_ver_spv(1, 3);
 

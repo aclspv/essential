@@ -19,6 +19,7 @@
 #include "./group.h"
 
 #include <aclctx/err.h>
+#include <aclctx/vendor.h>
 #include <aclexpr/carve/util.h>
 
 #include <aclcur/common.h>
@@ -88,7 +89,11 @@ static aclspv_bool_t s_group_khr_cap(
  * @return 0 on success. */
 static aclspv_bool_t s_group_partitioned_ext(h_aclspv_ctx_t h_ctx) {
 #if	__ACLSPV_SUPPORT_NV
-	if(aclspv_chck_extension_from_ctx(
+	/** the NV spelling counts only when the lane is built in AND this context
+	 * opted into it; otherwise the requirement is met the ordinary way. */
+	if(aclctx_vendor_is_on(h_ctx
+						, (aclspv_wrd_t)ACLSPV_CTX_FLAG0_VENDOR_NV)
+			&& aclspv_chck_extension_from_ctx(
 				h_ctx, "SPV_NV_shader_subgroup_partitioned")) {
 		ae2f_ifezerr(aclctx_add_capability_by_flag(
 					h_ctx
@@ -115,6 +120,10 @@ static aclspv_bool_t s_group_partitioned_ext(h_aclspv_ctx_t h_ctx) {
  * @return 0 on success.
  * */
 static aclspv_bool_t s_group_amd_cap(h_aclspv_ctx_t h_ctx) {
+	if(aclctx_vendor_require(h_ctx
+						, (aclspv_wrd_t)ACLSPV_CTX_FLAG0_VENDOR_AMD))
+		return 1;
+
 	unless(aclspv_chck_extension_from_ctx(h_ctx, "SPV_AMD_shader_ballot")) {
 		err_puts("[carve::opn::group] the AMD non-uniform group extension "
 				"SPV_AMD_shader_ballot was not declared by the caller");

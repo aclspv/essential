@@ -178,7 +178,7 @@ int main(void) {
 	files[1].Length		= sizeof(s_oclbase) - 1;
 
 	memset(&usrcfg, 0, sizeof(usrcfg));
-	usrcfg.m_flag0		= ACLSPV_CTX_FLAG0_SYMBOL
+	usrcfg.m_flag0		= (ACLSPV_CTX_FLAG0_SYMBOL | ACLSPV_CTX_FLAG0_VENDOR_NV)
 		| ACLSPV_CTX_FLAG0_EXPLICIT_EXTENSION;
 	usrcfg.m_ver_spv	= aclspv_ver_spv(1, 3);
 

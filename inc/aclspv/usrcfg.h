@@ -41,7 +41,11 @@
 	_x(INLINE_BY_DEFAULT),		\
 	_x(ALLOW_RECURSION),		\
 	_x(MAT_COOP_ALLOW_SPECID_DIFFERENT),	\
-	_x(MAT_COOP_NO_TRANSPOSE_IMPLICIT)
+	_x(MAT_COOP_NO_TRANSPOSE_IMPLICIT),	\
+	_x(VENDOR_INTEL),			\
+	_x(VENDOR_AMD),			\
+	_x(VENDOR_NV),			\
+	_x(VENDOR_QCOM)
 
 #define	_x(A)	ACLSPV_CTX_FLAGPAD0_##A
 
@@ -85,7 +89,12 @@ typedef struct {
 
 	aclspv_wrd_t		m_max_push_size_limit;
 
-	/** @brief see `ACLSPV_CTX_FLAG0_` */
+	/** @brief see `ACLSPV_CTX_FLAG0_`
+	 *
+	 * the VENDOR bits `ACLSPV_CTX_FLAG0_VENDOR_*` gate a vendor lane at RUN time:
+	 * a lane is usable only when the build compiled it in (`ACLSPV_SUPPORT_*`)
+	 * AND this word carries its bit. Either gate missing is a hard rejection at
+	 * the use. */
 	aclspv_wrd_t		m_flag0;
 
 	/**
