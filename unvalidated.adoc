@@ -40,13 +40,18 @@ a row leaves this file only when all of these hold:
 [cols="2,2,5",options="header"]
 |===
 | test | family | reason
-| `test/img-vendor/img-vendor.1.0.c`
-| QCOM vector, QCOM gather, NV, INTEL, VME
+| `test/img-vendor/img-qcom-vector.1.0.c`
+| QCOM vector / gather
 | the first validator failure is `Invalid capability operand: 4509`
-  (`VectorImageOperationsQCOM`). the file also exercises VME and the latest
-  QCOM gather spellings, whose validator support is newer than the installed
-  tools. keep as compile-only until the toolchain catches up; then split the
-  file per family so a failure names the family.
+  (`VectorImageOperationsQCOM`). the file also exercises
+  `OpImageGatherQCOM` under `SPV_QCOM_image_processing3`, whose validator
+  support is newer than the installed tools. keep as compile-only until the
+  toolchain catches up.
+| `test/img-vendor/img-vme.1.0.c`
+| INTEL VME
+| the grammar and compiler have `OpTypeVmeImageINTEL` / `OpVmeImageINTEL`, but
+  the installed validator does not accept the type yet. keep as compile-only
+  until the toolchain supports it.
 | `test/atomic-intel-noval/`
 | INTEL bfloat16 atomics
 | registered only when `ACLSPV_SUPPORT_INTEL=1`. the installed validator does
@@ -56,13 +61,12 @@ a row leaves this file only when all of these hold:
 
 == image-specific notes
 
-* QCOM weighted/box/block-match and the three QCOM decorations are implemented.
-  the decoration-only module is now validator-clean under
-  `test/compile/img-qcom-decor.1.0.c`; the vector read/write and gather path is
-  the part waiting on validator capability support.
-* VME has the same waiting condition: the grammar and compiler have
-  `OpTypeVmeImageINTEL` / `OpVmeImageINTEL`, while the installed validator does
-  not accept the type yet.
-* NV footprint and INTEL handle conversions are in the same vendor module, so
-  they are compile-only by association until the QCOM vector failure stops the
-  validator run. they do not add a separate toolchain dependency.
+* QCOM weighted/box/block-match and the three QCOM decorations are implemented
+  and validator-clean in `test/compile/img-qcom-decor.1.0.c`. only the vector
+  read/write and QCOM gather path remains in the compile-only QCOM test.
+* NV footprint and NV bindless conversions are validator-clean in
+  `test/compile/img-nv.1.0.c`.
+* INTEL handle conversions and subgroup block/media block are validator-clean
+  in `test/compile/img-intel.1.0.c`.
+* VME has the waiting condition above: the validator does not accept
+  `OpTypeVmeImageINTEL` yet.

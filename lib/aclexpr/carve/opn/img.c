@@ -197,6 +197,9 @@ static aclspv_id_t s_img_load_ptr(
 	/** the entry-point argument load is an ACLCUR_LOAD node; its register owns
 	 * the interface variable address. */
 	if(p && p->m_class == ACLCUR_LOAD) {
+		if(p->m_d.m_load.m_addr)
+			return p->m_d.m_load.m_addr;
+
 		m = aclcur_get_node(p->m_d.m_load.m_reg, h_ctx);
 
 		return (m && m->m_class == ACLCUR_REG)
@@ -1340,6 +1343,30 @@ aclspv_bool_t aclexpr_carve_opn_img(
 
 	if(s_img_caps(OP, TY0, MASK, CTX))
 		return ACLEXPR_CARVE_NO;
+
+	/** QCOM weighted sampling decorates the WEIGHTS SOURCE, which may be a
+	 * struct-member access chain. the variable decoration is emitted by the
+	 * entry-point argument path; when the operand was loaded through a chain,
+	 * the validator also wants the chain's pointer id decorated. */
+	if(OP == SpvOpImageSampleWeightedQCOM) {
+		const aclspv_id_t W = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + 2u];
+		const aclspv_id_t P = s_img_load_ptr(W, CTX);
+		aclspv_wrd_t OLD = 0;
+
+		if(P && !s_img_decor_get(CTX, P
+					, (aclspv_wrd_t)SpvDecorationWeightTextureQCOM
+					, &OLD)) {
+			ae2f_ifezerr(CTX->m_count.m_decorate = aclutil_emitx_3(
+						&CTX->m_section.m_decorate
+						, CTX->m_count.m_decorate
+						, SpvOpDecorate
+						, P
+						, SpvDecorationWeightTextureQCOM)) {
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				return ACLEXPR_CARVE_NO;
+			}
+		}
+	}
 
 	/** the texel-pointer instructions return a pointer in the Image storage
 	 * class. the typed form names the sampled type; the untyped EXT form also
