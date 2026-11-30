@@ -37,12 +37,17 @@ static const char* const s_src_lines[] = {
 	"__attribute__((visibility(\"hidden\")))\n",
 	"i32 hidden_fn(i32 x) { return x + 2; }\n",
 	"i32 plain(i32 x) { return x + 3; }\n",
+	/** declared only: this module imports it, so it must never be exported,
+	 * whatever its visibility says. */
+	"__attribute__((visibility(\"default\")))\n",
+	"i32 imported_only(i32 x);\n",
 	"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 	"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
 	"void t_export(\n",
 	"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) i32* out\n",
 	") {\n",
-	"    *out = exported(1) + hidden_fn(2) + plain(3);\n",
+	"    *out = exported(1) + hidden_fn(2) + plain(3)\n",
+	"        + imported_only(4);\n",
 	"}\n",
 };
 /** C90 caps a concatenated string literal at 509 characters. */
@@ -134,14 +139,16 @@ int main(void) {
 	aclspv_wrd_t*		spv = 0;
 	aclspv_wrdcount_t	count = 0;
 
-	/** explicit export only: `exported`, not `hidden_fn` / `plain`. */
-	if(s_run(0, 1, &spv, &count))
+	/** explicit export only: `exported`, not `hidden_fn` / `plain`, plus the
+	 * import declaration. */
+	if(s_run(0, 2, &spv, &count))
 		return EXIT_FAILURE;
 
 	free(spv);
 
-	/** export-by-default: `exported` and `plain`, still not `hidden_fn`. */
-	if(s_run(ACLSPV_CTX_FLAG0_EXPORT_BY_DEFAULT, 2, &spv, &count))
+	/** export-by-default: `exported` and `plain`, still not `hidden_fn` or the
+	 * import. */
+	if(s_run(ACLSPV_CTX_FLAG0_EXPORT_BY_DEFAULT, 3, &spv, &count))
 		return EXIT_FAILURE;
 
 	{

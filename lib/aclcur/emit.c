@@ -97,13 +97,10 @@ aclspv_compile_t aclcur_emit(h_aclspv_ctx_t h_ctx) {
 
 					{
 						aclspv_wrd_t j;
-						aclspv_id_t emd[64];
-						aclspv_wrd_t ne = 0;
 
 						for(j = 0; j < h_ctx->m_num_cursor; ++j) {
 							h_aclcur_t q = &s_get_buf(h_ctx)[j];
 							aclspv_id_t head;
-							aclspv_wrd_t k;
 
 							if(q->m_class != ACLCUR_PHI
 							|| !(q->m_flag0 & aclcur_flag0_phi(ACLCUR_FLAG0_PHI_SELF))
@@ -114,17 +111,15 @@ aclspv_compile_t aclcur_emit(h_aclspv_ctx_t h_ctx) {
 							ae2f_ifezerr(head)
 								continue;
 
-							for(k = 0; k < ne; ++k)
-								if(emd[k] == head)
-									break;
-							if(k != ne)
+							/** only the head of a chain emits it: every other
+							 * member would emit the same chain twice. walking to
+							 * the head is the membership test, so no dedup set
+							 * (and no size bound) is needed. */
+							unless(head == q->m_id)
 								continue;
 
 							aclctx_err_check2(h_ctx, aclcur_phi_emit(head, h_ctx))
 								return h_ctx->m_err;
-
-							if(ne < 64)
-								emd[ne++] = head;
 						}
 					}
 

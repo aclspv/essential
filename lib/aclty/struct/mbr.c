@@ -44,6 +44,36 @@ static aclspv_bool_t s_is_opaque_member(
 	return p && p->m_class == ACLTY_ARR && aclty_is_nopod(c_id, h_ctx);
 }
 
+/** the base alignment a member takes under STD140.
+ *
+ * std140 pads the base alignment of a STRUCTURE, an ARRAY and a MATRIX up
+ * to that of a vec4; a scalar or a vector keeps the alignment its own type
+ * carries (a vec3 is already a vec4 slot, a vec2 is not). the answer belongs
+ * to THIS layout: the member type's `m_alignof` is a property of the type
+ * and is never rewritten here — the same type may sit in a std430 struct
+ * next to this one. */
+static aclspv_wrd_t s_std140_mbr_align(
+		const aclspv_id_t	c_id,
+		const aclspv_wrd_t	c_align,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	const aclty_t* ae2f_restrict p = aclty_find(c_id, h_ctx);
+
+	unless(p)
+		return c_align;
+
+	switch((aclspv_wrd_t)p->m_class) {
+		case ACLTY_STRUCT:
+		case ACLTY_ARR:
+		case ACLTY_MAT:
+			return c_align > 16 ? c_align : 16;
+
+		case ACLTY_VEC:
+		default:
+			return c_align;
+	}
+}
+
 ae2f_ccpure static aclty_t* s_get_last_mbr(aclty_t* ae2f_restrict rd_mbr, h_aclspv_ctx_t h_ctx) {
 	while(rd_mbr->m_info.m_struct_mbr.m_nxt)
 	{
@@ -324,6 +354,7 @@ aclty_t* aclty_add_struct_mbr_std430(
 
 	aclspv_wrd_t new_algn = aclty_getalign(c_id, h_ctx);
 	aclconst_specsz new_sz = aclty_getsize(c_id, h_ctx);
+	aclspv_id_t id_mbr;
 
 	/** an opaque resource handle or descriptor array cannot sit in a struct. */
 	if(s_is_opaque_member(c_id, h_ctx)) {
@@ -343,13 +374,22 @@ aclty_t* aclty_add_struct_mbr_std430(
 		rdwr_struct->m_field0 |= ACLTY_FIELD0_NOPOD;
 	}
 
+	/** every call that mints a type or a constant may GROW the arena and move
+	 * every node. an `aclty_t*` is a BORROWED view: after such a call the node
+	 * is taken again from `pad` (the struct) or from `id_mbr` (the member). */
+	{
+		const aclspv_wrd_t algn = rdwr_struct->m_alignof < new_algn
+			? new_algn
+			: rdwr_struct->m_alignof;
+		aclconst_specsz sz;
 
-	rdwr_struct->m_alignof = rdwr_struct->m_alignof < new_algn
-		? new_algn
-		: rdwr_struct->m_alignof
-		;
+		rdwr_struct->m_alignof = algn;
 
-	rdwr_struct->m_sizeof = aclconst_alignup1(rdwr_struct->m_sizeof, rdwr_struct->m_alignof, h_ctx);
+		sz = aclconst_alignup1(rdwr_struct->m_sizeof, algn, h_ctx);
+		rdwr_struct = &__get_type_uniques(h_ctx)[pad];
+		rdwr_struct->m_sizeof = sz;
+	}
+
 	{
 		const aclspv_id_t	C_ID_STRUCT = rdwr_struct->m_type_id;
 		const aclspv_wrd_t	C_IDX
@@ -358,18 +398,25 @@ aclty_t* aclty_add_struct_mbr_std430(
 		ae2f_ifezerr(mbr = aclty_struct_add_mbr(rdwr_struct, c_id, h_ctx))
 			return 0;
 
+		/** the member is a node in the SAME arena: keep its id, not the
+		 * pointer, across the matrix decoration below. */
+		id_mbr = mbr->m_type_id;
+
 		ae2f_ifezerr(s_cfg_mbr_mat(C_ID_STRUCT, C_IDX, c_id, c_row, h_ctx))
 			return 0;
 	}
 
 	rdwr_struct = &__get_type_uniques(h_ctx)[pad];
+	ae2f_ifezerr(mbr = aclty_find(id_mbr, h_ctx))
+		return 0;
 
 	mbr->m_info.m_struct_mbr.m_pad = rdwr_struct->m_sizeof;
 
 #if	1
 	{
-		aclspv_id_t id_mbr = mbr->m_type_id;
+		aclspv_id_t id_mdcr;
 		aclty_t* ae2f_restrict mdcr;
+
 		ae2f_ifezerr(mdcr = aclty_cfg_struct_mdcr(mbr
 				, mbr->m_info.m_struct_mbr.m_pad.m_id
 				? SpvDecorationOffsetIdEXT
@@ -377,8 +424,13 @@ aclty_t* aclty_add_struct_mbr_std430(
 				, h_ctx
 				)) return 0;
 
+		id_mdcr = mdcr->m_type_id;
+
 		rdwr_struct = &__get_type_uniques(h_ctx)[pad];
-		mbr = aclty_find(id_mbr, h_ctx);
+		ae2f_ifezerr(mbr = aclty_find(id_mbr, h_ctx))
+			return 0;
+		ae2f_ifezerr(mdcr = aclty_find(id_mdcr, h_ctx))
+			return 0;
 
 		mdcr->m_info.m_dcr.m_num_oprnd = 1;
 		mdcr->m_info.m_dcr.m_oprnd[0] = mbr->m_info.m_struct_mbr.m_pad.m_id 
@@ -395,6 +447,7 @@ aclty_t* aclty_add_struct_mbr_std430(
 #endif
 
 	{
+		const aclconst_specsz sz = rdwr_struct->m_sizeof;
 		aclconst_specsz add;
 
 #define	__ADD(r, c_x, c_y)								\
@@ -406,11 +459,12 @@ aclty_t* aclty_add_struct_mbr_std430(
 		_aclconst_specsize_op2(L
 				, add
 				, new_sz
-				, rdwr_struct->m_sizeof
+				, sz
 				, SpvOpIAdd
 				, __ADD
 				, h_ctx);
 
+		rdwr_struct = &__get_type_uniques(h_ctx)[pad];
 		rdwr_struct->m_sizeof = add;
 
 		dbg_prefix(a);
@@ -423,16 +477,30 @@ aclty_t* aclty_add_struct_mbr_std430(
 #undef	__ADD
 	}
 
-	rdwr_struct->m_sizeof = aclconst_alignup1(rdwr_struct->m_sizeof, rdwr_struct->m_alignof, h_ctx);
+	{
+		const aclconst_specsz sz = rdwr_struct->m_sizeof;
+		const aclspv_wrd_t algn = rdwr_struct->m_alignof;
+		aclconst_specsz fin;
+
+		fin = aclconst_alignup1(sz, algn, h_ctx);
+		rdwr_struct = &__get_type_uniques(h_ctx)[pad];
+		rdwr_struct->m_sizeof = fin;
+	}
+
+	ae2f_ifezerr(mbr = aclty_find(id_mbr, h_ctx))
+		return 0;
 
 	return mbr;
 }
 #endif
 
 /** @see aclty_add_struct_mbr_std140 in ./mbr.h — the STD140 rules: the
- * offset is the aligned size so far, and a struct | vector | array | matrix
- * member is aligned to 16. this is also where an OPAQUE member poisons the
- * struct: a type with no memory layout cannot sit in one. */
+ * offset is the aligned size so far, and a struct | array | matrix member is
+ * aligned to 16 while a scalar or vector keeps its own alignment (`vec2` stays
+ * an 8-byte slot, `vec3` is already a 16-byte one). the member type itself is
+ * never rewritten: its alignment belongs to the type, not to this layout.
+ * this is also where an OPAQUE member poisons the struct: a type with no
+ * memory layout cannot sit in one. */
 aclty_t* aclty_add_struct_mbr_std140(
 		aclty_t* ae2f_restrict rdwr_struct,
 		aclspv_id_t c_id,
@@ -443,6 +511,7 @@ aclty_t* aclty_add_struct_mbr_std140(
 
 	aclspv_wrd_t new_algn = aclty_getalign(c_id, h_ctx);
 	aclconst_specsz new_sz = aclty_getsize(c_id, h_ctx);
+	aclspv_id_t id_mbr;
 
 	/** an opaque resource handle or descriptor array cannot sit in a struct. */
 	if(s_is_opaque_member(c_id, h_ctx)) {
@@ -462,33 +531,25 @@ aclty_t* aclty_add_struct_mbr_std140(
 		rdwr_struct->m_field0 |= ACLTY_FIELD0_NOPOD;
 	}
 
-
-	rdwr_struct->m_alignof = rdwr_struct->m_alignof < new_algn
-		? new_algn
-		: rdwr_struct->m_alignof
-		;
-
+	/** every call that mints a type or a constant may GROW the arena and move
+	 * every node. an `aclty_t*` is a BORROWED view: after such a call the node
+	 * is taken again from `pad` (the struct) or from `id_mbr` (the member). */
 	{
-		aclty_t* ae2f_restrict mbrty = aclty_find(c_id, h_ctx);
-		/** builtin ids (< ACLSPV_ID_END) have no type node: nothing to bump. */
-		ae2f_ifnezerr(mbrty)
-		switch((aclspv_wrd_t)mbrty->m_class) {
-			case ACLTY_STRUCT:
-			case ACLTY_VEC:
-			case ACLTY_ARR:
-			case ACLTY_MAT:
-				mbrty->m_alignof = mbrty->m_alignof > 16
-					? mbrty->m_alignof
-					: 16;
-				break;
+		const aclspv_wrd_t c_mbr_algn = s_std140_mbr_align(c_id, new_algn, h_ctx);
 
-			case ACLTY_NBAR:
-			default:
-				break;
-		}
+		rdwr_struct->m_alignof = rdwr_struct->m_alignof < c_mbr_algn
+			? c_mbr_algn
+			: rdwr_struct->m_alignof;
 	}
 
-	rdwr_struct->m_sizeof = aclconst_alignup1(rdwr_struct->m_sizeof, rdwr_struct->m_alignof, h_ctx);
+	{
+		aclconst_specsz sz;
+
+		sz = aclconst_alignup1(rdwr_struct->m_sizeof, rdwr_struct->m_alignof, h_ctx);
+		rdwr_struct = &__get_type_uniques(h_ctx)[pad];
+		rdwr_struct->m_sizeof = sz;
+	}
+
 	{
 		const aclspv_id_t	C_ID_STRUCT = rdwr_struct->m_type_id;
 		const aclspv_wrd_t	C_IDX
@@ -497,31 +558,44 @@ aclty_t* aclty_add_struct_mbr_std140(
 		ae2f_ifezerr(mbr = aclty_struct_add_mbr(rdwr_struct, c_id, h_ctx))
 			return 0;
 
+		/** the member is a node in the SAME arena: keep its id, not the
+		 * pointer, across the matrix decoration below. */
+		id_mbr = mbr->m_type_id;
+
 		ae2f_ifezerr(s_cfg_mbr_mat(C_ID_STRUCT, C_IDX, c_id, c_row, h_ctx))
 			return 0;
 	}
 
 	rdwr_struct = &__get_type_uniques(h_ctx)[pad];
+	ae2f_ifezerr(mbr = aclty_find(id_mbr, h_ctx))
+		return 0;
 
 	mbr->m_info.m_struct_mbr.m_pad = rdwr_struct->m_sizeof;
 
 #if	1
 	{
-		aclspv_id_t id_mbr = mbr->m_type_id;
+		aclspv_id_t id_mdcr;
 		aclty_t* ae2f_restrict mdcr;
+
 		ae2f_ifezerr(mdcr = aclty_cfg_struct_mdcr(mbr
-				, mbr->m_info.m_struct_mbr.m_pad.m_id ? SpvDecorationOffsetIdEXT : SpvDecorationOffset
+				, mbr->m_info.m_struct_mbr.m_pad.m_id
+				? SpvDecorationOffsetIdEXT
+				: SpvDecorationOffset
 				, h_ctx
 				)) return 0;
 
+		id_mdcr = mdcr->m_type_id;
+
 		rdwr_struct = &__get_type_uniques(h_ctx)[pad];
-		mbr = aclty_find(id_mbr, h_ctx);
+		ae2f_ifezerr(mbr = aclty_find(id_mbr, h_ctx))
+			return 0;
+		ae2f_ifezerr(mdcr = aclty_find(id_mdcr, h_ctx))
+			return 0;
 
 		mdcr->m_info.m_dcr.m_num_oprnd = 1;
 		mdcr->m_info.m_dcr.m_oprnd[0] = mbr->m_info.m_struct_mbr.m_pad.m_id 
 			? mbr->m_info.m_struct_mbr.m_pad.m_id
 			: mbr->m_info.m_struct_mbr.m_pad.m_lit.m_wrd;
-
 
 		dbg_prefix(a);
 		dbg_call(fprintf, (stderr, "struct %u pad calculation (std140): %u %u\n"
@@ -533,6 +607,7 @@ aclty_t* aclty_add_struct_mbr_std140(
 #endif
 
 	{
+		const aclconst_specsz sz = rdwr_struct->m_sizeof;
 		aclconst_specsz add;
 
 #define	__ADD(r, c_x, c_y)								\
@@ -544,13 +619,13 @@ aclty_t* aclty_add_struct_mbr_std140(
 		_aclconst_specsize_op2(L
 				, add
 				, new_sz
-				, rdwr_struct->m_sizeof
+				, sz
 				, SpvOpIAdd
 				, __ADD
 				, h_ctx);
 
+		rdwr_struct = &__get_type_uniques(h_ctx)[pad];
 		rdwr_struct->m_sizeof = add;
-
 
 		dbg_prefix(a);
 		dbg_call(fprintf, (stderr, "struct %u pad recalculated (std140): %u %u\n"
@@ -562,7 +637,19 @@ aclty_t* aclty_add_struct_mbr_std140(
 #undef	__ADD
 	}
 
-	rdwr_struct->m_sizeof = aclconst_alignup1(rdwr_struct->m_sizeof, rdwr_struct->m_alignof, h_ctx);
+	{
+		const aclconst_specsz sz = rdwr_struct->m_sizeof;
+		const aclspv_wrd_t algn = rdwr_struct->m_alignof;
+		aclconst_specsz fin;
+
+		fin = aclconst_alignup1(sz, algn, h_ctx);
+		rdwr_struct = &__get_type_uniques(h_ctx)[pad];
+		rdwr_struct->m_sizeof = fin;
+	}
+
+	ae2f_ifezerr(mbr = aclty_find(id_mbr, h_ctx))
+		return 0;
+
 	return mbr;
 }
 
@@ -574,6 +661,7 @@ aclty_t* aclty_add_struct_mbr_un(
 		h_aclspv_ctx_t h_ctx) {
 	aclspv_wrd_t new_algn = aclty_getalign(c_id, h_ctx);
 	aclconst_specsz new_sz = (aclty_getsize(c_id, h_ctx));
+	aclspv_wrd_t pad = (aclspv_wrd_t)(rdwr_struct - __get_type_uniques(h_ctx));
 
 	if(s_is_opaque_member(c_id, h_ctx)) {
 		err_puts("an opaque resource cannot be a struct member");
@@ -595,6 +683,7 @@ aclty_t* aclty_add_struct_mbr_un(
 	rdwr_struct->m_alignof = rdwr_struct->m_alignof < new_algn ? new_algn : rdwr_struct->m_alignof;
 
 	{
+		const aclconst_specsz sz = rdwr_struct->m_sizeof;
 		aclconst_specsz cnd, gt;
 
 #define	__GT(r, c_x, c_y)								\
@@ -606,7 +695,7 @@ aclty_t* aclty_add_struct_mbr_un(
 		_aclconst_specsize_op2_bool(L
 				, cnd
 				, new_sz
-				, rdwr_struct->m_sizeof
+				, sz
 				, SpvOpUGreaterThan
 				, __GT
 				, h_ctx);
@@ -615,10 +704,11 @@ aclty_t* aclty_add_struct_mbr_un(
 				, gt
 				, cnd
 				, new_sz
-				, rdwr_struct->m_sizeof
+				, sz
 				, h_ctx
 				);
 
+		rdwr_struct = &__get_type_uniques(h_ctx)[pad];
 		rdwr_struct->m_sizeof = gt;
 
 		dbg_prefix(a);
@@ -631,11 +721,20 @@ aclty_t* aclty_add_struct_mbr_un(
 #undef	__GT
 	}
 
-	rdwr_struct->m_sizeof = aclconst_alignup1(rdwr_struct->m_sizeof, rdwr_struct->m_alignof, h_ctx);
+	{
+		const aclconst_specsz sz = rdwr_struct->m_sizeof;
+		const aclspv_wrd_t algn = rdwr_struct->m_alignof;
+		aclconst_specsz fin;
+
+		fin = aclconst_alignup1(sz, algn, h_ctx);
+		rdwr_struct = &__get_type_uniques(h_ctx)[pad];
+		rdwr_struct->m_sizeof = fin;
+	}
 
 	{
 		typedef aclty_t* ae2f_restrict pcxtp_t;
 		pcxtp_t mbr, mbr_offset;
+		aclspv_id_t id_mbr;
 
 		ae2f_ifezerr(mbr = aclty_struct_add_mbr(rdwr_struct, c_id, h_ctx))
 			return 0;
@@ -644,6 +743,8 @@ aclty_t* aclty_add_struct_mbr_un(
 
 		mbr->m_info.m_struct_mbr.m_pad.m_id = 0;
 		mbr->m_info.m_struct_mbr.m_pad.m_lit.m_max = 0;
+
+		id_mbr = mbr->m_type_id;
 
 #if	1
 		ae2f_ifezerr(mbr_offset = aclty_cfg_struct_mdcr(mbr, SpvDecorationOffset, h_ctx))
@@ -654,6 +755,9 @@ aclty_t* aclty_add_struct_mbr_un(
 #endif
 
 #undef	rdwr_struct
+
+		ae2f_ifezerr(mbr = aclty_find(id_mbr, h_ctx))
+			return 0;
 
 		return mbr;
 	}

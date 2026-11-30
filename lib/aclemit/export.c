@@ -68,10 +68,14 @@ static aclspv_compile_t s_cache(h_aclspv_ctx_t h_ctx) {
 				continue;
 
 			/** only an emitted definition has an OpFunction to decorate. */
-			unless(p_sym->m_flag0 & (aclspv_wrd_t)(
+			{
+				const aclspv_wrd_t c_emitted = (aclspv_wrd_t)(
 						aclsym_fn_flag0(ACLSYM_FN_FLAG0_DEFINED)
-						| ACLSYM_FN_FLAG0_NAMED))
-				continue;
+						| aclsym_fn_flag0(ACLSYM_FN_FLAG0_EMITTED));
+
+				unless((p_sym->m_flag0 & c_emitted) == c_emitted)
+					continue;
+			}
 
 			c_export = (aclspv_bool_t)(
 					(p_sym->m_flag0

@@ -371,7 +371,10 @@ static aclspv_compile_t s_arg_ty(
 	aclspv_id_t var_type_id = 0;
 	aclspv_id_t var_elm_type_id = 0;
 
+	/** this call site has a storage class but no layout of its own: leave the
+	 * layout ABSENT so `aclty_mk_by_cursor_default3` applies the fallback. */
 	CFG.m_storage_class = (enum SpvStorageClass_)storage_class;
+	CFG.m_layout = ACLSPV_LAYOUT_MAX;
 
 	switch(storage_class) {
 		default:

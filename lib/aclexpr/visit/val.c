@@ -251,7 +251,15 @@ aclexpr_visit_lbl_t aclexpr_visit_op0_val(
 					return c_lbl_fail;
 				}
 
-				ae2f_ifezerr(TY = aclty_mk_by_cursor_default2(C.m_child, h_ctx)) {
+				/** sizeof has no declaration of its own to read a layout
+				 * from, so it starts from the default INITIAL value. the `_cfg`
+				 * entry is where a later pass writes the enclosing
+				 * expression's layout; the fallback still lives in
+				 * `aclty_mk_by_cursor_default3`. */
+				ae2f_ifezerr(TY = aclty_mk_by_cursor_default2_cfg(
+							C.m_child
+							, h_ctx
+							, aclty_mk_by_default_default(h_ctx))) {
 					err_puts("[visit::0::val] sizeof operand type is unresolved");
 					return c_lbl_fail;
 				}

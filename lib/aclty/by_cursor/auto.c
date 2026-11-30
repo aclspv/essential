@@ -25,6 +25,22 @@
 
 #include <aclattr/layout.h>
 
+aclty_mk_by_cursor_default_t ae2f_ccpure aclty_mk_by_default_default(
+		const h_aclspv_ctx_t h_ctx
+		) {
+	aclty_mk_by_cursor_default_t R;
+
+	/** a context-specific default would be read from h_ctx here. there is
+	 * none yet, so std430 is the answer the compiler has always used. this
+	 * is a value to START from, never one to impose on a caller. */
+	(void)h_ctx;
+
+	R.m_storage_class	= SpvStorageClassMax;
+	R.m_layout		= ACLSPV_LAYOUT_STD430;
+
+	return R;
+}
+
 aclspv_id_t aclty_mk_by_cursor_default3(
 		const CXCursor				c_cursor,
 		const CXType				c_type,
@@ -32,12 +48,19 @@ aclspv_id_t aclty_mk_by_cursor_default3(
 		const aclty_mk_by_cursor_default_t	c_cfg
 		) {
 	aclty_layout_t layout = aclattr_get_layout(c_cursor, c_type, h_ctx);
+	const aclty_mk_by_cursor_default_t d = aclty_mk_by_default_default(h_ctx);
 
 	aclctx_err_check(h_ctx)
 		return 0;
 
+	/** the declaration wins; a caller that names a layout comes next. the
+	 * default is only the FALLBACK for a context that names none — it never
+	 * replaces a value the caller supplied. */
 	if(layout == ACLSPV_LAYOUT_MAX)
-		layout = ACLSPV_LAYOUT_STD430;	/** default */
+		layout = c_cfg.m_layout;
+
+	if(layout == ACLSPV_LAYOUT_MAX)
+		layout = d.m_layout;
 
 	/*** defualt layout is std430 */
 	switch(layout) {

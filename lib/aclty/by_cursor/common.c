@@ -67,16 +67,32 @@ static enum CXChildVisitResult s_field_visit(CXCursor c, ae2f_unused CXCursor c_
 			, h_visit->m_info
 			);
 
+	/** a failed type must not reach the member: 0 is builtin void, not a
+	 * type this field can carry. the visitor cannot report a value, so it
+	 * stops the walk and leaves the reason in the context. */
+	ae2f_ifezerr(TYID) {
+		_aclctx_err(h_visit->m_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return CXChildVisit_Break;
+	}
+
 	FIELD_PTR = aclty_find(h_visit->m_struct, h_visit->m_ctx);
+
+	ae2f_ifezerr(FIELD_PTR) {
+		_aclctx_err(h_visit->m_ctx, ACLSPV_COMPILE_CXTP_ZERO);
+		return CXChildVisit_Break;
+	}
 
 	/** the member's matrix major order is the FIELD's, so it is read here
 	 * where the declaration is still in hand, and handed to the add — the
 	 * matrix memory shape is a member decoration, decided there. */
-	h_visit->m_info->m_add_struct_mbr(
+	ae2f_ifezerr(h_visit->m_info->m_add_struct_mbr(
 			FIELD_PTR
 			, TYID
 			, aclattr_matmgr_row(c, TY)
-			, h_visit->m_ctx);
+			, h_visit->m_ctx)) {
+		_aclctx_err(h_visit->m_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return CXChildVisit_Break;
+	}
 
 	return CXChildVisit_Continue;
 }
@@ -534,7 +550,10 @@ aclspv_id_t aclty_mk_untyped_data_by_cursor(
 		return 0;
 	}
 
+	/** no storage class and no layout to name: leave both ABSENT so the
+	 * fallback applies inside `aclty_mk_by_cursor_default3`. */
 	CFG.m_storage_class = SpvStorageClassMax;
+	CFG.m_layout = ACLSPV_LAYOUT_MAX;
 	DT = aclty_mk_by_cursor_default3(
 			C.m_field
 			, clang_getCursorType(C.m_field)

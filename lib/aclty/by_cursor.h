@@ -57,7 +57,23 @@ aclty_id_t aclty_mk_by_cursor(
  * `SpvStorageClassMax` means "not specified". */
 typedef struct {
 	enum SpvStorageClass_	m_storage_class;
+
+	/** the layout the caller wants when the declaration names none.
+	 * `ACLSPV_LAYOUT_MAX` means "use the context default"
+	 * (`aclty_mk_by_default_default`). */
+	aclty_layout_t		m_layout;
 } aclty_mk_by_cursor_default_t;
+
+/** the default (and initial) `aclty_mk_by_cursor_default_t` for h_ctx.
+ *
+ * it is a FALLBACK, not a policy: nothing here overrides a value the caller
+ * or the declaration supplied. a no-input entry point starts from it, and
+ * `aclty_mk_by_cursor_default3` asks it only when neither the declaration
+ * nor the caller named a layout. the context is where a user configuration
+ * would be read from; it is ignored for now and std430 is the default (the
+ * value this code has always fallen back to). */
+aclty_mk_by_cursor_default_t ae2f_ccpure aclty_mk_by_default_default(
+		const h_aclspv_ctx_t h_ctx);
 
 /** the image type an `aclspv_img(...)` carrier names, even when the carrier
  * also carries `aclspv_untyped_ptr`. used for OpUntypedVariableKHR's data
@@ -79,22 +95,44 @@ ae2f_inline_f static aclspv_id_t aclty_mk_by_cursor_default(
 		const CXType		c_type,
 		const h_aclspv_ctx_t	h_ctx
 		) {
-	{
-		aclty_mk_by_cursor_default_t CFG;
-		CFG.m_storage_class = SpvStorageClassMax;
-		return aclty_mk_by_cursor_default3(
-				c_cursor
-				, c_type
-				, h_ctx
-				, CFG);
-	}
+	/** the existing no-input entry: it starts from the initial value. */
+	const aclty_mk_by_cursor_default_t CFG
+		= aclty_mk_by_default_default(h_ctx);
+
+	return aclty_mk_by_cursor_default3(
+			c_cursor
+			, c_type
+			, h_ctx
+			, CFG);
+}
+
+/** build the type a cursor names with an explicit by-cursor context.
+ *
+ * this is the entry a value-only query (`sizeof`) uses: it has no declaration
+ * of its own to read a layout from, so the caller hands the context in. today
+ * the only context is the default; the point of the separate entry is that a
+ * later `sizeof` can pass the layout of the expression it sits in without
+ * changing `aclty_mk_by_cursor_default2`'s callers. */
+ae2f_inline_f static aclspv_id_t aclty_mk_by_cursor_default2_cfg(
+		const CXCursor		c_cur,
+		const h_aclspv_ctx_t	h_ctx,
+		const aclty_mk_by_cursor_default_t c_cfg
+		) {
+	return aclty_mk_by_cursor_default3(
+			c_cur
+			, clang_getCursorType(c_cur)
+			, h_ctx
+			, c_cfg);
 }
 
 ae2f_inline_f static aclty_id_t aclty_mk_by_cursor_default2(
 		const CXCursor		c_cur,
 		const h_aclspv_ctx_t	h_ctx
 		) {
-	return aclty_mk_by_cursor_default(c_cur, clang_getCursorType(c_cur), h_ctx);
+	return aclty_mk_by_cursor_default2_cfg(
+			c_cur
+			, h_ctx
+			, aclty_mk_by_default_default(h_ctx));
 }
 
 #endif
