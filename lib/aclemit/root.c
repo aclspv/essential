@@ -62,7 +62,7 @@ ae2f_extern enum CXChildVisitResult aclemit_root(
 	return (CTX->m_work_nxt
 			= (h_parent.kind == CXCursor_FunctionDecl
 				&& s_is_kernel(h_parent))
-			? aclemit_fndecl_entp
+			? aclemit_fndecl_entp(CTX)
 			: aclemit_fndecl_norm
 	       )(h_cur, h_parent, CTX->m_work_data);
 

@@ -794,7 +794,7 @@ static aclspv_compile_t s_arg_ty(
  * they are local to this stage.
  * ───────────────────────────────────────────────────────────────────── */
 static aclspv_compile_t s_arg_var(
-		struct aclemit_fndecl_entp_arg_data* ae2f_restrict DAT,
+		struct aclemit_fndecl_entp_arg_data_vk* ae2f_restrict DAT,
 		CXCursor h_cur,
 		aclspv_wrd_t c_storage_class,
 		aclspv_id_t c_var_elm_type_id,
@@ -1154,7 +1154,7 @@ static aclspv_compile_t s_arg_var(
  * from 1.4 on every global (except PushConstant) must be listed.
  * ───────────────────────────────────────────────────────────────────── */
 static aclspv_compile_t s_arg_iface(
-		struct aclemit_fndecl_entp_arg_data* ae2f_restrict DAT,
+		struct aclemit_fndecl_entp_arg_data_vk* ae2f_restrict DAT,
 		aclspv_wrd_t c_storage_class,
 		aclspv_id_t c_var_id
 		) {
@@ -1210,7 +1210,7 @@ static aclspv_compile_t s_arg_iface(
  * the shared block instead (R1 packing view -> per-argument leaf).
  * ───────────────────────────────────────────────────────────────────── */
 static aclspv_compile_t s_arg_reg(
-		struct aclemit_fndecl_entp_arg_data* ae2f_restrict DAT,
+		struct aclemit_fndecl_entp_arg_data_vk* ae2f_restrict DAT,
 		CXCursor h_cur,
 		aclspv_wrd_t c_storage_class,
 		aclspv_id_t c_var_id,
@@ -1361,13 +1361,13 @@ static aclspv_bool_t s_arg_pointee_const(CXType c_ty) {
  * points to. the four stages above each walk the storage class once
  * instead of one switch carrying the whole pipeline.
  * ───────────────────────────────────────────────────────────────────── */
-enum CXChildVisitResult aclemit_fndecl_entp_arg(
+enum CXChildVisitResult aclemit_fndecl_entp_arg_vk(
 		CXCursor h_cur,
 		ae2f_unused CXCursor h_parent,
 		CXClientData ae2f_restrict h_data
 		) {
 	CXType PARAM_TY;
-	struct aclemit_fndecl_entp_arg_data* ae2f_restrict DAT = h_data;
+	struct aclemit_fndecl_entp_arg_data_vk* ae2f_restrict DAT = h_data;
 	aclspv_compile_t RET;
 
 	/** per-argument values, threaded through the four stages below */

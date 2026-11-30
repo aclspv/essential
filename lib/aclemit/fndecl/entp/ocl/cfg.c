@@ -227,7 +227,7 @@ ERR:
 	return CXChildVisit_Break;
 }
 
-aclsym_entp_t aclemit_fndecl_entp_cfg(CXCursor h_parent, h_aclspv_ctx_t CTX) {
+aclsym_entp_t aclemit_fndecl_entp_cfg_ocl(CXCursor h_parent, h_aclspv_ctx_t CTX) {
 	CXString		NAME;
 	struct	aclattr_wrkgroup_prm	XYZ;
 	enum SpvExecutionModel_	EXEC_MODEL = SpvExecutionModelMax;
@@ -260,10 +260,13 @@ aclsym_entp_t aclemit_fndecl_entp_cfg(CXCursor h_parent, h_aclspv_ctx_t CTX) {
 
 	clang_visitChildren(h_parent, s_attr_execmodel, &EXEC_MODEL);
 
-	if(EXEC_MODEL == SpvExecutionModelMax)
-		EXEC_MODEL = SpvExecutionModelGLCompute;	/** fallback */
+	if(EXEC_MODEL != SpvExecutionModelKernel) {
+		err_puts("an OpenCL entry point must use the Kernel execution model");
+		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
+		goto LBL_ABRT;
+	}
 
-	if(EXEC_MODEL == SpvExecutionModelGLCompute || EXEC_MODEL == SpvExecutionModelKernel) {
+	{
 		XYZ.m_0  = 0;
 		XYZ.m_1  = 0;
 		XYZ.m_2  = 0;
@@ -355,23 +358,15 @@ aclsym_entp_t aclemit_fndecl_entp_cfg(CXCursor h_parent, h_aclspv_ctx_t CTX) {
 
 #endif
 
-	/** OpExecMode: GLCompute must name its workgroup size; Kernel may omit
-	 * it, and then nothing is emitted. an execmode LocalSize already emitted
-	 * above wins and is not duplicated. */
-	if((EXEC_MODEL == SpvExecutionModelGLCompute
-				|| EXEC_MODEL == SpvExecutionModelKernel)
-			&& !c_localsize) {
+	/** OpExecMode: Kernel may omit its workgroup size. an explicit
+	 * `aclspv_wrkgroup_size` / `_id` emits LocalSize; an execmode LocalSize
+	 * already emitted above wins and is not duplicated. */
+	if(!c_localsize) {
 		const aclspv_bool_t c_has_wrkgroup = (aclspv_bool_t)(
 				XYZ.m_flag_specid
 				|| XYZ.m_0 || XYZ.m_1 || XYZ.m_2);
 
-		if(!c_has_wrkgroup) {
-			if(EXEC_MODEL == SpvExecutionModelGLCompute) {
-				err_puts("a GLCompute entry point must declare a workgroup size");
-				_aclctx_err(CTX, ACLSPV_COMPILE_WORKGROUP_SIZE_MISSING);
-				goto LBL_ABRT;
-			}
-		} else {
+		if(c_has_wrkgroup) {
 			ae2f_expected_but_else(CTX->m_count.m_execmode = aclutil_emitx_6(
 						&CTX->m_section.m_execmode
 						, CTX->m_count.m_execmode

@@ -346,7 +346,7 @@ static aclspv_compile_t s_emit(struct s_pending* c_it, h_aclspv_ctx_t h_ctx) {
 	h_ctx->m_work_nxt	= aclemit_root;
 
 	if(c_it->m_entry)
-		(void)aclemit_fndecl_entp(c_it->m_body, c_it->m_fn, h_ctx);
+		(void)aclemit_fndecl_entp(h_ctx)(c_it->m_body, c_it->m_fn, h_ctx);
 	else
 		(void)aclemit_fndecl_norm(c_it->m_body, c_it->m_fn, h_ctx);
 

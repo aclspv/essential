@@ -22,6 +22,6 @@
 #include <aclspv.h>
 #include <aclsym/entp.h>
 
-aclsym_entp_t aclemit_fndecl_entp_cfg(CXCursor h_parent, h_aclspv_ctx_t CTX);
+aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX);
 
 #endif

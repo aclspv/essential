@@ -16,23 +16,29 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#ifndef	aclemit_fndecl_entp_args_h
-#define aclemit_fndecl_entp_args_h
+#ifndef	aclemit_fndecl_entp_args_ocl_h
+#define	aclemit_fndecl_entp_args_ocl_h
 
 #include <aclspv.h>
 #include <aclsym/entp.h>
 
-struct	aclemit_fndecl_entp_arg_data {
+struct	aclemit_fndecl_entp_arg_data_ocl {
+	/** semantic function type the parameters belong to. */
+	aclspv_id_t		m_fn_ty;
 
-	aclspv_wrd_t		m_idx_entp_buf_count;
-
-	/** @brief context */
+	/** context */
 	h_aclspv_ctx_t		m_ctx;
 
 	aclsym_entp_t		m_entp;
+
+	/** source-order parameter index. */
+	aclspv_wrd_t		m_idx;
 };
 
-
-enum CXChildVisitResult aclemit_fndecl_entp_arg(CXCursor h_cur, CXCursor h_parent, CXClientData ae2f_restrict h_data);
+enum CXChildVisitResult aclemit_fndecl_entp_arg_ocl(
+		CXCursor h_cur,
+		CXCursor h_parent,
+		CXClientData ae2f_restrict h_data
+		);
 
 #endif
