@@ -307,7 +307,17 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_init_ctx(
 		return i_ctx->m_err;
 	}
 
-	aclmemzero(i_ctx->m_ctx_slave, sizeof(*i_ctx->m_ctx_slave));
+	{
+		/** `s_ctx_malloc` records the block in the slave: keep the record
+		 * across the zero below, or `aclspv_fini_ctx` has nothing to free. */
+		void* const base = i_ctx->m_ctx_slave->m_ctx_base;
+		const aclspv_wrd_t sz = i_ctx->m_ctx_slave->m_ctx_sz;
+
+		aclmemzero(i_ctx->m_ctx_slave, sizeof(*i_ctx->m_ctx_slave));
+		i_ctx->m_ctx_slave->m_ctx_base = base;
+		i_ctx->m_ctx_slave->m_ctx_sz = sz;
+	}
+
 	i_ctx->m_ctx_slave->m_usrcfg = i_ctx->m_usrcfg;
 	i_ctx->m_ctx_slave->m_usrcfg.m_is_slave = 1;
 	/** the same id base as the main context: a sub-context builds real
