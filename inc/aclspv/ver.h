@@ -21,5 +21,6 @@
 
 #include "./ver/spv.h"
 #include "./ver/vk.h"
+#include "./ver/ocl.h"
 
 #endif
