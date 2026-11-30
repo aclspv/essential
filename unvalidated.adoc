@@ -1,0 +1,81 @@
+= unvalidated modules
+
+[WARNING]
+====
+this file is the single place for tests that COMPILE a module but are not fed
+to `spirv-val` yet. do not add a new compile-only test without a row here.
+====
+
+== why a test is here
+
+a test is registered with `ae2f_CoreTestTentVerbose` instead of
+`aclspv_CoreTestTentVerbose` when the installed validator cannot accept the
+module yet, or when the emitted module is known not to be valid and is kept
+compile-only until the lowering is fixed. the CTest test still runs the
+compiler and checks the module shape/counts; it simply has no validator fixture.
+
+a row leaves this file only when all of these hold:
+
+. `spirv-val` accepts the module.
+. the test is moved to a validator-registered directory or its registration is
+  changed to `aclspv_CoreTestTentVerbose`.
+. the expected opcode/count checks still pass.
+
+== toolbox baseline
+
+[cols="1,3",options="header"]
+|===
+| component | observed baseline
+| `spirv-val`
+| SPIRV-Tools v2026.5; supports SPIR-V 1.0 through 1.6, but its capability table
+  in this environment does not know QCOM vector-image capability 4509.
+| `SPIRV-Headers`
+| `SPV_VERSION 0x10600`, `SPV_REVISION 1`. the compiler carries local fallbacks
+  for the newest QCOM/INTEL spellings, so the library can emit them even when
+  the installed validator cannot name them.
+|===
+
+== compile-only tests
+
+[cols="2,2,5",options="header"]
+|===
+| test | family | reason
+| `test/img-vendor/img-vendor.1.0.c`
+| QCOM vector, QCOM gather, NV, INTEL, VME
+| the first validator failure is `Invalid capability operand: 4509`
+  (`VectorImageOperationsQCOM`). the file also exercises VME and the latest
+  QCOM gather spellings, whose validator support is newer than the installed
+  tools. keep as compile-only until the toolchain catches up; then split the
+  file per family so a failure names the family.
+| `test/img-vendor/img-qcom-decor.1.0.c`
+| QCOM decorations
+| the current validator rejection is a TYPE ORDERING defect in the emitted
+  module (`%_ptr_StorageBuffer_27` names `%27` before `%27` is defined), not a
+  missing QCOM capability. this is therefore a lowering bug first; do not
+  promote it until the type ordering is fixed and the validator accepts the
+  result. the decoration checks themselves already pass.
+| `test/atomic-intel-noval/`
+| INTEL bfloat16 atomics
+| registered only when `ACLSPV_SUPPORT_INTEL=1`. the installed validator does
+  not accept the Intel bfloat16 atomic instructions yet. this is independent
+  of the image work.
+|===
+
+== image-specific notes
+
+* QCOM weighted/box/block-match and the three QCOM decorations are implemented;
+  the vector read/write and gather path is the part waiting on validator
+  capability support.
+* VME has the same waiting condition: the grammar and compiler have
+  `OpTypeVmeImageINTEL` / `OpVmeImageINTEL`, while the installed validator does
+  not accept the type yet.
+* NV footprint and INTEL handle conversions are in the same vendor module, so
+  they are compile-only by association until the QCOM vector failure stops the
+  validator run. they do not add a separate toolchain dependency.
+
+== compiler-side known failure
+
+`img-qcom-decor` currently exposes a type-ordering defect independent of the
+toolchain: a pointer to a struct member is emitted before the member type it
+names. fix the ordering first; then re-run the validator and decide whether the
+QCOM decoration module itself needs a newer validator.

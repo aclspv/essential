@@ -414,7 +414,7 @@ ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/group-fail/)
 ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/img-fail/)
 
 # the installed validator predates the QCOM vector-image capability (4509),
-# so the vendor image family is compile-only here.
+# so the vendor image family is compile-only here. see unvalidated.adoc.
 ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/img-vendor/)
 
 # the NVIDIA vendor names are opt-in at build time, exactly like the Intel and
@@ -432,7 +432,7 @@ if(ACLSPV_SUPPORT_INTEL)
 	aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/atomic-intel)
 
 	# bfloat16 atomics are compile-only: the installed validator does not
-	# accept them yet.
+	# accept them yet. see unvalidated.adoc.
 	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/atomic-intel-noval)
 endif()
 
