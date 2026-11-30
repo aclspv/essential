@@ -1285,6 +1285,16 @@ an image carrier's data type is the image type; a single-member carrier's data
 type is the member type; `void*` has no data type. the data type is recorded per
 value and used by the untyped access chains, the untyped image texel pointer,
 and atomics.
+
+[WARNING]
+====
+a `void*` carrier has NO data type. it is still a valid untyped pointer type and
+can be declared or passed through, but the untyped access chains, the untyped
+image texel pointer and atomics all need a data type to know what the pointer
+points at. using a no-data-type value in those places is a hard rejection. this
+is a restriction of the untyped-pointer model, not a missing lowering; use a
+single-member carrier when an operation needs to know the pointee type.
+====
 * a `UniformConstant`, `StorageBuffer` or `Uniform` entry-point argument of
   this type emits `OpUntypedVariableKHR` and copies the pointer value; it needs
   SPIR-V 1.4 or later and the shader-untyped-pointer Vulkan requirement gate.
