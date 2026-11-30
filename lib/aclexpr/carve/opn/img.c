@@ -1112,12 +1112,20 @@ aclspv_bool_t aclexpr_carve_opn_img(
 				return ACLEXPR_CARVE_NO;
 			}
 
+			/** conservative: the grammar has the opcode, but the installed
+			 * validator refuses an in-bounds pointer chain over a LOGICAL
+			 * untyped pointer. reject it before emitting an invalid module;
+			 * revisit when the toolchain supports the combination. */
 			if(OP == SpvOpUntypedInBoundsPtrAccessChainKHR) {
 				err_puts("[carve::opn::img] the in-bounds untyped ptr chain is not supported");
 				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
 				return ACLEXPR_CARVE_NO;
 			}
 
+			/** OpTypeUntypedPointerKHR is identified by storage class alone:
+			 * its ArrayStride belongs to the TYPE, not to this value. two
+			 * chains in one storage class with different strides cannot share
+			 * that type, so the second stride is a hard rejection. */
 			if(s_img_decor_get(CTX, TY_ACTUAL
 						, (aclspv_wrd_t)SpvDecorationArrayStride, &OLD)
 					&& OLD != SZ.m_lit.m_wrd) {

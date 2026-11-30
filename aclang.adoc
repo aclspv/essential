@@ -2631,6 +2631,15 @@ entry-point variable.
   `OpUntypedPtrAccessChainKHR`.
 * `aclspv_untyped_inbounds_ptr_access_chain` is a conservative hard rejection:
   the validator rejects a logical untyped in-bounds pointer chain.
+
+[WARNING]
+====
+`aclspv_untyped_inbounds_ptr_access_chain` is intentionally not emitted. the
+name is reserved so a caller gets a deterministic rejection instead of an
+invalid module. `OpUntypedInBoundsPtrAccessChainKHR` is accepted by the grammar
+but the installed validator refuses it for logical untyped pointers. revisit
+this rejection when the validator/spec supports that combination.
+====
 * the base must be an `aclspv_untyped_ptr` value with a data type. the chain
   selects one index; nest the calls for more indexes.
 * the result is another `OpTypeUntypedPointerKHR` with the base's storage class;
@@ -2639,8 +2648,16 @@ entry-point variable.
   base data type. the compiler derives the `ArrayStride` on the untyped pointer
   type and adds `SPV_KHR_variable_pointers` plus
   `VariablePointersStorageBuffer` (or `VariablePointers` for another storage
-  class). one untyped pointer type cannot carry two different strides; a
-  conflicting second stride is refused.
+  class).
+
+[WARNING]
+====
+one `OpTypeUntypedPointerKHR` is identified by its storage class alone. an
+`ArrayStride` decoration belongs to that TYPE, not to a value, so two pointer
+chains in one storage class that need different strides cannot share the
+module's untyped pointer type. the second, conflicting stride is a deterministic
+hard rejection. this is a SPIR-V type-identity limit, not a missing lowering.
+====
 
 [[aclspv_grp]]
 === aclspv_grp
