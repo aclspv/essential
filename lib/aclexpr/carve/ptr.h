@@ -32,7 +32,7 @@
 
 #include <aclexpr/util/unwrap.h>
 
-#include <aclutil/capability.h>
+#include <aclctx/capability.h>
 
 #include <aclattr/getkinder.h>
 
@@ -589,7 +589,7 @@ ae2f_inline_f static aclspv_bool_t aclexpr_ptr_arith_fatal(
 	if(s_aclcfg_get_ptrsz(h_ctx))
 		return 0;
 
-	ae2f_ifezerr(aclutil_add_capability_by_flag(h_ctx, SpvCapabilityAddresses))
+	ae2f_ifezerr(aclctx_add_capability_by_flag(h_ctx, SpvCapabilityAddresses))
 		return 0;
 
 	err_puts("[aclexpr] pointer arithmetic needs a PHYSICAL addressing model: "

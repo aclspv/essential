@@ -39,6 +39,7 @@ static void s_fini_vecstck(x_aclspv_vec* ae2f_restrict stck, aclspv_wrd_t* ae2f_
 static void s_fini_vectors(h_aclspv_ctx_t d) {
 	aclmem_fini(&d->m_constant_cache);
 	aclmem_fini(&d->m_type_uniques);
+	aclmem_fini(&d->m_untyped_dt);
 	aclmem_fini(&d->m_cursors);
 
 	aclmem_fini(&d->m_cur_lbl_dfs);
@@ -64,6 +65,7 @@ static void s_fini_vectors(h_aclspv_ctx_t d) {
 	aclmem_fini(&d->m_section.m_fndef);
 	aclmem_fini(&d->m_section.m_execmode);
 	aclmem_fini(&d->m_section.m_ext);
+	aclmem_fini(&d->m_section.m_memmodel);
 	aclmem_fini(&d->m_section.m_extinst);
 	aclmem_fini(&d->m_section.m_name);
 	aclmem_fini(&d->m_section.m_name_symbol);
@@ -155,6 +157,28 @@ static void s_free(void* fini_mem, aclspv_wrd_t c_sz, ae2f_unused void* h_usr) {
 #endif
 }
 
+ae2f_unused static aclspv_bool_t s_vk_ext_check_none(
+		const char* ae2f_restrict c_name,
+		ae2f_unused aclspv_bool_t c_require_enabled,
+		ae2f_unused aclspv_usrcfg_vkext_client_t c_client
+		) {
+	(void)c_name;
+	(void)c_require_enabled;
+	(void)c_client;
+	return 1;
+}
+
+ae2f_unused static aclspv_bool_t s_vk_ext_tryadd_none(
+		const char* ae2f_restrict c_name,
+		ae2f_unused aclspv_bool_t c_require_enabled,
+		ae2f_unused aclspv_usrcfg_vkext_client_t c_client
+		) {
+	(void)c_name;
+	(void)c_require_enabled;
+	(void)c_client;
+	return 1;
+}
+
 static ae2f_inline_f ae2f_ccconst aclspv_usrcfg_t s_setup_usrcfg(aclspv_usrcfg_t c_usrcfg) {
 	unless(c_usrcfg.m_max_push_size_limit)
 		c_usrcfg.m_max_push_size_limit = 0x1000;
@@ -167,6 +191,12 @@ static ae2f_inline_f ae2f_ccconst aclspv_usrcfg_t s_setup_usrcfg(aclspv_usrcfg_t
 
 	unless(c_usrcfg.m_ver_vk)
 		c_usrcfg.m_ver_vk = aclspv_ver_vk2(1, 0);
+
+	unless(c_usrcfg.m_vk_ext_req_check)
+		c_usrcfg.m_vk_ext_req_check = s_vk_ext_check_none;
+
+	unless(c_usrcfg.m_vk_ext_req_tryadd)
+		c_usrcfg.m_vk_ext_req_tryadd = s_vk_ext_tryadd_none;
 
 	unless(c_usrcfg.m_malloc && c_usrcfg.m_free) {
 		c_usrcfg.m_malloc	= s_malloc;
@@ -210,6 +240,7 @@ ACLSPV_ABI_LINK void aclspv_ctx_free(x_aclspv_ctx* d) { if(d) {
 static ae2f_inline_f aclspv_compile_t s_init_vectors(h_aclspv_ctx_t i_ctx) {
 	aclmem_init(&i_ctx->m_constant_cache		, i_ctx);
 	aclmem_init(&i_ctx->m_type_uniques		, i_ctx);
+	aclmem_init(&i_ctx->m_untyped_dt		, i_ctx);
 	aclmem_init(&i_ctx->m_cursors			, i_ctx);
 
 	aclmem_init(&i_ctx->m_cur_lbl_dfs			, i_ctx);
@@ -225,6 +256,7 @@ static ae2f_inline_f aclspv_compile_t s_init_vectors(h_aclspv_ctx_t i_ctx) {
 	aclmem_init(&i_ctx->m_section.m_capability	, i_ctx);
 	aclmem_init(&i_ctx->m_section.m_entp		, i_ctx);
 	aclmem_init(&i_ctx->m_section.m_ext		, i_ctx);
+	aclmem_init(&i_ctx->m_section.m_memmodel	, i_ctx);
 	aclmem_init(&i_ctx->m_section.m_extinst		, i_ctx);
 	aclmem_init(&i_ctx->m_section.m_vars		, i_ctx);
 	aclmem_init(&i_ctx->m_section.m_execmode		, i_ctx);
@@ -277,6 +309,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_init_ctx(
 
 	aclmemzero(i_ctx->m_ctx_slave, sizeof(*i_ctx->m_ctx_slave));
 	i_ctx->m_ctx_slave->m_usrcfg = i_ctx->m_usrcfg;
+	i_ctx->m_ctx_slave->m_usrcfg.m_is_slave = 1;
 	/** the same id base as the main context: a sub-context builds real
 	 * type ids, and 0 is not a valid id. */
 	i_ctx->m_ctx_slave->m_id = ACLSPV_ID_END;

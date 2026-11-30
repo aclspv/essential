@@ -21,6 +21,7 @@
 
 #include "./wrd.h"
 #include "./ver.h"
+#include "./bool.h"
 #include "./enum/layout.h"
 
 #include <ae2f/cc/qualifier.h>
@@ -64,6 +65,10 @@ enum ACLSPV_CTX_FLAG0_ {
 /** user can define this */
 typedef struct usrcfg_alloc_usr usrcfg_alloc_usr_t;
 
+/** opaque host pointer carried through the Vulkan extension callbacks. the
+ * compiler never owns or destroys it. */
+typedef void* aclspv_usrcfg_vkext_client_t;
+
 typedef struct {
 	void*	m_usrdata;
 
@@ -102,6 +107,36 @@ typedef struct {
 
 	/** see SpvMemoryModel */
 	aclspv_wrd_t		m_mdl_mem;
+
+	/** host data for the Vulkan extension callbacks. the host keeps ownership;
+	 * the compiler only passes it back to the callbacks. */
+	aclspv_usrcfg_vkext_client_t	m_vk_ext_req_client;
+
+	/** check a COMPILER REQUIREMENT: 0 = satisfied, 1 = failed.
+	 *
+	 * `c_require_enabled` is 0 when support is enough, and nonzero when the
+	 * extension/feature must actually be enabled. this is a pure query; it
+	 * must not change host state. */
+	aclspv_bool_t	(*m_vk_ext_req_check)(
+			const char* ae2f_restrict rd_name,
+			aclspv_bool_t c_require_enabled,
+			aclspv_usrcfg_vkext_client_t c_client);
+
+	/** try to ADD the extension to the compiler requirement set:
+	 * 0 = success (including already present), 1 = failure.
+	 *
+	 * this may change host state. it is called after m_vk_ext_req_check, never
+	 * instead of it. */
+	aclspv_bool_t	(*m_vk_ext_req_tryadd)(
+			const char* ae2f_restrict rd_name,
+			aclspv_bool_t c_require_enabled,
+			aclspv_usrcfg_vkext_client_t c_client);
+
+	/** nonzero for the compiler's private scratch context. a scratch context
+	 * is not a module: it carries no user declarations, so vendor checks that
+	 * look for a declared extension or capability are skipped there and run
+	 * again on the module context at use. */
+	aclspv_wrd_t		m_is_slave;
 } aclspv_usrcfg_t;	/** user can configurate this */
 
 #endif

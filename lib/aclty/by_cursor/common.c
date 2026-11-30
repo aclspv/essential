@@ -25,6 +25,7 @@
 
 #include "./simd.h"
 #include "./nbar.h"
+#include "./img.h"
 
 #include <aclty.h>
 #include <aclval/spec.h>
@@ -55,7 +56,7 @@ static enum CXChildVisitResult s_field_visit(CXCursor c, ae2f_unused CXCursor c_
 	aclty_t* ae2f_restrict FIELD_PTR;
 
 	ae2f_ifnezerr_strict(clang_getCursorKind(c) != CXCursor_FieldDecl) {
-		return CXChildVisit_Break;
+		return CXChildVisit_Continue;
 	}
 
 	TY = clang_getCursorType(c);
@@ -144,6 +145,40 @@ static aclspv_id_t s_helper2(
 	{
 		const aclspv_id_t N = s_nbar(TYPE, c_cursor, h_ctx);
 		if(N) return N;
+	}
+
+	/** an `aclspv_untyped_ptr(storage)` carrier is an untyped pointer; it
+	 * must be tried before the image marker because it also carries one. */
+	{
+		const aclspv_id_t U = s_untyped_ptr(TYPE, c_cursor, h_ctx);
+		if(U) return U;
+	}
+
+	/** an `aclspv_img(...)` declaration is the opaque image type, not the
+	 * struct carrier c spells it as. */
+	{
+		const aclspv_id_t I = s_img(TYPE, c_cursor, h_ctx);
+		if(I) return I;
+	}
+
+	/** an `aclspv_sampler` declaration is the opaque sampler, not the void
+	 * pointer handle c spells it as. */
+	{
+		const aclspv_id_t S = s_sampler(TYPE, c_cursor, h_ctx);
+		if(S) return S;
+	}
+
+	/** an `aclspv_sampled_img` declaration wraps exactly one image type. */
+	{
+		const aclspv_id_t SI = s_sampled_img(TYPE, c_cursor, h_ctx);
+		if(SI) return SI;
+	}
+
+	/** an `aclspv_vme_img` declaration wraps one image type as the Intel VME
+	 * image type. */
+	{
+		const aclspv_id_t VI = s_vme_img(TYPE, c_cursor, h_ctx);
+		if(VI) return VI;
 	}
 
 	dbg_prefix();
@@ -270,6 +305,22 @@ static aclspv_id_t s_helper2(
 
 #define	SPECID	((aclspv_wrd_t)SPECID)
 
+				/** a runtime array of opaque handles is a runtime descriptor
+				 * array: UniformConstant only, and only the unsized form. */
+				if(aclty_is_opaque_resource(ELMID, h_ctx)) {
+					unless(rd_info->m_storage == SpvStorageClassUniformConstant) {
+						err_puts("[cxtp] a runtime opaque array must live in UniformConstant");
+						_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+						return 0;
+					}
+
+					if(SPECID != 0xFFFFFFFF) {
+						err_puts("[cxtp] a spec-length runtime opaque array is not supported");
+						_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+						return 0;
+					}
+				}
+
 				if(SPECID ^ 0xFFFFFFFF) {
 					/** specid */
 					aclspv_id_t SPECID_WRD = aclval_cfg_spec_i32(
@@ -327,6 +378,20 @@ static aclspv_id_t s_helper2(
 
 				clang_visitChildren(TYPEDEF, s_attr_specid, &SPECID);
 				clang_visitChildren(c_cursor, s_attr_specid, &SPECID);
+
+				if(aclty_is_opaque_resource(ELMID, h_ctx)) {
+					unless(rd_info->m_storage == SpvStorageClassUniformConstant) {
+						err_puts("[cxtp] an opaque descriptor array must live in UniformConstant");
+						_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+						return 0;
+					}
+
+					if(SPECID != 0xFFFFFFFF) {
+						err_puts("[cxtp] an opaque descriptor array must have a fixed length");
+						_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+						return 0;
+					}
+				}
 
 				if(SPECID != 0xFFFFFFFF) {
 					/** specid */
@@ -398,4 +463,86 @@ aclspv_id_t aclty_mk_by_cursor(
 	}
 
 	return 0;
+}
+
+aclspv_id_t aclty_mk_img_by_cursor(
+		const CXCursor		c_cursor,
+		const CXType		c_type,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	return s_img(clang_getCanonicalType(c_type), c_cursor, h_ctx);
+}
+
+aclspv_id_t aclty_mk_untyped_data_by_cursor(
+		const CXCursor		c_cursor,
+		const CXType		c_type,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	const CXType CANON = clang_getCanonicalType(c_type);
+	struct aclattr_untyped_ptr_marker_t U;
+	struct s_aclty_img_carrier_t C;
+	aclty_mk_by_cursor_default_t CFG;
+	aclspv_id_t DT;
+
+	U = aclattr_get_untyped_ptr(c_cursor, c_type);
+
+	unless(U.m_any)
+		return 0;
+
+	if(U.m_malformed || U.m_storage >= (aclspv_wrd_t)SpvStorageClassMax) {
+		err_puts("[cxtp::img] aclspv_untyped_ptr has an invalid storage class");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 0;
+	}
+
+	/** an image carrier keeps its image type as the data type. */
+	DT = s_img(c_type, c_cursor, h_ctx);
+	if(DT)
+		return DT;
+
+	/** a plain void* is a generic untyped pointer with no data type. */
+	if(CANON.kind == CXType_Pointer
+			&& clang_getPointeeType(CANON).kind == CXType_Void)
+		return 0;
+
+	unless(CANON.kind == CXType_Record) {
+		err_puts("[cxtp::img] aclspv_untyped_ptr needs void*, an image, or a single-member struct");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 0;
+	}
+
+	{
+		const CXCursor REC = clang_getTypeDeclaration(CANON);
+
+		unless(clang_getCursorKind(REC) == CXCursor_StructDecl) {
+			err_puts("[cxtp::img] an aclspv_untyped_ptr carrier must be a struct");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+			return 0;
+		}
+
+		C.m_num = 0;
+		C.m_field = clang_getNullCursor();
+		(void)clang_visitChildren(REC, s_aclty_img_field, &C);
+	}
+
+	unless(C.m_num == 1) {
+		err_puts("[cxtp::img] a generic aclspv_untyped_ptr carrier needs one member");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 0;
+	}
+
+	CFG.m_storage_class = SpvStorageClassMax;
+	DT = aclty_mk_by_cursor_default3(
+			C.m_field
+			, clang_getCursorType(C.m_field)
+			, h_ctx
+			, CFG);
+
+	unless(DT && !h_ctx->m_err) {
+		err_puts("[cxtp::img] an aclspv_untyped_ptr member has no type");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 0;
+	}
+
+	return DT;
 }

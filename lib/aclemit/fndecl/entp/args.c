@@ -33,10 +33,12 @@
 #include <aclspv.h>
 #include <aclmem.h>
 
-#include <aclutil/extension.h>
-#include <aclutil/capability.h>
+#include <aclctx/extension.h>
+#include <aclctx/capability.h>
+#include <aclcfg/vk.h>
 
 #include <aclctx/err.h>
+#include <aclctx/untyped.h>
 #include <aclctx/id.h>
 
 #include <aclcur/common.h>
@@ -47,9 +49,11 @@
 #include <aclval.h>
 
 #include <aclattr/storage_class.h>
+#include <aclattr/qcom.h>
 #include <aclattr/arr_stride.h>
 #include <aclattr/location.h>
 #include <aclattr/layout.h>
+
 
 
 /** aclspv_wrd_t* */
@@ -231,6 +235,60 @@ static aclspv_compile_t	s_argv_emit_load(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx)
 	ae2f_ifnezerr_strict(p_reg->m_class != ACLCUR_REG)
 		return ACLSPV_COMPILE_UNHANDLED;
 
+	/** an untyped pointer variable IS the pointer value: copy it, never load
+	 * the descriptor behind it. */
+	{
+		aclty_t* ae2f_restrict p_ty = aclty_find(p_reg->m_ty, h_ctx);
+
+		if(p_ty && p_ty->m_class == ACLTY_UNTYPED_PTR) {
+			const aclty_id_t DT = aclctx_untyped_dt_get(
+					h_ctx, p_reg->m_d.m_reg.m_id_addr);
+
+
+			ae2f_ifezerr(h_ctx->m_count.m_fnimpl = aclutil_emitx_4(
+						&h_ctx->m_section.m_fnimpl
+						, h_ctx->m_count.m_fnimpl
+						, SpvOpCopyObject
+						, p_reg->m_ty
+						, c_id
+						, p_reg->m_d.m_reg.m_id_addr))
+				return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+
+			if(DT && aclctx_untyped_dt_set(h_ctx, c_id, DT))
+				return h_ctx->m_err;
+
+			return ACLSPV_COMPILE_OK;
+		}
+	}
+
+	/** a UniformConstant opaque handle is a VALUE: the variable is the pointer
+	 * it lives behind, so the load reads it out. */
+	if(aclty_is_opaque_resource(p_reg->m_ty, h_ctx)) {
+		ae2f_ifezerr(h_ctx->m_count.m_fnimpl = aclutil_emitx_4(
+					&h_ctx->m_section.m_fnimpl
+					, h_ctx->m_count.m_fnimpl
+					, SpvOpLoad
+					, p_reg->m_ty
+					, c_id
+					, p_reg->m_d.m_reg.m_id_addr))
+			return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+
+		return ACLSPV_COMPILE_OK;
+	}
+
+	/** a descriptor array is an addressable resource, not a loadable value:
+	 * its element is reached through OpAccessChain. */
+	{
+		aclty_t* ae2f_restrict p_ty = aclty_find(p_reg->m_ty, h_ctx);
+
+		if(p_ty && p_ty->m_class == ACLTY_ARR
+				&& aclty_is_nopod(p_reg->m_ty, h_ctx)) {
+			err_puts("[args] an opaque descriptor array has no loadable value");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+			return ACLSPV_COMPILE_UNHANDLED;
+		}
+	}
+
 	{
 		aclspv_id_t IDX0;
 		aclspv_wrd_t NUM_IDX;
@@ -329,7 +387,7 @@ static aclspv_compile_t s_arg_ty(
 		case SpvStorageClassStorageBuffer:
 
 			/*** Extension Default **/
-			ae2f_ifezerr(aclutil_add_extension_by_flag(CTX, "SPV_KHR_storage_buffer_storage_class")) {
+			ae2f_ifezerr(aclctx_add_extension_by_flag(CTX, "SPV_KHR_storage_buffer_storage_class")) {
 				return ACLSPV_COMPILE_UNHANDLED_ARGS;
 			}
 
@@ -346,6 +404,20 @@ static aclspv_compile_t s_arg_ty(
 				aclty_t* ae2f_restrict p_ty = aclty_find(var_type_id, CTX);
 				ae2f_ifezerr(p_ty) {
 					return ACLSPV_COMPILE_UNHANDLED_ARGS;
+				}
+
+				if(p_ty->m_class == ACLTY_UNTYPED_PTR) {
+					if(CTX->m_usrcfg.m_ver_spv
+							< aclspv_ver_spv(1, 4)) {
+						err_puts("[args] an untyped pointer entry needs SPIR-V 1.4");
+						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					}
+
+					if(aclcfg_vk_untyped_pointers(CTX))
+						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+
+					var_elm_type_id = var_type_id;
+					break;
 				}
 
 				switch(p_ty->m_class) {
@@ -416,6 +488,7 @@ static aclspv_compile_t s_arg_ty(
 						break;
 
 					case ACLTY_STRUCT:
+					case ACLTY_UNTYPED_PTR:
 					case ACLTY_DCR:
 					case ACLTY_FN:
 					case ACLTY_FN_ARG:
@@ -424,6 +497,9 @@ static aclspv_compile_t s_arg_ty(
 					case ACLTY_STRUCT_MBR:
 					case ACLTY_MAT:
 					case ACLTY_NBAR:
+					case ACLTY_IMG:
+					case ACLTY_SAMPLER:
+					case ACLTY_SAMPLED_IMG:
 					default:
 						return ACLSPV_COMPILE_UNHANDLED_ARGS;
 				}
@@ -532,11 +608,10 @@ static aclspv_compile_t s_arg_ty(
 			 * std430 could be supported under extension & core feature of vulkan
 			 * */
 		case SpvStorageClassUniform:
-		case SpvStorageClassUniformConstant:
 			switch(aclattr_get_layout(h_cur, PARAM_TY, CTX)) {
 				case ACLSPV_LAYOUT_STD430:
 					/** standard layout under vulkan 1.2 */
-					if(CTX->m_usrcfg.m_ver_vk < aclspv_ver_vk2(1, 2)) ae2f_ifezerr(aclutil_add_extension_by_flag(
+					if(CTX->m_usrcfg.m_ver_vk < aclspv_ver_vk2(1, 2)) ae2f_ifezerr(aclctx_add_extension_by_flag(
 								CTX
 								, "VK_KHR_uniform_buffer_standard_layout")) {
 						return ACLSPV_COMPILE_UNHANDLED_ARGS;
@@ -643,6 +718,57 @@ static aclspv_compile_t s_arg_ty(
 			}
 
 			break;
+
+			/** a UniformConstant argument is an opaque resource HANDLE, not a
+			 * pointer: the C surface spells the image/sampler/sampled-image, or
+			 * a fixed descriptor array of them, directly. the variable is the
+			 * pointer the handle lives behind; that pointer is built in the
+			 * variable stage. */
+		case SpvStorageClassUniformConstant:
+			ae2f_ifezerr(var_type_id = aclty_mk_by_cursor_default3(
+						h_cur
+						, PARAM_TY
+						, CTX
+						, CFG
+						)) {
+				return ACLSPV_COMPILE_UNHANDLED_ARGS;
+			}
+
+			{
+				aclty_t* ae2f_restrict p_ty = aclty_find(var_type_id, CTX);
+
+				if(aclty_is_opaque_resource(var_type_id, CTX)) {
+					var_elm_type_id = var_type_id;
+					break;
+				}
+
+				/** descriptor-heap image handle: an untyped pointer. the
+				 * variable is OpUntypedVariableKHR, not OpVariable+OpLoad. */
+				if(p_ty && p_ty->m_class == ACLTY_UNTYPED_PTR) {
+					if(CTX->m_usrcfg.m_ver_spv
+							< aclspv_ver_spv(1, 4)) {
+						err_puts("[args] an untyped pointer entry needs SPIR-V 1.4");
+						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					}
+
+					if(aclcfg_vk_descriptor_heap(CTX))
+						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+
+					var_elm_type_id = var_type_id;
+					break;
+				}
+
+				/** a fixed descriptor array of opaque resources. */
+				if(p_ty && p_ty->m_class == ACLTY_ARR
+						&& aclty_is_nopod(var_type_id, CTX)) {
+					var_elm_type_id = var_type_id;
+					break;
+				}
+
+				err_prefix(0);
+				err_puts("a UniformConstant argument must be an opaque resource or a descriptor array\n");
+				return ACLSPV_COMPILE_UNHANDLED_ARGS;
+			}
 	}
 	*r_var_type_id		= var_type_id;
 	*r_var_elm_type_id	= var_elm_type_id;
@@ -717,11 +843,23 @@ static aclspv_compile_t s_arg_var(
 		case SpvStorageClassUniform:
 		case SpvStorageClassStorageBuffer:
 			{
-				var_native_type_id = aclty_mk_ptr(
-						var_elm_type_id
-						, (SpvStorageClass)storage_class
-						, CTX
-						);
+				aclty_t* ae2f_restrict p_untyped
+					= aclty_find(var_elm_type_id, CTX);
+				const aclspv_bool_t c_untyped = (aclspv_bool_t)(
+						p_untyped
+						&& p_untyped->m_class == ACLTY_UNTYPED_PTR);
+
+				if(c_untyped) {
+					/** OpUntypedVariableKHR's result type is the untyped
+					 * pointer itself, not a pointer to it. */
+					var_native_type_id = var_elm_type_id;
+				} else {
+					var_native_type_id = aclty_mk_ptr(
+							var_elm_type_id
+							, (SpvStorageClass)storage_class
+							, CTX
+							);
+				}
 
 				ae2f_ifezerr(var_native_type_id) {
 					return ACLSPV_COMPILE_UNHANDLED_ARGS;
@@ -788,15 +926,51 @@ static aclspv_compile_t s_arg_var(
 					return ACLSPV_COMPILE_UNHANDLED_ARGS;
 				}
 
-				ae2f_ifezerr(CTX->m_count.m_vars = aclutil_emitx_4(
-							&CTX->m_section.m_vars
-							, CTX->m_count.m_vars
-							, SpvOpVariable
-							, var_native_type_id
-							, var_id
-							, storage_class
-							)) {
-					return ACLSPV_COMPILE_UNHANDLED_ARGS;
+				if(c_untyped) {
+					const aclspv_id_t data_type = aclty_mk_untyped_data_by_cursor(
+							h_cur
+							, clang_getCursorType(h_cur)
+							, CTX);
+
+					if(!data_type && CTX->m_err)
+						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+
+					if(data_type) {
+						ae2f_ifezerr(CTX->m_count.m_vars = aclutil_emitx_5(
+									&CTX->m_section.m_vars
+									, CTX->m_count.m_vars
+									, SpvOpUntypedVariableKHR
+									, var_native_type_id
+									, var_id
+									, storage_class
+									, data_type)) {
+							return ACLSPV_COMPILE_UNHANDLED_ARGS;
+						}
+
+						if(aclctx_untyped_dt_set(CTX, var_id, data_type))
+							return CTX->m_err;
+					} else {
+						ae2f_ifezerr(CTX->m_count.m_vars = aclutil_emitx_4(
+									&CTX->m_section.m_vars
+									, CTX->m_count.m_vars
+									, SpvOpUntypedVariableKHR
+									, var_native_type_id
+									, var_id
+									, storage_class)) {
+							return ACLSPV_COMPILE_UNHANDLED_ARGS;
+						}
+					}
+				} else {
+					ae2f_ifezerr(CTX->m_count.m_vars = aclutil_emitx_4(
+								&CTX->m_section.m_vars
+								, CTX->m_count.m_vars
+								, SpvOpVariable
+								, var_native_type_id
+								, var_id
+								, storage_class
+								)) {
+						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					}
 				}
 			}
 
@@ -807,13 +981,13 @@ static aclspv_compile_t s_arg_var(
 				 * the explicit-layout capability is declared. the frontend
 				 * wraps T[] / T* in a Block struct, so declare it here. */
 				if(CTX->m_usrcfg.m_ver_spv >= aclspv_ver_spv(1, 4)) {
-					ae2f_ifezerr(aclutil_add_capability_by_flag(
+					ae2f_ifezerr(aclctx_add_capability_by_flag(
 								CTX
 								, SpvCapabilityWorkgroupMemoryExplicitLayoutKHR)) {
 						return ACLSPV_COMPILE_UNHANDLED_ARGS;
 					}
 
-					ae2f_ifezerr(aclutil_add_extension_by_flag(
+					ae2f_ifezerr(aclctx_add_extension_by_flag(
 								CTX
 								, "SPV_KHR_workgroup_memory_explicit_layout")) {
 						return ACLSPV_COMPILE_UNHANDLED_ARGS;
@@ -1101,8 +1275,11 @@ static aclspv_compile_t s_arg_reg(
 					aclspv_id_t cst0, id_nat;
 					aclty_t* ae2f_restrict p_elm
 						= aclty_find(var_elm_type_id, CTX);
+					/** only the Vulkan BLOCK wrapper has a member 0 to
+					 * descend through; an opaque handle or descriptor array
+					 * has none. */
 					const aclty_t* ae2f_restrict p_mbr0
-						= p_elm
+						= (p_elm && p_elm->m_class == ACLTY_STRUCT)
 						? aclty_get_struct_mbr(p_elm, 0, CTX)
 						: 0;
 
@@ -1232,16 +1409,54 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg(
 				, &var_native_type_id
 				);
 
+	/** a QCOM marker on the parameter or its type becomes a decoration on the
+	 * interface variable. the vendor extension is the caller's to declare. */
+	if(!RET) {
+		const aclspv_wrd_t QCOM = aclattr_get_qcom_decor(
+				h_cur, clang_getCursorType(h_cur));
+
+		if(QCOM != ACLATTR_QCOM_NONE) {
+			const char* ae2f_restrict EXT
+				= QCOM == (aclspv_wrd_t)SpvDecorationBlockMatchSamplerQCOM
+				? "SPV_QCOM_image_processing2"
+				: "SPV_QCOM_image_processing";
+
+			unless(aclspv_chck_extension_from_ctx(DAT->m_ctx, EXT)) {
+				err_prefix();
+				err_call((void), fprintf(stderr
+							, "[args] the QCOM decoration needs %s\n", EXT));
+				RET = ACLSPV_COMPILE_NOIMPL_EXTENSION;
+			} else {
+				ae2f_ifezerr(DAT->m_ctx->m_count.m_decorate = aclutil_emitx_3(
+							&DAT->m_ctx->m_section.m_decorate
+							, DAT->m_ctx->m_count.m_decorate
+							, SpvOpDecorate
+							, var_id
+							, QCOM))
+					RET = ACLSPV_COMPILE_UNHANDLED_ARGS;
+			}
+		}
+	}
+
 	/** a const resource is read-only: declare it, so a vertex-stage storage
-	 * buffer does not demand vertexPipelineStoresAndAtomics. */
+	 * buffer does not demand vertexPipelineStoresAndAtomics. an opaque handle
+	 * is not a memory resource, so the decoration does not apply to it. */
 	if(!RET && c_nonwritable) {
-		ae2f_ifezerr(DAT->m_ctx->m_count.m_decorate = aclutil_emitx_3(
-					&DAT->m_ctx->m_section.m_decorate
-					, DAT->m_ctx->m_count.m_decorate
-					, SpvOpDecorate
-					, var_id
-					, SpvDecorationNonWritable))
-			RET = ACLSPV_COMPILE_UNHANDLED_ARGS;
+		aclty_t* ae2f_restrict p_elm = aclty_find(var_elm_type_id, DAT->m_ctx);
+		aclspv_bool_t c_opaque = (aclspv_bool_t)(
+				aclty_is_opaque_resource(var_elm_type_id, DAT->m_ctx)
+				|| (p_elm && p_elm->m_class == ACLTY_ARR
+					&& aclty_is_nopod(var_elm_type_id, DAT->m_ctx)));
+
+		if(!c_opaque) {
+			ae2f_ifezerr(DAT->m_ctx->m_count.m_decorate = aclutil_emitx_3(
+						&DAT->m_ctx->m_section.m_decorate
+						, DAT->m_ctx->m_count.m_decorate
+						, SpvOpDecorate
+						, var_id
+						, SpvDecorationNonWritable))
+				RET = ACLSPV_COMPILE_UNHANDLED_ARGS;
+		}
 	}
 
 	if(!RET)

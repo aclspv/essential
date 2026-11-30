@@ -27,8 +27,8 @@
 
 #include <aclexpr/carve/cooprule.h>
 
-#include <aclutil/capability.h>
-#include <aclutil/extension.h>
+#include <aclctx/capability.h>
+#include <aclctx/extension.h>
 #include <aclutil/fnref.h>
 
 #include <util/log.h>
@@ -250,11 +250,11 @@ aclspv_bool_t aclexpr_carve_opn_coopreduce(
 		return ACLEXPR_CARVE_NO;
 	}
 
-	ae2f_ifezerr(aclutil_add_capability_by_flag(
+	ae2f_ifezerr(aclctx_add_capability_by_flag(
 				CTX(rdwr_data), SpvCapabilityCooperativeMatrixReductionsEXT))
 		return ACLEXPR_CARVE_NO;
 
-	ae2f_ifezerr(aclutil_add_extension_by_flag(
+	ae2f_ifezerr(aclctx_add_extension_by_flag(
 				CTX(rdwr_data), "SPV_EXT_cooperative_matrix_maintenance1"))
 		return ACLEXPR_CARVE_NO;
 

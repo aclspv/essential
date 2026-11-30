@@ -180,11 +180,15 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_initlist(
 				case ACLTY_FN:
 				case ACLTY_FN_ARG:
 				case ACLTY_PTR:
+				case ACLTY_UNTYPED_PTR:
 				case ACLTY_STRUCT_MBR:
 				case ACLTY_STRUCT:
 				case ACLTY_DCR:
 				case ACLTY_VEC:
 				case ACLTY_NBAR:
+				case ACLTY_IMG:
+				case ACLTY_SAMPLER:
+				case ACLTY_SAMPLED_IMG:
 				default:
 					break;
 			}

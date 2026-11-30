@@ -29,7 +29,7 @@
 #include <aclctx/id.h>
 
 #include <aclcur/common.h>
-#include <aclutil/capability.h>
+#include <aclctx/capability.h>
 
 #include <aclutil/emitx.h>
 #include <aclsym/entp.h>
@@ -65,7 +65,7 @@ enum CXChildVisitResult aclemit_fndecl_entp(		CXCursor h_cur,
 
 	clang_visitChildren(h_parent, aclemit_fndecl_entp_arg, &DATA);
 
-	ae2f_ifezerr(aclutil_add_capability_by_flag(ctx, SpvCapabilityShader)) {
+	ae2f_ifezerr(aclctx_add_capability_by_flag(ctx, SpvCapabilityShader)) {
 		_aclctx_err(ctx, ACLSPV_COMPILE_UNHANDLED_ARGS);
 		return CXChildVisit_Break;
 	}

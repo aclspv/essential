@@ -24,8 +24,8 @@
 #include <util/log.h>
 #include <aclctx/err.h>
 #include <aclutil/emitx.h>
-#include <aclutil/capability.h>
-#include <aclutil/extension.h>
+#include <aclctx/capability.h>
+#include <aclctx/extension.h>
 #include <aclval.h>
 #include <aclval/spec.h>
 #include <ae2f/pat/dbg.h>
@@ -304,11 +304,11 @@ aclspv_id_t aclty_mk_mat(
 		ae2f_ifezerr(ID.m_id)	return 0;
 		unless(ID.m_isfirst)	return ID.m_id;
 
-		ae2f_ifezerr(aclutil_add_capability_by_flag(
+		ae2f_ifezerr(aclctx_add_capability_by_flag(
 					h_ctx, SpvCapabilityCooperativeMatrixKHR))
 			return 0;
 
-		ae2f_ifezerr(aclutil_add_extension_by_flag(
+		ae2f_ifezerr(aclctx_add_extension_by_flag(
 					h_ctx, "SPV_KHR_cooperative_matrix"))
 			return 0;
 

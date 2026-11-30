@@ -20,11 +20,13 @@
 #define	aclutil_log_h
 
 #ifndef	DBG
-#if defined(NDEBUG) && NDEBUG
-#define	DBG 0
-#else
-#define DBG 1
-#endif
+#	ifdef	__ACLSPV_LOG_DEBUG
+#		define	DBG __ACLSPV_LOG_DEBUG
+#	elif defined(NDEBUG) && NDEBUG
+#		define	DBG 0
+#	else
+#		define DBG 1
+#	endif
 #endif
 
 #if	DBG
@@ -37,7 +39,11 @@
 #endif
 
 #ifndef	WARN
-#define	WARN 	DBG
+#	ifdef	__ACLSPV_LOG_WARN
+#		define	WARN __ACLSPV_LOG_WARN
+#	else
+#		define	WARN DBG
+#	endif
 #endif
 
 #if WARN
@@ -48,7 +54,11 @@
 #endif
 
 #ifndef	ERROR
-#define	ERROR	DBG
+#	ifdef	__ACLSPV_LOG_ERROR
+#		define	ERROR __ACLSPV_LOG_ERROR
+#	else
+#		define	ERROR	DBG
+#	endif
 #endif
 
 #if ERROR

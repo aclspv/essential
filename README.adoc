@@ -31,6 +31,7 @@ tree
 * `src` is for dsl of generated headers.
 * link:aclang.adoc[aclang] for the source annotations, i.e. the attributes the compiler reads.
 * link:cmake.adoc[cmake] for what the BUILD may be told: its options, its cache variables and its preprocessor switches.
+* link:unvalidated.adoc[unvalidated] for tests that compile but are not fed to `spirv-val` yet.
 
 == how to build
 

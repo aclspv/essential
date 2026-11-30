@@ -709,7 +709,7 @@ ____
 
 [quote]
 ____
-An entry point's argument is a pointer, and the pointer is a storage the shader declares. +
+An entry point's argument is normally a pointer, and the pointer is a storage the shader declares. +
 Its pointee decides the block: a pointer to a named struct becomes a block of one struct, and every other pointee becomes a runtime array of it — `T*` and `T[]` are therefore one form, `struct { T[] }`. +
 A matrix is a struct, so `f32x4x4*` — and any pointer to a named type — is the single-struct form rather than an array.
 ____
@@ -718,6 +718,8 @@ ____
 * `T*`, `T[]` lower to a block whose member is a runtime array of `T`: `struct { T[] }`. the length is the buffer's, so a subscript on it is a dynamic index by construction.
 * a pointee that is not a plain old value — a function, a pointer, an opaque matrix — is refused rather than wrapped.
 * the pointer's `aclspv_storage_class` and `aclspv_layout` decide the variable's storage class and the block's member layout, as for any other declaration.
+* `UniformConstant` is the one exception: an opaque image/sampler/sampled-image handle is written DIRECTLY, not as a pointer. a fixed array of handles is a descriptor array, and `texs[]` is a runtime descriptor array; a pointer to a handle is refused.
+
 
 [NOTE]
 ====
@@ -736,7 +738,8 @@ Specifies the storage class for the target pointer type. +
 Possible inputs are defined as enum `SpvStorageClass_` on spirv-header. +
 pointer type with same element type and different storage class is considered different pointer type. +
 an entry point's pointer argument MUST spell it: without one there is no storage to bind. +
-a POINTER PARAMETER of an ordinary function must spell it too when the caller hands it a pointer into storage that function does not own — a buffer, a push constant, workgroup memory. without one the parameter is `Function` storage, and passing a buffer pointer is a storage-class mismatch and is refused.
+a POINTER PARAMETER of an ordinary function must spell it too when the caller hands it a pointer into storage that function does not own — a buffer, a push constant, workgroup memory. without one the parameter is `Function` storage, and passing a buffer pointer is a storage-class mismatch and is refused. +
+a `UniformConstant` entry-point argument spells the opaque handle directly (image / sampler / sampled image) or a fixed/runtime array of handles; a pointer to an opaque handle is refused. an `aclspv_untyped_ptr` image carrier is the descriptor-heap exception: it emits `OpUntypedVariableKHR`, not `OpVariable` + `OpLoad`.
 ____
 
 ++++
@@ -1180,6 +1183,125 @@ a named barrier needs SPIR-V 1.1 or later: `NamedBarrier` is missing before it. 
 <pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#c58ba4">__attribute__</span><span style="color:#857780">((</span><span style="color:#7ba9c4">annotate</span><span style="color:#857780">(</span><span style="color:#8fbf91">"aclspv_nbar"</span><span style="color:#857780">)))</span> <span style="color:#d0aa68">void</span><span style="color:#6fa6a8;font-style:italic">*</span> <span style="color:#d8ccd3">aclspv_nbar</span><span style="color:#857780">;</span></pre>
 </div>
 ++++
+
+==== aclspv_img
+
+[quote]
+`aclspv_img(dim, depth, arrayed, ms, sampled, format, access)`
+
+* marks a declaration as the opaque `OpTypeImage`.
+* the c carrier is a struct whose only member is a multidimensional array of the sampled type:
++
+[source,c]
+----
+typedef __attribute__((annotate("aclspv_img(1, 0, 0, 0, 1, 0, -1)")))
+struct { f32 m_sampled[1][1]; } aclspv_img2d;
+----
++
+the member is never emitted as `OpTypeStruct`; the type builder reads its innermost element type as the SPIR-V Sampled Type.
+* the array rank is the COORDINATE ARITY, not `dim` on its own: `1D`=1, `2D`=2, `3D`=3, `Cube`=3, `Rect`=2, `Buffer`=1, `SubpassData`=2, plus one when `arrayed` is set. the extents are ignored. a rank that disagrees with `dim`/`arrayed` is refused.
+* `dim` values follow `SpvDim_` (0=`1D`, 1=`2D`, 2=`3D`, 3=`Cube`, 4=`Rect`, 5=`Buffer`, 6=`SubpassData`, 4173=`TileImageDataEXT`). `depth` is 0/1/2, `arrayed` and `ms` are 0/1, `sampled` is 0/1/2, `format` follows `SpvImageFormat_`, and `access` follows `SpvAccessQualifier_`; `-1` omits the optional access qualifier.
+* `Dim=TileImageDataEXT` is the EXT tile image: it needs `SPV_EXT_shader_tile_image` and `TileImageColorReadAccessEXT`, and its carrier uses rank 2.
+* the type is OPAQUE and unsized: zero size, no alignment, and never in memory. it lives in SSA, or behind a `UniformConstant` pointer.
+* dimension/format capabilities are emitted with the type on first use, not when the c typedef is merely parsed.
+* an access qualifier needs the `Kernel` capability; under Vulkan it must be omitted (`-1`), and a specified one is refused.
+* a fixed-size descriptor array of image handles is a `UniformConstant` array, not a struct member. the array carries a COUNT but no byte stride.
+* `texs[]` is a runtime descriptor array: it emits `OpTypeRuntimeArray` and adds `RuntimeDescriptorArray` with `SPV_EXT_descriptor_indexing`. it carries no ArrayStride either.
+* a struct containing an image is refused: Vulkan forbids an opaque type inside `OpTypeStruct`.
+* the type has no C size: `sizeof` of an opaque type evaluates to the signed `-1` sentinel, and pointer arithmetic on it is refused. `sizeof` of any other type is still unsupported.
+
+==== aclspv_sampler
+
+[quote]
+`aclspv_sampler`
+
+* marks a declaration as the opaque `OpTypeSampler`.
+* c spells it as the nbar-style void pointer handle:
++
+[source,c]
+----
+typedef __attribute__((annotate("aclspv_sampler"))) void* aclspv_sampler;
+----
++
+the marker — not the pointer shape — is what makes the type. it is unsized and lives only in SSA or behind a `UniformConstant` pointer.
+
+==== aclspv_sampled_img
+
+[quote]
+`aclspv_sampled_img`
+
+* marks a declaration as the opaque `OpTypeSampledImage`.
+* the carrier is a struct of one image type:
++
+[source,c]
+----
+typedef __attribute__((annotate("aclspv_sampled_img")))
+struct { aclspv_img2d m_img; } aclspv_sampled_img2d;
+----
++
+the image member's type is the type the sampled image wraps. a storage image (`sampled=2`) cannot be wrapped.
+* it is unsized, and is the operand of the sampling/gather instructions; <<aclspv_img_builtins,aclspv_img_sampled>> makes one from an image and a sampler.
+
+==== aclspv_vme_img (type marker)
+
+[quote]
+`aclspv_vme_img`
+
+* marks a declaration as the Intel `OpTypeVmeImageINTEL` opaque type.
+* the carrier is a struct of one image type:
++
+[source,c]
+----
+typedef __attribute__((annotate("aclspv_vme_img")))
+struct { aclspv_img2d m_img; } aclspv_vme_img2d;
+----
++
+the image member is the type the VME image wraps. the type is unsized and lives
+only in SSA.
+* this is a VENDOR type: it needs `SPV_INTEL_device_side_avc_motion_estimation`
+  and `SubgroupAvcMotionEstimationINTEL`. the caller declares both first; a
+  missing one is a hard rejection at the use.
+
+==== aclspv_untyped_ptr (type marker)
+
+[quote]
+`aclspv_untyped_ptr(storage_class)`
+
+* marks a declaration as `OpTypeUntypedPointerKHR`. the type carries ONLY the
+  storage class; the data type is NOT part of the untyped pointer type.
+* the carrier may be an image, a single-member struct, or `void*`:
++
+[source,c]
+----
+struct s_heap_img { f32 m_sampled[1][1]; }
+    __attribute__((annotate("aclspv_img(1, 0, 0, 0, 2, 0, -1)")))
+    __attribute__((annotate("aclspv_untyped_ptr(0)")));
+
+struct s_buf { u32 m[4]; }
+    __attribute__((annotate("aclspv_untyped_ptr(12)")));
+----
++
+an image carrier's data type is the image type; a single-member carrier's data
+type is the member type; `void*` has no data type. the data type is recorded per
+value and used by the untyped access chains, the untyped image texel pointer,
+and atomics.
+
+[WARNING]
+====
+a `void*` carrier has NO data type. it is still a valid untyped pointer type and
+can be declared or passed through, but the untyped access chains, the untyped
+image texel pointer and atomics all need a data type to know what the pointer
+points at. using a no-data-type value in those places is a hard rejection. this
+is a restriction of the untyped-pointer model, not a missing lowering; use a
+single-member carrier when an operation needs to know the pointee type.
+====
+* a `UniformConstant`, `StorageBuffer` or `Uniform` entry-point argument of
+  this type emits `OpUntypedVariableKHR` and copies the pointer value; it needs
+  SPIR-V 1.4 or later and the shader-untyped-pointer Vulkan requirement gate.
+  the image carrier additionally needs the descriptor-heap gate.
+* a pointer return travels through `SPV_KHR_variable_pointers` and the matching
+  variable-pointers capability; the call result carries the data type through
+  its carrier type.
 
 ==== aclspv_bltin
 
@@ -1785,6 +1907,7 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 |===
 
 * the POINTER is the first argument: any pointer VALUE (`&x`, the address of `w[i]`, a pointer parameter) that points to a scalar. the instruction's Result Type is the pointee type.
+* an `aclspv_untyped_ptr` value is also accepted: its pointee type comes from the value-level data type, which the untyped access chains and the untyped image texel pointer record.
 * the pointer must name a storage class the SPIR-V environment allows atomics on: `Workgroup`, `StorageBuffer`, `Uniform`, `Image` and `PhysicalStorageBuffer` are the usual ones. `Function` and `Private` are refused under the Shader capability — the universal validation rules and Vulkan both forbid them — while the OpenCL memory model is exempt.
 * the scope and memory-semantics arguments are CONSTANTS, exactly as the barriers take theirs. they follow the pointer in SPIR-V operand order: Pointer, Scope, Memory Semantics, [Unequal Memory Semantics,] Value(s). their numbering belongs to the memory model, and the validity of the ordering bits is the caller's, like a barrier's.
 * in the Vulkan environment a non-`Relaxed` memory order must also set at least one storage-class semantics bit — `UniformMemory`, `WorkgroupMemory`, `ImageMemory` or `OutputMemory` — or `spirv-val` rejects the module. a Workgroup atomic therefore spells `8 | 0x100` for acquire-release, not `8`.
@@ -1810,6 +1933,741 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 <span style="color:#6fa6a8">*</span><span style="color:#d8ccd3">out</span> <span style="color:#6fa6a8">=</span> <span style="color:#7ba9c4">aclspv_atom_add</span><span style="color:#857780">(</span><span style="color:#d8ccd3">out</span><span style="color:#857780">,</span> <span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d99462">8</span><span style="color:#857780">,</span> <span style="color:#6fa6a8">*</span><span style="color:#d8ccd3">out</span><span style="color:#857780">)</span><span style="color:#857780">;</span></pre>
 </div>
 ++++
+
+[[aclspv_img_builtins]]
+=== aclspv_img
+
+image handles live in `UniformConstant`. an entry-point argument spells the
+handle DIRECTLY, not a pointer to it; a fixed array of handles is a descriptor
+array, and `texs[]` is a runtime descriptor array:
+
+[source,c]
+----
+__attribute__((annotate("aclspv_storage_class(0)"))) aclspv_img2d tex;
+__attribute__((annotate("aclspv_storage_class(0)"))) aclspv_sampler smp;
+__attribute__((annotate("aclspv_storage_class(0)"))) aclspv_sampled_img2d comb;
+__attribute__((annotate("aclspv_storage_class(0)"))) aclspv_img2d texs[4];
+__attribute__((annotate("aclspv_storage_class(0)"))) aclspv_img2d runtime_texs[];
+----
+
+a runtime descriptor array adds `RuntimeDescriptorArray` and
+`SPV_EXT_descriptor_indexing`; it has a dynamic length and no byte stride.
+
+the `mask` is a CONSTANT `u32` `ImageOperands` word. the optional operands
+follow it in SPIR-V bit order: `Bias`, `Lod`, `Grad` (two operands),
+`ConstOffset`, `Offset`, `ConstOffsets`, `Sample`, `MinLod`. `SignExtend` and
+`ZeroExtend` carry no operand. `0` means `None`.
+
+the supported mask bits are exactly those above; a Vulkan-memory-model bit
+(`MakeTexelAvailable`, `MakeTexelVisible`, `NonPrivateTexel`, `VolatileTexel`,
+`Offsets`) is refused rather than emitted. `Nontemporal` and `Offsets` are not
+supported either.
+
+`Offset` / `ConstOffsets` add `ImageGatherExtended`; `MinLod` adds `MinLod`;
+`Bias` adds `Shader`.
+
+the module is not raised in version by any of these: they are all SPIR-V 1.0
+core instructions.
+
+==== core image instructions
+
+===== aclspv_img_sampled
+
+[quote]
+`aclspv_img_sampled(image, sampler)`
+
+* emits `OpSampledImage`; combines an image and a sampler. the sampling and
+  gather forms take this value.
+
+===== aclspv_img_from_sampled
+
+[quote]
+`aclspv_img_from_sampled(sampled_image)`
+
+* emits `OpImage`; extracts the image back out of a sampled image.
+
+===== aclspv_img_sample_implicit_lod
+
+[quote]
+`aclspv_img_sample_implicit_lod(sampled_image, coord, mask, ...)`
+
+* emits `OpImageSampleImplicitLod`; takes a sampled image and adds `Shader`.
+
+===== aclspv_img_sample_explicit_lod
+
+[quote]
+`aclspv_img_sample_explicit_lod(sampled_image, coord, mask, ...)`
+
+* emits `OpImageSampleExplicitLod`; takes a sampled image and adds `Shader`.
+
+===== aclspv_img_sample_dref_implicit_lod
+
+[quote]
+`aclspv_img_sample_dref_implicit_lod(sampled_image, coord, dref, mask, ...)`
+
+* emits `OpImageSampleDrefImplicitLod`; takes a sampled image and a depth
+  reference, and adds `Shader`.
+
+===== aclspv_img_sample_dref_explicit_lod
+
+[quote]
+`aclspv_img_sample_dref_explicit_lod(sampled_image, coord, dref, mask, ...)`
+
+* emits `OpImageSampleDrefExplicitLod`; takes a sampled image and a depth
+  reference, and adds `Shader`.
+
+===== aclspv_img_sample_proj_implicit_lod
+
+[quote]
+`aclspv_img_sample_proj_implicit_lod(sampled_image, coord, mask, ...)`
+
+* emits `OpImageSampleProjImplicitLod`; the projective form, taking a sampled
+  image and adding `Shader`.
+
+===== aclspv_img_sample_proj_explicit_lod
+
+[quote]
+`aclspv_img_sample_proj_explicit_lod(sampled_image, coord, mask, ...)`
+
+* emits `OpImageSampleProjExplicitLod`; the projective form, taking a sampled
+  image and adding `Shader`.
+
+===== aclspv_img_sample_proj_dref_implicit_lod
+
+[quote]
+`aclspv_img_sample_proj_dref_implicit_lod(sampled_image, coord, dref, mask, ...)`
+
+* emits `OpImageSampleProjDrefImplicitLod`; the projective depth-reference
+  form, taking a sampled image and adding `Shader`.
+
+===== aclspv_img_sample_proj_dref_explicit_lod
+
+[quote]
+`aclspv_img_sample_proj_dref_explicit_lod(sampled_image, coord, dref, mask, ...)`
+
+* emits `OpImageSampleProjDrefExplicitLod`; the projective depth-reference
+  form, taking a sampled image and adding `Shader`.
+
+===== aclspv_img_fetch
+
+[quote]
+`aclspv_img_fetch(image, coord, mask, ...)`
+
+* emits `OpImageFetch`; takes an image whose `Sampled` is 1.
+
+===== aclspv_img_gather
+
+[quote]
+`aclspv_img_gather(sampled_image, coord, component, mask, ...)`
+
+* emits `OpImageGather`; takes a sampled image and returns the gathered
+  components, adding `Shader`.
+
+===== aclspv_img_dref_gather
+
+[quote]
+`aclspv_img_dref_gather(sampled_image, coord, dref, mask, ...)`
+
+* emits `OpImageDrefGather`; takes a sampled image and a depth reference, and
+  adds `Shader`.
+
+===== aclspv_img_read
+
+[quote]
+`aclspv_img_read(image, coord, mask, ...)`
+
+* emits `OpImageRead`; takes a storage image (`Sampled` 0 or 2). an
+  Unknown-format storage image adds `StorageImageReadWithoutFormat`.
+
+===== aclspv_img_write
+
+[quote]
+`aclspv_img_write(image, coord, texel, mask, ...)`
+
+* emits `OpImageWrite`; takes a storage image (`Sampled` 0 or 2) and returns
+  `void`. the instruction is never deduplicated and is always emitted, like an
+  atomic write.
+* an Unknown-format storage image adds `StorageImageWriteWithoutFormat`.
+
+===== aclspv_img_texel_pointer
+
+[quote]
+`aclspv_img_texel_pointer(image, coord, sample)`
+
+* emits `OpImageTexelPointer`; the result is `OpTypePointer Image <sampled
+  type>`.
+* `image` is a storage image variable; `coord` is a 32-bit integer scalar or
+  vector and `sample` is a `u32`.
+* the result is the pointer the image atomics consume. it uses the image
+  VARIABLE pointer, not the loaded handle.
+
+===== aclspv_img_query_format
+
+[quote]
+`aclspv_img_query_format(image)`
+
+* emits `OpImageQueryFormat`; takes an image and needs `Kernel`.
+
+===== aclspv_img_query_order
+
+[quote]
+`aclspv_img_query_order(image)`
+
+* emits `OpImageQueryOrder`; takes an image and needs `Kernel`.
+
+===== aclspv_img_query_size_lod
+
+[quote]
+`aclspv_img_query_size_lod(image, lod)`
+
+* emits `OpImageQuerySizeLod`; adds `ImageQuery`.
+
+===== aclspv_img_query_size
+
+[quote]
+`aclspv_img_query_size(image)`
+
+* emits `OpImageQuerySize`; adds `ImageQuery`.
+
+===== aclspv_img_query_lod
+
+[quote]
+`aclspv_img_query_lod(sampled_image, coord)`
+
+* emits `OpImageQueryLod`; takes a sampled image and adds `ImageQuery`.
+
+===== aclspv_img_query_levels
+
+[quote]
+`aclspv_img_query_levels(image)`
+
+* emits `OpImageQueryLevels`; adds `ImageQuery`.
+
+===== aclspv_img_query_samples
+
+[quote]
+`aclspv_img_query_samples(image)`
+
+* emits `OpImageQuerySamples`; needs an image whose `MS` is 1, and adds
+  `ImageQuery`.
+
+==== EXT tile image attachment reads
+
+this is `SPV_EXT_shader_tile_image`. a fragment execution model is expected for
+the attachment reads; the usual fragment-stage rules apply.
+
+===== aclspv_img_color_attachment_read
+
+[quote]
+`aclspv_img_color_attachment_read(image)`
+
+* emits `OpColorAttachmentReadEXT`; takes a `Dim=TileImageDataEXT` image and
+  returns a vector/scalar of its sampled type.
+* the image type adds `TileImageColorReadAccessEXT`; the instruction adds
+  `SPV_EXT_shader_tile_image`.
+
+===== aclspv_img_color_attachment_read_sample
+
+[quote]
+`aclspv_img_color_attachment_read_sample(image, sample)`
+
+* emits `OpColorAttachmentReadEXT` with the sample index; takes a
+  `Dim=TileImageDataEXT` image and returns a vector/scalar of its sampled type.
+* the sample index is a separate argument, not an `ImageOperands` word.
+* the image type adds `TileImageColorReadAccessEXT`; the instruction adds
+  `SPV_EXT_shader_tile_image`.
+
+===== aclspv_img_depth_attachment_read
+
+[quote]
+`aclspv_img_depth_attachment_read()`
+
+* emits `OpDepthAttachmentReadEXT`; takes no image and returns `f32`.
+* adds `TileImageDepthReadAccessEXT` and `SPV_EXT_shader_tile_image`.
+
+===== aclspv_img_depth_attachment_read_sample
+
+[quote]
+`aclspv_img_depth_attachment_read_sample(sample)`
+
+* emits `OpDepthAttachmentReadEXT` with the sample index; takes no image and
+  returns `f32`.
+* the sample index is a separate argument, not an `ImageOperands` word.
+* adds `TileImageDepthReadAccessEXT` and `SPV_EXT_shader_tile_image`.
+
+===== aclspv_img_stencil_attachment_read
+
+[quote]
+`aclspv_img_stencil_attachment_read()`
+
+* emits `OpStencilAttachmentReadEXT`; takes no image and returns `u32`.
+* adds `TileImageStencilReadAccessEXT` and `SPV_EXT_shader_tile_image`.
+
+===== aclspv_img_stencil_attachment_read_sample
+
+[quote]
+`aclspv_img_stencil_attachment_read_sample(sample)`
+
+* emits `OpStencilAttachmentReadEXT` with the sample index; takes no image and
+  returns `u32`.
+* the sample index is a separate argument, not an `ImageOperands` word.
+* adds `TileImageStencilReadAccessEXT` and `SPV_EXT_shader_tile_image`.
+
+==== EXT untyped image texel pointer
+
+===== aclspv_img_untyped_texel_pointer_ext
+
+[quote]
+`aclspv_img_untyped_texel_pointer_ext(image, coord, sample)`
+
+* emits `OpUntypedImageTexelPointerEXT`; the result is
+  `OpTypeUntypedPointerKHR Image`, and the instruction carries the image type
+  as an explicit operand.
+* `image` must be an <<aclspv_untyped_ptr,`aclspv_untyped_ptr`>> image carrier.
+  the pointer value is an `OpUntypedVariableKHR` and the ImageType operand comes
+  from the carrier's `aclspv_img` marker.
+* needs `SPV_EXT_descriptor_heap` + `DescriptorHeapEXT` and
+  `SPV_KHR_untyped_pointers` + `UntypedPointersKHR`, plus SPIR-V 1.4 or later.
+* the Vulkan side is queried through the caller's
+  `m_vk_ext_req_check` / `m_vk_ext_req_tryadd` callbacks. both return
+  `0` on success and `1` on failure, and receive
+  `c_require_enabled` (`0` = support is enough, nonzero = enabled is
+  required):
+  - `check` is a pure query of the compiler requirement set; `tryadd` tries
+    to add the requirement and is idempotent.
+  - required extensions use `check && tryadd`: if `check` succeeds, `tryadd`
+    is not called; if it fails, `tryadd` is attempted, and its `1` is a hard
+    rejection.
+  - OR alternatives use `check` only; if none is present, the preferred
+    fallback is added with `tryadd`.
+  - `VK_KHR_shader_untyped_pointers` is required on every version with
+    `c_require_enabled = 0` (support is enough).
+  - Vulkan 1.4 needs no dependency extension.
+  - Vulkan 1.2 / 1.3 needs `VK_KHR_maintenance5` or
+    `VK_KHR_extended_flags`, with `c_require_enabled = 1`.
+  - Vulkan 1.0 / 1.1 also needs `VK_KHR_buffer_device_address`, with
+    `c_require_enabled = 1`.
+  - the requirement set is a compiler view; a host may use it to compile for
+    a device it does not currently have. the built-in default callbacks
+    return `1` (failure).
+  - a failed `tryadd` raises `ACLSPV_COMPILE_NO_VK_EXT`, distinct from a
+    missing SPIR-V extension/capability.
+* the data type is recovered from the value side table first, then from the declaration cursor, including a function-call result whose carrier type names it.
+
+==== sparse image
+
+every sparse image instruction except `texels_resident` returns a TWO-MEMBER
+struct: member 0 is the `u32` residency code, member 1 is the sampled/read
+value. the c declaration spells that struct explicitly.
+
+[source,c]
+----
+typedef struct { u32 m_residency; f32x4 m_value; } sparse4;
+sparse4 aclspv_img_sparse_sample_implicit_lod(
+    aclspv_sampled_img2d si, f32x2 coord, u32 mask, ...);
+----
+
+the optional `mask` is the same `ImageOperands` word as the non-sparse form, and
+the operand rules are otherwise the same: the sample/gather forms take a
+sampled image, `fetch` takes a `Sampled=1` image, and `read` takes a storage
+image. the instruction adds `SparseResidency`; sampling/gathering still add
+`Shader`, and sparse read with an Unknown-format storage image adds
+`StorageImageReadWithoutFormat`.
+
+===== aclspv_img_sparse_sample_implicit_lod
+
+[quote]
+`aclspv_img_sparse_sample_implicit_lod(sampled_image, coord, mask, ...)`
+
+* emits `OpImageSparseSampleImplicitLod`; returns the residency/value struct.
+
+===== aclspv_img_sparse_sample_explicit_lod
+
+[quote]
+`aclspv_img_sparse_sample_explicit_lod(sampled_image, coord, mask, ...)`
+
+* emits `OpImageSparseSampleExplicitLod`; returns the residency/value struct.
+
+===== aclspv_img_sparse_sample_dref_implicit_lod
+
+[quote]
+`aclspv_img_sparse_sample_dref_implicit_lod(sampled_image, coord, dref, mask, ...)`
+
+* emits `OpImageSparseSampleDrefImplicitLod`; returns the residency/value
+  struct.
+
+===== aclspv_img_sparse_sample_dref_explicit_lod
+
+[quote]
+`aclspv_img_sparse_sample_dref_explicit_lod(sampled_image, coord, dref, mask, ...)`
+
+* emits `OpImageSparseSampleDrefExplicitLod`; returns the residency/value
+  struct.
+
+===== aclspv_img_sparse_sample_proj_implicit_lod
+
+[quote]
+`aclspv_img_sparse_sample_proj_implicit_lod(sampled_image, coord, mask, ...)`
+
+* emits `OpImageSparseSampleProjImplicitLod`; returns the residency/value
+  struct.
+
+===== aclspv_img_sparse_sample_proj_explicit_lod
+
+[quote]
+`aclspv_img_sparse_sample_proj_explicit_lod(sampled_image, coord, mask, ...)`
+
+* emits `OpImageSparseSampleProjExplicitLod`; returns the residency/value
+  struct.
+
+===== aclspv_img_sparse_sample_proj_dref_implicit_lod
+
+[quote]
+`aclspv_img_sparse_sample_proj_dref_implicit_lod(sampled_image, coord, dref, mask, ...)`
+
+* emits `OpImageSparseSampleProjDrefImplicitLod`; returns the residency/value
+  struct.
+
+===== aclspv_img_sparse_sample_proj_dref_explicit_lod
+
+[quote]
+`aclspv_img_sparse_sample_proj_dref_explicit_lod(sampled_image, coord, dref, mask, ...)`
+
+* emits `OpImageSparseSampleProjDrefExplicitLod`; returns the residency/value
+  struct.
+
+===== aclspv_img_sparse_fetch
+
+[quote]
+`aclspv_img_sparse_fetch(image, coord, mask, ...)`
+
+* emits `OpImageSparseFetch`; takes a `Sampled=1` image and returns the
+  residency/value struct.
+
+===== aclspv_img_sparse_gather
+
+[quote]
+`aclspv_img_sparse_gather(sampled_image, coord, component, mask, ...)`
+
+* emits `OpImageSparseGather`; takes a sampled image and returns the
+  residency/value struct.
+
+===== aclspv_img_sparse_dref_gather
+
+[quote]
+`aclspv_img_sparse_dref_gather(sampled_image, coord, dref, mask, ...)`
+
+* emits `OpImageSparseDrefGather`; takes a sampled image and returns the
+  residency/value struct.
+
+===== aclspv_img_sparse_read
+
+[quote]
+`aclspv_img_sparse_read(image, coord, mask, ...)`
+
+* emits `OpImageSparseRead`; takes a storage image and returns the
+  residency/value struct.
+
+===== aclspv_img_sparse_texels_resident
+
+[quote]
+`aclspv_img_sparse_texels_resident(residency_code)`
+
+* emits `OpImageSparseTexelsResident`; takes the `u32` residency code and
+  returns `_Bool`.
+
+==== vendor image instructions
+
+these are VENDOR instructions. the compiler adds NEITHER the extension NOR the
+capability: the caller declares every one it needs first, and a missing
+extension or capability is a hard rejection at the use. the QCOM families are
+written against SPIR-V 1.4 or later.
+
+the QCOM decorations are read from the carrier type or from the entry-point
+parameter, whichever carries the marker:
+
+[cols="2,3",options="header"]
+|===
+| marker | decoration
+| `aclspv_qcom_weight_texture` | `WeightTextureQCOM` (4487)
+| `aclspv_qcom_blk_match_texture` | `BlockMatchTextureQCOM` (4488)
+| `aclspv_qcom_blk_match_sampler` | `BlockMatchSamplerQCOM` (4499)
+|===
+
+`aclspv_qcom_weight_texture` goes on the weights source.
+`aclspv_qcom_blk_match_texture` goes on every target/reference image, and
+`aclspv_qcom_blk_match_sampler` goes on the sampler used by the window/gather
+block-match forms. the marker is emitted as `OpDecorate` on the corresponding
+entry-point variable.
+
+===== aclspv_img_sample_weighted_qcom
+
+[quote]
+`aclspv_img_sample_weighted_qcom(sampled_image, coord, weights)`
+
+* emits `OpImageSampleWeightedQCOM`; needs `SPV_QCOM_image_processing`.
+* the weights source must carry `aclspv_qcom_weight_texture`.
+
+===== aclspv_img_box_filter_qcom
+
+[quote]
+`aclspv_img_box_filter_qcom(sampled_image, coord, box_size)`
+
+* emits `OpImageBoxFilterQCOM`; needs `SPV_QCOM_image_processing`.
+
+===== aclspv_img_block_match_ssd_qcom
+
+[quote]
+`aclspv_img_block_match_ssd_qcom(sampled_image, coord, target, target_coord, size)`
+
+* emits `OpImageBlockMatchSSDQCOM`; needs `SPV_QCOM_image_processing`.
+* the sampled image and `target` must carry `aclspv_qcom_blk_match_texture`.
+
+===== aclspv_img_block_match_sad_qcom
+
+[quote]
+`aclspv_img_block_match_sad_qcom(sampled_image, coord, target, target_coord, size)`
+
+* emits `OpImageBlockMatchSADQCOM`; needs `SPV_QCOM_image_processing`.
+* the sampled image and `target` must carry `aclspv_qcom_blk_match_texture`.
+
+===== aclspv_img_block_match_window_ssd_qcom
+
+[quote]
+`aclspv_img_block_match_window_ssd_qcom(sampled_image, coord, target, target_coord, size)`
+
+* emits `OpImageBlockMatchWindowSSDQCOM`; needs `SPV_QCOM_image_processing` and
+  `SPV_QCOM_image_processing2`.
+* both images must carry `aclspv_qcom_blk_match_texture`; their sampler must
+  carry `aclspv_qcom_blk_match_sampler`.
+
+===== aclspv_img_block_match_window_sad_qcom
+
+[quote]
+`aclspv_img_block_match_window_sad_qcom(sampled_image, coord, target, target_coord, size)`
+
+* emits `OpImageBlockMatchWindowSADQCOM`; needs `SPV_QCOM_image_processing` and
+  `SPV_QCOM_image_processing2`.
+* both images must carry `aclspv_qcom_blk_match_texture`; their sampler must
+  carry `aclspv_qcom_blk_match_sampler`.
+
+===== aclspv_img_block_match_gather_ssd_qcom
+
+[quote]
+`aclspv_img_block_match_gather_ssd_qcom(sampled_image, coord, target, target_coord, size)`
+
+* emits `OpImageBlockMatchGatherSSDQCOM`; needs `SPV_QCOM_image_processing` and
+  `SPV_QCOM_image_processing2`.
+* both images must carry `aclspv_qcom_blk_match_texture`; their sampler must
+  carry `aclspv_qcom_blk_match_sampler`.
+
+===== aclspv_img_block_match_gather_sad_qcom
+
+[quote]
+`aclspv_img_block_match_gather_sad_qcom(sampled_image, coord, target, target_coord, size)`
+
+* emits `OpImageBlockMatchGatherSADQCOM`; needs `SPV_QCOM_image_processing` and
+  `SPV_QCOM_image_processing2`.
+* both images must carry `aclspv_qcom_blk_match_texture`; their sampler must
+  carry `aclspv_qcom_blk_match_sampler`.
+
+===== aclspv_img_vector_read_qcom
+
+[quote]
+`aclspv_img_vector_read_qcom(sampled_image, coord, shape, format)`
+
+* emits `OpImageVectorReadQCOM`; needs `SPV_QCOM_image_vector_read_write`.
+* `shape` is the `AccessShape` literal (`0`..`3`) and `format` is an
+  `ImageFormat` literal. the instruction carries no QCOM decoration.
+
+===== aclspv_img_vector_write_qcom
+
+[quote]
+`aclspv_img_vector_write_qcom(image, coord, shape, format, value0, value1)`
+
+* emits `OpImageVectorWriteQCOM`; needs `SPV_QCOM_image_vector_read_write`.
+* `shape` is the `AccessShape` literal (`0`..`3`) and `format` is an
+  `ImageFormat` literal. the instruction is result-less and carries no QCOM
+  decoration.
+
+===== aclspv_img_gather_qcom
+
+[quote]
+`aclspv_img_gather_qcom(sampled_image, coord, component, mask, ...)`
+
+* emits `OpImageGatherQCOM`; needs `SPV_QCOM_image_processing3`.
+* `mask` is an `ImageOperands` word; its optional operands follow it, like the
+  core gather forms.
+
+===== aclspv_img_sample_footprint_nv
+
+[quote]
+`aclspv_img_sample_footprint_nv(sampled_image, coord, gran, mask, ...)`
+
+* emits `OpImageSampleFootprintNV`; needs `SPV_NV_shader_image_footprint`.
+* `mask` is an `ImageOperands` word; its optional operands follow it.
+
+===== aclspv_img_from_handle
+
+[quote]
+`aclspv_img_from_handle(handle)`
+
+* emits `OpConvertHandleToImageINTEL`; needs `SPV_INTEL_bindless_images`.
+* converts a 64-bit bindless handle into an image; the handle type is the
+  caller's `u64`.
+
+===== aclspv_img_sampler_from_handle
+
+[quote]
+`aclspv_img_sampler_from_handle(handle)`
+
+* emits `OpConvertHandleToSamplerINTEL`; needs `SPV_INTEL_bindless_images`.
+* converts a 64-bit bindless handle into a sampler; the handle type is the
+  caller's `u64`.
+
+===== aclspv_img_sampled_from_handle
+
+[quote]
+`aclspv_img_sampled_from_handle(handle)`
+
+* emits `OpConvertHandleToSampledImageINTEL`; needs `SPV_INTEL_bindless_images`.
+* converts a 64-bit bindless handle into a sampled image; the handle type is the
+  caller's `u64`.
+
+===== aclspv_img_sampler_addressing_mode_nv
+
+[quote]
+`aclspv_img_sampler_addressing_mode_nv(bit_width)`
+
+* emits the module-scope `OpSamplerImageAddressingModeNV`; it is placed after
+  the memory model and before every entry point, not in the function body.
+* needs `SPV_NV_bindless_texture` and `BindlessTextureNV`. `bit_width` is a
+  constant literal (`32` or `64`).
+* the directive may appear only once in a module.
+
+===== aclspv_img_from_u_nv
+
+[quote]
+`aclspv_img_from_u_nv(handle)`
+
+* emits `OpConvertUToImageNV`; needs `SPV_NV_bindless_texture` and
+  `BindlessTextureNV`.
+* converts a 64-bit bindless handle into an image; the handle type is the
+  caller's `u64`.
+
+===== aclspv_img_to_u_nv
+
+[quote]
+`aclspv_img_to_u_nv(image)`
+
+* emits `OpConvertImageToUNV`; needs `SPV_NV_bindless_texture` and
+  `BindlessTextureNV`.
+* converts an image into its 64-bit bindless handle.
+
+===== aclspv_img_sampled_from_u_nv
+
+[quote]
+`aclspv_img_sampled_from_u_nv(handle)`
+
+* emits `OpConvertUToSampledImageNV`; needs `SPV_NV_bindless_texture` and
+  `BindlessTextureNV`.
+* converts a 64-bit bindless handle into a sampled image.
+
+===== aclspv_img_sampled_to_u_nv
+
+[quote]
+`aclspv_img_sampled_to_u_nv(sampled_image)`
+
+* emits `OpConvertSampledImageToUNV`; needs `SPV_NV_bindless_texture` and
+  `BindlessTextureNV`.
+* converts a sampled image into its 64-bit bindless handle.
+
+===== aclspv_img_subgrp_blk_read_intel
+
+[quote]
+`aclspv_img_subgrp_blk_read_intel(image, coord)`
+
+* emits `OpSubgroupImageBlockReadINTEL`; needs `SPV_INTEL_subgroups` and
+  `SubgroupImageBlockIOINTEL`.
+* the image is a storage image; the result shape is the caller's.
+
+===== aclspv_img_subgrp_blk_write_intel
+
+[quote]
+`aclspv_img_subgrp_blk_write_intel(image, coord, data)`
+
+* emits `OpSubgroupImageBlockWriteINTEL`; needs `SPV_INTEL_subgroups` and
+  `SubgroupImageBlockIOINTEL`.
+* the instruction is result-less.
+
+===== aclspv_img_subgrp_media_blk_read_intel
+
+[quote]
+`aclspv_img_subgrp_media_blk_read_intel(image, coord, width, height)`
+
+* emits `OpSubgroupImageMediaBlockReadINTEL`; needs
+  `SPV_INTEL_media_block_io` and `SubgroupImageMediaBlockIOINTEL`.
+* the result shape is the caller's.
+
+===== aclspv_img_subgrp_media_blk_write_intel
+
+[quote]
+`aclspv_img_subgrp_media_blk_write_intel(image, coord, width, height, data)`
+
+* emits `OpSubgroupImageMediaBlockWriteINTEL`; needs
+  `SPV_INTEL_media_block_io` and `SubgroupImageMediaBlockIOINTEL`.
+* the instruction is result-less.
+
+===== aclspv_vme_img (instruction)
+
+[quote]
+`aclspv_vme_img(sampler)`
+
+* emits `OpVmeImageINTEL`; its result type is the VME image type declared with
+  <<aclspv_vme_img,`aclspv_vme_img`>>, and its image-type operand is the image
+  that type wraps.
+* needs `SPV_INTEL_device_side_avc_motion_estimation` and
+  `SubgroupAvcMotionEstimationINTEL`.
+
+=== aclspv_untyped
+
+[quote]
+`aclspv_untyped_access_chain(base, index)` +
+`aclspv_untyped_inbounds_access_chain(base, index)` +
+`aclspv_untyped_ptr_access_chain(base, element, index)` +
+`aclspv_untyped_inbounds_ptr_access_chain(base, element, index)`
+
+* emit `OpUntypedAccessChainKHR`, `OpUntypedInBoundsAccessChainKHR` and
+  `OpUntypedPtrAccessChainKHR`.
+* `aclspv_untyped_inbounds_ptr_access_chain` is a conservative hard rejection:
+  the validator rejects a logical untyped in-bounds pointer chain.
+
+[WARNING]
+====
+`aclspv_untyped_inbounds_ptr_access_chain` is intentionally not emitted. the
+name is reserved so a caller gets a deterministic rejection instead of an
+invalid module. `OpUntypedInBoundsPtrAccessChainKHR` is accepted by the grammar
+but the installed validator refuses it for logical untyped pointers. revisit
+this rejection when the validator/spec supports that combination.
+====
+* the base must be an `aclspv_untyped_ptr` value with a data type. the chain
+  selects one index; nest the calls for more indexes.
+* the result is another `OpTypeUntypedPointerKHR` with the base's storage class;
+  its data type is recorded for the next chain, texel pointer or atomic.
+* `element` in the ptr form is the pointer step; `index` selects within the
+  base data type. the compiler derives the `ArrayStride` on the untyped pointer
+  type and adds `SPV_KHR_variable_pointers` plus
+  `VariablePointersStorageBuffer` (or `VariablePointers` for another storage
+  class).
+
+[WARNING]
+====
+one `OpTypeUntypedPointerKHR` is identified by its storage class alone. an
+`ArrayStride` decoration belongs to that TYPE, not to a value, so two pointer
+chains in one storage class that need different strides cannot share the
+module's untyped pointer type. the second, conflicting stride is a deterministic
+hard rejection. this is a SPIR-V type-identity limit, not a missing lowering.
+====
 
 [[aclspv_grp]]
 === aclspv_grp

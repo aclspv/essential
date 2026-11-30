@@ -84,7 +84,7 @@ function(aclspv_CoreTestTentVerbose prm_LibName prm_TestSourcesDir)
 		return()
 	endif()
 
-	if(${ae2f_CXX})
+	if(ae2f_CXX)
 		file(GLOB files "${prm_TestSourcesDir}/*.c*")
 	else()
 		file(GLOB files "${prm_TestSourcesDir}/*.c")

@@ -38,6 +38,12 @@ ACLSPV_ABI_LINK ae2f_ccpure aclspv_bool_t aclspv_chck_capability_from_ctx(
 	ae2f_ifezerr(rd_ctx)		return 0;
 	ae2f_ifezerr(c_cap)		return 0;
 	ae2f_ifnezerr(rd_ctx->m_err)	return 0;
+
+	/** the scratch context is not the module: its lack of declarations is
+	 * not a rejection. the check runs again on the module context. */
+	if(rd_ctx->m_usrcfg.m_is_slave)
+		return 1;
+
 	ae2f_ifezerr(BASE)		return 0;
 
 #define	LEFT		LR[1]

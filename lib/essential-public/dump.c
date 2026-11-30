@@ -31,6 +31,7 @@ static aclspv_wrd_t s_dump_num_wrd(const x_aclspv_ctx* ae2f_restrict h_ctx) {
 		+ h_ctx->m_count.m_extinst
 		+ h_ctx->m_count.m_ext
 		+ N_MEMMODEL
+		+ h_ctx->m_count.m_memmodel
 		+ h_ctx->m_count.m_entp
 		+ h_ctx->m_count.m_execmode
 		+ h_ctx->m_count.m_name
@@ -63,119 +64,60 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_dump_ctx_output1(
 	ae2f_ifezerr(ret)		return ACLSPV_COMPILE_PRM_INVAL_NIL;
 
 #if	1
-#define copybinary(k_key, c_buf)	if(h_ctx->m_count.k_key)	\
-	_aclutil_vcopr(k_key, =, c_buf, h_ctx->m_section.k_key.m_p, h_ctx->m_count.k_key)
+#define copybinary(k_key, c_buf, c_off)	if(h_ctx->m_count.k_key)	\
+	_aclutil_vcopr(k_key, =, (c_buf) + (c_off), h_ctx->m_section.k_key.m_p, h_ctx->m_count.k_key)
 #else
-#define	copybinary(k_key, c_buf)	\
-	aclmemcpy(c_buf, h_ctx->m_section.k_key.m_p, h_ctx->m_count.k_key << 2)
+#define	copybinary(k_key, c_buf, c_off)	\
+	aclmemcpy((c_buf) + (c_off), h_ctx->m_section.k_key.m_p, h_ctx->m_count.k_key << 2)
 #endif
 
-	copybinary(m_capability,	ret + 5);
-
-	/** SPIR-V layout: capability, extension, ext-inst import, memory
-	 * model. extensions must precede imports. */
-	copybinary(m_ext,		ret + 5 
-			+ h_ctx->m_count.m_capability
-		  );
-
-	copybinary(m_extinst,		ret + 5 
-			+ h_ctx->m_count.m_capability
-			+ h_ctx->m_count.m_ext
-		  );
-
 	{
-		aclspv_wrd_t* ae2f_restrict ptmp = ret + 5
-			+ h_ctx->m_count.m_capability 
-			+ h_ctx->m_count.m_extinst
-			+ h_ctx->m_count.m_ext;
-		ptmp[0] = aclspv_opcode_to_wrd(SpvOpMemoryModel, 2);
-		ptmp[1] = h_ctx->m_usrcfg.m_mdl_addr;
-		ptmp[2] = h_ctx->m_usrcfg.m_mdl_mem;
+		aclspv_wrd_t* ae2f_restrict o = ret + 5;
+
+		copybinary(m_capability,	ret, 5);
+		o += h_ctx->m_count.m_capability;
+
+		/** SPIR-V layout: capability, extension, ext-inst import, memory
+		 * model. extensions must precede imports. */
+		copybinary(m_ext,		ret, (aclspv_wrd_t)(o - ret));
+		o += h_ctx->m_count.m_ext;
+
+		copybinary(m_extinst,		ret, (aclspv_wrd_t)(o - ret));
+		o += h_ctx->m_count.m_extinst;
+
+		o[0] = aclspv_opcode_to_wrd(SpvOpMemoryModel, 2);
+		o[1] = h_ctx->m_usrcfg.m_mdl_addr;
+		o[2] = h_ctx->m_usrcfg.m_mdl_mem;
+		o += N_MEMMODEL;
+
+		/** OpSamplerImageAddressingModeNV is a module-scope instruction that
+		 * must follow the memory model and precede every entry point. */
+		copybinary(m_memmodel,		ret, (aclspv_wrd_t)(o - ret));
+		o += h_ctx->m_count.m_memmodel;
+
+		copybinary(m_entp,		ret, (aclspv_wrd_t)(o - ret));
+		o += h_ctx->m_count.m_entp;
+
+		copybinary(m_execmode,		ret, (aclspv_wrd_t)(o - ret));
+		o += h_ctx->m_count.m_execmode;
+
+		copybinary(m_name,		ret, (aclspv_wrd_t)(o - ret));
+		o += h_ctx->m_count.m_name;
+
+		copybinary(m_name_symbol,	ret, (aclspv_wrd_t)(o - ret));
+		o += h_ctx->m_count.m_name_symbol;
+
+		copybinary(m_decorate,		ret, (aclspv_wrd_t)(o - ret));
+		o += h_ctx->m_count.m_decorate;
+
+		copybinary(m_types,		ret, (aclspv_wrd_t)(o - ret));
+		o += h_ctx->m_count.m_types;
+
+		copybinary(m_vars,		ret, (aclspv_wrd_t)(o - ret));
+		o += h_ctx->m_count.m_vars;
+
+		copybinary(m_fndef,		ret, (aclspv_wrd_t)(o - ret));
 	}
-
-	copybinary(m_entp,		ret + 5 
-			+ h_ctx->m_count.m_capability 
-			+ h_ctx->m_count.m_extinst
-			+ h_ctx->m_count.m_ext
-			+ N_MEMMODEL
-		  );
-
-	copybinary(m_execmode,		ret + 5 
-			+ h_ctx->m_count.m_capability 
-			+ h_ctx->m_count.m_extinst
-			+ h_ctx->m_count.m_ext
-			+ N_MEMMODEL
-			+ h_ctx->m_count.m_entp
-		  );
-
-	copybinary(m_name,		ret + 5 
-			+ h_ctx->m_count.m_capability 
-			+ h_ctx->m_count.m_extinst
-			+ h_ctx->m_count.m_ext
-			+ N_MEMMODEL
-			+ h_ctx->m_count.m_entp
-			+ h_ctx->m_count.m_execmode
-		  );
-
-	copybinary(m_name_symbol,	ret + 5 
-			+ h_ctx->m_count.m_capability 
-			+ h_ctx->m_count.m_extinst
-			+ h_ctx->m_count.m_ext
-			+ N_MEMMODEL
-			+ h_ctx->m_count.m_entp
-			+ h_ctx->m_count.m_execmode
-			+ h_ctx->m_count.m_name
-		  );
-
-	copybinary(m_decorate,		ret + 5 
-			+ h_ctx->m_count.m_capability 
-			+ h_ctx->m_count.m_extinst
-			+ h_ctx->m_count.m_ext
-			+ N_MEMMODEL
-			+ h_ctx->m_count.m_entp
-			+ h_ctx->m_count.m_execmode
-			+ h_ctx->m_count.m_name
-			+ h_ctx->m_count.m_name_symbol
-		  );
-
-	copybinary(m_types,		ret + 5 
-			+ h_ctx->m_count.m_capability 
-			+ h_ctx->m_count.m_extinst
-			+ h_ctx->m_count.m_ext
-			+ N_MEMMODEL
-			+ h_ctx->m_count.m_entp
-			+ h_ctx->m_count.m_execmode
-			+ h_ctx->m_count.m_name
-			+ h_ctx->m_count.m_name_symbol
-			+ h_ctx->m_count.m_decorate
-		  );
-
-	copybinary(m_vars,		ret + 5 
-			+ h_ctx->m_count.m_capability 
-			+ h_ctx->m_count.m_extinst
-			+ h_ctx->m_count.m_ext
-			+ N_MEMMODEL
-			+ h_ctx->m_count.m_entp
-			+ h_ctx->m_count.m_execmode
-			+ h_ctx->m_count.m_name
-			+ h_ctx->m_count.m_name_symbol
-			+ h_ctx->m_count.m_decorate
-			+ h_ctx->m_count.m_types
-		  );
-
-	copybinary(m_fndef,		ret + 5 
-			+ h_ctx->m_count.m_capability 
-			+ h_ctx->m_count.m_extinst
-			+ h_ctx->m_count.m_ext
-			+ N_MEMMODEL
-			+ h_ctx->m_count.m_entp
-			+ h_ctx->m_count.m_execmode
-			+ h_ctx->m_count.m_name
-			+ h_ctx->m_count.m_name_symbol
-			+ h_ctx->m_count.m_decorate
-			+ h_ctx->m_count.m_types
-			+ h_ctx->m_count.m_vars
-		  );
 
 	ret[0]	=	SpvMagicNumber;
 	ret[1]	=	h_ctx->m_usrcfg.m_ver_spv;

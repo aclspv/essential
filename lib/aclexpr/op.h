@@ -22,6 +22,18 @@
 #include <aclty/vec.h>
 #include <acltrl.h>
 
+/** some installed SPIR-V headers predate the QCOM vector image extension.
+ * the enumerants are stable, so spell the missing ones here. */
+#ifndef SpvOpImageVectorReadQCOM
+#define SpvOpImageVectorReadQCOM	((enum SpvOp_)4537)
+#endif
+#ifndef SpvOpImageVectorWriteQCOM
+#define SpvOpImageVectorWriteQCOM	((enum SpvOp_)4538)
+#endif
+#ifndef SpvCapabilityVectorImageOperationsQCOM
+#define SpvCapabilityVectorImageOperationsQCOM	((enum SpvCapability_)4509)
+#endif
+
 /** @file op.h
  *
  * THE SCALE RECORD. an expression's op lives in a "scale": one WORD vector,
@@ -220,6 +232,11 @@ enum ACLEXPR_OP_ {
 	 * ACLEXPR_OPBINCFG_SPECCONSTANTOP and its function type in
 	 * ACLEXPR_OPBINCFG_RESID, because the callee is not an operand value. */
 	ACLEXPR_OPN_CALL,
+
+	/** one `aclspv_img_*` builtin: the image-instruction family. the
+	 * concrete SpvOp rides ACLEXPR_OPBINCFG_SPECCONSTANTOP, and the
+	 * `ImageOperands` mask is a literal word in the scale's meta extras. */
+	ACLEXPR_OPN_IMG,
 
 	/** one `aclspv_atom_*` builtin: the atomic-instruction family. the
 	 * value operands are the pointer followed by the value(s); the scope /

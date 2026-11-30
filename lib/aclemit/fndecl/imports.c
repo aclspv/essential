@@ -26,7 +26,7 @@
 
 #include <aclty.h>
 
-#include <aclutil/capability.h>
+#include <aclctx/capability.h>
 #include <aclutil/emitx.h>
 #include <aclutil/linkage.h>
 #include <aclutil/fn.h>
@@ -69,7 +69,7 @@ static aclspv_compile_t s_declare(
 
 	/** linkage between modules: the capability is what makes the
 	 * LinkageAttributes decoration legal. */
-	ae2f_ifezerr(aclutil_add_capability_by_flag(h_ctx, SpvCapabilityLinkage))
+	ae2f_ifezerr(aclctx_add_capability_by_flag(h_ctx, SpvCapabilityLinkage))
 		return h_ctx->m_err;
 
 	p_sym->m_id = h_ctx->m_id++;

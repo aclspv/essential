@@ -102,6 +102,13 @@ struct a_aclspv_ctx {
 
 	aclspv_compile_t	m_err;
 
+	/** the Vulkan shader-untyped-pointers requirement has been checked. */
+	aclspv_wrd_t		m_vk_untyped_ready;
+
+	/** the Vulkan descriptor-heap dependency set has been checked and is
+	 * ready for this module. keeps m_vk_ext_req_tryadd from being called twice. */
+	aclspv_wrd_t		m_vk_desc_heap_ready;
+
 	/** 
 	 * @brief
 	 * number of `m_cursors`.	\n
@@ -139,6 +146,7 @@ struct a_aclspv_ctx {
 			m_capability,
 			m_extinst,
 			m_ext,
+			m_memmodel,
 			m_entp,
 			m_execmode,
 			m_name,
@@ -208,6 +216,12 @@ struct a_aclspv_ctx {
 		aclspv_wrdcount_t	m_num_fn_static_name;
 	}			m_fnlist;
 
+	/** untyped pointer value -> its use-site data type. `OpTypeUntypedPointerKHR`
+	 * itself carries no data type; this side table supplies the type for
+	 * `OpUntypedAccessChainKHR`, `OpUntypedImageTexelPointerEXT` and atomics. */
+	x_aclspv_vec		m_untyped_dt;
+	aclspv_wrdcount_t	m_num_untyped_dt;
+
 	/**
 	 * @var		m_section
 	 * @brief	each section for m_ret
@@ -217,6 +231,7 @@ struct a_aclspv_ctx {
 			m_capability,
 			m_extinst,
 			m_ext,
+			m_memmodel,
 			m_entp,
 			m_execmode,
 			m_name,

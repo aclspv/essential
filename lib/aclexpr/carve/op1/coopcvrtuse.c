@@ -30,8 +30,8 @@
 #include <aclutil/emitx.h>
 #include <aclexpr/carve/cooprule.h>
 
-#include <aclutil/capability.h>
-#include <aclutil/extension.h>
+#include <aclctx/capability.h>
+#include <aclctx/extension.h>
 
 #include <util/log.h>
 

@@ -22,7 +22,7 @@
 #include <aclexpr/carve/util.h>
 
 #include <aclcur/opX.h>
-#include <aclutil/extinst.h>
+#include <aclctx/extinst.h>
 #include <acltrl/f16.h>
 #include <acltrl/bf16.h>
 
@@ -459,7 +459,7 @@ static aclspv_bool_t s_carve_glsl_math(
 	}
 #endif
 
-	SET_ID = aclutil_glsl_extinst(CTX);
+	SET_ID = aclctx_glsl_extinst(CTX);
 	ae2f_ifezerr(SET_ID) return ACLEXPR_CARVE_NO;
 
 	ID = aclcur_cfg_extinst(

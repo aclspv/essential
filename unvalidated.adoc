@@ -1,0 +1,72 @@
+= unvalidated modules
+
+[WARNING]
+====
+this file is the single place for tests that COMPILE a module but are not fed
+to `spirv-val` yet. do not add a new compile-only test without a row here.
+====
+
+== why a test is here
+
+a test is registered with `ae2f_CoreTestTentVerbose` instead of
+`aclspv_CoreTestTentVerbose` when the installed validator cannot accept the
+module yet, or when the emitted module is known not to be valid and is kept
+compile-only until the lowering is fixed. the CTest test still runs the
+compiler and checks the module shape/counts; it simply has no validator fixture.
+
+a row leaves this file only when all of these hold:
+
+. `spirv-val` accepts the module.
+. the test is moved to a validator-registered directory or its registration is
+  changed to `aclspv_CoreTestTentVerbose`.
+. the expected opcode/count checks still pass.
+
+== toolbox baseline
+
+[cols="1,3",options="header"]
+|===
+| component | observed baseline
+| `spirv-val`
+| SPIRV-Tools v2026.5; supports SPIR-V 1.0 through 1.6, but its capability table
+  in this environment does not know QCOM vector-image capability 4509.
+| `SPIRV-Headers`
+| `SPV_VERSION 0x10600`, `SPV_REVISION 1`. the compiler carries local fallbacks
+  for the newest QCOM/INTEL spellings, so the library can emit them even when
+  the installed validator cannot name them.
+|===
+
+== compile-only tests
+
+[cols="2,2,5",options="header"]
+|===
+| test | family | reason
+| `test/img-vendor/img-qcom-vector.1.0.c`
+| QCOM vector / gather
+| the first validator failure is `Invalid capability operand: 4509`
+  (`VectorImageOperationsQCOM`). the file also exercises
+  `OpImageGatherQCOM` under `SPV_QCOM_image_processing3`, whose validator
+  support is newer than the installed tools. keep as compile-only until the
+  toolchain catches up.
+| `test/img-vendor/img-vme.1.0.c`
+| INTEL VME
+| the grammar and compiler have `OpTypeVmeImageINTEL` / `OpVmeImageINTEL`, but
+  the installed validator does not accept the type yet. keep as compile-only
+  until the toolchain supports it.
+| `test/atomic-intel-noval/`
+| INTEL bfloat16 atomics
+| registered only when `ACLSPV_SUPPORT_INTEL=1`. the installed validator does
+  not accept the Intel bfloat16 atomic instructions yet. this is independent
+  of the image work.
+|===
+
+== image-specific notes
+
+* QCOM weighted/box/block-match and the three QCOM decorations are implemented
+  and validator-clean in `test/compile/img-qcom-decor.1.0.c`. only the vector
+  read/write and QCOM gather path remains in the compile-only QCOM test.
+* NV footprint and NV bindless conversions are validator-clean in
+  `test/compile/img-nv.1.0.c`.
+* INTEL handle conversions and subgroup block/media block are validator-clean
+  in `test/compile/img-intel.1.0.c`.
+* VME has the waiting condition above: the validator does not accept
+  `OpTypeVmeImageINTEL` yet.

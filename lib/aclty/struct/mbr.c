@@ -28,6 +28,22 @@
 
 /*** STRUCT MEMBER ***/
 
+/** 1 when the member is an opaque resource handle or a descriptor array of
+ * them. Vulkan forbids both inside an OpTypeStruct, whatever the storage. */
+static aclspv_bool_t s_is_opaque_member(
+		const aclspv_id_t	c_id,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	aclty_t* ae2f_restrict p;
+
+	if(aclty_is_opaque_resource(c_id, h_ctx))
+		return 1;
+
+	p = aclty_find(c_id, h_ctx);
+
+	return p && p->m_class == ACLTY_ARR && aclty_is_nopod(c_id, h_ctx);
+}
+
 ae2f_ccpure static aclty_t* s_get_last_mbr(aclty_t* ae2f_restrict rd_mbr, h_aclspv_ctx_t h_ctx) {
 	while(rd_mbr->m_info.m_struct_mbr.m_nxt)
 	{
@@ -309,20 +325,22 @@ aclty_t* aclty_add_struct_mbr_std430(
 	aclspv_wrd_t new_algn = aclty_getalign(c_id, h_ctx);
 	aclconst_specsz new_sz = aclty_getsize(c_id, h_ctx);
 
-	/** opaque type kill: builtin ids (< ACLSPV_ID_END) have no type node
-	 * and are never opaque, so the check only applies to dynamic ids. */
-	{
-		aclty_t* mbrid = aclty_find(c_id, h_ctx);
-		ae2f_ifnezerr(mbrid) {
-			if(mbrid->m_field0 & ACLTY_FIELD0_NOPOD) {
-				ae2f_ifnezerr_strict(rdwr_struct->m_field0 >> ACLTY_FIELD0_OFF_NOPOD & 1) {
-					err_puts("it is already not pod.");
-					return 0;
-				}
+	/** an opaque resource handle or descriptor array cannot sit in a struct. */
+	if(s_is_opaque_member(c_id, h_ctx)) {
+		err_puts("an opaque resource cannot be a struct member");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 0;
+	}
 
-				rdwr_struct->m_field0 |= ACLTY_FIELD0_NOPOD;
-			}
+	/** an opaque member poisons the struct: a type with no memory layout
+	 * cannot sit in one. */
+	if(aclty_is_nopod(c_id, h_ctx)) {
+		ae2f_ifnezerr_strict(rdwr_struct->m_field0 >> ACLTY_FIELD0_OFF_NOPOD & 1) {
+			err_puts("it is already not pod.");
+			return 0;
 		}
+
+		rdwr_struct->m_field0 |= ACLTY_FIELD0_NOPOD;
 	}
 
 
@@ -426,20 +444,22 @@ aclty_t* aclty_add_struct_mbr_std140(
 	aclspv_wrd_t new_algn = aclty_getalign(c_id, h_ctx);
 	aclconst_specsz new_sz = aclty_getsize(c_id, h_ctx);
 
-	/** opaque type kill: builtin ids (< ACLSPV_ID_END) have no type node
-	 * and are never opaque, so the check only applies to dynamic ids. */
-	{
-		aclty_t* mbrid = aclty_find(c_id, h_ctx);
-		ae2f_ifnezerr(mbrid) {
-			if(mbrid->m_field0 & ACLTY_FIELD0_NOPOD) {
-				ae2f_ifnezerr_strict(rdwr_struct->m_field0 >> ACLTY_FIELD0_OFF_NOPOD & 1) {
-					err_puts("it is already not pod.");
-					return 0;
-				}
+	/** an opaque resource handle or descriptor array cannot sit in a struct. */
+	if(s_is_opaque_member(c_id, h_ctx)) {
+		err_puts("an opaque resource cannot be a struct member");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 0;
+	}
 
-				rdwr_struct->m_field0 |= ACLTY_FIELD0_NOPOD;
-			}
+	/** an opaque member poisons the struct: a type with no memory layout
+	 * cannot sit in one. */
+	if(aclty_is_nopod(c_id, h_ctx)) {
+		ae2f_ifnezerr_strict(rdwr_struct->m_field0 >> ACLTY_FIELD0_OFF_NOPOD & 1) {
+			err_puts("it is already not pod.");
+			return 0;
 		}
+
+		rdwr_struct->m_field0 |= ACLTY_FIELD0_NOPOD;
 	}
 
 
@@ -555,22 +575,21 @@ aclty_t* aclty_add_struct_mbr_un(
 	aclspv_wrd_t new_algn = aclty_getalign(c_id, h_ctx);
 	aclconst_specsz new_sz = (aclty_getsize(c_id, h_ctx));
 
-	{
-		aclty_t* mbrid = aclty_find(c_id, h_ctx);
+	if(s_is_opaque_member(c_id, h_ctx)) {
+		err_puts("an opaque resource cannot be a struct member");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 0;
+	}
 
-		/** builtin ids (< ACLSPV_ID_END) have no type node and are never
-		 * opaque, so the check only applies to dynamic ids. (mirrors
-		 * aclty_add_struct_mbr_std430) */
-		ae2f_ifnezerr(mbrid) {
-			if(mbrid->m_field0 & ACLTY_FIELD0_NOPOD) {
-				ae2f_ifnezerr_strict(rdwr_struct->m_field0 >> ACLTY_FIELD0_OFF_NOPOD & 1) {
-					err_puts("it is already not pod.");
-					return 0;
-				}
-
-				rdwr_struct->m_field0 |= ACLTY_FIELD0_NOPOD;
-			}
+	/** an opaque member poisons the struct: a type with no memory layout
+	 * cannot sit in one. (mirrors aclty_add_struct_mbr_std430) */
+	if(aclty_is_nopod(c_id, h_ctx)) {
+		ae2f_ifnezerr_strict(rdwr_struct->m_field0 >> ACLTY_FIELD0_OFF_NOPOD & 1) {
+			err_puts("it is already not pod.");
+			return 0;
 		}
+
+		rdwr_struct->m_field0 |= ACLTY_FIELD0_NOPOD;
 	}
 
 	rdwr_struct->m_alignof = rdwr_struct->m_alignof < new_algn ? new_algn : rdwr_struct->m_alignof;

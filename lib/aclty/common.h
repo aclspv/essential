@@ -39,13 +39,28 @@ enum ACLTY_ {
 
 	ACLTY_ARR,
 	ACLTY_PTR,
+	/** an OPAQUE untyped pointer (`OpTypeUntypedPointerKHR`). its only type
+	 * operand is the storage class; an image type is NOT part of the type. */
+	ACLTY_UNTYPED_PTR,
 	ACLTY_STRUCT,
 	ACLTY_STRUCT_MBR,
 	ACLTY_DCR,
 
 	/** an OPAQUE named-barrier object (`OpTypeNamedBarrier`). it is an
 	 * abstract value: zero size, and it lives only in SSA — never in memory. */
-	ACLTY_NBAR
+	ACLTY_NBAR,
+
+	/** an OPAQUE image type (`OpTypeImage`). its sampled type and literals
+	 * are part of the type identity; the type has no memory layout. */
+	ACLTY_IMG,
+
+	/** an OPAQUE sampler (`OpTypeSampler`). it has no operands and no
+	 * memory layout. */
+	ACLTY_SAMPLER,
+
+	/** an OPAQUE sampled image (`OpTypeSampledImage`), which wraps one image
+	 * type. it has no memory layout. */
+	ACLTY_SAMPLED_IMG
 };
 
 enum {
@@ -56,7 +71,12 @@ enum ACLTY_FIELD0_ {
 	/** 
 	 * it is not plain old data.
 	 * its size could not be known on compile*/
-	ACLTY_FIELD0_NOPOD	= 1
+	ACLTY_FIELD0_NOPOD	= 1,
+
+	/** this array was emitted as `OpTypeRuntimeArray` (an incomplete array),
+	 * not `OpTypeArray`; it is unsized. an ordinary-element runtime array is
+	 * not opaque; an opaque-element runtime descriptor array is also NOPOD. */
+	ACLTY_FIELD0_RUNTIME_ARRAY	= 2
 };
 
 enum ACLTY_FIELD0_OFF_ {
@@ -107,6 +127,32 @@ struct aclty {
 			aclty_id_t		m_type;
 			enum SpvStorageClass_	m_storage;
 		} m_ptr;
+
+		struct {
+			enum SpvStorageClass_	m_storage;
+		} m_untyped_ptr;
+
+		/** `OpTypeImage`: the sampled type is a type id, the rest are the
+		 * literal operands of the type. `m_access` is `0xFFFFFFFF` when the
+		 * optional access qualifier is omitted. */
+		struct {
+			aclty_id_t	m_sampled_type;
+			aclspv_wrd_t	m_dim;
+			aclspv_wrd_t	m_depth;
+			aclspv_wrd_t	m_arrayed;
+			aclspv_wrd_t	m_ms;
+			aclspv_wrd_t	m_sampled;
+			aclspv_wrd_t	m_format;
+			aclspv_wrd_t	m_access;
+		} m_img;
+
+		/** `OpTypeSampledImage` / `OpTypeVmeImageINTEL`: the image type it
+		 * wraps. `m_vme` distinguishes the Intel VME image type from the
+		 * ordinary sampled image; both have the same opaque layout. */
+		struct {
+			aclty_id_t	m_img;
+			aclspv_bool_t	m_vme;
+		} m_sampled_img;
 
 		struct {
 			aclty_id_t	m_ret_id;

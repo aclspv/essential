@@ -29,7 +29,7 @@ ACLSPV_ABI_LINK ae2f_ccpure ae2f_noexcept aclspv_bool_t aclspv_chck_extension_fr
 		const x_aclspv_ctx* const ae2f_restrict	h_ctx,
 		const char* ae2f_restrict const		rd
 		) { ae2f_ifezerr_strict(h_ctx && h_ctx->m_section.m_ext.m_p && rd) return 0; {
-	
+
 #define	BUF	aclutil_get_wrd_of_vec(&h_ctx->m_section.m_ext)
 	aclspv_wrd_t		I	= 0;
 	const aclspv_wrd_t	C	= h_ctx->m_count.m_ext;
@@ -41,6 +41,12 @@ ACLSPV_ABI_LINK ae2f_ccpure ae2f_noexcept aclspv_bool_t aclspv_chck_extension_fr
 			, (aclspv_wrd_t)ELEN
 			);
 	const aclspv_wrd_t	WCEXT	= ((WELEN + 3) >> 2) + 1;
+
+	/** the private scratch context is not the module and carries no user
+	 * declarations; every vendor check there passes and runs again on the
+	 * module context at its real use. */
+	if(h_ctx->m_usrcfg.m_is_slave)
+		return 1;
 
 	ae2f_ifnezerr(h_ctx->m_err)	return 0;
 
