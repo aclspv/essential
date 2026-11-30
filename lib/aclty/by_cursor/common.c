@@ -175,11 +175,14 @@ static aclspv_id_t s_helper2(
 	}
 
 	/** an `aclspv_vme_img` declaration wraps one image type as the Intel VME
-	 * image type. */
+	 * image type. the Intel lane is opt-in: with it off there is no VME type to
+	 * make, and the marker is an ordinary comment. */
+#if	__ACLSPV_SUPPORT_INTEL
 	{
 		const aclspv_id_t VI = s_vme_img(TYPE, c_cursor, h_ctx);
 		if(VI) return VI;
 	}
+#endif
 
 	dbg_prefix();
 	dbg_call((void), fprintf(stderr, "cxtp_by_cursor2 tykind %u\n", (unsigned)TYPE.kind));

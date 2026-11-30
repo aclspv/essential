@@ -223,6 +223,10 @@ ae2f_unused static aclspv_bool_t aclattr_is_sampled_img(CXCursor c_cur, CXType c
 	return S.m_hit;
 }
 
+/** the INTEL VME marker is a VENDOR one: with `ACLSPV_SUPPORT_INTEL` off the
+ * marker is not looked for, so an `aclspv_vme_img` annotation is an ordinary
+ * comment that wraps nothing. */
+#if	__ACLSPV_SUPPORT_INTEL
 ae2f_unused static aclspv_bool_t aclattr_is_vme_img(CXCursor c_cur, CXType c_ty) {
 	struct s_aclattr_text_scan_t S;
 
@@ -233,6 +237,14 @@ ae2f_unused static aclspv_bool_t aclattr_is_vme_img(CXCursor c_cur, CXType c_ty)
 
 	return S.m_hit;
 }
+#else
+ae2f_unused static aclspv_bool_t aclattr_is_vme_img(
+		ae2f_unused CXCursor	c_cur,
+		ae2f_unused CXType		c_ty
+		) {
+	return 0;
+}
+#endif
 
 #endif
 

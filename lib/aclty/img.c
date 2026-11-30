@@ -490,6 +490,7 @@ static aclspv_id_t s_mk_wrapped_img(
 		return ID.m_id;
 
 	if(c_vme) {
+#if	__ACLSPV_SUPPORT_INTEL
 		/** OpTypeVmeImageINTEL: [op|3][result id][image type]. the Intel
 		 * VME image is a vendor type: the caller declares its extension and
 		 * capability. */
@@ -500,6 +501,11 @@ static aclspv_id_t s_mk_wrapped_img(
 					, ID.m_id
 					, c_img))
 			return 0;
+#else
+		/* unreachable: only aclty_mk_vme_img passes a nonzero c_vme, and that
+		 * function is not built when the Intel lane is off. */
+		return 0;
+#endif
 	} else {
 		/** OpTypeSampledImage: [op|3][result id][image type]. */
 		ae2f_ifezerr(h_ctx->m_count.m_types = aclutil_emitx_3(
@@ -521,6 +527,7 @@ aclspv_id_t aclty_mk_sampled_img(
 	return s_mk_wrapped_img(c_img, 0, h_ctx);
 }
 
+#if	__ACLSPV_SUPPORT_INTEL
 aclspv_id_t aclty_mk_vme_img(
 		const aclty_id_t	c_img,
 		h_aclspv_ctx_t		h_ctx
@@ -545,3 +552,4 @@ aclspv_id_t aclty_mk_vme_img(
 
 	return s_mk_wrapped_img(c_img, 1, h_ctx);
 }
+#endif	/* __ACLSPV_SUPPORT_INTEL */

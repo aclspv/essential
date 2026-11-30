@@ -95,7 +95,13 @@ struct s_img {
 
 /** the image builtins, longest prefix first. */
 static const struct s_img S_IMG[] = {
-	/** ---- vendor: QCOM / NV / INTEL ---- */
+	/** ---- vendor: NV ----
+	 *
+	 * every vendor lane is opt-in at build time. with `ACLSPV_SUPPORT_NV` off
+	 * these names are not in the table at all, so a call to one is refused
+	 * before any instruction is considered. the entries must stay ahead of the
+	 * core `aclspv_img_sampled`: the names are matched as prefixes. */
+#if	__ACLSPV_SUPPORT_NV
 	{ "aclspv_img_sampler_addressing_mode_nv"
 		, SpvOpSamplerImageAddressingModeNV, 1, S_IMG_OP0_NONE, 0, 1, 0 },
 	{ "aclspv_img_sampled_from_u_nv"
@@ -106,6 +112,12 @@ static const struct s_img S_IMG[] = {
 		, SpvOpConvertUToImageNV, 1, S_IMG_OP0_NONE, 0, 0, 0 },
 	{ "aclspv_img_to_u_nv"
 		, SpvOpConvertImageToUNV, 1, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_img_sample_footprint_nv"
+		, SpvOpImageSampleFootprintNV, 4, S_IMG_OP0_NONE, 1, 0, 0 },
+#endif
+
+	/** ---- vendor: INTEL ---- */
+#if	__ACLSPV_SUPPORT_INTEL
 	{ "aclspv_img_subgrp_media_blk_read_intel"
 		, SpvOpSubgroupImageMediaBlockReadINTEL, 4, S_IMG_OP0_NONE, 0, 0, 0 },
 	{ "aclspv_img_subgrp_media_blk_write_intel"
@@ -116,6 +128,20 @@ static const struct s_img S_IMG[] = {
 		, SpvOpSubgroupImageBlockWriteINTEL, 3, S_IMG_OP0_NONE, 0, 1, 0 },
 	{ "aclspv_vme_img"
 		, SpvOpVmeImageINTEL, 1, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_img_from_handle"
+		, SpvOpConvertHandleToImageINTEL, 1, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_img_sampler_from_handle"
+		, SpvOpConvertHandleToSamplerINTEL, 1, S_IMG_OP0_NONE, 0, 0, 0 },
+	{ "aclspv_img_sampled_from_handle"
+		, SpvOpConvertHandleToSampledImageINTEL, 1, S_IMG_OP0_NONE, 0, 0, 0 },
+#endif
+
+#if	__ACLSPV_SUPPORT_QCOM
+	/** ---- vendor: QCOM ----
+	 *
+	 * like Intel's and AMD's, QCOM is a VENDOR lane: with the build not opting
+	 * into `ACLSPV_SUPPORT_QCOM` these names are not in the table at all, so a
+	 * call to one is refused before any instruction is considered. */
 	{ "aclspv_img_sample_weighted_qcom"
 		, SpvOpImageSampleWeightedQCOM, 3, S_IMG_OP0_NONE, 0, 0, 0 },
 	{ "aclspv_img_box_filter_qcom"
@@ -138,14 +164,7 @@ static const struct s_img S_IMG[] = {
 		, SpvOpImageVectorWriteQCOM, 4, S_IMG_OP0_NONE, 0, 1, 0 },
 	{ "aclspv_img_gather_qcom"
 		, SpvOpImageGatherQCOM, 4, S_IMG_OP0_NONE, 1, 0, 0 },
-	{ "aclspv_img_sample_footprint_nv"
-		, SpvOpImageSampleFootprintNV, 4, S_IMG_OP0_NONE, 1, 0, 0 },
-	{ "aclspv_img_from_handle"
-		, SpvOpConvertHandleToImageINTEL, 1, S_IMG_OP0_NONE, 0, 0, 0 },
-	{ "aclspv_img_sampler_from_handle"
-		, SpvOpConvertHandleToSamplerINTEL, 1, S_IMG_OP0_NONE, 0, 0, 0 },
-	{ "aclspv_img_sampled_from_handle"
-		, SpvOpConvertHandleToSampledImageINTEL, 1, S_IMG_OP0_NONE, 0, 0, 0 },
+#endif
 
 	/** ---- EXT tile image attachment reads ---- */
 	{ "aclspv_img_color_attachment_read"
@@ -261,7 +280,12 @@ static const struct s_img* s_img_find(const char* c_name) {
 	return 0;
 }
 
-/** the literal operands of the QCOM vector read/write instructions. */
+/** the literal operands of the QCOM vector read/write instructions.
+ *
+ * the QCOM lane is a VENDOR one: when the build did not opt into
+ * `ACLSPV_SUPPORT_QCOM` no QCOM builtin is in the table, so nothing here can
+ * be a literal and the value operands sit in order. */
+#if	__ACLSPV_SUPPORT_QCOM
 static aclspv_wrd_t s_img_lit_n(enum SpvOp_ c_op) {
 	if(c_op == SpvOpImageVectorReadQCOM)
 		return 1;
@@ -288,6 +312,25 @@ static aclspv_wrd_t s_img_val_arg(enum SpvOp_ c_op, aclspv_wrd_t c_k) {
 
 	return c_k;
 }
+#else
+static aclspv_wrd_t s_img_lit_n(ae2f_unused enum SpvOp_ c_op) {
+	return 0;
+}
+
+static aclspv_wrd_t s_img_lit_arg(
+		ae2f_unused enum SpvOp_ c_op,
+		ae2f_unused aclspv_wrd_t c_k
+		) {
+	return 0xFFFFFFFF;
+}
+
+static aclspv_wrd_t s_img_val_arg(
+		ae2f_unused enum SpvOp_ c_op,
+		aclspv_wrd_t c_k
+		) {
+	return c_k;
+}
+#endif
 
 /** how many optional value operands a mask carries, or 0xFFFFFFFF when a bit
  * this lane cannot spell is present. */
@@ -474,6 +517,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img(
 
 	N_VAL = P->m_nval + N_OPT + N_SAMPLE;
 
+#if	__ACLSPV_SUPPORT_NV
 	/** the NV addressing-mode word is a literal, not a runtime operand. */
 	if(P->m_op == SpvOpSamplerImageAddressingModeNV) {
 		const CXCursor ARG = clang_Cursor_getArgument(c_cur, 0);
@@ -481,6 +525,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img(
 		if(s_img_word(ARG, &MASK, rdwr_data->m_ctx))
 			return c_lbl_fail;
 	}
+#endif
 
 	NEW_SCALE = mk_scale_from_vec(
 			&rdwr_data->m_ctx->m_body.m_bootscale

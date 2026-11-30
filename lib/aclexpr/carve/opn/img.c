@@ -90,6 +90,7 @@ static aclspv_wrd_t s_img_fixed(enum SpvOp_ c_op) {
 		case (aclspv_wrd_t)SpvOpStencilAttachmentReadEXT:
 			return 0;
 
+#if	__ACLSPV_SUPPORT_QCOM
 		case (aclspv_wrd_t)SpvOpImageSampleWeightedQCOM:
 		case (aclspv_wrd_t)SpvOpImageBoxFilterQCOM:
 		case (aclspv_wrd_t)SpvOpImageVectorReadQCOM:
@@ -105,8 +106,13 @@ static aclspv_wrd_t s_img_fixed(enum SpvOp_ c_op) {
 
 		case (aclspv_wrd_t)SpvOpImageVectorWriteQCOM:
 		case (aclspv_wrd_t)SpvOpImageGatherQCOM:
+			return 4;
+#endif
+
+#if	__ACLSPV_SUPPORT_NV
 		case (aclspv_wrd_t)SpvOpImageSampleFootprintNV:
 			return 4;
+#endif
 
 		case (aclspv_wrd_t)SpvOpImageTexelPointer:
 		case (aclspv_wrd_t)SpvOpUntypedImageTexelPointerEXT:
@@ -118,16 +124,23 @@ static aclspv_wrd_t s_img_fixed(enum SpvOp_ c_op) {
 		case (aclspv_wrd_t)SpvOpUntypedInBoundsAccessChainKHR:
 			return 2;
 
+#if	__ACLSPV_SUPPORT_INTEL
 		case (aclspv_wrd_t)SpvOpConvertHandleToImageINTEL:
 		case (aclspv_wrd_t)SpvOpConvertHandleToSamplerINTEL:
 		case (aclspv_wrd_t)SpvOpConvertHandleToSampledImageINTEL:
+			return 1;
+#endif
+
+#if	__ACLSPV_SUPPORT_NV
 		case (aclspv_wrd_t)SpvOpConvertUToImageNV:
 		case (aclspv_wrd_t)SpvOpConvertImageToUNV:
 		case (aclspv_wrd_t)SpvOpConvertUToSampledImageNV:
 		case (aclspv_wrd_t)SpvOpConvertSampledImageToUNV:
 		case (aclspv_wrd_t)SpvOpSamplerImageAddressingModeNV:
 			return 1;
+#endif
 
+#if	__ACLSPV_SUPPORT_INTEL
 		case (aclspv_wrd_t)SpvOpSubgroupImageBlockReadINTEL:
 			return 2;
 
@@ -142,6 +155,7 @@ static aclspv_wrd_t s_img_fixed(enum SpvOp_ c_op) {
 
 		case (aclspv_wrd_t)SpvOpVmeImageINTEL:
 			return 1;
+#endif
 
 		default:
 			return S_IMG_NONE;
@@ -176,8 +190,12 @@ static aclspv_bool_t s_img_has_mask(enum SpvOp_ c_op) {
 		case (aclspv_wrd_t)SpvOpImageRead:
 		case (aclspv_wrd_t)SpvOpImageSparseRead:
 		case (aclspv_wrd_t)SpvOpImageWrite:
+#if	__ACLSPV_SUPPORT_QCOM
 		case (aclspv_wrd_t)SpvOpImageGatherQCOM:
+#endif
+#if	__ACLSPV_SUPPORT_NV
 		case (aclspv_wrd_t)SpvOpImageSampleFootprintNV:
+#endif
 			return 1;
 
 		default:
@@ -265,9 +283,14 @@ static aclspv_bool_t s_img_is_untyped_chain(enum SpvOp_ c_op) {
 
 static aclspv_bool_t s_img_is_write(enum SpvOp_ c_op) {
 	return (aclspv_bool_t)(c_op == SpvOpImageWrite
+#if	__ACLSPV_SUPPORT_QCOM
 			|| c_op == SpvOpImageVectorWriteQCOM
+#endif
+#if	__ACLSPV_SUPPORT_INTEL
 			|| c_op == SpvOpSubgroupImageBlockWriteINTEL
-			|| c_op == SpvOpSubgroupImageMediaBlockWriteINTEL);
+			|| c_op == SpvOpSubgroupImageMediaBlockWriteINTEL
+#endif
+			);
 }
 
 /** 1 for the EXT attachment reads, whose optional trailing operand is a
@@ -278,7 +301,12 @@ static aclspv_bool_t s_img_has_opt_sample(enum SpvOp_ c_op) {
 			|| c_op == SpvOpStencilAttachmentReadEXT);
 }
 
-/** the compile-time literal operands of the QCOM vector read/write. */
+/** the compile-time literal operands of the QCOM vector read/write.
+ *
+ * the QCOM lane is a VENDOR one: with `ACLSPV_SUPPORT_QCOM` off no QCOM
+ * instruction can be carved, so nothing is a literal and the value operands
+ * sit in order. */
+#if	__ACLSPV_SUPPORT_QCOM
 static aclspv_wrd_t s_img_lit_n(enum SpvOp_ c_op) {
 	if(c_op == SpvOpImageVectorReadQCOM)
 		return 1;
@@ -298,6 +326,18 @@ static aclspv_wrd_t s_img_lit_arg(enum SpvOp_ c_op, aclspv_wrd_t c_k) {
 
 	return S_IMG_NONE;
 }
+#else
+static aclspv_wrd_t s_img_lit_n(ae2f_unused enum SpvOp_ c_op) {
+	return 0;
+}
+
+static aclspv_wrd_t s_img_lit_arg(
+		ae2f_unused enum SpvOp_ c_op,
+		ae2f_unused aclspv_wrd_t c_k
+		) {
+	return S_IMG_NONE;
+}
+#endif
 
 /** the literal index at instruction position `c_pos`, or S_IMG_NONE. */
 static aclspv_wrd_t s_img_lit_index(enum SpvOp_ c_op, aclspv_wrd_t c_pos) {
@@ -313,6 +353,7 @@ static aclspv_wrd_t s_img_lit_index(enum SpvOp_ c_op, aclspv_wrd_t c_pos) {
 
 static aclspv_bool_t s_img_is_vendor(enum SpvOp_ c_op) {
 	switch((aclspv_wrd_t)c_op) {
+#if	__ACLSPV_SUPPORT_QCOM
 		case (aclspv_wrd_t)SpvOpImageSampleWeightedQCOM:
 		case (aclspv_wrd_t)SpvOpImageBoxFilterQCOM:
 		case (aclspv_wrd_t)SpvOpImageBlockMatchSSDQCOM:
@@ -324,27 +365,37 @@ static aclspv_bool_t s_img_is_vendor(enum SpvOp_ c_op) {
 		case (aclspv_wrd_t)SpvOpImageVectorReadQCOM:
 		case (aclspv_wrd_t)SpvOpImageVectorWriteQCOM:
 		case (aclspv_wrd_t)SpvOpImageGatherQCOM:
+			return 1;
+#endif
+
+#if	__ACLSPV_SUPPORT_NV
 		case (aclspv_wrd_t)SpvOpImageSampleFootprintNV:
-		case (aclspv_wrd_t)SpvOpConvertHandleToImageINTEL:
-		case (aclspv_wrd_t)SpvOpConvertHandleToSamplerINTEL:
-		case (aclspv_wrd_t)SpvOpConvertHandleToSampledImageINTEL:
 		case (aclspv_wrd_t)SpvOpConvertUToImageNV:
 		case (aclspv_wrd_t)SpvOpConvertImageToUNV:
 		case (aclspv_wrd_t)SpvOpConvertUToSampledImageNV:
 		case (aclspv_wrd_t)SpvOpConvertSampledImageToUNV:
 		case (aclspv_wrd_t)SpvOpSamplerImageAddressingModeNV:
+			return 1;
+#endif
+
+#if	__ACLSPV_SUPPORT_INTEL
+		case (aclspv_wrd_t)SpvOpConvertHandleToImageINTEL:
+		case (aclspv_wrd_t)SpvOpConvertHandleToSamplerINTEL:
+		case (aclspv_wrd_t)SpvOpConvertHandleToSampledImageINTEL:
 		case (aclspv_wrd_t)SpvOpSubgroupImageBlockReadINTEL:
 		case (aclspv_wrd_t)SpvOpSubgroupImageBlockWriteINTEL:
 		case (aclspv_wrd_t)SpvOpSubgroupImageMediaBlockReadINTEL:
 		case (aclspv_wrd_t)SpvOpSubgroupImageMediaBlockWriteINTEL:
 		case (aclspv_wrd_t)SpvOpVmeImageINTEL:
 			return 1;
+#endif
 
 		default:
 			return 0;
 	}
 }
 
+#if	__ACLSPV_SUPPORT_QCOM || __ACLSPV_SUPPORT_NV || __ACLSPV_SUPPORT_INTEL
 static aclspv_bool_t s_img_vendor_req(
 		const char* ae2f_restrict	c_ext,
 		const enum SpvCapability_	c_cap,
@@ -367,12 +418,14 @@ static aclspv_bool_t s_img_vendor_req(
 
 	return 0;
 }
+#endif	/* a vendor lane is built in */
 
 static aclspv_bool_t s_img_vendor_caps(
 		const enum SpvOp_	c_op,
 		h_aclspv_ctx_t		h_ctx
 		) {
 	switch((aclspv_wrd_t)c_op) {
+#if	__ACLSPV_SUPPORT_QCOM
 		case (aclspv_wrd_t)SpvOpImageSampleWeightedQCOM:
 			return s_img_vendor_req("SPV_QCOM_image_processing"
 					, SpvCapabilityTextureSampleWeightedQCOM, h_ctx);
@@ -416,17 +469,23 @@ static aclspv_bool_t s_img_vendor_caps(
 			}
 
 			return 0;
+#endif
 
+#if	__ACLSPV_SUPPORT_NV
 		case (aclspv_wrd_t)SpvOpImageSampleFootprintNV:
 			return s_img_vendor_req("SPV_NV_shader_image_footprint"
 					, SpvCapabilityImageFootprintNV, h_ctx);
+#endif
 
+#if	__ACLSPV_SUPPORT_INTEL
 		case (aclspv_wrd_t)SpvOpConvertHandleToImageINTEL:
 		case (aclspv_wrd_t)SpvOpConvertHandleToSamplerINTEL:
 		case (aclspv_wrd_t)SpvOpConvertHandleToSampledImageINTEL:
 			return s_img_vendor_req("SPV_INTEL_bindless_images"
 					, SpvCapabilityBindlessImagesINTEL, h_ctx);
+#endif
 
+#if	__ACLSPV_SUPPORT_NV
 		case (aclspv_wrd_t)SpvOpConvertUToImageNV:
 		case (aclspv_wrd_t)SpvOpConvertImageToUNV:
 		case (aclspv_wrd_t)SpvOpConvertUToSampledImageNV:
@@ -434,7 +493,9 @@ static aclspv_bool_t s_img_vendor_caps(
 		case (aclspv_wrd_t)SpvOpSamplerImageAddressingModeNV:
 			return s_img_vendor_req("SPV_NV_bindless_texture"
 					, SpvCapabilityBindlessTextureNV, h_ctx);
+#endif
 
+#if	__ACLSPV_SUPPORT_INTEL
 		case (aclspv_wrd_t)SpvOpSubgroupImageBlockReadINTEL:
 		case (aclspv_wrd_t)SpvOpSubgroupImageBlockWriteINTEL:
 			return s_img_vendor_req("SPV_INTEL_subgroups"
@@ -448,6 +509,7 @@ static aclspv_bool_t s_img_vendor_caps(
 		case (aclspv_wrd_t)SpvOpVmeImageINTEL:
 			return s_img_vendor_req("SPV_INTEL_device_side_avc_motion_estimation"
 					, SpvCapabilitySubgroupAvcMotionEstimationINTEL, h_ctx);
+#endif
 
 		default:
 			err_puts("[carve::opn::img] unknown vendor image instruction");
@@ -927,7 +989,6 @@ aclspv_bool_t aclexpr_carve_opn_img(
 	aclspv_id_t		IMG_PTR = 0;
 	aclspv_id_t		TEXEL_IMG = 0;
 	aclspv_wrd_t		N_OPT;
-	aclspv_wrd_t		WIDTH;
 	aclspv_id_t		OUT[__ACLSPV_MAX_OPRND];
 	unsigned char		IS_VAL[__ACLSPV_MAX_OPRND];
 	aclspv_wrd_t		n_out = 0;
@@ -940,10 +1001,11 @@ aclspv_bool_t aclexpr_carve_opn_img(
 		return ACLEXPR_CARVE_NO;
 	}
 
+#if	__ACLSPV_SUPPORT_NV
 	/** OpSamplerImageAddressingModeNV is a module-scope directive, not a
 	 * function instruction. its literal rides in the meta word. */
 	if(OP == SpvOpSamplerImageAddressingModeNV) {
-		WIDTH = rdwr_lst_extra[NUM_VAL].m_literal.m_wrd;
+		const aclspv_wrd_t WIDTH = rdwr_lst_extra[NUM_VAL].m_literal.m_wrd;
 
 		if(s_img_vendor_caps(OP, CTX))
 			return ACLEXPR_CARVE_NO;
@@ -973,6 +1035,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 
 		return ACLEXPR_CARVE_OK;
 	}
+#endif
 
 	unless(NUM_VAL >= N_FIXED) {
 		err_puts("[carve::opn::img] malformed operand count");
@@ -1344,6 +1407,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 	if(s_img_caps(OP, TY0, MASK, CTX))
 		return ACLEXPR_CARVE_NO;
 
+#if	__ACLSPV_SUPPORT_QCOM
 	/** QCOM weighted sampling decorates the WEIGHTS SOURCE, which may be a
 	 * struct-member access chain. the variable decoration is emitted by the
 	 * entry-point argument path; when the operand was loaded through a chain,
@@ -1367,6 +1431,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 			}
 		}
 	}
+#endif
 
 	/** the texel-pointer instructions return a pointer in the Image storage
 	 * class. the typed form names the sampled type; the untyped EXT form also
@@ -1444,6 +1509,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 			return ACLEXPR_CARVE_NO;
 		}
 	}
+#if	__ACLSPV_SUPPORT_INTEL
 	/** OpVmeImageINTEL's first operand is the IMAGE TYPE the VME image wraps,
 	 * not a value. the result type carries it. */
 	if(OP == SpvOpVmeImageINTEL) {
@@ -1461,6 +1527,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 		IS_VAL[n_out] = 0;
 		++n_out;
 	}
+#endif
 
 	/** fixed values and QCOM's compile-time literals, interleaved in
 	 * instruction order; then the mask literal, then the optional values. */

@@ -49,7 +49,9 @@
 #include <aclval.h>
 
 #include <aclattr/storage_class.h>
+#if	__ACLSPV_SUPPORT_QCOM
 #include <aclattr/qcom.h>
+#endif
 #include <aclattr/arr_stride.h>
 #include <aclattr/location.h>
 #include <aclattr/layout.h>
@@ -1410,7 +1412,9 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg(
 				);
 
 	/** a QCOM marker on the parameter or its type becomes a decoration on the
-	 * interface variable. the vendor extension is the caller's to declare. */
+	 * interface variable. the vendor extension is the caller's to declare.
+	 * with the build not opting into QCOM the markers are not read at all. */
+#if	__ACLSPV_SUPPORT_QCOM
 	if(!RET) {
 		const aclspv_wrd_t QCOM = aclattr_get_qcom_decor(
 				h_cur, clang_getCursorType(h_cur));
@@ -1437,6 +1441,7 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg(
 			}
 		}
 	}
+#endif
 
 	/** a const resource is read-only: declare it, so a vertex-stage storage
 	 * buffer does not demand vertexPipelineStoresAndAtomics. an opaque handle

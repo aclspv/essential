@@ -2383,6 +2383,14 @@ capability: the caller declares every one it needs first, and a missing
 extension or capability is a hard rejection at the use. the QCOM families are
 written against SPIR-V 1.4 or later.
 
+every vendor lane is also a BUILD-TIME one, like the Intel, AMD and NVIDIA names:
+`aclspv_img_*_qcom`, `aclspv_img_*_nv`, `aclspv_img_*_intel`, `aclspv_vme_img`
+and the `aclspv_qcom_*` markers exist only when the library was configured with
+`ACLSPV_SUPPORT_QCOM`, `ACLSPV_SUPPORT_NV` or `ACLSPV_SUPPORT_INTEL` (all off by
+default; see link:cmake.adoc[cmake]). with a lane off its builtin names are not
+in the table at all, so a call to one is refused as an unknown builtin before any
+vendor opcode is considered.
+
 the QCOM decorations are read from the carrier type or from the entry-point
 parameter, whichever carries the marker:
 

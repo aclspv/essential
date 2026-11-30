@@ -316,8 +316,11 @@ static aclspv_id_t s_sampled_img(
 	return aclty_mk_sampled_img(IMG, h_ctx);
 }
 
+#if	__ACLSPV_SUPPORT_INTEL
 /** an `aclspv_vme_img` declaration wraps exactly one image type as the Intel
- * `OpTypeVmeImageINTEL` opaque type. */
+ * `OpTypeVmeImageINTEL` opaque type. this is a VENDOR lane: with
+ * `ACLSPV_SUPPORT_INTEL` off the function does not exist, so the marker is
+ * never turned into a vendor type. */
 ae2f_unused static aclspv_id_t s_vme_img(
 		const CXType		c_ty,
 		const CXCursor		c_cur,
@@ -367,5 +370,6 @@ ae2f_unused static aclspv_id_t s_vme_img(
 
 	return aclty_mk_vme_img(IMG, h_ctx);
 }
+#endif	/* __ACLSPV_SUPPORT_INTEL */
 
 #endif

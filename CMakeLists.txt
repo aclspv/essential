@@ -359,13 +359,21 @@ aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_ATOMIC_ID" 0)
 aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_OPACC_IDX_MAX" 64)
 aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_NO_MALLOC" 1)
 aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_ROOT_PATH" "\"${PROJECT_SOURCE_DIR}\"")
+
+# the VENDOR lanes. one switch each, registered on the shared common-essential
+# target: a vendor lane is read in more than one module — the builtin tables and
+# the carve in aclexpr, the entry-point decorations in aclem, the image TYPE in
+# aclty — and every module must see the same answer.
+aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_SUPPORT_INTEL"	0)
+aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_SUPPORT_AMD"	0)
+aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_SUPPORT_NV"	0)
+aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_SUPPORT_QCOM"	0)
+
 aclspv_predef_switch(aclspv-aclty	PUBLIC		"ACLSPV_TYPE_FLOAT_ALIAS" 1)
 aclspv_predef_switch(aclspv-aclty	PUBLIC		"ACLSPV_MATRIX" 1)
 aclspv_predef_switch(aclspv-aclmem	PUBLIC		"ACLMEMCPY" 0)
 aclspv_predef_switch(aclspv-aclmem	PUBLIC		"ACLMEMZERO" 0)
-aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_SUPPORT_INTEL"	0)
-aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_SUPPORT_AMD"	0)
-aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_SUPPORT_NV"	0)
+
 aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_MATH_LITERAL"	1)
 aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_MATH_DEFUALT"	"ACLSPV_ID_F32")
 aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_MATH_NR" 0)	# not ready
@@ -413,14 +421,30 @@ ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/group-fail/)
 # before the module is written.
 ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/img-fail/)
 
-# the installed validator predates QCOM vector-image (4509) and VME, so only
-# those remaining vendor image tests are compile-only here. see unvalidated.adoc.
-ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/img-vendor/)
+# every VENDOR lane is opt-in at build time. with a lane off its builtin names
+# are not in the table at all, so a call to one is refused as an unknown builtin:
+# that refusal is what the img-fail-no-* directory tests. the vendor opcodes the
+# installed validator cannot name yet stay compile-only (see unvalidated.adoc).
+if(ACLSPV_SUPPORT_QCOM)
+	# the decorations and the weighted / box / block-match forms are
+	# validator-clean.
+	aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/comp-qcom/)
 
-# the NVIDIA vendor names are opt-in at build time, exactly like the Intel and
-# AMD ones: none of them is ever added to a module implicitly.
+	# the vector read/write opcodes (4537 / 4538) and capability 4509 are newer
+	# than the installed validator, so these stay compile-only. see
+	# unvalidated.adoc.
+	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/comp-qcom-noval/)
+else()
+	# with the lane off, a declared QCOM builtin is refused as an unknown
+	# builtin: no vendor opcode can reach the module.
+	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/img-fail-no-qcom/)
+endif()
+
 if(ACLSPV_SUPPORT_NV)
+	# the NV image lane: footprint sampling and the bindless conversions.
 	aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/comp-nv/)
+else()
+	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/img-fail-no-nv/)
 endif()
 
 if(ACLSPV_SUPPORT_AMD)
@@ -434,6 +458,16 @@ if(ACLSPV_SUPPORT_INTEL)
 	# bfloat16 atomics are compile-only: the installed validator does not
 	# accept them yet. see unvalidated.adoc.
 	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/atomic-intel-noval)
+
+	# the Intel image lane: bindless handles and the subgroup block / media
+	# block forms.
+	aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/comp-intel/)
+
+	# OpTypeVmeImageINTEL is a VENDOR type the installed validator does not
+	# accept yet, so the VME case stays compile-only. see unvalidated.adoc.
+	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/comp-intel-noval/)
+else()
+	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/img-fail-no-intel/)
 endif()
 
 message(STATUS ""

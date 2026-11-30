@@ -35,6 +35,11 @@
 #include <aclspv.h>
 #include <string.h>
 
+/** QCOM is a VENDOR lane: without `ACLSPV_SUPPORT_QCOM` in the build the
+ * markers are not read at all, so an `aclspv_qcom_*` annotation is an ordinary
+ * comment that decorates nothing. */
+#if	__ACLSPV_SUPPORT_QCOM
+
 #define	ACLATTR_QCOM_NONE	((aclspv_wrd_t)0xFFFFFFFFu)
 
 struct s_aclattr_qcom_scan_t {
@@ -113,5 +118,7 @@ ae2f_unused static aclspv_wrd_t aclattr_get_qcom_decor(
 
 	return S.m_decor;
 }
+
+#endif	/* __ACLSPV_SUPPORT_QCOM */
 
 #endif
