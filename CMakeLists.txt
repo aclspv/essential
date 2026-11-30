@@ -402,6 +402,9 @@ endif()
 aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/compile)
 aclspv_test_cxx(aclspv-essential-test ./test/compile)
 
+# environment-specific lowering: OpenCL physical addressing and Kernel rules
+aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/ocl)
+
 if(ACLSPV_SCLR_F16)
 	aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/comp-f16/)
 endif()
