@@ -1517,15 +1517,43 @@ the OpenCL lane uses the `Kernel` execution model only.
   `Output` built-ins are refused. the runtime built-ins are
   `GlobalInvocationId`, `LocalInvocationId`, `GlobalSize`, `NumWorkgroups`,
   `WorkgroupId`, `GlobalOffset`, `WorkDim`, `GlobalLinearId` and
-  `LocalInvocationIndex`.
+  `LocalInvocationIndex`. from OpenCL 2.0, `EnqueuedWorkgroupSize` and the
+  subgroup built-ins `SubgroupSize`, `SubgroupMaxSize`, `NumSubgroups`,
+  `NumEnqueuedSubgroups`, `SubgroupId` and `SubgroupLocalInvocationId` are also
+  available.
 * `WorkgroupSize` (BuiltIn 25) is a constant, not an `Input` variable. it is
-  written as a `vec3<size_t>` value parameter. an explicit
-  `aclspv_wrkgroup_size` / `aclspv_wrkgroup_size_id` is required; the compiler
-  emits a `BuiltIn WorkgroupSize` constant composite and does not list it in
+  written as a `vec3<size_t>` value parameter. its values come from an
+  explicit `aclspv_wrkgroup_size` / `aclspv_wrkgroup_size_id`, or from an
+  `aclspv_execmode3(17, ...)` LocalSize; the compiler emits a
+  `BuiltIn WorkgroupSize` constant composite and does not list it in
   `OpEntryPoint`. a write or an address-of uses the ordinary by-value
   `Function` variable path.
 * a Kernel may omit its workgroup size. in that case no `LocalSize` execution
   mode is emitted. there is no implicit `LocalSize 1 1 1`.
+
+=== OpenCL exclusions
+
+these are deliberate exclusions, not missing lowering:
+
+* 64-bit atomics. every OpenCL version keeps atomic `Result Type` and `Value`
+  at 32-bit integers, and `Int64Atomics` is not an allowed capability.
+* `aclspv_img_query_samples`. an OpenCL image has `ms=0`, while the
+  instruction requires a multisampled image.
+* `aclspv_sampled_img` and the sampling family (`aclspv_img_sample_*`,
+  `aclspv_img_fetch`, `aclspv_img_gather`, `aclspv_img_query_lod`).
+  `aclspv_sampler` is a Kernel argument by value, but this compiler does not
+  lower a combined sampled-image type in the OpenCL lane.
+* sparse image instructions, texel-pointer instructions and vendor image
+  instructions. they are shader-only in this compiler.
+* `aclspv_img_query_size_lod`. the OpenCL image type is `sampled=0`; use
+  `aclspv_img_query_size`.
+* `ImageOperands` other than `SignExtend` and `ZeroExtend` on OpenCL image
+  read/write. the OpenCL environment rejects `Offset`, `Lod` and
+  `ConstOffset` on this image type.
+* non-uniform subgroup instructions below OpenCL 3.0. they need a SPIR-V 1.3
+  module, and the pre-3.0 OpenCL environment is SPIR-V 1.0.
+* built-in parameter type checking. the caller is responsible for matching the
+  declared type to the `BuiltIn` enum; see <<aclspv_bltin,aclspv_bltin>>.
 
 == LoweredFunctions
 
@@ -2103,9 +2131,9 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
   Relaxed order. From OpenCL 2.0 the scope may be `CrossDevice`, `Device`,
   `Workgroup` or `Subgroup` (2.1+), and the order may be Relaxed, Acquire,
   Release, AcquireRelease or SequentiallyConsistent.
-* the scope and memory-semantics arguments are CONSTANTS, exactly as the barriers take theirs. they follow the pointer in SPIR-V operand order: Pointer, Scope, Memory Semantics, [Unequal Memory Semantics,] Value(s). their numbering belongs to the memory model, and the validity of the ordering bits is the caller's, like a barrier's.
+* the scope and memory-semantics arguments are CONSTANTS, exactly as the barriers take theirs. they follow the pointer in SPIR-V operand order: Pointer, Scope, Memory Semantics, [Unequal Memory Semantics,] Value(s). their numbering belongs to the memory model. in the Vulkan lane the validity of the ordering bits is the caller's, like a barrier's; the OpenCL lane validates its version rules above.
 * in the Vulkan environment a non-`Relaxed` memory order must also set at least one storage-class semantics bit — `UniformMemory`, `WorkgroupMemory`, `ImageMemory` or `OutputMemory` — or `spirv-val` rejects the module. a Workgroup atomic therefore spells `8 | 0x100` for acquire-release, not `8`.
-* integer atomics accept 16-, 32- and 64-bit scalars. a 64-bit integer atomic adds `OpCapability Int64Atomics`; `Int64` is added when the 64-bit type is made.
+* in the Vulkan lane, integer atomics accept 16-, 32- and 64-bit scalars. a 64-bit integer atomic adds `OpCapability Int64Atomics`; `Int64` is added when the 64-bit type is made.
 * a 16-bit integer atomic is the Intel vendor extension: it needs `SPV_INTEL_16bit_atomics`, plus `Int16AtomicsINTEL` for the arithmetic forms or `AtomicInt16CompareExchangeINTEL` for compare-exchange. these are NEVER added by the compiler: the caller declares them first, and a missing one is a hard rejection. the build must also enable `ACLSPV_SUPPORT_INTEL` (off by default; `-DACLSPV_SUPPORT_INTEL=1`) and the context must opt in with `ACLSPV_CTX_FLAG0_VENDOR_INTEL`.
 * `load`, `store` and `exchange` accept `f16`, `f32` and `f64`. `f16` needs `OpCapability Float16`, which the type layer adds when the type is made.
 * `add`, `min` and `max` on a float emit the extension form. `aclspv_atom_add` adds `SPV_EXT_shader_atomic_float_add` and `AtomicFloat32AddEXT` / `AtomicFloat64AddEXT`; on `f16` it adds `SPV_EXT_shader_atomic_float16_add` and `AtomicFloat16AddEXT`. `min` / `max` add `SPV_EXT_shader_atomic_float_min_max` and the width's `AtomicFloat16MinMaxEXT` / `AtomicFloat32MinMaxEXT` / `AtomicFloat64MinMaxEXT`, on first use.

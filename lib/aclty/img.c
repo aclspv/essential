@@ -326,6 +326,13 @@ static aclspv_bool_t s_img_caps_cl(
 				h_ctx, SpvCapabilityImageBasic))
 		return 1;
 
+	/** 1D images need Sampled1D; 2D and 3D are covered by ImageBasic. */
+	if(c_marker->m_dim == 0) {
+		ae2f_ifezerr(aclctx_add_capability_by_flag(
+					h_ctx, SpvCapabilitySampled1D))
+			return 1;
+	}
+
 	return 0;
 }
 
