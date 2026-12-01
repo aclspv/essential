@@ -1938,9 +1938,10 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 * every argument is a CONSTANT: a scope or a semantics mask, never a value. an argument that does not fold to a word-sized non-negative integer is a rejection.
 * the numbers are the spir-v `Scope` and `Memory Semantics` values, so the declaration says nothing this compiler has to interpret.
 * Requirement: in the OpenCL Kernel lane, `exec_scope` must be `Workgroup`.
-  `mem_scope` must be `Workgroup`; `Device` is allowed only from OpenCL 2.0.
-  `mem_semantics` must include an Acquire, Release, AcquireRelease or
-  SequentiallyConsistent bit.
+  In OpenCL 1.2, `mem_scope` must be `Workgroup` and `mem_semantics` must be
+  SequentiallyConsistent. From OpenCL 2.0, `mem_scope` may also be
+  `CrossDevice`, `Device`, `Subgroup` (2.1+) or `Invocation`, and the order
+  may be Relaxed, Acquire, Release, AcquireRelease or SequentiallyConsistent.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -2004,9 +2005,9 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 
 * emits `OpMemoryBarrier`: the ordering without the control transfer.
 * every argument is a CONSTANT, exactly as <<aclspv_ctlbar,aclspv_ctlbar>> takes them.
-* Requirement: in the OpenCL Kernel lane, `mem_scope` must be `Workgroup`;
-  `Device` is allowed only from OpenCL 2.0. `mem_semantics` must include an
-  Acquire, Release, AcquireRelease or SequentiallyConsistent bit.
+* Requirement: in the OpenCL Kernel lane, OpenCL 1.2 requires `Workgroup`
+  memory scope and SequentiallyConsistent order. From OpenCL 2.0 the same
+  scope and order choices as <<aclspv_ctlbar,aclspv_ctlbar>> apply.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -2097,7 +2098,11 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 * the POINTER is the first argument: any pointer VALUE (`&x`, the address of `w[i]`, a pointer parameter) that points to a scalar. the instruction's Result Type is the pointee type.
 * an `aclspv_untyped_ptr` value is also accepted: its pointee type comes from the value-level data type, which the untyped access chains and the untyped image texel pointer record.
 * the pointer must name a storage class the SPIR-V environment allows atomics on: `Workgroup`, `StorageBuffer`, `Uniform`, `Image` and `PhysicalStorageBuffer` are the usual ones. `Function` and `Private` are refused under the Shader capability — the universal validation rules and Vulkan both forbid them — while the OpenCL Kernel lane allows `Function`, `Workgroup` and `CrossWorkgroup` and refuses `Private`.
-* Requirement: in the OpenCL Kernel lane, the pointee must be a 32-bit integer and the pointer must name `Function`, `Workgroup` or `CrossWorkgroup` storage. floating-point, 16-bit, 64-bit and vendor atomics are refused. a 64-bit atomic is not available here because OpenCL 1.2/2.0/2.1 Full Profile does not allow the SPIR-V `Int64Atomics` capability.
+* Requirement: in the OpenCL Kernel lane, the pointee must be a 32-bit integer and the pointer must name `Function`, `Workgroup` or `CrossWorkgroup` storage. floating-point, 16-bit, 64-bit and vendor atomics are refused. a 64-bit atomic is not available here either: the OpenCL environment validation rules keep atomic Result Type and Value at 32-bit integers in every OpenCL version (1.2 through 3.0), and `Int64Atomics` is not an allowed capability.
+* Requirement: in the OpenCL Kernel lane, OpenCL 1.2 requires Device scope and
+  Relaxed order. From OpenCL 2.0 the scope may be `CrossDevice`, `Device`,
+  `Workgroup` or `Subgroup` (2.1+), and the order may be Relaxed, Acquire,
+  Release, AcquireRelease or SequentiallyConsistent.
 * the scope and memory-semantics arguments are CONSTANTS, exactly as the barriers take theirs. they follow the pointer in SPIR-V operand order: Pointer, Scope, Memory Semantics, [Unequal Memory Semantics,] Value(s). their numbering belongs to the memory model, and the validity of the ordering bits is the caller's, like a barrier's.
 * in the Vulkan environment a non-`Relaxed` memory order must also set at least one storage-class semantics bit — `UniformMemory`, `WorkgroupMemory`, `ImageMemory` or `OutputMemory` — or `spirv-val` rejects the module. a Workgroup atomic therefore spells `8 | 0x100` for acquire-release, not `8`.
 * integer atomics accept 16-, 32- and 64-bit scalars. a 64-bit integer atomic adds `OpCapability Int64Atomics`; `Int64` is added when the 64-bit type is made.
@@ -2984,10 +2989,10 @@ the shader-friendly family is <<aclspv_subgrp,`aclspv_subgrp_*`>>, the non-unifo
 
 * emits the SPIR-V "Non-Uniform Instructions": `OpGroupNonUniformElect` and its siblings. the argument order is the SPIR-V operand order, so `Execution` — the scope — comes first and `Operation` second; the two exceptions are `quad_all` / `quad_any`, which act on the implicit quad and take no scope, and `partition`, which takes only its value.
 * `GroupNonUniform` is introduced in SPIR-V 1.3 and every subclass lists it as a prerequisite, so the module gains it together with the subclass the instruction needs, and the version must be 1.3 or later. a module the compiler builds at 1.0 refuses the call rather than emitting it.
-* Requirement: the OpenCL Kernel lane does not accept this non-uniform
-  family. the OpenCL 1.2/2.0 target environment is SPIR-V 1.0, while these
-  instructions need SPIR-V 1.3. use the uniform <<aclspv_grp,`aclspv_grp_*`>>
-  forms in that lane.
+* Requirement: the OpenCL Kernel lane accepts this non-uniform family only
+  from OpenCL 3.0, where a SPIR-V 1.3 module is allowed. below 3.0 the
+  environment is SPIR-V 1.0; use the uniform
+  <<aclspv_grp,`aclspv_grp_*`>> forms.
 * the subclass capability is the instruction's: `GroupNonUniformVote` for `all` / `any` / `all_equal`, `GroupNonUniformBallot` for the ballot family, `GroupNonUniformShuffle` for `shuffle` / `shuffle_xor`, `GroupNonUniformShuffleRelative` for `shuffle_up` / `shuffle_down`, `GroupNonUniformQuad` for the quad forms, and `GroupNonUniformArithmetic` (or `GroupNonUniformClustered`) for the arithmetic, bitwise and logical forms.
 * the RESULT is fixed by the instruction: a scalar `bool` for `elect`, the votes and the ballot extraction; a four-component 32-bit vector for `ballot`; a 32-bit integer for `ballot_bit_count` and the two bit searches; and the value operand's own type for everything else. a declaration that says otherwise is refused.
 * `operation` is a LITERAL, `SpvGroupOperation`: `0` reduce, `1` inclusive scan, `2` exclusive scan, `3` clustered reduce, and `6` / `7` / `8` for the partitioned forms of `SPV_EXT_shader_subgroup_partitioned`.

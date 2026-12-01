@@ -24,8 +24,8 @@
 #include <acltest/onefile.h>
 #include <acltest/spirv.h>
 
-/** OpenCL atomics are the core OpAtomic* instructions over 32-bit integers,
- * targeting Function, Workgroup or CrossWorkgroup storage. */
+/** OpenCL 1.2 atomics are the core OpAtomic* instructions over 32-bit
+ * integers, with Device scope and Relaxed order. */
 static const char* const s_lines[] = {
 "#define AC(a) __attribute__((annotate(a)))\n",
 "typedef unsigned int u32;\n",
@@ -34,7 +34,7 @@ static const char* const s_lines[] = {
 "AC(\"aclspv_wrkgroup_size(1,1,1)\")\n",
 "void k(AC(\"aclspv_storage_class(5)\") u32 *g,\n",
 "    AC(\"aclspv_storage_class(4)\") u32 *l) {\n",
-"    *g = aclspv_atom_add(g, 1, 264, *g) + aclspv_atom_add(l, 2, 264, 1);\n",
+"    *g = aclspv_atom_add(g, 1, 0, *g) + aclspv_atom_add(l, 1, 0, 1);\n",
 "}\n",
 };
 static char s_src[2048];

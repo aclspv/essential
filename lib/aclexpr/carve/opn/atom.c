@@ -32,6 +32,8 @@
 #include <aclctx/capability.h>
 #include <aclctx/extension.h>
 
+#include <aclcfg/ocl.h>
+
 #include <util/log.h>
 
 /** add the extension and the width-specific capability of a float atomic.
@@ -79,6 +81,28 @@ static aclspv_bool_t s_float_cap(
 		return 1;
 
 	return 0;
+}
+
+/** the OpenCL memory-order bits.  the storage-class bits may ride along;
+ * only the ordering portion is validated here. */
+#define	S_ATOM_ORDER_MASK	((aclspv_wrd_t)(	\
+			SpvMemorySemanticsAcquireMask		\
+			| SpvMemorySemanticsReleaseMask		\
+			| SpvMemorySemanticsAcquireReleaseMask	\
+			| SpvMemorySemanticsSequentiallyConsistentMask))
+
+static aclspv_bool_t s_atom_order_ok(const aclspv_wrd_t c_sem) {
+	switch((unsigned)(c_sem & S_ATOM_ORDER_MASK)) {
+		case (unsigned)SpvMemorySemanticsMaskNone:
+		case (unsigned)SpvMemorySemanticsAcquireMask:
+		case (unsigned)SpvMemorySemanticsReleaseMask:
+		case (unsigned)SpvMemorySemanticsAcquireReleaseMask:
+		case (unsigned)SpvMemorySemanticsSequentiallyConsistentMask:
+			return 1;
+
+		default:
+			return 0;
+	}
 }
 
 #if	__ACLSPV_SUPPORT_INTEL
@@ -563,6 +587,51 @@ static aclspv_bool_t s_carve_atom(
 	}
 
 	N_CONST = OP == ACLEXPR_ATOM_COMPARE_EXCHANGE ? 3u : 2u;
+
+	if(c_cl) {
+		const aclspv_wrd_t SCOPE
+			= rdwr_lst_extra[NUM_VAL].m_literal.m_wrd;
+		aclspv_wrd_t k;
+
+		if(!aclcfg_ocl_at_least(CTX, 2, 0)) {
+			/** OpenCL 1.2: Device scope and Relaxed order. */
+			if(SCOPE != (aclspv_wrd_t)SpvScopeDevice) {
+				err_puts("[carve::opn::atom] an OpenCL 1.2 atomic needs Device scope");
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				return ACLEXPR_CARVE_NO;
+			}
+
+			for(k = 1; k < N_CONST; ++k) {
+				if(rdwr_lst_extra[NUM_VAL + k]
+						.m_literal.m_wrd
+						& S_ATOM_ORDER_MASK) {
+					err_puts("[carve::opn::atom] an OpenCL 1.2 atomic needs Relaxed order");
+					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					return ACLEXPR_CARVE_NO;
+				}
+			}
+		} else {
+			/** OpenCL 2.0: CrossDevice, Device and Workgroup; Subgroup
+			 * starts at 2.1.  Invocation is not an atomic scope. */
+			if(SCOPE > (aclspv_wrd_t)SpvScopeSubgroup
+					|| (SCOPE == (aclspv_wrd_t)SpvScopeSubgroup
+						&& !aclcfg_ocl_at_least(CTX, 2, 1))) {
+				err_puts("[carve::opn::atom] invalid OpenCL atomic scope");
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				return ACLEXPR_CARVE_NO;
+			}
+
+			for(k = 1; k < N_CONST; ++k) {
+				if(!s_atom_order_ok(
+						rdwr_lst_extra[NUM_VAL + k]
+							.m_literal.m_wrd)) {
+					err_puts("[carve::opn::atom] invalid OpenCL atomic memory order");
+					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					return ACLEXPR_CARVE_NO;
+				}
+			}
+		}
+	}
 
 	/** the visit laid down exactly these shapes. */
 	if(NUM_VAL != (aclspv_wrd_t)(OP == ACLEXPR_ATOM_STORE

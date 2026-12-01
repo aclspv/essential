@@ -24,7 +24,7 @@
 #include <acltest/onefile.h>
 #include <acltest/spirv.h>
 
-/** OpenCL work-group barrier and memory barrier are the core instructions. */
+/** OpenCL 1.2 barriers use Workgroup memory scope and SequentiallyConsistent order. */
 static const char* const s_lines[] = {
 "#define AC(a) __attribute__((annotate(a)))\n",
 "typedef unsigned int u32;\n",
@@ -33,8 +33,8 @@ static const char* const s_lines[] = {
 "AC(\"aclspv_execmodel(6)\")\n",
 "AC(\"aclspv_wrkgroup_size(1,1,1)\")\n",
 "void k(void) {\n",
-"    aclspv_ctlbar(2, 2, 264);\n",
-"    aclspv_membar(2, 264);\n",
+"    aclspv_ctlbar(2, 2, 272);\n",
+"    aclspv_membar(2, 272);\n",
 "}\n",
 };
 static char s_src[2048];

@@ -31,6 +31,8 @@
 #include <aclctx/capability.h>
 #include <aclctx/extension.h>
 
+#include <aclcfg/ocl.h>
+
 #include <util/log.h>
 
 /** the non-uniform capabilities all list `GroupNonUniform` as a prerequisite,
@@ -651,10 +653,11 @@ aclspv_bool_t aclexpr_carve_opn_group(
 
 		if(NEEDS13
 				&& CTX->m_usrcfg.m_mdl_mem
-					== (aclspv_wrd_t)SpvMemoryModelOpenCL) {
+					== (aclspv_wrd_t)SpvMemoryModelOpenCL
+				&& !aclcfg_ocl_at_least(CTX, 3, 0)) {
 			err_puts("[carve::opn::group] the non-uniform subgroup "
-					"instructions need SPIR-V 1.3; the OpenCL 1.2/2.0 "
-					"environment is SPIR-V 1.0");
+					"instructions need OpenCL 3.0 for a SPIR-V 1.3 "
+					"module");
 			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
 			return ACLEXPR_CARVE_NO;
 		}
