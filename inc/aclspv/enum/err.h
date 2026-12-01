@@ -22,7 +22,20 @@
 #include "../wrd.h"
 
 enum ACLSPV_COMPILE_ {
-	ACLSPV_COMPILE_OK,
+	ACLSPV_COMPILE_OK = 0,
+
+	/** the input was rejected, but the pass kept going. the detail is in
+	 * the diagnostic record's `m_code`; `m_err` only says a reject happened. */
+	ACLSPV_COMPILE_REJECT,
+
+	/** abort anchor: every value >= this is an abort, and the value itself
+	 * is the reason. only abort reasons may be appended above this. */
+	ACLSPV_COMPILE_ABORT,
+
+	/** the first abort reason: an abort that reached here without a name. */
+	ACLSPV_COMPILE_ABORT_REASON_UNHANDLED = ACLSPV_COMPILE_ABORT,
+
+	/** every value below is an abort reason (and therefore >= ABORT). */
 	ACLSPV_COMPILE_PRM_INVAL_NIL,
 
 	ACLSPV_COMPILE_NOIMPL,
@@ -212,5 +225,14 @@ enum ACLSPV_COMPILE_ {
  * */
 typedef aclspv_wrd_t	aclspv_compile_t;
 typedef int ACLSPV_COMPILE_SIZE_CHECK[sizeof(enum ACLSPV_COMPILE_) == sizeof(aclspv_wrd_t) ? 1 : -1];
+
+/** true when the compile cannot go on: the context is dead or the input can
+ * no longer be lowered. the value itself is the abort reason. */
+#define	aclspv_compile_is_abort(e)	((e) >= ACLSPV_COMPILE_ABORT)
+
+/** true for a rejection that was recorded but did not stop the pass.
+ * a reject always carries exactly `ACLSPV_COMPILE_REJECT`; the specific
+ * reject reason lives in the diagnostic record's `m_code`. */
+#define	aclspv_compile_is_reject(e)	((e) == ACLSPV_COMPILE_REJECT)
 
 #endif

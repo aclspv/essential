@@ -46,12 +46,21 @@ ae2f_MAC() aclctx_err_log(
 #define	_aclctx_err_log	aclctx_err_log
 #endif
 
-ae2f_MAC() aclctx_err(
+ae2f_MAC((L, )) aclctx_err_i(
 		const h_aclspv_ctx_t h
 		, const aclspv_compile_t c
 		) {
-	ae2fcc_unless((h)->m_err) {
-		(h)->m_err = (c);
+	/** `c` may be an emitting expression (`EMIT_aclcur_*`), so it must be
+	 * evaluated at most once, and not at all once the context is already
+	 * aborted: that is the short-circuit the old setter had. */
+	if(!aclspv_compile_is_abort((h)->m_err)) {
+		const aclspv_compile_t L$$C = (c);
+
+		if(aclspv_compile_is_abort(L$$C))
+			(h)->m_err = L$$C;
+		else if(aclspv_compile_is_reject(L$$C)
+				&& (h)->m_err == ACLSPV_COMPILE_OK)
+			(h)->m_err = L$$C;
 	}
 
 	_aclctx_err_log(h);

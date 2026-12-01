@@ -1,0 +1,34 @@
+/*
+ * Copyright 2026 dalmurii
+ * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ * See the LICENSE file for the full text, including LLVM Exceptions.
+ */
+
+#ifndef	aclspv_diag_code_h
+#define aclspv_diag_code_h
+
+#include <aclspv/wrd.h>
+
+enum ACLSPV_DIAG_CODE_ {
+	ACLSPV_DIAG_CODE_NONE = 0,
+
+	/** every ABORT diagnostic carries this code; the abort reason lives in
+	 * `m_err` (`ACLSPV_COMPILE_ABORT_REASON_*`) instead. */
+	ACLSPV_DIAG_CODE_ABORTED
+};
+
+typedef aclspv_wrd_t	aclspv_diag_code_t;
+
+#endif
