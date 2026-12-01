@@ -226,6 +226,14 @@ The family is compiled in, and can be compiled out, per type. Each switch is a C
 
 == Attributes
 
+[NOTE]
+====
+the input surface is common to both lanes. unless a section says otherwise,
+an attribute is available in both lanes. `Vulkan lane only` and
+`OpenCL Kernel lane only` are hard requirements: using the attribute in the
+other lane is an error. see <<EntryPoint,EntryPoint>>.
+====
+
 [quote]
 `__attribute__((ext_vector_type(a)))`
 
@@ -612,6 +620,8 @@ for local size might be resolved specifically. see below:
 * make a function entry point
 * only attach this on a function which returns void. others should be ignored.
 * possible inputs are defined as enum `SpvExecutionModel_` on spirv-header.
+* Requirement: in the OpenCL Kernel lane, `model` must be `Kernel(6)`.
+* Requirement: in the Vulkan lane, the shader execution models are valid.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -632,33 +642,7 @@ for local size might be resolved specifically. see below:
 </div>
 ++++
 
-entry point
-
-[quote]
-____
-is a void (void); with interface attached. +
-you can have multiple entry points in a shader. (you can have vertex & frag shader at one go!) +
-in aclang the entry point is very flexible since execution mode & objects are represented as attributes & arguments.
-____
-
-arguments
-
-[quote]
-____
-unlike normal function, arguments of entry point have different meaning. +
-for pointers with <<aclspv_storage_class,storage class>> will be a variable declared globally binded. +
-a push-constant argument is a pointer to a struct with `aclspv_storage_class(9)`: it gets its own `PushConstant` variable, so the block layout and its padding belong to that argument alone. +
-a `const` pointee marks a storage buffer or storage image `NonWritable`, so a read-only resource is usable in the vertex stage without the `vertexPipelineStoresAndAtomics` feature. +
-without `storage class` specified on pointer parameter, compiler should emit an error.
-____
-
-bindables
-
-[quote]
-____
-every entry points have its own reserved <<aclspv_set,descriptor set>>, incremented from 0. +
-from left to right, bindable arguments have its reserved <<aclspv_bind_idx,binding index>> from 0, incremented on every bindable obejcts.
-____
+entry point lowering is target-specific: see <<EntryPoint,EntryPoint>>.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -708,6 +692,11 @@ ____
 
 ==== entry point arguments
 
+[NOTE]
+====
+Requirement: Vulkan lane only.
+====
+
 [quote]
 ____
 An entry point's argument is normally a pointer, and the pointer is a storage the shader declares. +
@@ -743,6 +732,15 @@ a POINTER PARAMETER of an ordinary function must spell it too when the caller ha
 a `UniformConstant` entry-point argument spells the opaque handle directly (image / sampler / sampled image) or a fixed/runtime array of handles; a pointer to an opaque handle is refused. an `aclspv_untyped_ptr` image carrier is the descriptor-heap exception: it emits `OpUntypedVariableKHR`, not `OpVariable` + `OpLoad`.
 ____
 
+[NOTE]
+====
+Requirement: in the OpenCL Kernel lane, a real Kernel pointer argument must
+be `CrossWorkgroup`, `Workgroup` or `UniformConstant`. `StorageBuffer`,
+`Uniform`, `PushConstant`, `Input` and `Output` are refused.
+`Input(1)` together with <<aclspv_bltin,aclspv_bltin>> is the built-in
+parameter form; see <<EntryPoint,EntryPoint>>.
+====
+
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
 <pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#d0aa68">int</span> <span style="color:#d8ccd3">i32</span><span style="color:#857780">;</span>
@@ -774,6 +772,11 @@ you can typedef it.
 ++++
 
 ==== aclspv_set
+
+[NOTE]
+====
+Requirement: Vulkan lane only.
+====
 
 [quote]
 `aclspv_set(set : u32)`
@@ -807,6 +810,11 @@ you can typedef it.
 ++++
 
 ==== aclspv_bind_idx
+
+[NOTE]
+====
+Requirement: Vulkan lane only.
+====
 
 [quote]
 `aclspv_bind_idx(idx : u32)`
@@ -850,6 +858,9 @@ ____
 * `x`, `y`, `z` must be a 32-bit integer as decimal literal.
 * this attribute is ignored when its execution model is not either `Kernel(6)` or `GLCompute(5)`.
 * this attribute adds execution mode on an given entry point. to attach others, see <<aclspv_execmode,execution mode>>
+* Requirement: in the Vulkan lane, a `GLCompute` entry point must declare it.
+* Requirement: in the OpenCL Kernel lane it may be omitted; no `LocalSize`
+  execution mode is emitted then.
 
 [NOTE]
 ====
@@ -881,6 +892,10 @@ this attribute is available from spir-v version 1.2.
 * specifies the entry point's workgroup size, with not only literal, but an spec constant id.
 * to specify which is literal or specid, prefix is used.
 * this attribute adds execution mode on an given entry point. to attach others, see <<aclspv_execmode,execution mode>>
+* Requirement: in the Vulkan lane, a `GLCompute` entry point must declare a
+  workgroup size.
+* Requirement: in the OpenCL Kernel lane it may be omitted; no `LocalSize`
+  execution mode is emitted then.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -902,6 +917,11 @@ this attribute is available from spir-v version 1.2.
 ++++
 
 ==== aclspv_location
+
+[NOTE]
+====
+Requirement: Vulkan lane only.
+====
 
 [quote]
 `aclspv_location(location : u32)`
@@ -937,6 +957,11 @@ you cannot specify this with <<aclspv_bltin,aclspv_bltin>>
 ++++
 
 ==== aclspv_flat
+
+[NOTE]
+====
+Requirement: Vulkan lane only.
+====
 
 [quote]
 `aclspv_flat`
@@ -976,6 +1001,11 @@ you cannot specify this with <<aclspv_bltin,aclspv_bltin>>
 ++++
 
 ==== aclspv_noperspective
+
+[NOTE]
+====
+Requirement: Vulkan lane only.
+====
 
 [quote]
 `aclspv_noperspective`
@@ -1105,6 +1135,11 @@ ____
 
 ==== aclspv_mat_coop
 
+[NOTE]
+====
+Requirement: Vulkan lane only. cooperative matrices require the Vulkan memory model.
+====
+
 [quote]
 `aclspv_mat_coop(scope: u32, use: u32)`
 
@@ -1187,6 +1222,11 @@ a named barrier needs SPIR-V 1.1 or later: `NamedBarrier` is missing before it. 
 
 ==== aclspv_img
 
+[NOTE]
+====
+Requirement: Vulkan lane only in this language specification. OpenCL image types are not specified yet.
+====
+
 [quote]
 `aclspv_img(dim, depth, arrayed, ms, sampled, format, access)`
 
@@ -1213,6 +1253,11 @@ the member is never emitted as `OpTypeStruct`; the type builder reads its innerm
 
 ==== aclspv_sampler
 
+[NOTE]
+====
+Requirement: Vulkan lane only, following <<aclspv_img,aclspv_img>>.
+====
+
 [quote]
 `aclspv_sampler`
 
@@ -1227,6 +1272,11 @@ typedef __attribute__((annotate("aclspv_sampler"))) void* aclspv_sampler;
 the marker — not the pointer shape — is what makes the type. it is unsized and lives only in SSA or behind a `UniformConstant` pointer.
 
 ==== aclspv_sampled_img
+
+[NOTE]
+====
+Requirement: Vulkan lane only, following <<aclspv_img,aclspv_img>>.
+====
 
 [quote]
 `aclspv_sampled_img`
@@ -1244,6 +1294,11 @@ the image member's type is the type the sampled image wraps. a storage image (`s
 * it is unsized, and is the operand of the sampling/gather instructions; <<aclspv_img_builtins,aclspv_img_sampled>> makes one from an image and a sampler.
 
 ==== aclspv_vme_img (type marker)
+
+[NOTE]
+====
+Requirement: Vulkan lane only.
+====
 
 [quote]
 `aclspv_vme_img`
@@ -1264,6 +1319,11 @@ only in SSA.
   missing one is a hard rejection at the use.
 
 ==== aclspv_untyped_ptr (type marker)
+
+[NOTE]
+====
+Requirement: Vulkan lane only.
+====
 
 [quote]
 `aclspv_untyped_ptr(storage_class)`
@@ -1322,6 +1382,12 @@ you cannot specify this with <<aclspv_location,aclspv_location>>
 
 * specify an interface variable (input | output) is builtin variable.
 * see https://registry.khronos.org/SPIR-V/specs/unified1/SPIRV.html#BuiltIn
+* Requirement: the Vulkan lane accepts `Input` and `Output` interface built-ins.
+* Requirement: the OpenCL Kernel lane accepts `Input` only; `Output` is
+  refused. a runtime built-in is a source parameter and is not a host kernel
+  argument.
+* Requirement: `WorkgroupSize` is a value parameter, not a pointer; see
+  <<EntryPoint,EntryPoint>>.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -1348,6 +1414,98 @@ you cannot specify this with <<aclspv_location,aclspv_location>>
 <span style="color:#857780">)</span> <span style="color:#857780">{</span> <span style="color:#c47791;font-weight:bold">return</span><span style="color:#857780">;</span> <span style="color:#857780">}</span></pre>
 </div>
 ++++
+
+== MemoryModel
+
+the memory model is module-wide. it distinguishes the two entry-point lanes:
+
+* `OpenCL` uses the OpenCL Kernel lane.
+* `Simple`, `GLSL450` and `Vulkan` use the Vulkan/shader lane.
+
+== AddressingModel
+
+the addressing model is module-wide.
+
+* the Vulkan/shader lane uses `Logical` or `PhysicalStorageBuffer64`.
+* the OpenCL Kernel lane uses `Physical32` or `Physical64`.
+* `Simple` and `GLSL450` use `Logical`.
+
+the addressing model and the memory model are a pair; the lane rules above
+describe which pairs are valid.
+
+== EntryPoint
+
+[quote]
+____
+an entry point is a void function carrying `aclspv_execmodel(N)`. a module may
+carry several entry points. the context's memory model selects the lowering
+lane: `OpenCL` uses the Kernel lane, every other memory model uses the
+Vulkan/shader lane.
+____
+
+=== Vulkan
+
+[quote]
+____
+is a void (void); with interface attached. +
+you can have multiple entry points in a shader. (you can have vertex & frag shader at one go!) +
+in aclang the entry point is very flexible since execution mode & objects are represented as attributes & arguments.
+____
+
+arguments
+
+[quote]
+____
+unlike normal function, arguments of entry point have different meaning. +
+for pointers with <<aclspv_storage_class,storage class>> will be a variable declared globally binded. +
+a push-constant argument is a pointer to a struct with `aclspv_storage_class(9)`: it gets its own `PushConstant` variable, so the block layout and its padding belong to that argument alone. +
+a `const` pointee marks a storage buffer or storage image `NonWritable`, so a read-only resource is usable in the vertex stage without the `vertexPipelineStoresAndAtomics` feature. +
+without `storage class` specified on pointer parameter, compiler should emit an error.
+____
+
+bindables
+
+[quote]
+____
+every entry points have its own reserved <<aclspv_set,descriptor set>>, incremented from 0. +
+from left to right, bindable arguments have its reserved <<aclspv_bind_idx,binding index>> from 0, incremented on every bindable obejcts.
+____
+
+see <<entry point arguments,entry point arguments>> for the block/array shape
+of the pointer arguments.
+
+=== OpenCL
+
+the OpenCL lane uses the `Kernel` execution model only.
+
+* the C parameters are the host kernel arguments, in source order. a real
+  argument becomes an `OpFunctionParameter` and its type is carried by the
+  `OpTypeFunction`.
+* by-value scalar, vector and struct arguments are kernel arguments. they are
+  seeded into `Function` storage, so the body can read, write or take their
+  address with the ordinary register rules.
+* a pointer argument must be `CrossWorkgroup`, `Workgroup` or
+  `UniformConstant`. `StorageBuffer`, `Uniform`, `PushConstant`, `Input` and
+  `Output` are not Kernel argument pointer storage classes.
+* a pointer argument without `aclspv_storage_class` is a hard error.
+* there are no descriptor sets, bindings, push constants or block wrappers for
+  Kernel arguments.
+* a built-in parameter uses `aclspv_storage_class(1)` with `aclspv_bltin(N)`.
+  it is a source-level parameter but not an `OpFunctionParameter` and not a
+  host kernel argument. it is emitted as one module-scope `Input` variable
+  with a `BuiltIn` decoration, and its id is listed in `OpEntryPoint`.
+  `Output` built-ins are refused. the runtime built-ins are
+  `GlobalInvocationId`, `LocalInvocationId`, `GlobalSize`, `NumWorkgroups`,
+  `WorkgroupId`, `GlobalOffset`, `WorkDim`, `GlobalLinearId` and
+  `LocalInvocationIndex`.
+* `WorkgroupSize` (BuiltIn 25) is a constant, not an `Input` variable. it is
+  written as a `vec3<size_t>` value parameter. an explicit
+  `aclspv_wrkgroup_size` / `aclspv_wrkgroup_size_id` is required; the compiler
+  emits a `BuiltIn WorkgroupSize` constant composite and does not list it in
+  `OpEntryPoint`. a write or an address-of uses the ordinary by-value
+  `Function` variable path.
+* a Kernel may omit its workgroup size. in that case no `LocalSize` execution
+  mode is emitted. there is no implicit `LocalSize 1 1 1`.
 
 == LoweredFunctions
 
@@ -1937,6 +2095,12 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 
 [[aclspv_img_builtins]]
 === aclspv_img
+
+[NOTE]
+====
+Requirement: Vulkan lane only, except for the instructions that explicitly say
+they require the Kernel capability.
+====
 
 image handles live in `UniformConstant`. an entry-point argument spells the
 handle DIRECTLY, not a pointer to it; a fixed array of handles is a descriptor

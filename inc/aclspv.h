@@ -18,7 +18,7 @@
 
 /**
  * @file aclspv.h
- * Compiles OpenCL C kernel code to SPIR-V for Vulkan.
+ * Compiles annotated C-family source to SPIR-V for Vulkan and OpenCL.
  * */
 
 #ifndef aclspv_h
