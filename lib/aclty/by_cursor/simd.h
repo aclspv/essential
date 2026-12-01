@@ -25,6 +25,23 @@
 
 typedef CXClientData cxclientdata_aclty_id_t;
 
+/** match `aclspv_fltalias(<alias>)` exactly at the marker. */
+static aclspv_bool_t s_fltalias_is(const char* c_txt, const char* c_alias) {
+	const char* P;
+	size_t N;
+
+	if(!c_txt || !c_alias)
+		return 0;
+
+	P = strstr(c_txt, "aclspv_fltalias(");
+	if(!P)
+		return 0;
+
+	P += sizeof("aclspv_fltalias(") - 1u;
+	N = strlen(c_alias);
+	return (aclspv_bool_t)(!strncmp(P, c_alias, N) && P[N] == ')');
+}
+
 static enum CXChildVisitResult s_sclr_flt_alias(CXCursor c, ae2f_unused CXCursor c_par, cxclientdata_aclty_id_t ae2f_restrict r) {
 #if	__ACLSPV_TYPE_FLOAT_ALIAS
 	aclty_id_t* ae2f_restrict R = r;
@@ -33,36 +50,26 @@ static enum CXChildVisitResult s_sclr_flt_alias(CXCursor c, ae2f_unused CXCursor
 		return CXChildVisit_Continue;
 
 	{
-		const char* NDL;
 		CXString TXT = clang_getCursorSpelling(c);
 #define	ret(c)	{ *R = (c); clang_disposeString(TXT); return CXChildVisit_Break; }
 
 #if	__ACLSPV_SCLR_BF16
-		if((NDL = strstr(TXT.data, "__bf16")))
-			ret(ACLSPV_ID_BF16);
-		if((NDL = strstr(TXT.data, "__nv_bfloat16")))
+		if(s_fltalias_is(TXT.data, "__bf16")
+				|| s_fltalias_is(TXT.data, "__nv_bfloat16"))
 			ret(ACLSPV_ID_BF16);
 #endif
 
 #if	__ACLSPV_SCLR_F8_E4M3
-		if((NDL = strstr(TXT.data, "__f8_e4m3")))
-			ret(ACLSPV_ID_F8_E4M3);
-
-		if((NDL = strstr(TXT.data, "__fp8_e4m3")))
-			ret(ACLSPV_ID_F8_E4M3);
-
-		if((NDL = strstr(TXT.data, "__nv_fp8_e4m3")))
+		if(s_fltalias_is(TXT.data, "__f8_e4m3")
+				|| s_fltalias_is(TXT.data, "__fp8_e4m3")
+				|| s_fltalias_is(TXT.data, "__nv_fp8_e4m3"))
 			ret(ACLSPV_ID_F8_E4M3);
 #endif
 
 #if	__ACLSPV_SCLR_F8_E5M2
-		if((NDL = strstr(TXT.data, "__f8_e5m2")))
-			ret(ACLSPV_ID_F8_E5M2);
-
-		if((NDL = strstr(TXT.data, "__fp8_e5m2")))
-			ret(ACLSPV_ID_F8_E5M2);
-
-		if((NDL = strstr(TXT.data, "__nv_fp8_e5m2")))
+		if(s_fltalias_is(TXT.data, "__f8_e5m2")
+				|| s_fltalias_is(TXT.data, "__fp8_e5m2")
+				|| s_fltalias_is(TXT.data, "__nv_fp8_e5m2"))
 			ret(ACLSPV_ID_F8_E5M2);
 #endif
 

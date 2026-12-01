@@ -180,7 +180,7 @@ A predef switch is a CMake variable that becomes one macro. +
 `ACLSPV_SCLR_F8_E4M3` : `1` | target `aclspv-common` | `INTERFACE`
 
 * allows the 8-bit float `ACLSPV_ID_F8_E4M3` to be named, which is what `OpTypeFloat 8` with the E4M3 encoding becomes.
-* with it off, an `__f8_e4m3`-ish declaration is not a scalar this compiler knows, and a conversion or arithmetic that names it is refused.
+* with it off, an `aclspv_fltalias(__f8_e4m3)` declaration is not a scalar this compiler knows, and a conversion or arithmetic that names it is refused.
 * it gates the compile tests in `test/comp-fp8/`.
 * it also gates the literal and type spelling recognition of <<ACLSPV_TYPE_FLOAT_ALIAS,ACLSPV_TYPE_FLOAT_ALIAS>>.
 
@@ -315,7 +315,7 @@ it is kept so that the build flag a consumer may already pass keeps working; do 
 [quote]
 `ACLSPV_TYPE_FLOAT_ALIAS` : `1` | target `aclspv-aclty` | `PUBLIC`
 
-* recognises the FLOAT spellings a declaration may carry instead of the project's own typedef: `__bf16`, `__nv_bfloat16`, `__f8_e4m3`, `__fp8_e4m3`, `__nv_fp8_e4m3`, `__f8_e5m2`, `__fp8_e5m2`, `__nv_fp8_e5m2`.
+* recognises the FLOAT spellings a declaration may carry instead of the project's own typedef: `aclspv_fltalias(__bf16)`, `aclspv_fltalias(__nv_bfloat16)`, `aclspv_fltalias(__f8_e4m3)`, `aclspv_fltalias(__fp8_e4m3)`, `aclspv_fltalias(__nv_fp8_e4m3)`, `aclspv_fltalias(__f8_e5m2)`, `aclspv_fltalias(__fp8_e5m2)`, `aclspv_fltalias(__nv_fp8_e5m2)`.
 * each spelling is only recognised for a type its own switch enables, so this one does not grant a type: see <<ACLSPV_SCLR_BF16,ACLSPV_SCLR_BF16>>, <<ACLSPV_SCLR_F8_E4M3,ACLSPV_SCLR_F8_E4M3>> and <<ACLSPV_SCLR_F8_E5M2,ACLSPV_SCLR_F8_E5M2>>.
 * with it off, only the `f16` / `bf16` / `f8` typedefs the caller writes reach the scalar table.
 
