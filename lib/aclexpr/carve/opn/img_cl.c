@@ -25,6 +25,15 @@
 
 #include <aclty.h>
 
+/** the fixed value-operand count of one OpenCL image instruction. */
+static aclspv_wrd_t s_img_cl_fixed(const enum SpvOp_ c_op) {
+	switch((unsigned)c_op) {
+		case (unsigned)SpvOpImageRead:		return 2;
+		case (unsigned)SpvOpImageWrite:		return 3;
+		default:					return 1;
+	}
+}
+
 /** one OpenCL image instruction.  The image type is `ACLTY_IMG_CL`, whose
  * Sampled operand is 0 and whose access qualifier says whether the operation
  * is allowed. */
@@ -45,6 +54,8 @@ aclspv_bool_t aclexpr_carve_opn_img_cl(
 		= rdwr_lst_extra[0].m_type_original;
 	const aclspv_wrd_t	NUM
 		= rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_NUMOPRND];
+	const aclspv_wrd_t	N_FIXED = s_img_cl_fixed(OP);
+	const aclspv_wrd_t	MASK = rdwr_lst_extra[NUM].m_literal.m_wrd;
 	const aclty_t* ae2f_restrict	p_img;
 	aclspv_id_t		OUT[4];
 	unsigned char		IS_VAL[4];
@@ -116,9 +127,21 @@ aclspv_bool_t aclexpr_carve_opn_img_cl(
 			return ACLEXPR_CARVE_NO;
 	}
 
-	/** the image first, then the fixed value operands in call order.  the CL
-	 * lane uses the no-mask form, so there is no literal between them. */
-	for(i = 0; i < NUM; ++i) {
+	/** fixed value operands first, then the ImageOperands mask (a literal),
+	 * then the optional operands it introduced. */
+	for(i = 0; i < N_FIXED; ++i) {
+		OUT[n_out] = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + i];
+		IS_VAL[n_out] = 1;
+		++n_out;
+	}
+
+	if(N_FIXED < NUM) {
+		OUT[n_out] = MASK;
+		IS_VAL[n_out] = 0;
+		++n_out;
+	}
+
+	for(i = N_FIXED; i < NUM; ++i) {
 		OUT[n_out] = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + i];
 		IS_VAL[n_out] = 1;
 		++n_out;
@@ -140,8 +163,8 @@ aclspv_bool_t aclexpr_carve_opn_img_cl(
 		/** a write has no result: hand back the texel's shape as a void
 		 * expression, like the atomic store lane. */
 		*rdwr_prv_idval = rdwr_lst_scale_buf[
-			ACLEXPR_OPBINCFG_END + NUM - 1u];
-		*rdwr_prv_extra = rdwr_lst_extra[NUM - 1u];
+			ACLEXPR_OPBINCFG_END + N_FIXED - 1u];
+		*rdwr_prv_extra = rdwr_lst_extra[N_FIXED - 1u];
 		rdwr_prv_extra->m_type_original = ACLSPV_ID_VOID;
 		rdwr_prv_extra->m_mask_literal = ACLTRL_MASK_RT;
 	} else {

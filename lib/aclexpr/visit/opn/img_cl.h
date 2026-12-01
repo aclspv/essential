@@ -72,8 +72,29 @@ static const struct s_img_cl* s_img_cl_find(const char* c_name) {
 	return 0;
 }
 
-/** fold the ImageOperands mask.  the CL lane currently supports the no-mask
- * form; a non-zero mask is a hard rejection rather than a wrong instruction. */
+/** the ImageOperands bits the OpenCL environment allows on an image read or
+ * write.  Offset/Lod/ConstOffset and the sampling bits are rejected by the
+ * OpenCL validator; SignExtend/ZeroExtend carry no operand. */
+enum S_IMG_CL_MASK_ {
+	S_IMG_CL_MASK_SIGNEXTEND	= 0x1000,
+	S_IMG_CL_MASK_ZEROEXTEND	= 0x2000
+};
+
+#define	S_IMG_CL_MASK_SUPPORTED	(	S_IMG_CL_MASK_SIGNEXTEND	\
+					| S_IMG_CL_MASK_ZEROEXTEND)
+
+/** operand count the mask implies; the extend bits carry no operand. */
+static aclspv_wrd_t s_img_cl_mask_nval(aclspv_wrd_t c_mask) {
+	aclspv_wrd_t n = 0;
+
+	if(c_mask & ~(aclspv_wrd_t)S_IMG_CL_MASK_SUPPORTED)
+		return 0xFFFFFFFF;
+
+	/** SignExtend / ZeroExtend carry no operand. */
+	return n;
+}
+
+/** fold the ImageOperands mask. */
 static aclspv_bool_t s_img_cl_word(
 		const CXCursor			c_arg,
 		aclspv_wrd_t* ae2f_restrict	r_word,
@@ -122,6 +143,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img_cl(
 	aclspv_wrd_t* ae2f_restrict		VEC;
 	aclspv_wrd_t				N_ARG;
 	aclspv_wrd_t				N_VAL;
+	aclspv_wrd_t				N_OPT = 0;
 	aclspv_wrd_t				MASK = 0;
 	aclspv_wrd_t				i;
 	CXString				SPL;
@@ -162,21 +184,28 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img_cl(
 		if(s_img_cl_word(MASK_ARG, &MASK, rdwr_data->m_ctx))
 			return c_lbl_fail;
 
-		unless(!MASK) {
-			err_puts("[visit::opn::img_cl] optional ImageOperands are not supported yet");
+		N_OPT = s_img_cl_mask_nval(MASK);
+
+		ae2f_ifnezerr_strict(N_OPT == 0xFFFFFFFF) {
+			err_prefix();
+			err_call((void), fprintf(stderr
+						, "[visit::opn::img_cl] unsupported ImageOperands mask 0x%x\n"
+						, (unsigned)MASK));
 			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
 			return c_lbl_fail;
 		}
 
-		ae2f_ifnezerr_strict(N_ARG != (aclspv_wrd_t)(N_VAL + 1u)) {
+		ae2f_ifnezerr_strict(N_ARG != (aclspv_wrd_t)(N_VAL + 1u + N_OPT)) {
 			err_prefix();
 			err_call((void), fprintf(stderr
 						, "[visit::opn::img_cl] %s takes %u argument(s)\n"
 						, P->m_name
-						, (unsigned)(N_VAL + 1u)));
+						, (unsigned)(N_VAL + 1u + N_OPT)));
 			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
 			return c_lbl_fail;
 		}
+
+		N_VAL += N_OPT;
 	} else {
 		ae2f_ifnezerr_strict(N_ARG != N_VAL) {
 			err_prefix();
@@ -245,11 +274,27 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img_cl(
 	 rdwr_data->m_ctx->m_body.m_cmdcountstck.m_p)
 		[rdwr_data->m_num_cmdcounter - 1].m_count_oprnd = 0;
 
-	for(i = 0; i < N_VAL; ++i) {
+	for(i = 0; i < P->m_nval; ++i) {
 		const CXCursor ARG = clang_Cursor_getArgument(c_cur, (unsigned)i);
 
 		ae2f_ifnezerr_strict(clang_Cursor_isNull(ARG)) {
 			err_puts("[visit::opn::img_cl] a fixed operand is missing");
+			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			return c_lbl_fail;
+		}
+
+		(void)aclutil_visitfromroot(ARG, aclexpr_visit, rdwr_data);
+
+		aclctx_err_check(rdwr_data->m_ctx)
+			return c_lbl_fail;
+	}
+
+	for(i = 0; i < N_OPT; ++i) {
+		const CXCursor ARG = clang_Cursor_getArgument(
+				c_cur, (unsigned)(P->m_nval + 1u + i));
+
+		ae2f_ifnezerr_strict(clang_Cursor_isNull(ARG)) {
+			err_puts("[visit::opn::img_cl] an optional operand is missing");
 			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
 			return c_lbl_fail;
 		}

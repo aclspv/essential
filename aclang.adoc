@@ -2127,6 +2127,11 @@ Requirement: the OpenCL Kernel lane accepts `aclspv_img_read`,
 `aclspv_img_write`, `aclspv_img_query_size`, `aclspv_img_query_levels`,
 `aclspv_img_query_format` and `aclspv_img_query_order` on an OpenCL image type.
 The sampling, sparse and vendor image forms are shader-only and refuse it.
+
+Requirement: in the OpenCL Kernel lane the only accepted `ImageOperands` bits
+are `SignExtend` and `ZeroExtend`; `Offset`, `Lod`, `ConstOffset` and the
+sampling bits are refused because the OpenCL environment does not allow them
+on this image type.
 ====
 
 image handles live in `UniformConstant`. an entry-point argument spells the
