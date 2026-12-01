@@ -72,6 +72,7 @@ int main(void) {
 	usrcfg.m_flag0 = ACLSPV_CTX_FLAG0_SYMBOL;
 	usrcfg.m_mdl_mem = SpvMemoryModelOpenCL;
 	usrcfg.m_mdl_addr = SpvAddressingModelPhysical64;
+	usrcfg.m_ver_ocl = aclspv_ver_ocl2(2, 0);
 
 	if(aclspv_init_ctx(&CTX, &usrcfg)) {
 		fputs("[ocl-builtins-extra] init failed\n", stderr);

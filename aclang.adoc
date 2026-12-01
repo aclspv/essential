@@ -1395,6 +1395,9 @@ you cannot specify this with <<aclspv_location,aclspv_location>>
   <<EntryPoint,EntryPoint>>. its values come from
   <<aclspv_wrkgroup_size,aclspv_wrkgroup_size>>, `aclspv_wrkgroup_size_id`, or
   an `aclspv_execmode3(17, ...)` LocalSize.
+* Requirement: `EnqueuedWorkgroupSize` and the subgroup built-ins
+  (`SubgroupSize`, `SubgroupMaxSize`, `NumSubgroups`, `NumEnqueuedSubgroups`,
+  `SubgroupId`, `SubgroupLocalInvocationId`) require OpenCL 2.0.
 
 [NOTE]
 ====
@@ -1934,7 +1937,10 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 * emits `OpControlBarrier`.
 * every argument is a CONSTANT: a scope or a semantics mask, never a value. an argument that does not fold to a word-sized non-negative integer is a rejection.
 * the numbers are the spir-v `Scope` and `Memory Semantics` values, so the declaration says nothing this compiler has to interpret.
-* Requirement: in the OpenCL Kernel lane, `exec_scope` must be `Workgroup`, `mem_scope` must be `Workgroup` or `Device`, and `mem_semantics` must include an Acquire, Release, AcquireRelease or SequentiallyConsistent bit.
+* Requirement: in the OpenCL Kernel lane, `exec_scope` must be `Workgroup`.
+  `mem_scope` must be `Workgroup`; `Device` is allowed only from OpenCL 2.0.
+  `mem_semantics` must include an Acquire, Release, AcquireRelease or
+  SequentiallyConsistent bit.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -1998,7 +2004,9 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 
 * emits `OpMemoryBarrier`: the ordering without the control transfer.
 * every argument is a CONSTANT, exactly as <<aclspv_ctlbar,aclspv_ctlbar>> takes them.
-* Requirement: in the OpenCL Kernel lane, `mem_scope` must be `Workgroup` or `Device` and `mem_semantics` must include an Acquire, Release, AcquireRelease or SequentiallyConsistent bit.
+* Requirement: in the OpenCL Kernel lane, `mem_scope` must be `Workgroup`;
+  `Device` is allowed only from OpenCL 2.0. `mem_semantics` must include an
+  Acquire, Release, AcquireRelease or SequentiallyConsistent bit.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -2126,6 +2134,8 @@ for the instructions that explicitly say they require the Kernel capability.
 Requirement: the OpenCL Kernel lane accepts `aclspv_img_read`,
 `aclspv_img_write`, `aclspv_img_query_size`, `aclspv_img_query_levels`,
 `aclspv_img_query_format` and `aclspv_img_query_order` on an OpenCL image type.
+`aclspv_img_query_levels` requires OpenCL 2.0; the other five are available
+from OpenCL 1.2.
 The sampling, sparse, texel-pointer and vendor image forms are shader-only and
 refuse it. `aclspv_img_query_size_lod`, `aclspv_img_query_lod`,
 `aclspv_img_fetch`, `aclspv_img_gather` and the rest of the family are not

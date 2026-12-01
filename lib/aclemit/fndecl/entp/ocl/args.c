@@ -33,6 +33,8 @@
 #include <aclctx/extension.h>
 #include <aclctx/capability.h>
 
+#include <aclcfg/ocl.h>
+
 #include <aclcur/common.h>
 #include <aclcur/reg.h>
 #include <aclcur/reg/var.h>
@@ -282,6 +284,16 @@ aclspv_id_t aclemit_fndecl_entp_builtin_var_ocl(
 
 	if(id)
 		return id;
+
+	if((c_builtin == (aclspv_wrd_t)SpvBuiltInEnqueuedWorkgroupSize
+				|| (c_builtin >= (aclspv_wrd_t)SpvBuiltInSubgroupSize
+					&& c_builtin
+						<= (aclspv_wrd_t)SpvBuiltInSubgroupLocalInvocationId))
+			&& !aclcfg_ocl_at_least(h_ctx, 2, 0)) {
+		err_puts("this OpenCL built-in needs OpenCL 2.0");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_ARGS);
+		return 0;
+	}
 
 	if(c_builtin == (aclspv_wrd_t)SpvBuiltInWorkgroupSize)
 		return s_workgroup_size_const_ocl(c_param, h_ctx);

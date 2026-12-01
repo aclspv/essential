@@ -29,6 +29,8 @@
 #include <aclctx/capability.h>
 #include <aclctx/extension.h>
 
+#include <aclcfg/ocl.h>
+
 #include <string.h>
 #include <aclutil/builtin.h>
 
@@ -157,8 +159,9 @@ static aclspv_bool_t s_sync_cl(
 			}
 
 			if(c_words[1] != (aclspv_wrd_t)SpvScopeWorkgroup
-					&& c_words[1] != (aclspv_wrd_t)SpvScopeDevice) {
-				err_puts("[aclemit::sync] an OpenCL barrier needs Workgroup or Device memory scope");
+					&& !(aclcfg_ocl_at_least(h_ctx, 2, 0)
+						&& c_words[1] == (aclspv_wrd_t)SpvScopeDevice)) {
+				err_puts("[aclemit::sync] this OpenCL version allows only Workgroup memory scope");
 				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
 				return 1;
 			}
@@ -173,8 +176,9 @@ static aclspv_bool_t s_sync_cl(
 
 		case (unsigned)SpvOpMemoryBarrier:
 			if(c_words[0] != (aclspv_wrd_t)SpvScopeWorkgroup
-					&& c_words[0] != (aclspv_wrd_t)SpvScopeDevice) {
-				err_puts("[aclemit::sync] an OpenCL memory barrier needs Workgroup or Device scope");
+					&& !(aclcfg_ocl_at_least(h_ctx, 2, 0)
+						&& c_words[0] == (aclspv_wrd_t)SpvScopeDevice)) {
+				err_puts("[aclemit::sync] this OpenCL version allows only Workgroup memory scope");
 				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
 				return 1;
 			}

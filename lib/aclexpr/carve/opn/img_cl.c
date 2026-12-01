@@ -21,6 +21,8 @@
 #include <aclctx/err.h>
 #include <aclctx/capability.h>
 
+#include <aclcfg/ocl.h>
+
 #include <aclcur/opX.h>
 
 #include <aclty.h>
@@ -114,11 +116,19 @@ aclspv_bool_t aclexpr_carve_opn_img_cl(
 			break;
 
 		case (unsigned)SpvOpImageQuerySize:
-		case (unsigned)SpvOpImageQueryLevels:
 		case (unsigned)SpvOpImageQueryFormat:
 		case (unsigned)SpvOpImageQueryOrder:
 			/** OpenCL lets Kernel reach the query instructions without the
 			 * ImageQuery capability; declaring it is an OpenCL error. */
+			break;
+
+		case (unsigned)SpvOpImageQueryLevels:
+			if(!aclcfg_ocl_at_least(CTX, 2, 0)) {
+				err_puts("[carve::opn::img_cl] OpImageQueryLevels needs OpenCL 2.0");
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				return ACLEXPR_CARVE_NO;
+			}
+
 			break;
 
 		default:
