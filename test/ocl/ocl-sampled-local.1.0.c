@@ -32,6 +32,7 @@ static const char* const s_lines[] = {
 "typedef float f32;\n",
 "typedef i32 i32x2 __attribute__((ext_vector_type(2)));\n",
 "typedef f32 f32x4 __attribute__((ext_vector_type(4)));\n",
+"typedef u32 u32x2 __attribute__((ext_vector_type(2)));\n",
 "typedef AC(\"aclspv_img(1, 0, 0, 0, 0, 0, 0)\")\n",
 "struct { f32 m_sampled[1][1]; } aclspv_img2d;\n",
 "typedef AC(\"aclspv_sampler\") void* aclspv_sampler_t;\n",
@@ -39,13 +40,16 @@ static const char* const s_lines[] = {
 "struct { aclspv_img2d m_img; } aclspv_sampled_img2d;\n",
 "aclspv_sampled_img2d aclspv_img_sampled(aclspv_img2d, aclspv_sampler_t);\n",
 "f32x4 aclspv_img_sample_explicit_lod(aclspv_sampled_img2d, i32x2, u32, ...);\n",
+"aclspv_img2d aclspv_img_from_sampled(aclspv_sampled_img2d);\n",
+"u32x2 aclspv_img_query_size(aclspv_img2d);\n",
 "AC(\"aclspv_execmodel(6)\")\n",
 "AC(\"aclspv_wrkgroup_size(1,1,1)\")\n",
 "void k(aclspv_img2d img, aclspv_sampler_t smp, AC(\"aclspv_storage_class(5)\") u32 *out) {\n",
 "    i32x2 c = { 0, 0 };\n",
 "    aclspv_sampled_img2d si = aclspv_img_sampled(img, smp);\n",
 "    f32x4 v = aclspv_img_sample_explicit_lod(si, c, 0x2, 0.0f);\n",
-"    out[0] = (u32)v[0];\n",
+"    u32x2 sz = aclspv_img_query_size(aclspv_img_from_sampled(si));\n",
+"    out[0] = (u32)v[0] + sz[0];\n",
 "}\n",
 };
 static char s_src[4096];
@@ -62,6 +66,7 @@ int main(void) {
 	unsigned		c_read;
 	unsigned		c_write;
 	unsigned		c_size;
+	unsigned		c_levels;
 
 	acltestcfg();
 	acltest_concat(s_src, s_lines, (unsigned)(sizeof(s_lines) / sizeof(s_lines[0])));
@@ -113,11 +118,13 @@ int main(void) {
 			spirv, count, (unsigned)SpvOpSampledImage);
 	c_size = acltest_spirv_count_op(
 			spirv, count, (unsigned)SpvOpImageSampleExplicitLod);
+	c_levels = acltest_spirv_count_op(
+			spirv, count, (unsigned)SpvOpImage);
 
-	printf("sampled-type=%u sampled=%u sample=%u\n"
-			, c_read, c_write, c_size);
+	printf("sampled-type=%u sampled=%u sample=%u image=%u\n"
+			, c_read, c_write, c_size, c_levels);
 
-	if(c_read != 1 || c_write != 1 || c_size != 1) {
+	if(c_read != 1 || c_write != 1 || c_size != 1 || c_levels != 1) {
 		fputs("[ocl-sampled-local] the explicit-Lod sampling is missing\n", stderr);
 		free(spirv);
 		return EXIT_FAILURE;
