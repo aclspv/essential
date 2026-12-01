@@ -1533,35 +1533,9 @@ the OpenCL lane uses the `Kernel` execution model only.
   `Function` variable path.
 * a Kernel may omit its workgroup size. in that case no `LocalSize` execution
   mode is emitted. there is no implicit `LocalSize 1 1 1`.
+* see <<opencl-exclusions,OpenCL exclusions>> for the constructs this lane
+  intentionally refuses.
 
-=== OpenCL exclusions
-
-these are deliberate exclusions, not missing lowering:
-
-* 64-bit atomics. every OpenCL version keeps atomic `Result Type` and `Value`
-  at 32-bit integers, and `Int64Atomics` is not an allowed capability.
-* `aclspv_img_query_samples`. an OpenCL image has `ms=0`, while the
-  instruction requires a multisampled image.
-* the sampling family except `aclspv_img_sample_explicit_lod`:
-  `aclspv_img_sample_implicit_lod`, the dref/proj forms, `aclspv_img_fetch`,
-  `aclspv_img_gather` and `aclspv_img_query_lod`. the implicit and dref/proj
-  forms require the Shader capability, which OpenCL Full Profile does not
-  allow; fetch and gather do too.
-* OpenCL `Dim=Cube`, `Dim=Rect`, `Dim=Buffer`, `Dim=SubpassData` and the
-  vendor tile dimensions. only 1D, 2D and 3D are OpenCL image dimensions, and
-  `arrayed` is 1D/2D only.
-* sparse image instructions: `SparseResidency` requires the `Shader`
-  capability.
-* texel-pointer instructions: they require a pointer-to-image operand, while
-  an OpenCL Kernel image argument is by value.
-* `ImageOperands` other than `SignExtend` / `ZeroExtend` on OpenCL image
-  read/write, or other than `Lod` (plus the SPIR-V 1.4 extend bits) on
-  explicit-Lod sampling. `Offset` needs `ImageGatherExtended`, which requires
-  `Shader`; `ConstOffset` is explicitly forbidden by the OpenCL environment.
-* non-uniform subgroup instructions below OpenCL 3.0. they need a SPIR-V 1.3
-  module, and the pre-3.0 OpenCL environment is SPIR-V 1.0.
-* built-in parameter type checking. the caller is responsible for matching the
-  declared type to the `BuiltIn` enum; see <<aclspv_bltin,aclspv_bltin>>.
 
 == LoweredFunctions
 
@@ -3377,6 +3351,36 @@ Some statements / extensions may not be planned to be supported for now.
 * a component conversion that changes only the SIGNEDNESS of an integer cooperative matrix AND moves its `Use` (or transposes): `OpBitcast` carries the signedness change, and it is not one of the conversions <<aclspv_matcvrt,`aclspv_matcvrt`>> relaxes — the tile keeps its `Use`. a signedness change of one width with the `Use` in place IS allowed.
 * `bf16` and `fp8` block-scope variables: those types exist as parameters, pointees, function results and expression values, see <<narrow-float,narrow float types>>.
 * arithmetic, comparison and math on `fp8`: the encodings define no such instructions, see <<narrow-float,narrow float types>>.
+
+[[opencl-exclusions]]
+=== OpenCL exclusions
+
+these are deliberate exclusions, not missing lowering:
+
+* 64-bit atomics. every OpenCL version keeps atomic `Result Type` and `Value`
+  at 32-bit integers, and `Int64Atomics` is not an allowed capability.
+* `aclspv_img_query_samples`. an OpenCL image has `ms=0`, while the
+  instruction requires a multisampled image.
+* the sampling family except `aclspv_img_sample_explicit_lod`:
+  `aclspv_img_sample_implicit_lod`, the dref/proj forms, `aclspv_img_fetch`,
+  `aclspv_img_gather` and `aclspv_img_query_lod`. the implicit and dref/proj
+  forms require the Shader capability, which OpenCL Full Profile does not
+  allow; fetch and gather do too.
+* OpenCL `Dim=Cube`, `Dim=Rect`, `Dim=Buffer`, `Dim=SubpassData` and the
+  vendor tile dimensions. only 1D, 2D and 3D are OpenCL image dimensions, and
+  `arrayed` is 1D/2D only.
+* sparse image instructions: `SparseResidency` requires the `Shader`
+  capability.
+* texel-pointer instructions: they require a pointer-to-image operand, while
+  an OpenCL Kernel image argument is by value.
+* `ImageOperands` other than `SignExtend` / `ZeroExtend` on OpenCL image
+  read/write, or other than `Lod` (plus the SPIR-V 1.4 extend bits) on
+  explicit-Lod sampling. `Offset` needs `ImageGatherExtended`, which requires
+  `Shader`; `ConstOffset` is explicitly forbidden by the OpenCL environment.
+* non-uniform subgroup instructions below OpenCL 3.0. they need a SPIR-V 1.3
+  module, and the pre-3.0 OpenCL environment is SPIR-V 1.0.
+* built-in parameter type checking. the caller is responsible for matching the
+  declared type to the `BuiltIn` enum; see <<aclspv_bltin,aclspv_bltin>>.
 
 [[restriction-c]]
 === C features

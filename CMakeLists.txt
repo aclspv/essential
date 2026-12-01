@@ -474,6 +474,10 @@ if(ACLSPV_SUPPORT_NV)
 	# the NV image lane: footprint sampling and the bindless conversions.
 	aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/comp-nv/)
 
+	# OpenCL vendor image path: compile-only (the installed validator cannot
+	# name the NV image instructions under the OpenCL target).
+	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/comp-nv-noval/)
+
 	# the lane exists, but a context without ACLSPV_CTX_FLAG0_VENDOR_NV may
 	# not use it, so the module is never written: no validator step here.
 	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/comp-nv-noflag/)

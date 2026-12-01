@@ -77,6 +77,21 @@ until then, treat the OpenCL 3.0 acceptance as a compiler-shape check only.
 | registered only when `ACLSPV_SUPPORT_INTEL=1`. the installed validator does
   not accept the Intel bfloat16 atomic instructions yet. this is independent
   of the image work.
+| `test/comp-intel-noval/ocl-intel-img.1.0.c`
+| INTEL image, OpenCL lane
+| registered only when `ACLSPV_SUPPORT_INTEL=1`. compile-only because the
+  installed OpenCL validator target does not accept the Intel vendor image
+  capability.
+| `test/comp-qcom-noval/ocl-qcom-vector.1.0.c`
+| QCOM image, OpenCL lane
+| registered only when `ACLSPV_SUPPORT_QCOM=1`. compile-only because the
+  installed OpenCL validator target does not accept the QCOM vendor image
+  capability.
+| `test/comp-nv-noval/ocl-nv-img.1.0.c`
+| NV image, OpenCL lane
+| registered only when `ACLSPV_SUPPORT_NV=1`. compile-only because the
+  installed OpenCL validator target does not accept the NV vendor image
+  capability.
 |===
 
 == image-specific notes
