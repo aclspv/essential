@@ -35,11 +35,12 @@ static const char* const s_lines[] = {
 "typedef float f32;\n",
 "typedef AC(\"aclspv_img(1, 0, 0, 0, 0, 0, 0)\")\n",
 "struct { f32 m_sampled[1][1]; } aclspv_img2d;\n",
+"typedef AC(\"aclspv_sampler\") void* aclspv_sampler_t;\n",
 "u32 aclspv_img_query_format(aclspv_img2d);\n",
 "u32 aclspv_img_query_order(aclspv_img2d);\n",
 "AC(\"aclspv_execmodel(6)\")\n",
 "AC(\"aclspv_wrkgroup_size(1,1,1)\")\n",
-"void k(aclspv_img2d img,\n",
+"void k(aclspv_img2d img, aclspv_sampler_t smp,\n",
 "    AC(\"aclspv_storage_class(5)\") u32 *out) {\n",
 "    out[0] = aclspv_img_query_format(img) + aclspv_img_query_order(img);\n",
 "}\n",
@@ -137,6 +138,12 @@ int main(void) {
 
 	if(RET != ACLSPV_COMPILE_OK) {
 		fprintf(stderr, "[ocl-image] compile failed: %d\n", (int)RET);
+		free(spirv);
+		return EXIT_FAILURE;
+	}
+
+	if(!s_type_id(spirv, count, (unsigned)SpvOpTypeSampler)) {
+		fputs("[ocl-image] OpTypeSampler is missing\n", stderr);
 		free(spirv);
 		return EXIT_FAILURE;
 	}

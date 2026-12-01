@@ -1258,7 +1258,9 @@ the member is never emitted as `OpTypeStruct`; the type builder reads its innerm
 
 [NOTE]
 ====
-Requirement: Vulkan lane only, following <<aclspv_img,aclspv_img>>.
+Requirement: in the Vulkan lane the sampler is a `UniformConstant` handle.
+
+Requirement: in the OpenCL Kernel lane it is a Kernel argument by value.
 ====
 
 [quote]
@@ -1272,7 +1274,7 @@ Requirement: Vulkan lane only, following <<aclspv_img,aclspv_img>>.
 typedef __attribute__((annotate("aclspv_sampler"))) void* aclspv_sampler;
 ----
 +
-the marker — not the pointer shape — is what makes the type. it is unsized and lives only in SSA or behind a `UniformConstant` pointer.
+the marker — not the pointer shape — is what makes the type. it is unsized and lives only in SSA: behind a `UniformConstant` pointer in the Vulkan lane, or as a by-value Kernel argument in the OpenCL Kernel lane.
 
 ==== aclspv_sampled_img
 
@@ -1390,7 +1392,9 @@ you cannot specify this with <<aclspv_location,aclspv_location>>
   refused. a runtime built-in is a source parameter and is not a host kernel
   argument.
 * Requirement: `WorkgroupSize` is a value parameter, not a pointer; see
-  <<EntryPoint,EntryPoint>>.
+  <<EntryPoint,EntryPoint>>. its values come from
+  <<aclspv_wrkgroup_size,aclspv_wrkgroup_size>>, `aclspv_wrkgroup_size_id`, or
+  an `aclspv_execmode3(17, ...)` LocalSize.
 
 [NOTE]
 ====

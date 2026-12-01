@@ -23,6 +23,7 @@
 
 #include <aclattr/storage_class.h>
 #include <aclattr/wrkgroup.h>
+#include <aclattr/execmode.h>
 
 #include <stdio.h>
 #include <string.h>
@@ -153,9 +154,24 @@ static aclspv_id_t s_workgroup_size_const_ocl(
 	clang_visitChildren(fn, aclattr_wrkgroup, &xyz);
 
 	if(!xyz.m_flag_specid && !xyz.m_0 && !xyz.m_1 && !xyz.m_2) {
-		err_puts("WorkgroupSize needs an explicit workgroup size");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_WORKGROUP_SIZE_MISSING);
-		return 0;
+		/** an `aclspv_execmode3(17, ...)` LocalSize is the other place the
+		 * entry point may state its workgroup size.  The explicit
+		 * `aclspv_wrkgroup_size` wins when both are present. */
+		struct aclattr_execmode_localsize_t LS;
+
+		memset(&LS, 0, sizeof(LS));
+		clang_visitChildren(fn, aclattr_execmode_localsize, &LS);
+
+		if(!LS.m_found) {
+			err_puts("WorkgroupSize needs an explicit workgroup size");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_WORKGROUP_SIZE_MISSING);
+			return 0;
+		}
+
+		xyz.m_0 = LS.m_0;
+		xyz.m_1 = LS.m_1;
+		xyz.m_2 = LS.m_2;
+		xyz.m_flag_specid = LS.m_flag_specid;
 	}
 
 	sz = aclty_mk_default(
