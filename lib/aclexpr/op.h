@@ -241,6 +241,10 @@ enum ACLEXPR_OP_ {
 	 * concrete SpvOp rides ACLEXPR_OPBINCFG_SPECCONSTANTOP, and the
 	 * `ImageOperands` mask is a literal word in the scale's meta extras. */
 	ACLEXPR_OPN_IMG,
+	/** one OpenCL `aclspv_img_*` builtin.  The OpenCL image type has
+	 * Sampled=0 and an access qualifier, so read/write and the size/format
+	 * queries have their own lane. */
+	ACLEXPR_OPN_IMG_CL,
 
 	/** one `aclspv_atom_*` builtin: the atomic-instruction family. the
 	 * value operands are the pointer followed by the value(s); the scope /

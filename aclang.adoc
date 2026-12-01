@@ -2123,9 +2123,10 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 Requirement: this instruction family is available in the Vulkan lane, except
 for the instructions that explicitly say they require the Kernel capability.
 
-Requirement: the OpenCL Kernel lane currently accepts only the format and
-order queries on an OpenCL image type. the other image instructions are
-shader-shaped and refuse it.
+Requirement: the OpenCL Kernel lane accepts `aclspv_img_read`,
+`aclspv_img_write`, `aclspv_img_query_size`, `aclspv_img_query_levels`,
+`aclspv_img_query_format` and `aclspv_img_query_order` on an OpenCL image type.
+The sampling, sparse and vendor image forms are shader-only and refuse it.
 ====
 
 image handles live in `UniformConstant`. an entry-point argument spells the

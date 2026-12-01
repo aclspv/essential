@@ -62,6 +62,7 @@
 #include "./visit/opn/coop.h"
 #include "./visit/opn/atom.h"
 #include "./visit/opn/img.h"
+#include "./visit/opn/img_cl.h"
 #include "./visit/opn/group.h"
 #include "./visit/opn/shuffle.h"
 #include "./visit/opn/call.h"
@@ -94,6 +95,7 @@ enum OP_ {
 	OPN_GROUP,
 	OPN_ATOM,
 	OPN_IMG,
+	OPN_IMG_CL,
 	OPN_CALL,
 	OPN_SHUFFLE,
 	OPN_INITLIST,
@@ -620,7 +622,7 @@ enum CXChildVisitResult aclexpr_visit(
 							h_cur, rdwr_data
 							, cgcase(OP_DONE)
 							, cgcase(OP_FAIL)
-							, cgcase(OPN_IMG)
+							, cgcase(OPN_IMG_CL)
 							, ACLEXPR_OPN_ATOM_CL));
 			} else {
 				cgjmp(aclexpr_visit_opn_atom(
@@ -635,6 +637,17 @@ enum CXChildVisitResult aclexpr_visit(
 		cgcsdef(OPN_IMG):
 		{
 			cgjmp(aclexpr_visit_opn_img(
+						h_cur, rdwr_data
+						, cgcase(OP_DONE)
+						, cgcase(OP0_)
+						, cgcase(OP_FAIL)
+						, cgcase(OPN_CALL)
+						));
+		}
+
+		cgcsdef(OPN_IMG_CL):
+		{
+			cgjmp(aclexpr_visit_opn_img_cl(
 						h_cur, rdwr_data
 						, cgcase(OP_DONE)
 						, cgcase(OP0_)
