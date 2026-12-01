@@ -1282,7 +1282,8 @@ the marker — not the pointer shape — is what makes the type. it is unsized a
 ====
 Requirement: both lanes may build the type. the OpenCL Kernel lane accepts
 only <<aclspv_img_sample_explicit_lod,`aclspv_img_sample_explicit_lod`>> on
-it; the implicit, fetch, gather and query-lod forms remain Vulkan-only.
+it; the implicit, dref/proj, fetch, gather and query-lod forms remain
+Vulkan-only.
 ====
 
 [quote]
@@ -1543,8 +1544,9 @@ these are deliberate exclusions, not missing lowering:
   instruction requires a multisampled image.
 * the sampling family except `aclspv_img_sample_explicit_lod`:
   `aclspv_img_sample_implicit_lod`, the dref/proj forms, `aclspv_img_fetch`,
-  `aclspv_img_gather` and `aclspv_img_query_lod`. the implicit form requires
-  the Shader capability, which OpenCL Full Profile does not allow.
+  `aclspv_img_gather` and `aclspv_img_query_lod`. the implicit and dref/proj
+  forms require the Shader capability, which OpenCL Full Profile does not
+  allow; fetch and gather do too.
 * OpenCL `Dim=Cube`, `Dim=Rect`, `Dim=Buffer`, `Dim=SubpassData` and the
   vendor tile dimensions. only 1D, 2D and 3D are OpenCL image dimensions, and
   `arrayed` is 1D/2D only.
