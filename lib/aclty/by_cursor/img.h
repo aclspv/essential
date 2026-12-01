@@ -175,6 +175,12 @@ static aclspv_id_t s_img(
 		return 0;
 	}
 
+	/** the two environments never share an image type: OpenCL fixes the
+	 * sampled type to void, Sampled to 0, MS to 0, Format to Unknown, and
+	 * requires an access qualifier. */
+	if(h_ctx->m_usrcfg.m_mdl_mem == (aclspv_wrd_t)SpvMemoryModelOpenCL)
+		return aclty_mk_img_cl(&M, h_ctx);
+
 	return aclty_mk_img(&M, SAMPLED, h_ctx);
 }
 

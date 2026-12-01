@@ -54,6 +54,12 @@ enum ACLTY_ {
 	 * are part of the type identity; the type has no memory layout. */
 	ACLTY_IMG,
 
+	/** an OPAQUE OpenCL image type (`OpTypeImage`).  OpenCL fixes the
+	 * sampled type to void, Sampled to 0, MS to 0, Format to Unknown and
+	 * requires an access qualifier, so its identity is kept apart from the
+	 * Vulkan image type. */
+	ACLTY_IMG_CL,
+
 	/** an OPAQUE sampler (`OpTypeSampler`). it has no operands and no
 	 * memory layout. */
 	ACLTY_SAMPLER,
@@ -145,6 +151,18 @@ struct aclty {
 			aclspv_wrd_t	m_format;
 			aclspv_wrd_t	m_access;
 		} m_img;
+
+		/** `OpTypeImage` in the OpenCL lane.  The sampled type is void and
+		 * the operands are fixed by the OpenCL environment; only the
+		 * dimension, depth, arrayed, MS and access qualifier vary. */
+		struct {
+			aclty_id_t	m_sampled_type;
+			aclspv_wrd_t	m_dim;
+			aclspv_wrd_t	m_depth;
+			aclspv_wrd_t	m_arrayed;
+			aclspv_wrd_t	m_ms;
+			aclspv_wrd_t	m_access;
+		} m_img_cl;
 
 		/** `OpTypeSampledImage` / `OpTypeVmeImageINTEL`: the image type it
 		 * wraps. `m_vme` distinguishes the Intel VME image type from the

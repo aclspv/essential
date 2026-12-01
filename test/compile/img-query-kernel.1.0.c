@@ -29,7 +29,7 @@
 static const char* const s_lines[] = {
 "typedef unsigned int u32;\n",
 "typedef float f32;\n",
-"typedef __attribute__((annotate(\"aclspv_img(1, 0, 0, 0, 1, 0, -1)\")))\n",
+"typedef __attribute__((annotate(\"aclspv_img(1, 0, 0, 0, 0, 0, 0)\")))\n",
 "struct { f32 m_sampled[1][1]; } aclspv_img2d;\n",
 "u32 aclspv_img_query_format(aclspv_img2d);\n",
 "u32 aclspv_img_query_order(aclspv_img2d);\n",

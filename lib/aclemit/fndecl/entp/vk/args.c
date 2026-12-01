@@ -505,6 +505,7 @@ static aclspv_compile_t s_arg_ty(
 					case ACLTY_MAT:
 					case ACLTY_NBAR:
 					case ACLTY_IMG:
+					case ACLTY_IMG_CL:
 					case ACLTY_SAMPLER:
 					case ACLTY_SAMPLED_IMG:
 					default:

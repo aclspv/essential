@@ -45,6 +45,7 @@ enum CXChildVisitResult aclemit_fndecl_entp_vk(		CXCursor h_cur,
 	h_aclspv_ctx_t	ctx = h_ctx;
 	aclsym_entp_t	entp = {0, };
 	struct aclemit_fndecl_entp_arg_data_vk DATA;
+	const CXType	FN_TY = clang_getCursorType(h_parent);
 	const int NPARAMS = clang_Cursor_getNumArguments(h_parent);
 
 	ae2fpat_assertassume(ctx);
@@ -55,6 +56,12 @@ enum CXChildVisitResult aclemit_fndecl_entp_vk(		CXCursor h_cur,
 
 	if(NPARAMS < 0) {
 		_aclctx_err(ctx, ACLSPV_COMPILE_MET_INVAL_ENTP_ARGS);
+		return CXChildVisit_Break;
+	}
+
+	if(clang_getResultType(FN_TY).kind != CXType_Void) {
+		err_puts("an entry point must return void");
+		_aclctx_err(ctx, ACLSPV_COMPILE_UNHANDLED_ARGS);
 		return CXChildVisit_Break;
 	}
 

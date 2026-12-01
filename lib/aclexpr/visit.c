@@ -52,6 +52,7 @@
 #include "./visit/opn/coopperelm.h"
 #include "./visit/op3/cond.h"
 #include "./visit/opn/glslmath.h"
+#include "./visit/opn/clmath.h"
 #include "./visit/op1/nbar_init.h"
 #include "./visit/op1/matdiag.h"
 #include "./visit/op1/mattranspose.h"
@@ -89,6 +90,7 @@ enum OP_ {
 	OP1_BITNOT,
 	OP3_COND,
 	OPN_GLSL_MATH,
+	OPN_CL_MATH,
 	OPN_GROUP,
 	OPN_ATOM,
 	OPN_IMG,
@@ -420,11 +422,15 @@ enum CXChildVisitResult aclexpr_visit(
 				cgjmp(cgcase(OP_STMTEXPR));
 			}
 
-			cgjmp(
-					aclexpr_beforevisit(h_cur, rdwr_data, GETLASTEL_CMDCOUNTERSTCK(a).m_count_oprnd)
-					? cgcase(OP_FAIL)
-					: cgcase(OPN_GLSL_MATH)
-			     );
+			if(aclexpr_beforevisit(h_cur, rdwr_data
+						, GETLASTEL_CMDCOUNTERSTCK(a).m_count_oprnd)) {
+				cgjmp(cgcase(OP_FAIL));
+			} else if(CTX->m_usrcfg.m_mdl_mem
+					== (aclspv_wrd_t)SpvMemoryModelOpenCL) {
+				cgjmp(cgcase(OPN_CL_MATH));
+			} else {
+				cgjmp(cgcase(OPN_GLSL_MATH));
+			}
 		}
 
 		cgcsdef(OP_STMTEXPR):
@@ -469,6 +475,16 @@ enum CXChildVisitResult aclexpr_visit(
 		cgcsdef(OPN_GLSL_MATH):
 		{
 			cgjmp(aclexpr_visit_opn_glsl_math(
+						h_cur, rdwr_data
+						, cgcase(OP_DONE)
+						, cgcase(OP_FAIL)
+						, cgcase(OP1_NBARINIT)
+						));
+		}
+
+		cgcsdef(OPN_CL_MATH):
+		{
+			cgjmp(aclexpr_visit_opn_cl_math(
 						h_cur, rdwr_data
 						, cgcase(OP_DONE)
 						, cgcase(OP_FAIL)
@@ -598,12 +614,22 @@ enum CXChildVisitResult aclexpr_visit(
 
 		cgcsdef(OPN_ATOM):
 		{
-			cgjmp(aclexpr_visit_opn_atom(
-						h_cur, rdwr_data
-						, cgcase(OP_DONE)
-						, cgcase(OP_FAIL)
-						, cgcase(OPN_IMG)
-						));
+			if(CTX->m_usrcfg.m_mdl_mem
+					== (aclspv_wrd_t)SpvMemoryModelOpenCL) {
+				cgjmp(aclexpr_visit_opn_atom(
+							h_cur, rdwr_data
+							, cgcase(OP_DONE)
+							, cgcase(OP_FAIL)
+							, cgcase(OPN_IMG)
+							, ACLEXPR_OPN_ATOM_CL));
+			} else {
+				cgjmp(aclexpr_visit_opn_atom(
+							h_cur, rdwr_data
+							, cgcase(OP_DONE)
+							, cgcase(OP_FAIL)
+							, cgcase(OPN_IMG)
+							, ACLEXPR_OPN_ATOM));
+			}
 		}
 
 		cgcsdef(OPN_IMG):

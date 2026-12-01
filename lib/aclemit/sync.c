@@ -131,6 +131,72 @@ aclspv_bool_t aclemit_sync_is_barrier(CXCursor c_cur) {
 	return RET;
 }
 
+/** OpenCL's barrier set is the work-group barrier and the memory barrier.
+ *
+ * the execution scope of a work-group barrier is Workgroup; its memory scope
+ * may be Workgroup or Device, and the semantics must order memory. the split
+ * barrier and the named barrier are shader/Kernel extensions with no OpenCL C
+ * spelling, so they stay out of this lane. */
+static aclspv_bool_t s_sync_cl(
+		const struct s_sync*		c_sync,
+		const aclspv_wrd_t*		c_words,
+		h_aclspv_ctx_t			h_ctx
+		) {
+	const aclspv_wrd_t ORDER = (aclspv_wrd_t)(
+			SpvMemorySemanticsAcquireMask
+			| SpvMemorySemanticsReleaseMask
+			| SpvMemorySemanticsAcquireReleaseMask
+			| SpvMemorySemanticsSequentiallyConsistentMask);
+
+	switch((unsigned)c_sync->m_op) {
+		case (unsigned)SpvOpControlBarrier:
+			if(c_words[0] != (aclspv_wrd_t)SpvScopeWorkgroup) {
+				err_puts("[aclemit::sync] an OpenCL work-group barrier needs Workgroup execution scope");
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+				return 1;
+			}
+
+			if(c_words[1] != (aclspv_wrd_t)SpvScopeWorkgroup
+					&& c_words[1] != (aclspv_wrd_t)SpvScopeDevice) {
+				err_puts("[aclemit::sync] an OpenCL barrier needs Workgroup or Device memory scope");
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+				return 1;
+			}
+
+			unless(c_words[2] & ORDER) {
+				err_puts("[aclemit::sync] an OpenCL barrier needs acquire/release/sequential semantics");
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+				return 1;
+			}
+
+			return 0;
+
+		case (unsigned)SpvOpMemoryBarrier:
+			if(c_words[0] != (aclspv_wrd_t)SpvScopeWorkgroup
+					&& c_words[0] != (aclspv_wrd_t)SpvScopeDevice) {
+				err_puts("[aclemit::sync] an OpenCL memory barrier needs Workgroup or Device scope");
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+				return 1;
+			}
+
+			unless(c_words[1] & ORDER) {
+				err_puts("[aclemit::sync] an OpenCL memory barrier needs acquire/release/sequential semantics");
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+				return 1;
+			}
+
+			return 0;
+
+		case (unsigned)SpvOpControlBarrierArriveEXT:
+		case (unsigned)SpvOpControlBarrierWaitEXT:
+		case (unsigned)SpvOpMemoryNamedBarrier:
+		default:
+			err_puts("[aclemit::sync] this barrier is not available in the OpenCL lane");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			return 1;
+	}
+}
+
 aclspv_bool_t aclemit_sync_barrier(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
 	const struct s_sync*	p_sync;
 	CXString		SPL;
@@ -248,6 +314,10 @@ aclspv_bool_t aclemit_sync_barrier(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
 		if(s_arg_word(ARG, &WORDS[i], h_ctx))
 			return 1;
 	}
+
+	if(h_ctx->m_usrcfg.m_mdl_mem == (aclspv_wrd_t)SpvMemoryModelOpenCL
+			&& s_sync_cl(p_sync, WORDS, h_ctx))
+		return 1;
 
 	if(p_sync->m_first_value) {
 		ae2f_ifezerr(aclcur_cfg_nmembar(

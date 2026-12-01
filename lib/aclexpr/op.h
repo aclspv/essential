@@ -115,6 +115,10 @@ enum ACLEXPR_OP_ {
 	 * carries it in ACLEXPR_OPBINCFG_RESTYID, while the generic elementwise
 	 * spelling leaves it 0 and lets the operand type decide. */
 	ACLEXPR_OPN_GLSL_MATH,
+	/** one OpenCL.std float math builtin.  the same spellings as the GLSL
+	 * family, but the lane selects the OpenCL extinst set and instruction
+	 * numbers.  the scale layout is identical. */
+	ACLEXPR_OPN_CL_MATH,
 
 #if	__ACLSPV_MATH_NR
 	ACLEXPR_OP1_RSQRTF_NR,
@@ -245,6 +249,10 @@ enum ACLEXPR_OP_ {
 	 * names the family (see ACLEXPR_ATOM_), and the carve picks the concrete
 	 * SpvOp from the pointee type. */
 	ACLEXPR_OPN_ATOM,
+	/** one OpenCL `aclspv_atom_*` builtin.  The atomic opcodes are the core
+	 * SPIR-V ones, but OpenCL restricts the pointee and storage class, so the
+	 * carve is a separate lane.  The scale layout is identical. */
+	ACLEXPR_OPN_ATOM_CL,
 
 	/** N-ary: variable operand count (see OPN_ stages) */
 	ACLEXPR_OPN_INITLIST,

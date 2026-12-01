@@ -446,13 +446,14 @@ static aclspv_bool_t s_atom_op(
 	}
 }
 
-aclspv_bool_t aclexpr_carve_opn_atom(
+static aclspv_bool_t s_carve_atom(
 		struct aclexpr_visit_data	ae2fcc_arg_sarr_restrict(rdwr_data, 1),
 		aclspv_wrd_t			ae2fcc_arg_sarr_restrict(rdwr_prv_idval, 1),
 		aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_prv_extra, 1),
 		aclspv_wrd_t			ae2fcc_arg_sarr_restrict(rdwr_lst_scale_buf, ACLEXPR_OPBINCFG_END + ACLEXPR_ATOM_MAX_VAL),
 		aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_lst_extra, ACLEXPR_ATOM_MAX_VAL + ACLEXPR_ATOM_MAX_CONST),
-		ae2f_unused acltrl_t		ae2fcc_arg_sarr_restrict(r_ltrl, 1)
+		ae2f_unused acltrl_t		ae2fcc_arg_sarr_restrict(r_ltrl, 1),
+		const aclspv_bool_t		c_cl
 		) {
 	const h_aclspv_ctx_t	CTX = CTX(rdwr_data);
 	const aclspv_wrd_t	NUM_VAL
@@ -531,6 +532,26 @@ aclspv_bool_t aclexpr_carve_opn_atom(
 		err_puts("[carve::opn::atom] the pointee is not a scalar");
 		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
 		return ACLEXPR_CARVE_NO;
+	}
+
+	if(c_cl) {
+		/** OpenCL's atomic set is narrower than the shader lanes': the
+		 * pointee must be a 32-bit integer, and the pointer must name
+		 * Function, Workgroup or CrossWorkgroup storage. */
+		if(!aclty_is_sclr_int(TY_POI)
+				|| aclty_get_sclr_width(TY_POI) != 32) {
+			err_puts("[carve::opn::atom] OpenCL atomics are 32-bit integer-only");
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return ACLEXPR_CARVE_NO;
+		}
+
+		if(STORAGE != SpvStorageClassFunction
+				&& STORAGE != SpvStorageClassWorkgroup
+				&& STORAGE != SpvStorageClassCrossWorkgroup) {
+			err_puts("[carve::opn::atom] an OpenCL atomic must target Function, Workgroup or CrossWorkgroup storage");
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return ACLEXPR_CARVE_NO;
+		}
 	}
 
 	/** the instruction's Result Type must be the pointee, and the call's own
@@ -641,4 +662,40 @@ aclspv_bool_t aclexpr_carve_opn_atom(
 	}
 
 	return ACLEXPR_CARVE_OK;
+}
+
+aclspv_bool_t aclexpr_carve_opn_atom(
+		struct aclexpr_visit_data	ae2fcc_arg_sarr_restrict(rdwr_data, 1),
+		aclspv_wrd_t			ae2fcc_arg_sarr_restrict(rdwr_prv_idval, 1),
+		aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_prv_extra, 1),
+		aclspv_wrd_t			ae2fcc_arg_sarr_restrict(rdwr_lst_scale_buf, ACLEXPR_OPBINCFG_END + ACLEXPR_ATOM_MAX_VAL),
+		aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_lst_extra, ACLEXPR_ATOM_MAX_VAL + ACLEXPR_ATOM_MAX_CONST),
+		ae2f_unused acltrl_t		ae2fcc_arg_sarr_restrict(r_ltrl, 1)
+		) {
+	return s_carve_atom(
+			rdwr_data
+			, rdwr_prv_idval
+			, rdwr_prv_extra
+			, rdwr_lst_scale_buf
+			, rdwr_lst_extra
+			, r_ltrl
+			, 0);
+}
+
+aclspv_bool_t aclexpr_carve_opn_atom_cl(
+		struct aclexpr_visit_data	ae2fcc_arg_sarr_restrict(rdwr_data, 1),
+		aclspv_wrd_t			ae2fcc_arg_sarr_restrict(rdwr_prv_idval, 1),
+		aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_prv_extra, 1),
+		aclspv_wrd_t			ae2fcc_arg_sarr_restrict(rdwr_lst_scale_buf, ACLEXPR_OPBINCFG_END + ACLEXPR_ATOM_MAX_VAL),
+		aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_lst_extra, ACLEXPR_ATOM_MAX_VAL + ACLEXPR_ATOM_MAX_CONST),
+		ae2f_unused acltrl_t		ae2fcc_arg_sarr_restrict(r_ltrl, 1)
+		) {
+	return s_carve_atom(
+			rdwr_data
+			, rdwr_prv_idval
+			, rdwr_prv_extra
+			, rdwr_lst_scale_buf
+			, rdwr_lst_extra
+			, r_ltrl
+			, 1);
 }

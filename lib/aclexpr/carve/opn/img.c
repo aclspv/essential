@@ -714,14 +714,30 @@ static aclspv_bool_t s_img_caps(
 		pimg = p0;
 	}
 
-	unless(pimg->m_class == ACLTY_IMG) {
+	unless(pimg->m_class == ACLTY_IMG
+			|| pimg->m_class == ACLTY_IMG_CL) {
 		err_puts("[carve::opn::img] the first operand is not an image or sampled image");
 		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
 		return 1;
 	}
 
-	sampled	= pimg->m_info.m_img.m_sampled;
-	format	= pimg->m_info.m_img.m_format;
+	if(pimg->m_class == ACLTY_IMG_CL) {
+		/** only the format/order queries are defined for an OpenCL image
+		 * type so far. the other image instructions are shader-shaped and
+		 * must not silently accept it. */
+		if(c_op != SpvOpImageQueryFormat
+				&& c_op != SpvOpImageQueryOrder) {
+			err_puts("[carve::opn::img] this image instruction does not take an OpenCL image type");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return 1;
+		}
+
+		sampled = 0;
+		format = 0;
+	} else {
+		sampled	= pimg->m_info.m_img.m_sampled;
+		format	= pimg->m_info.m_img.m_format;
+	}
 
 	switch((aclspv_wrd_t)c_op) {
 		case (aclspv_wrd_t)SpvOpImageSampleImplicitLod:
@@ -848,7 +864,8 @@ static aclspv_bool_t s_img_caps(
 
 		case (aclspv_wrd_t)SpvOpImageQueryFormat:
 		case (aclspv_wrd_t)SpvOpImageQueryOrder:
-			unless(p0->m_class == ACLTY_IMG) {
+			unless(p0->m_class == ACLTY_IMG
+					|| p0->m_class == ACLTY_IMG_CL) {
 				err_puts("[carve::opn::img] an image format query needs an image");
 				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
 				return 1;
@@ -1150,6 +1167,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 			case ACLTY_DCR:
 			case ACLTY_NBAR:
 			case ACLTY_IMG:
+			case ACLTY_IMG_CL:
 			case ACLTY_SAMPLER:
 			case ACLTY_SAMPLED_IMG:
 			default:
@@ -1346,7 +1364,10 @@ aclspv_bool_t aclexpr_carve_opn_img(
 				return ACLEXPR_CARVE_NO;
 			}
 		} else {
-			unless(p0->m_class == ACLTY_IMG) {
+			unless(p0->m_class == ACLTY_IMG
+					|| (p0->m_class == ACLTY_IMG_CL
+						&& (OP == SpvOpImageQueryFormat
+							|| OP == SpvOpImageQueryOrder))) {
 				err_puts("[carve::opn::img] the first operand is not an image");
 				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
 				return ACLEXPR_CARVE_NO;

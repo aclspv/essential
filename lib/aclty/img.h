@@ -49,6 +49,13 @@ aclspv_id_t aclty_mk_img(
 		const aclty_id_t			c_sampled_type,
 		h_aclspv_ctx_t				h_ctx);
 
+/** the module's OpenCL `OpTypeImage` id for one set of type operands.  The
+ * sampled type is void, Sampled is 0, MS is 0, Format is Unknown and the
+ * access qualifier is required. */
+aclspv_id_t aclty_mk_img_cl(
+		const struct aclattr_img_marker_t*	c_marker,
+		h_aclspv_ctx_t				h_ctx);
+
 /** the module's `OpTypeSampler` id, minted on first use. */
 aclspv_id_t aclty_mk_sampler(h_aclspv_ctx_t h_ctx);
 

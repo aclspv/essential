@@ -1224,7 +1224,9 @@ a named barrier needs SPIR-V 1.1 or later: `NamedBarrier` is missing before it. 
 
 [NOTE]
 ====
-Requirement: Vulkan lane only in this language specification. OpenCL image types are not specified yet.
+Requirement: the Vulkan lane uses the operands as written.
+
+Requirement: the OpenCL Kernel lane fixes the Sampled Type to `void`, `sampled` to 0, `ms` to 0 and `format` to Unknown, and requires an access qualifier.
 ====
 
 [quote]
@@ -1242,6 +1244,7 @@ struct { f32 m_sampled[1][1]; } aclspv_img2d;
 the member is never emitted as `OpTypeStruct`; the type builder reads its innermost element type as the SPIR-V Sampled Type.
 * the array rank is the COORDINATE ARITY, not `dim` on its own: `1D`=1, `2D`=2, `3D`=3, `Cube`=3, `Rect`=2, `Buffer`=1, `SubpassData`=2, plus one when `arrayed` is set. the extents are ignored. a rank that disagrees with `dim`/`arrayed` is refused.
 * `dim` values follow `SpvDim_` (0=`1D`, 1=`2D`, 2=`3D`, 3=`Cube`, 4=`Rect`, 5=`Buffer`, 6=`SubpassData`, 4173=`TileImageDataEXT`). `depth` is 0/1/2, `arrayed` and `ms` are 0/1, `sampled` is 0/1/2, `format` follows `SpvImageFormat_`, and `access` follows `SpvAccessQualifier_`; `-1` omits the optional access qualifier.
+* in the OpenCL Kernel lane, the carrier's element type is ignored: the Sampled Type is always `void`. the image is a Kernel argument by value, not a pointer. `dim` is 1D/2D/3D or Cube, `arrayed` is 0/1, `ms` and `sampled` must be 0, `format` must be Unknown, and `access` is required: 0 read-only, 1 write-only, 2 read-write. `-1` is refused in this lane.
 * `Dim=TileImageDataEXT` is the EXT tile image: it needs `SPV_EXT_shader_tile_image` and `TileImageColorReadAccessEXT`, and its carrier uses rank 2.
 * the type is OPAQUE and unsized: zero size, no alignment, and never in memory. it lives in SSA, or behind a `UniformConstant` pointer.
 * dimension/format capabilities are emitted with the type on first use, not when the c typedef is merely parsed.
@@ -1388,6 +1391,16 @@ you cannot specify this with <<aclspv_location,aclspv_location>>
   argument.
 * Requirement: `WorkgroupSize` is a value parameter, not a pointer; see
   <<EntryPoint,EntryPoint>>.
+
+[NOTE]
+====
+the compiler does not check a built-in parameter's declared type against the
+`BuiltIn` enum. a runtime built-in must be declared with the type the
+consumer expects (`vec3<size_t>` for `GlobalInvocationId`, `size_t` for
+`GlobalLinearId`, `u32` for `WorkDim`, and so on), but that match is the
+caller's responsibility. a mismatch may be accepted here and rejected by the
+consumer or the validator.
+====
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -1917,6 +1930,7 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 * emits `OpControlBarrier`.
 * every argument is a CONSTANT: a scope or a semantics mask, never a value. an argument that does not fold to a word-sized non-negative integer is a rejection.
 * the numbers are the spir-v `Scope` and `Memory Semantics` values, so the declaration says nothing this compiler has to interpret.
+* Requirement: in the OpenCL Kernel lane, `exec_scope` must be `Workgroup`, `mem_scope` must be `Workgroup` or `Device`, and `mem_semantics` must include an Acquire, Release, AcquireRelease or SequentiallyConsistent bit.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -1939,6 +1953,7 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 * it is a statement and returns no value.
 * the module gains `OpCapability SplitBarrierEXT` and `OpExtension "SPV_EXT_split_barrier"` on first use, unless the caller owns capabilities and extensions itself.
 * `SplitBarrierEXT` needs no special version: the extension is written against SPIR-V 1.0.
+* Requirement: the OpenCL Kernel lane does not accept the split barrier.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -1961,6 +1976,7 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 * it is a statement and returns no value.
 * the module gains `OpCapability SplitBarrierEXT` and `OpExtension "SPV_EXT_split_barrier"` on first use, unless the caller owns capabilities and extensions itself.
 * `SplitBarrierEXT` needs no special version: the extension is written against SPIR-V 1.0.
+* Requirement: the OpenCL Kernel lane does not accept the split barrier.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -1978,6 +1994,7 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 
 * emits `OpMemoryBarrier`: the ordering without the control transfer.
 * every argument is a CONSTANT, exactly as <<aclspv_ctlbar,aclspv_ctlbar>> takes them.
+* Requirement: in the OpenCL Kernel lane, `mem_scope` must be `Workgroup` or `Device` and `mem_semantics` must include an Acquire, Release, AcquireRelease or SequentiallyConsistent bit.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -2067,7 +2084,8 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 
 * the POINTER is the first argument: any pointer VALUE (`&x`, the address of `w[i]`, a pointer parameter) that points to a scalar. the instruction's Result Type is the pointee type.
 * an `aclspv_untyped_ptr` value is also accepted: its pointee type comes from the value-level data type, which the untyped access chains and the untyped image texel pointer record.
-* the pointer must name a storage class the SPIR-V environment allows atomics on: `Workgroup`, `StorageBuffer`, `Uniform`, `Image` and `PhysicalStorageBuffer` are the usual ones. `Function` and `Private` are refused under the Shader capability — the universal validation rules and Vulkan both forbid them — while the OpenCL memory model is exempt.
+* the pointer must name a storage class the SPIR-V environment allows atomics on: `Workgroup`, `StorageBuffer`, `Uniform`, `Image` and `PhysicalStorageBuffer` are the usual ones. `Function` and `Private` are refused under the Shader capability — the universal validation rules and Vulkan both forbid them — while the OpenCL Kernel lane allows `Function`, `Workgroup` and `CrossWorkgroup` and refuses `Private`.
+* Requirement: in the OpenCL Kernel lane, the pointee must be a 32-bit integer and the pointer must name `Function`, `Workgroup` or `CrossWorkgroup` storage. floating-point, 16-bit, 64-bit and vendor atomics are refused.
 * the scope and memory-semantics arguments are CONSTANTS, exactly as the barriers take theirs. they follow the pointer in SPIR-V operand order: Pointer, Scope, Memory Semantics, [Unequal Memory Semantics,] Value(s). their numbering belongs to the memory model, and the validity of the ordering bits is the caller's, like a barrier's.
 * in the Vulkan environment a non-`Relaxed` memory order must also set at least one storage-class semantics bit — `UniformMemory`, `WorkgroupMemory`, `ImageMemory` or `OutputMemory` — or `spirv-val` rejects the module. a Workgroup atomic therefore spells `8 | 0x100` for acquire-release, not `8`.
 * integer atomics accept 16-, 32- and 64-bit scalars. a 64-bit integer atomic adds `OpCapability Int64Atomics`; `Int64` is added when the 64-bit type is made.
@@ -2098,8 +2116,12 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 
 [NOTE]
 ====
-Requirement: Vulkan lane only, except for the instructions that explicitly say
-they require the Kernel capability.
+Requirement: this instruction family is available in the Vulkan lane, except
+for the instructions that explicitly say they require the Kernel capability.
+
+Requirement: the OpenCL Kernel lane currently accepts only the format and
+order queries on an OpenCL image type. the other image instructions are
+shader-shaped and refuse it.
 ====
 
 image handles live in `UniformConstant`. an entry-point argument spells the

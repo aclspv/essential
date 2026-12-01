@@ -122,6 +122,16 @@ static ae2f_ccpure aclspv_bool_t s_emitted_eq(
 					&& aclty_type_id(A->m_info.m_img.m_sampled_type, h_ctx)
 						== aclty_type_id(B->m_info.m_img.m_sampled_type, h_ctx));
 
+		case ACLTY_IMG_CL:
+			return (aclspv_bool_t)(
+					A->m_info.m_img_cl.m_dim == B->m_info.m_img_cl.m_dim
+					&& A->m_info.m_img_cl.m_depth == B->m_info.m_img_cl.m_depth
+					&& A->m_info.m_img_cl.m_arrayed == B->m_info.m_img_cl.m_arrayed
+					&& A->m_info.m_img_cl.m_ms == B->m_info.m_img_cl.m_ms
+					&& A->m_info.m_img_cl.m_access == B->m_info.m_img_cl.m_access
+					&& aclty_type_id(A->m_info.m_img_cl.m_sampled_type, h_ctx)
+						== aclty_type_id(B->m_info.m_img_cl.m_sampled_type, h_ctx));
+
 		case ACLTY_SAMPLED_IMG:
 			return (aclspv_bool_t)(
 					A->m_info.m_sampled_img.m_vme == B->m_info.m_sampled_img.m_vme
