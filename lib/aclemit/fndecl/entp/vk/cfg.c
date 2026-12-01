@@ -159,6 +159,10 @@ static enum CXChildVisitResult s_execmode(CXCursor c, ae2f_unused CXCursor u0, C
 			needs_id |= is_spec[i];
 	}
 
+	/** LocalSize with id operands is LocalSizeId. */
+	if(needs_id && execmode == (aclspv_wrd_t)SpvExecutionModeLocalSize)
+		execmode = (aclspv_wrd_t)SpvExecutionModeLocalSizeId;
+
 	buf[0] = needs_id ? SpvOpExecutionModeId : SpvOpExecutionMode;
 	buf[0] = aclspv_opcode_to_wrd(buf[0], 2 + num_operands);
 	buf[1] = p->m_entp;
@@ -273,7 +277,6 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) 
 #define	S_GETSPECID(K_idx)										\
 		if(XYZ.m_flag_specid & (1 << K_idx)) {						\
 			aclval_spec_t nd = aclval_get_spec(CTX, XYZ.m_##K_idx);	\
-			ae2f_ifezerr(nd.m_val) goto LBL_ABRT;						\
 			if(nd.m_val) {								\
 				ae2f_ifezerr_strict(aclty_is_sclr_int(nd.m_ty)) {	\
 					_aclctx_err(CTX, ACLSPV_COMPILE_WORKGROUP_SIZE_NO_INT);	\
@@ -377,7 +380,9 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) 
 						, CTX->m_count.m_execmode
 						, XYZ.m_flag_specid ? SpvOpExecutionModeId : SpvOpExecutionMode
 						, THIS_ENTRY_POINT.m_id
-						, SpvExecutionModeLocalSize
+						, XYZ.m_flag_specid
+							? SpvExecutionModeLocalSizeId
+							: SpvExecutionModeLocalSize
 						, XYZ.m_0, XYZ.m_1, XYZ.m_2
 						)) goto LBL_ABRT;
 		}

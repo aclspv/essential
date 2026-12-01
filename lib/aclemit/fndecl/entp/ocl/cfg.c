@@ -160,6 +160,10 @@ static enum CXChildVisitResult s_execmode(CXCursor c, ae2f_unused CXCursor u0, C
 			needs_id |= is_spec[i];
 	}
 
+	/** LocalSize with id operands is LocalSizeId. */
+	if(needs_id && execmode == (aclspv_wrd_t)SpvExecutionModeLocalSize)
+		execmode = (aclspv_wrd_t)SpvExecutionModeLocalSizeId;
+
 	buf[0] = needs_id ? SpvOpExecutionModeId : SpvOpExecutionMode;
 	buf[0] = aclspv_opcode_to_wrd(buf[0], 2 + num_operands);
 	buf[1] = p->m_entp;
@@ -327,7 +331,6 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_ocl(CXCursor h_parent, h_aclspv_ctx_t CTX)
 #define	S_GETSPECID(K_idx)										\
 		if(XYZ.m_flag_specid & (1 << K_idx)) {						\
 			aclval_spec_t nd = aclval_get_spec(CTX, XYZ.m_##K_idx);	\
-			ae2f_ifezerr(nd.m_val) goto LBL_ABRT;						\
 			if(nd.m_val) {								\
 				ae2f_ifezerr_strict(aclty_is_sclr_int(nd.m_ty)) {	\
 					_aclctx_err(CTX, ACLSPV_COMPILE_WORKGROUP_SIZE_NO_INT);	\
@@ -335,8 +338,15 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_ocl(CXCursor h_parent, h_aclspv_ctx_t CTX)
 				}								\
 				XYZ.m_##K_idx	= nd.m_val;					\
 			} else {								\
-				ae2f_ifezerr(XYZ.m_##K_idx = aclval_cfg_spec_i32(	\
-							XYZ.m_##K_idx, 1, CTX)) {		\
+				/** WorkgroupSize is a vec3<size_t>; create the default 1	\
+				 * at the size_t width, not as an i32. */				\
+				ae2f_ifezerr(XYZ.m_##K_idx = aclval_cfg_spec_by_enum(	\
+							XYZ.m_##K_idx, 1, CTX			\
+							, (enum ACLSPV_ID_)			\
+							  (CTX->m_usrcfg.m_mdl_addr		\
+							   == (aclspv_wrd_t)SpvAddressingModelPhysical32	\
+							   ? ACLSPV_ID_U32 : ACLSPV_ID_U64)	\
+							).m_val) {				\
 					goto LBL_ABRT;						\
 				}								\
 			}									\
@@ -441,7 +451,9 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_ocl(CXCursor h_parent, h_aclspv_ctx_t CTX)
 						, CTX->m_count.m_execmode
 						, XYZ.m_flag_specid ? SpvOpExecutionModeId : SpvOpExecutionMode
 						, THIS_ENTRY_POINT.m_id
-						, SpvExecutionModeLocalSize
+						, XYZ.m_flag_specid
+							? SpvExecutionModeLocalSizeId
+							: SpvExecutionModeLocalSize
 						, XYZ.m_0, XYZ.m_1, XYZ.m_2
 						)) goto LBL_ABRT;
 		}
