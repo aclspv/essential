@@ -22,6 +22,7 @@
 #include <aclty/fn/arg.h>
 
 #include <aclattr/storage_class.h>
+#include <aclattr/wrkgroup.h>
 
 #include <stdio.h>
 #include <string.h>
@@ -37,6 +38,8 @@
 #include <aclcur/store.h>
 
 #include <aclutil/emitx.h>
+#include <aclval.h>
+#include <aclval/spec.h>
 
 #include <util/log.h>
 
@@ -116,6 +119,141 @@ aclspv_id_t aclemit_fndecl_entp_builtin_find_ocl(
 	return 0;
 }
 
+/** WorkgroupSize is a CONSTANT built-in: build the vec3<size_t> from the
+ * entry point's explicit LocalSize and decorate the composite. it is not a
+ * module-scope variable and never enters OpEntryPoint's interface. */
+static aclspv_id_t s_workgroup_size_const_ocl(
+		CXCursor		c_param,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	aclspv_id_t id = aclemit_fndecl_entp_builtin_find_ocl(
+			(aclspv_wrd_t)SpvBuiltInWorkgroupSize, h_ctx);
+	CXCursor fn = clang_getCursorSemanticParent(c_param);
+	struct aclattr_wrkgroup_prm xyz;
+	aclspv_id_t sz;
+	aclspv_id_t vec_ty;
+	aclspv_id_t c[3];
+	aclty_t* ae2f_restrict p_ty;
+	aclspv_bool_t c_spec = 0;
+	aclspv_wrd_t i;
+
+	if(id)
+		return id;
+
+	if(h_ctx->m_ocl_builtin.m_num >= (aclspv_wrd_t)ACLSPV_OCL_BUILTIN_MAX) {
+		err_puts("too many distinct OpenCL built-ins");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_ARGS);
+		return 0;
+	}
+
+	if(clang_Cursor_isNull(fn))
+		fn = clang_getCursorLexicalParent(c_param);
+
+	memset(&xyz, 0, sizeof(xyz));
+	clang_visitChildren(fn, aclattr_wrkgroup, &xyz);
+
+	if(!xyz.m_flag_specid && !xyz.m_0 && !xyz.m_1 && !xyz.m_2) {
+		err_puts("WorkgroupSize needs an explicit workgroup size");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_WORKGROUP_SIZE_MISSING);
+		return 0;
+	}
+
+	sz = aclty_mk_default(
+			h_ctx->m_usrcfg.m_mdl_addr == (aclspv_wrd_t)SpvAddressingModelPhysical32
+				? ACLSPV_ID_U32
+				: ACLSPV_ID_U64
+			, h_ctx);
+
+	if(!sz)
+		return 0;
+
+	vec_ty = aclty_mk_by_cursor_default(
+			c_param
+			, clang_getCursorType(c_param)
+			, h_ctx);
+
+	if(!vec_ty)
+		return 0;
+
+	p_ty = aclty_find(vec_ty, h_ctx);
+
+	if(!p_ty || p_ty->m_class != ACLTY_VEC
+			|| p_ty->m_info.m_vec.m_num != 3
+			|| p_ty->m_info.m_vec.m_type != sz) {
+		err_puts("WorkgroupSize must be a vec3<size_t> value");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_ARGS);
+		return 0;
+	}
+
+	for(i = 0; i < 3; ++i) {
+		const aclspv_wrd_t V = i == 0 ? xyz.m_0
+			: i == 1 ? xyz.m_1 : xyz.m_2;
+
+		if(xyz.m_flag_specid & (1u << i)) {
+			aclval_spec_t nd = aclval_get_spec(h_ctx, (aclspv_wrd_t)V);
+
+			c_spec = 1;
+
+			if(nd.m_val) {
+				if(nd.m_ty != sz) {
+					err_puts("a WorkgroupSize spec constant must be size_t");
+					_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_ARGS);
+					return 0;
+				}
+
+				c[i] = nd.m_val;
+			} else {
+				aclval_spec_t made = aclval_cfg_spec_by_enum(
+						(aclspv_wrd_t)V
+						, (aclspv_wrd2_t)1
+						, h_ctx
+						, (enum ACLSPV_ID_)sz);
+
+				if(!made.m_val)
+					return 0;
+
+				c[i] = made.m_val;
+			}
+		} else {
+			c[i] = aclval_cfg_by_enum(
+					(aclspv_wrd2_t)V
+					, h_ctx
+					, (enum ACLSPV_ID_)sz);
+
+			if(!c[i])
+				return 0;
+		}
+	}
+
+	id = aclctx_newid(h_ctx);
+
+	ae2f_ifezerr(h_ctx->m_count.m_types = aclutil_emitx_6(
+				&h_ctx->m_section.m_types
+				, h_ctx->m_count.m_types
+				, c_spec ? (aclspv_wrd_t)SpvOpSpecConstantComposite
+					: (aclspv_wrd_t)SpvOpConstantComposite
+				, vec_ty
+				, id
+				, c[0], c[1], c[2]))
+		return 0;
+
+	ae2f_ifezerr(h_ctx->m_count.m_decorate = aclutil_emitx_4(
+				&h_ctx->m_section.m_decorate
+				, h_ctx->m_count.m_decorate
+				, SpvOpDecorate
+				, id
+				, SpvDecorationBuiltIn
+				, SpvBuiltInWorkgroupSize))
+		return 0;
+
+	h_ctx->m_ocl_builtin.m_ent[h_ctx->m_ocl_builtin.m_num].m_builtin
+		= (aclspv_wrd_t)SpvBuiltInWorkgroupSize;
+	h_ctx->m_ocl_builtin.m_ent[h_ctx->m_ocl_builtin.m_num].m_var = id;
+	++h_ctx->m_ocl_builtin.m_num;
+
+	return id;
+}
+
 aclspv_id_t aclemit_fndecl_entp_builtin_var_ocl(
 		CXCursor		c_param,
 		aclspv_wrd_t		c_builtin,
@@ -128,6 +266,10 @@ aclspv_id_t aclemit_fndecl_entp_builtin_var_ocl(
 
 	if(id)
 		return id;
+
+	if(c_builtin == (aclspv_wrd_t)SpvBuiltInWorkgroupSize)
+		return s_workgroup_size_const_ocl(c_param, h_ctx);
+
 
 	if(h_ctx->m_ocl_builtin.m_num >= (aclspv_wrd_t)ACLSPV_OCL_BUILTIN_MAX) {
 		err_puts("too many distinct OpenCL built-ins");
@@ -255,6 +397,34 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg_ocl(
 						, clang_getCursorType(h_cur)
 						, CTX))
 				return CXChildVisit_Break;
+
+			/** WorkgroupSize is a value built-in: seed a normal by-value
+			 * register with the constant. a later write or address-of uses
+			 * the ordinary Function variable path. */
+			if(c_builtin == (aclspv_wrd_t)SpvBuiltInWorkgroupSize) {
+				const aclcur_reg_t REGIN_W = aclcur_regvar_in();
+				aclty_t* ae2f_restrict p_ty_w = aclty_find(ty, CTX);
+				aclspv_id_t id_var;
+
+				if(!p_ty_w || p_ty_w->m_class != ACLTY_VEC) {
+					err_puts("WorkgroupSize must be a vec3<size_t> value");
+					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_ARGS);
+					return CXChildVisit_Break;
+				}
+
+				ae2f_ifezerr(id_var = aclcur_cfg_reg(
+							h_cur
+							, ty
+							, SpvStorageClassFunction
+							, &REGIN_W
+							, CTX))
+					return CXChildVisit_Break;
+
+				ae2f_ifezerr(aclcur_store_reg(id_var, c_var, CTX))
+					return CXChildVisit_Break;
+
+				return CXChildVisit_Continue;
+			}
 
 			REGIN.m_in.m_emit_reg = 0;
 			REGIN.m_in.m_emit_load = s_builtin_load;

@@ -257,6 +257,11 @@ static enum CXChildVisitResult s_prepare_builtin(
 	if(!c_var)
 		return CXChildVisit_Break;
 
+	/** WorkgroupSize is a constant, not a global variable: it must not enter
+	 * the OpEntryPoint interface. */
+	if(c_builtin == (aclspv_wrd_t)SpvBuiltInWorkgroupSize)
+		return CXChildVisit_Continue;
+
 	for(i = 0; i < I->m_num; ++i) {
 		if(I->m_ids[i] == c_var)
 			return CXChildVisit_Continue;
