@@ -34,6 +34,7 @@ static aclspv_wrd_t s_img_cl_fixed(const enum SpvOp_ c_op) {
 		case (unsigned)SpvOpImageWrite:		return 3;
 		case (unsigned)SpvOpSampledImage:	return 2;
 		case (unsigned)SpvOpImageSampleExplicitLod: return 2;
+		case (unsigned)SpvOpImageQuerySizeLod: return 2;
 		default:					return 1;
 	}
 }
@@ -200,6 +201,7 @@ aclspv_bool_t aclexpr_carve_opn_img_cl(
 
 			break;
 
+		case (unsigned)SpvOpImageQuerySizeLod:
 		case (unsigned)SpvOpImageQuerySize:
 		case (unsigned)SpvOpImageQueryFormat:
 		case (unsigned)SpvOpImageQueryOrder:

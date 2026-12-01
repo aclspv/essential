@@ -48,6 +48,7 @@ struct s_img_cl {
 };
 
 static const struct s_img_cl S_IMG_CL[] = {
+	{ "aclspv_img_query_size_lod",	SpvOpImageQuerySizeLod,	2, 0, 0 },
 	{ "aclspv_img_query_size",	SpvOpImageQuerySize,	1, 0, 0 },
 	{ "aclspv_img_query_levels",	SpvOpImageQueryLevels,	1, 0, 0 },
 	{ "aclspv_img_query_format",	SpvOpImageQueryFormat,	1, 0, 0 },

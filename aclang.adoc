@@ -1550,14 +1550,16 @@ these are deliberate exclusions, not missing lowering:
 * OpenCL `Dim=Cube`, `Dim=Rect`, `Dim=Buffer`, `Dim=SubpassData` and the
   vendor tile dimensions. only 1D, 2D and 3D are OpenCL image dimensions, and
   `arrayed` is 1D/2D only.
-* sparse image instructions, texel-pointer instructions and vendor image
-  instructions. they are shader-only in this compiler.
-* `aclspv_img_query_size_lod`. the OpenCL image type is `sampled=0`; use
-  `aclspv_img_query_size`.
+* sparse image instructions: `SparseResidency` requires the `Shader`
+  capability.
+* texel-pointer instructions: they require a pointer-to-image operand, while
+  an OpenCL Kernel image argument is by value.
+* vendor image instructions: these are extension-gated vendor shapes, not
+  portable OpenCL core.
 * `ImageOperands` other than `SignExtend` / `ZeroExtend` on OpenCL image
   read/write, or other than `Lod` (plus the SPIR-V 1.4 extend bits) on
-  explicit-Lod sampling. the OpenCL environment rejects `Offset` and
-  `ConstOffset` on this image type.
+  explicit-Lod sampling. `Offset` needs `ImageGatherExtended`, which requires
+  `Shader`; `ConstOffset` is explicitly forbidden by the OpenCL environment.
 * non-uniform subgroup instructions below OpenCL 3.0. they need a SPIR-V 1.3
   module, and the pre-3.0 OpenCL environment is SPIR-V 1.0.
 * built-in parameter type checking. the caller is responsible for matching the
@@ -2174,12 +2176,12 @@ for the instructions that explicitly say they require the Kernel capability.
 
 Requirement: the OpenCL Kernel lane accepts `aclspv_img_read`,
 `aclspv_img_write`, `aclspv_img_query_size`, `aclspv_img_query_levels`,
-`aclspv_img_query_format`, `aclspv_img_query_order`, `aclspv_img_sampled`,
+`aclspv_img_query_format`, `aclspv_img_query_order`, `aclspv_img_query_size_lod`,
+`aclspv_img_sampled`,
 `aclspv_img_from_sampled` and `aclspv_img_sample_explicit_lod` on an OpenCL
 image type. `aclspv_img_query_levels` requires OpenCL 2.0; the others are
 available from OpenCL 1.2. The implicit, fetch, gather, query-lod, sparse,
 texel-pointer and vendor image forms are shader-only and refuse it.
-`aclspv_img_query_size_lod` is not part of the OpenCL lane either.
 `aclspv_img_query_samples` is not accepted: the OpenCL image type has `ms=0`,
 and the instruction requires a multisampled image.
 
@@ -2374,7 +2376,7 @@ core instructions.
 [quote]
 `aclspv_img_query_size_lod(image, lod)`
 
-* emits `OpImageQuerySizeLod`; adds `ImageQuery`.
+* emits `OpImageQuerySizeLod`; the Vulkan lane adds `ImageQuery`, the OpenCL Kernel lane uses `Kernel`.
 
 ===== aclspv_img_query_size
 
