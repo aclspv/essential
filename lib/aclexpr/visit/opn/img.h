@@ -280,6 +280,48 @@ static const struct s_img* s_img_find(const char* c_name) {
 	return 0;
 }
 
+/** 1 when the instruction belongs to an opt-in vendor image lane. */
+static aclspv_bool_t s_img_is_vendor_op(const enum SpvOp_ c_op) {
+	switch((aclspv_wrd_t)c_op) {
+#if	__ACLSPV_SUPPORT_QCOM
+		case (aclspv_wrd_t)SpvOpImageSampleWeightedQCOM:
+		case (aclspv_wrd_t)SpvOpImageBoxFilterQCOM:
+		case (aclspv_wrd_t)SpvOpImageBlockMatchSSDQCOM:
+		case (aclspv_wrd_t)SpvOpImageBlockMatchSADQCOM:
+		case (aclspv_wrd_t)SpvOpImageBlockMatchWindowSSDQCOM:
+		case (aclspv_wrd_t)SpvOpImageBlockMatchWindowSADQCOM:
+		case (aclspv_wrd_t)SpvOpImageBlockMatchGatherSSDQCOM:
+		case (aclspv_wrd_t)SpvOpImageBlockMatchGatherSADQCOM:
+		case (aclspv_wrd_t)SpvOpImageVectorReadQCOM:
+		case (aclspv_wrd_t)SpvOpImageVectorWriteQCOM:
+		case (aclspv_wrd_t)SpvOpImageGatherQCOM:
+			return 1;
+#endif
+#if	__ACLSPV_SUPPORT_NV
+		case (aclspv_wrd_t)SpvOpImageSampleFootprintNV:
+		case (aclspv_wrd_t)SpvOpConvertUToImageNV:
+		case (aclspv_wrd_t)SpvOpConvertImageToUNV:
+		case (aclspv_wrd_t)SpvOpConvertUToSampledImageNV:
+		case (aclspv_wrd_t)SpvOpConvertSampledImageToUNV:
+		case (aclspv_wrd_t)SpvOpSamplerImageAddressingModeNV:
+			return 1;
+#endif
+#if	__ACLSPV_SUPPORT_INTEL
+		case (aclspv_wrd_t)SpvOpConvertHandleToImageINTEL:
+		case (aclspv_wrd_t)SpvOpConvertHandleToSamplerINTEL:
+		case (aclspv_wrd_t)SpvOpConvertHandleToSampledImageINTEL:
+		case (aclspv_wrd_t)SpvOpSubgroupImageBlockReadINTEL:
+		case (aclspv_wrd_t)SpvOpSubgroupImageBlockWriteINTEL:
+		case (aclspv_wrd_t)SpvOpSubgroupImageMediaBlockReadINTEL:
+		case (aclspv_wrd_t)SpvOpSubgroupImageMediaBlockWriteINTEL:
+		case (aclspv_wrd_t)SpvOpVmeImageINTEL:
+			return 1;
+#endif
+		default:
+			return 0;
+	}
+}
+
 /** the literal operands of the QCOM vector read/write instructions.
  *
  * the QCOM lane is a VENDOR one: when the build did not opt into

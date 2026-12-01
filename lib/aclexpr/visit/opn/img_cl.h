@@ -21,6 +21,7 @@
 
 #include "../../op.h"
 #include "../api.h"
+#include "./img.h"
 
 #include <aclutil/scale.h>
 #include <util/visitfromroot.h>
@@ -160,6 +161,24 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img_cl(
 		return c_lbl_pass;
 
 	SPL = clang_getCursorSpelling(c_cur);
+
+	/** vendor image instructions reuse the existing img lane.  The build
+	 * flag decides whether the name exists; the carve checks the context
+	 * flag and the extension/capability. */
+	{
+		const struct s_img* V = s_img_find((const char*)SPL.data);
+
+		if(V && s_img_is_vendor_op(V->m_op)) {
+			clang_disposeString(SPL);
+			return aclexpr_visit_opn_img(
+					c_cur, rdwr_data
+					, c_lbl_success
+					, c_lbl_zero
+					, c_lbl_fail
+					, c_lbl_pass);
+		}
+	}
+
 	P = s_img_cl_find((const char*)SPL.data);
 	clang_disposeString(SPL);
 

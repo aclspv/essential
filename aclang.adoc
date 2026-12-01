@@ -1554,8 +1554,6 @@ these are deliberate exclusions, not missing lowering:
   capability.
 * texel-pointer instructions: they require a pointer-to-image operand, while
   an OpenCL Kernel image argument is by value.
-* vendor image instructions: these are extension-gated vendor shapes, not
-  portable OpenCL core.
 * `ImageOperands` other than `SignExtend` / `ZeroExtend` on OpenCL image
   read/write, or other than `Lod` (plus the SPIR-V 1.4 extend bits) on
   explicit-Lod sampling. `Offset` needs `ImageGatherExtended`, which requires
@@ -2181,7 +2179,9 @@ Requirement: the OpenCL Kernel lane accepts `aclspv_img_read`,
 `aclspv_img_from_sampled` and `aclspv_img_sample_explicit_lod` on an OpenCL
 image type. `aclspv_img_query_levels` requires OpenCL 2.0; the others are
 available from OpenCL 1.2. The implicit, fetch, gather, query-lod, sparse,
-texel-pointer and vendor image forms are shader-only and refuse it.
+texel-pointer image forms are shader-only and refuse it. vendor image
+instructions are available only when their build switch and context vendor
+flag are both set; they reuse the existing vendor image lowering.
 `aclspv_img_query_samples` is not accepted: the OpenCL image type has `ms=0`,
 and the instruction requires a multisampled image.
 
