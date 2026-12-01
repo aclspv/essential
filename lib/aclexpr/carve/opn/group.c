@@ -648,6 +648,16 @@ aclspv_bool_t aclexpr_carve_opn_group(
 			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
 			return ACLEXPR_CARVE_NO;
 		}
+
+		if(NEEDS13
+				&& CTX->m_usrcfg.m_mdl_mem
+					== (aclspv_wrd_t)SpvMemoryModelOpenCL) {
+			err_puts("[carve::opn::group] the non-uniform subgroup "
+					"instructions need SPIR-V 1.3; the OpenCL 1.2/2.0 "
+					"environment is SPIR-V 1.0");
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			return ACLEXPR_CARVE_NO;
+		}
 	}
 
 	/** the instruction's operands, in SPIR-V order: Execution, Operation,
