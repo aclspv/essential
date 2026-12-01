@@ -209,6 +209,18 @@ ae2f_unused static aclspv_bool_t aclattr_is_sampler(CXCursor c_cur, CXType c_ty)
 
 	(void)s_aclattr_scan_all(c_cur, c_ty, s_aclattr_text_annot, &S);
 
+	/** a local variable's cursor does not expose its typedef's annotation;
+	 * the reserved typedef name is the fallback. */
+	if(!S.m_hit) {
+		CXString T = clang_getTypeSpelling(c_ty);
+		const char* c = clang_getCString(T);
+
+		if(c && strstr(c, S.m_needle))
+			S.m_hit = 1;
+
+		clang_disposeString(T);
+	}
+
 	return S.m_hit;
 }
 
@@ -219,6 +231,18 @@ ae2f_unused static aclspv_bool_t aclattr_is_sampled_img(CXCursor c_cur, CXType c
 	S.m_hit		= 0;
 
 	(void)s_aclattr_scan_all(c_cur, c_ty, s_aclattr_text_annot, &S);
+
+	/** a local variable's cursor does not expose its typedef's annotation;
+	 * the reserved typedef name is the fallback. */
+	if(!S.m_hit) {
+		CXString T = clang_getTypeSpelling(c_ty);
+		const char* c = clang_getCString(T);
+
+		if(c && strstr(c, S.m_needle))
+			S.m_hit = 1;
+
+		clang_disposeString(T);
+	}
 
 	return S.m_hit;
 }
