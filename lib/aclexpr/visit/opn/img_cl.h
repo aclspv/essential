@@ -52,6 +52,9 @@ static const struct s_img_cl S_IMG_CL[] = {
 	{ "aclspv_img_query_levels",	SpvOpImageQueryLevels,	1, 0, 0 },
 	{ "aclspv_img_query_format",	SpvOpImageQueryFormat,	1, 0, 0 },
 	{ "aclspv_img_query_order",	SpvOpImageQueryOrder,	1, 0, 0 },
+	{ "aclspv_img_from_sampled",	SpvOpImage,		1, 0, 0 },
+	{ "aclspv_img_sampled",		SpvOpSampledImage,	2, 0, 0 },
+	{ "aclspv_img_sample_explicit_lod", SpvOpImageSampleExplicitLod, 2, 1, 0 },
 	{ "aclspv_img_read",		SpvOpImageRead,		2, 1, 0 },
 	{ "aclspv_img_write",		SpvOpImageWrite,	3, 1, 1 }
 };
@@ -76,11 +79,13 @@ static const struct s_img_cl* s_img_cl_find(const char* c_name) {
  * write.  Offset/Lod/ConstOffset and the sampling bits are rejected by the
  * OpenCL validator; SignExtend/ZeroExtend carry no operand. */
 enum S_IMG_CL_MASK_ {
+	S_IMG_CL_MASK_LOD		= 0x0002,
 	S_IMG_CL_MASK_SIGNEXTEND	= 0x1000,
 	S_IMG_CL_MASK_ZEROEXTEND	= 0x2000
 };
 
-#define	S_IMG_CL_MASK_SUPPORTED	(	S_IMG_CL_MASK_SIGNEXTEND	\
+#define	S_IMG_CL_MASK_SUPPORTED	(	S_IMG_CL_MASK_LOD		\
+					| S_IMG_CL_MASK_SIGNEXTEND	\
 					| S_IMG_CL_MASK_ZEROEXTEND)
 
 /** operand count the mask implies; the extend bits carry no operand. */
@@ -89,6 +94,8 @@ static aclspv_wrd_t s_img_cl_mask_nval(aclspv_wrd_t c_mask) {
 
 	if(c_mask & ~(aclspv_wrd_t)S_IMG_CL_MASK_SUPPORTED)
 		return 0xFFFFFFFF;
+
+	if(c_mask & (aclspv_wrd_t)S_IMG_CL_MASK_LOD) ++n;
 
 	/** SignExtend / ZeroExtend carry no operand. */
 	return n;
@@ -183,6 +190,22 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img_cl(
 
 		if(s_img_cl_word(MASK_ARG, &MASK, rdwr_data->m_ctx))
 			return c_lbl_fail;
+
+		if(P->m_op == SpvOpImageSampleExplicitLod) {
+			unless((MASK & (aclspv_wrd_t)S_IMG_CL_MASK_LOD)
+					&& !(MASK & (aclspv_wrd_t)~(
+						S_IMG_CL_MASK_LOD
+						| S_IMG_CL_MASK_SIGNEXTEND
+						| S_IMG_CL_MASK_ZEROEXTEND))) {
+				err_puts("[visit::opn::img_cl] explicit sampling needs Lod and no other image operand");
+				_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+				return c_lbl_fail;
+			}
+		} else unless(!(MASK & (aclspv_wrd_t)S_IMG_CL_MASK_LOD)) {
+			err_puts("[visit::opn::img_cl] Lod is only valid on explicit sampling");
+			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			return c_lbl_fail;
+		}
 
 		N_OPT = s_img_cl_mask_nval(MASK);
 

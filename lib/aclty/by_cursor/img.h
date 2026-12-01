@@ -93,6 +93,9 @@ static aclspv_id_t s_img(
 	aclspv_wrd_t ARITY;
 	aclspv_id_t SAMPLED;
 
+	if(aclattr_is_sampled_img(c_cur, c_ty))
+		return 0;
+
 	/** every other shape is left to its own builder. */
 	unless(CANON.kind == CXType_Record)
 		return 0;
@@ -306,13 +309,21 @@ static aclspv_id_t s_sampled_img(
 	{
 		aclty_t* ae2f_restrict p_img = aclty_find(IMG, h_ctx);
 
-		unless(p_img && p_img->m_class == ACLTY_IMG) {
+		unless(p_img
+				&& (p_img->m_class == ACLTY_IMG
+					|| p_img->m_class == ACLTY_IMG_CL)) {
 			err_puts("[cxtp::img] an aclspv_sampled_img member is not an image");
 			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 0;
 		}
 
-		if(p_img->m_info.m_img.m_sampled == 2) {
+		if(p_img->m_class == ACLTY_IMG_CL) {
+			if(p_img->m_info.m_img_cl.m_access == 1) {
+				err_puts("[cxtp::img] a write-only image cannot be a sampled image");
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+				return 0;
+			}
+		} else if(p_img->m_info.m_img.m_sampled == 2) {
 			err_puts("[cxtp::img] a storage image cannot be a sampled image");
 			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 0;

@@ -1280,7 +1280,9 @@ the marker — not the pointer shape — is what makes the type. it is unsized a
 
 [NOTE]
 ====
-Requirement: Vulkan lane only, following <<aclspv_img,aclspv_img>>.
+Requirement: both lanes may build the type. the OpenCL Kernel lane accepts
+only <<aclspv_img_sample_explicit_lod,`aclspv_img_sample_explicit_lod`>> on
+it; the implicit, fetch, gather and query-lod forms remain Vulkan-only.
 ====
 
 [quote]
@@ -1295,8 +1297,8 @@ typedef __attribute__((annotate("aclspv_sampled_img")))
 struct { aclspv_img2d m_img; } aclspv_sampled_img2d;
 ----
 +
-the image member's type is the type the sampled image wraps. a storage image (`sampled=2`) cannot be wrapped.
-* it is unsized, and is the operand of the sampling/gather instructions; <<aclspv_img_builtins,aclspv_img_sampled>> makes one from an image and a sampler.
+the image member's type is the type the sampled image wraps. a Vulkan storage image (`sampled=2`) and an OpenCL write-only image cannot be wrapped.
+* it is unsized, and is the operand of the sampling/gather instructions; <<aclspv_img_builtins,aclspv_img_sampled>> makes one from an image and a sampler. in the OpenCL Kernel lane only explicit-Lod sampling is lowered.
 
 ==== aclspv_vme_img (type marker)
 
@@ -1539,10 +1541,10 @@ these are deliberate exclusions, not missing lowering:
   at 32-bit integers, and `Int64Atomics` is not an allowed capability.
 * `aclspv_img_query_samples`. an OpenCL image has `ms=0`, while the
   instruction requires a multisampled image.
-* `aclspv_sampled_img` and the sampling family (`aclspv_img_sample_*`,
-  `aclspv_img_fetch`, `aclspv_img_gather`, `aclspv_img_query_lod`).
-  `aclspv_sampler` is a Kernel argument by value, but this compiler does not
-  lower a combined sampled-image type in the OpenCL lane.
+* the sampling family except `aclspv_img_sample_explicit_lod`:
+  `aclspv_img_sample_implicit_lod`, the dref/proj forms, `aclspv_img_fetch`,
+  `aclspv_img_gather` and `aclspv_img_query_lod`. the implicit form requires
+  the Shader capability, which OpenCL Full Profile does not allow.
 * sparse image instructions, texel-pointer instructions and vendor image
   instructions. they are shader-only in this compiler.
 * `aclspv_img_query_size_lod`. the OpenCL image type is `sampled=0`; use
@@ -2166,19 +2168,19 @@ for the instructions that explicitly say they require the Kernel capability.
 
 Requirement: the OpenCL Kernel lane accepts `aclspv_img_read`,
 `aclspv_img_write`, `aclspv_img_query_size`, `aclspv_img_query_levels`,
-`aclspv_img_query_format` and `aclspv_img_query_order` on an OpenCL image type.
-`aclspv_img_query_levels` requires OpenCL 2.0; the other five are available
-from OpenCL 1.2.
-The sampling, sparse, texel-pointer and vendor image forms are shader-only and
-refuse it. `aclspv_img_query_size_lod`, `aclspv_img_query_lod`,
-`aclspv_img_fetch`, `aclspv_img_gather` and the rest of the family are not
-part of the OpenCL lane. `aclspv_img_query_samples` is not accepted either:
-the OpenCL image type has `ms=0`, and the instruction requires a multisampled
-image.
+`aclspv_img_query_format`, `aclspv_img_query_order`, `aclspv_img_sampled`,
+`aclspv_img_from_sampled` and `aclspv_img_sample_explicit_lod` on an OpenCL
+image type. `aclspv_img_query_levels` requires OpenCL 2.0; the others are
+available from OpenCL 1.2. The implicit, fetch, gather, query-lod, sparse,
+texel-pointer and vendor image forms are shader-only and refuse it.
+`aclspv_img_query_size_lod` is not part of the OpenCL lane either.
+`aclspv_img_query_samples` is not accepted: the OpenCL image type has `ms=0`,
+and the instruction requires a multisampled image.
 
-Requirement: in the OpenCL Kernel lane the only accepted `ImageOperands` bits
-are `SignExtend` and `ZeroExtend`; `Offset`, `Lod`, `ConstOffset` and the
-sampling bits are refused because the OpenCL environment does not allow them
+Requirement: in the OpenCL Kernel lane image read/write accepts only
+`SignExtend` and `ZeroExtend`; `aclspv_img_sample_explicit_lod` requires `Lod`
+and accepts no other bit except the two extend bits. `Offset` and
+`ConstOffset` are refused because the OpenCL environment does not allow them
 on this image type.
 ====
 
