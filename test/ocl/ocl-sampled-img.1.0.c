@@ -32,7 +32,7 @@ static const char* const s_lines[] = {
 "typedef float f32;\n",
 "typedef i32 i32x2 __attribute__((ext_vector_type(2)));\n",
 "typedef f32 f32x4 __attribute__((ext_vector_type(4)));\n",
-"typedef AC(\"aclspv_img(1, 0, 0, 0, 0, 0, 0)\")\n",
+"typedef AC(\"aclspv_img(1, 0, 0, 0, 0, 0, 2)\")\n",
 "struct { f32 m_sampled[1][1]; } aclspv_img2d;\n",
 "typedef AC(\"aclspv_sampler\") void* aclspv_sampler_t;\n",
 "typedef AC(\"aclspv_sampled_img\")\n",
