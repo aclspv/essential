@@ -30,4 +30,6 @@
 #define aclspv_ver_ocl2(c_mjr, c_mnr)	\
 	aclspv_ver_ocl(c_mjr, c_mnr, 0)
 
+typedef aclspv_wrd_t	aclspv_ver_ocl_t;
+
 #endif

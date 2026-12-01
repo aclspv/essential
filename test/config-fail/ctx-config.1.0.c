@@ -98,6 +98,53 @@ static int s_build_without_wrkgroup(void) {
 	return 0;
 }
 
+static int s_ocl_version(void) {
+	x_aclspv_ctx		CTX;
+	aclspv_usrcfg_t		cfg;
+	aclspv_compile_t	RET;
+
+	memset(&CTX, 0, sizeof(CTX));
+	memset(&cfg, 0, sizeof(cfg));
+	cfg.m_mdl_mem = SpvMemoryModelOpenCL;
+	cfg.m_mdl_addr = SpvAddressingModelPhysical64;
+
+	RET = aclspv_init_ctx(&CTX, &cfg);
+	if(RET) {
+		fprintf(stderr, "[ctx-config] ocl init failed: %d\n", (int)RET);
+		return 1;
+	}
+
+	if(CTX.m_usrcfg.m_ver_ocl != aclspv_ver_ocl2(1, 2)) {
+		fprintf(stderr, "[ctx-config] default OpenCL version is %u, expected 1.2\n"
+				, (unsigned)CTX.m_usrcfg.m_ver_ocl);
+		aclspv_fini_ctx(&CTX);
+		return 1;
+	}
+
+	aclspv_fini_ctx(&CTX);
+
+	memset(&CTX, 0, sizeof(CTX));
+	memset(&cfg, 0, sizeof(cfg));
+	cfg.m_mdl_mem = SpvMemoryModelOpenCL;
+	cfg.m_mdl_addr = SpvAddressingModelPhysical64;
+	cfg.m_ver_ocl = aclspv_ver_ocl2(2, 0);
+
+	RET = aclspv_init_ctx(&CTX, &cfg);
+	if(RET) {
+		fprintf(stderr, "[ctx-config] ocl 2.0 init failed: %d\n", (int)RET);
+		return 1;
+	}
+
+	if(CTX.m_usrcfg.m_ver_ocl != aclspv_ver_ocl2(2, 0)) {
+		fprintf(stderr, "[ctx-config] explicit OpenCL version was not preserved\n");
+		aclspv_fini_ctx(&CTX);
+		return 1;
+	}
+
+	aclspv_fini_ctx(&CTX);
+	return 0;
+}
+
 int main(void) {
 	int FAIL = 0;
 
@@ -137,6 +184,7 @@ int main(void) {
 			ACLSPV_COMPILE_OK);
 
 	FAIL |= s_build_without_wrkgroup();
+	FAIL |= s_ocl_version();
 
 	return FAIL ? EXIT_FAILURE : EXIT_SUCCESS;
 }

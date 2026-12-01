@@ -192,6 +192,9 @@ static ae2f_inline_f ae2f_ccconst aclspv_usrcfg_t s_setup_usrcfg(aclspv_usrcfg_t
 	unless(c_usrcfg.m_ver_vk)
 		c_usrcfg.m_ver_vk = aclspv_ver_vk2(1, 0);
 
+	unless(c_usrcfg.m_ver_ocl)
+		c_usrcfg.m_ver_ocl = aclspv_ver_ocl2(1, 2);
+
 	unless(c_usrcfg.m_vk_ext_req_check)
 		c_usrcfg.m_vk_ext_req_check = s_vk_ext_check_none;
 
