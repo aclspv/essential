@@ -19,17 +19,18 @@ summary
 
 * this project is written in strict iso c90 to make this project as portable and stable as possible in my knowledge.
 * this project could be compiled in higher version or dialect of c to increase its performance.
-* this project compiles c-family language with annotation attributes to SPIR-V compiler library.
-* this project is can generate flexible form of entry points.
+* this project compiles annotated c-family source to SPIR-V.
+* it can generate flexible forms of entry points.
+* the entry-point lane follows the memory model: `OpenCL` selects the OpenCL Kernel lane, and every other memory model selects the Vulkan/shader lane.
 * uses clang-c as frontend to generate ast.
-* list of attribute specs is written link:aclang.adoc[here].
+* list of attribute specs is written link:aclang.adoc[here]. the lane-specific requirements live there too; this README is only the project overview.
 
 tree
 
 * `lib` for library source to be compiled
 * `inc` for library header
 * `src` is for dsl of generated headers.
-* link:aclang.adoc[aclang] for the source annotations, i.e. the attributes the compiler reads.
+* link:aclang.adoc[aclang] for the source annotations, the language rules, and the Vulkan / OpenCL Kernel lane split.
 * link:cmake.adoc[cmake] for what the BUILD may be told: its options, its cache variables and its preprocessor switches.
 * link:unvalidated.adoc[unvalidated] for tests that compile but are not fed to `spirv-val` yet.
 

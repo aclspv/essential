@@ -46,4 +46,15 @@ aclspv_bool_t aclexpr_carve_opn_atom(
 		ae2f_unused acltrl_t		ae2fcc_arg_sarr_restrict(r_ltrl, 1)
 		);
 
+/** the OpenCL lane: the same core atomic opcodes, with the OpenCL pointee and
+ * storage-class restrictions. */
+aclspv_bool_t aclexpr_carve_opn_atom_cl(
+		struct aclexpr_visit_data	ae2fcc_arg_sarr_restrict(rdwr_data, 1),
+		aclspv_wrd_t			ae2fcc_arg_sarr_restrict(rdwr_prv_idval, 1),
+		aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_prv_extra, 1),
+		aclspv_wrd_t			ae2fcc_arg_sarr_restrict(rdwr_lst_scale_buf, ACLEXPR_OPBINCFG_END + ACLEXPR_ATOM_MAX_VAL),
+		aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_lst_extra, ACLEXPR_ATOM_MAX_VAL + ACLEXPR_ATOM_MAX_CONST),
+		ae2f_unused acltrl_t		ae2fcc_arg_sarr_restrict(r_ltrl, 1)
+		);
+
 #endif

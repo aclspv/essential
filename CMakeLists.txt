@@ -402,6 +402,9 @@ endif()
 aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/compile)
 aclspv_test_cxx(aclspv-essential-test ./test/compile)
 
+# environment-specific lowering: OpenCL physical addressing and Kernel rules
+aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/ocl)
+
 if(ACLSPV_SCLR_F16)
 	aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/comp-f16/)
 endif()
@@ -423,6 +426,12 @@ endif()
 
 # the atomic rejections write no module, so they carry no spirv-val.
 ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/atomic-fail/)
+
+# init/build configuration rejections write no module either.
+ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/config-fail/)
+
+# OpenCL Kernel rejections write no module: no validator step.
+ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/ocl-fail/)
 
 # the group rejections write no module either: each is a call the instruction
 # does not allow, refused before anything is emitted.
@@ -464,6 +473,10 @@ endif()
 if(ACLSPV_SUPPORT_NV)
 	# the NV image lane: footprint sampling and the bindless conversions.
 	aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/comp-nv/)
+
+	# OpenCL vendor image path: compile-only (the installed validator cannot
+	# name the NV image instructions under the OpenCL target).
+	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/comp-nv-noval/)
 
 	# the lane exists, but a context without ACLSPV_CTX_FLAG0_VENDOR_NV may
 	# not use it, so the module is never written: no validator step here.

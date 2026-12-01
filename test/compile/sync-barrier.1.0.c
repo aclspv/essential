@@ -49,6 +49,7 @@ static const char s_src_sync[] =
 "typedef unsigned int u32;\n"
 "void aclspv_ctlbar(u32 e, u32 m, u32 s);\n"
 "void aclspv_membar(u32 m, u32 s);\n"
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n"
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n"
 "void t_sync(\n"
 "    __attribute__((annotate(\"aclspv_storage_class(3)\"))) u32* out\n"

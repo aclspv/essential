@@ -16,23 +16,20 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#ifndef	aclemit_fndecl_entp_args_h
-#define aclemit_fndecl_entp_args_h
+#ifndef	aclspv_ver_ocl_h
+#define aclspv_ver_ocl_h
 
-#include <aclspv.h>
-#include <aclsym/entp.h>
+#include "./common.h"
 
-struct	aclemit_fndecl_entp_arg_data {
+#define aclspv_ver_ocl(c_mjr, c_mnr, c_patch)	(	\
+		aclspv_and_pad(c_patch, 0xfff, 0)	\
+		| aclspv_and_pad(c_mnr, 0x3ff, 12)	\
+		| aclspv_and_pad(c_mjr, 0x3ff, 22)	\
+		)
 
-	aclspv_wrd_t		m_idx_entp_buf_count;
+#define aclspv_ver_ocl2(c_mjr, c_mnr)	\
+	aclspv_ver_ocl(c_mjr, c_mnr, 0)
 
-	/** @brief context */
-	h_aclspv_ctx_t		m_ctx;
-
-	aclsym_entp_t		m_entp;
-};
-
-
-enum CXChildVisitResult aclemit_fndecl_entp_arg(CXCursor h_cur, CXCursor h_parent, CXClientData ae2f_restrict h_data);
+typedef aclspv_wrd_t	aclspv_ver_ocl_t;
 
 #endif

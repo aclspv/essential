@@ -35,6 +35,25 @@ a row leaves this file only when all of these hold:
   the installed validator cannot name them.
 |===
 
+== OpenCL 3.0 validation gap
+
+the installed `spirv-val` baseline has no `opencl3.0` target. it stops at
+`opencl2.2`, and the OpenCL target it does provide is a SPIR-V 1.0
+environment.
+
+`test/ocl/ocl-subgroup30.1.0.c` is therefore registered with the UNIVERSAL
+validator, not with an OpenCL 3.0 fixture. the test checks that a SPIR-V 1.3
+module with `GroupNonUniformElect` compiles and is structurally valid, but it
+does not prove the module against OpenCL 3.0 capability and version rules.
+
+when the toolchain provides an `opencl3.0` target, re-check at least:
+
+* `GroupNonUniform` and its subclasses under the OpenCL 3.0 rules
+* the SPIR-V version accepted by that environment
+* `aclspv_img_query_levels` and the other 2.0+ instruction paths
+
+until then, treat the OpenCL 3.0 acceptance as a compiler-shape check only.
+
 == compile-only tests
 
 [cols="2,2,5",options="header"]
@@ -58,6 +77,21 @@ a row leaves this file only when all of these hold:
 | registered only when `ACLSPV_SUPPORT_INTEL=1`. the installed validator does
   not accept the Intel bfloat16 atomic instructions yet. this is independent
   of the image work.
+| `test/comp-intel-noval/ocl-intel-img.1.0.c`
+| INTEL image, OpenCL lane
+| registered only when `ACLSPV_SUPPORT_INTEL=1`. compile-only because the
+  installed OpenCL validator target does not accept the Intel vendor image
+  capability.
+| `test/comp-qcom-noval/ocl-qcom-vector.1.0.c`
+| QCOM image, OpenCL lane
+| registered only when `ACLSPV_SUPPORT_QCOM=1`. compile-only because the
+  installed OpenCL validator target does not accept the QCOM vendor image
+  capability.
+| `test/comp-nv-noval/ocl-nv-img.1.0.c`
+| NV image, OpenCL lane
+| registered only when `ACLSPV_SUPPORT_NV=1`. compile-only because the
+  installed OpenCL validator target does not accept the NV vendor image
+  capability.
 |===
 
 == image-specific notes

@@ -192,6 +192,9 @@ static ae2f_inline_f ae2f_ccconst aclspv_usrcfg_t s_setup_usrcfg(aclspv_usrcfg_t
 	unless(c_usrcfg.m_ver_vk)
 		c_usrcfg.m_ver_vk = aclspv_ver_vk2(1, 0);
 
+	unless(c_usrcfg.m_ver_ocl)
+		c_usrcfg.m_ver_ocl = aclspv_ver_ocl2(1, 2);
+
 	unless(c_usrcfg.m_vk_ext_req_check)
 		c_usrcfg.m_vk_ext_req_check = s_vk_ext_check_none;
 
@@ -203,13 +206,54 @@ static ae2f_inline_f ae2f_ccconst aclspv_usrcfg_t s_setup_usrcfg(aclspv_usrcfg_t
 		c_usrcfg.m_free	= s_free;
 	}
 
-	unless(c_usrcfg.m_mdl_mem)
-		c_usrcfg.m_mdl_mem = SpvMemoryModelSimple;
+	switch(c_usrcfg.m_mdl_mem) {
+		case SpvMemoryModelSimple:
+		case SpvMemoryModelGLSL450:
+		case SpvMemoryModelOpenCL:
+		case SpvMemoryModelVulkan:
+			break;
 
-	unless(c_usrcfg.m_mdl_addr)
+		case SpvMemoryModelMax:
+		default:
+			c_usrcfg.m_mdl_mem = SpvMemoryModelSimple;
+			break;
+	}
+
+	if(!c_usrcfg.m_mdl_addr
+			|| c_usrcfg.m_mdl_addr == (aclspv_wrd_t)SpvAddressingModelMax)
 		c_usrcfg.m_mdl_addr = SpvAddressingModelLogical;
 
 	return c_usrcfg;
+}
+
+/** the addressing/memory model pair the caller asked for.
+ *
+ * `m_mdl_mem` has already been normalised to one of the four known models;
+ * `m_mdl_addr` has only had Max folded to Logical, so an unknown value is
+ * still a hard error here. */
+static aclspv_compile_t s_validate_usrcfg(const aclspv_usrcfg_t* ae2f_restrict rd_cfg) {
+	switch(rd_cfg->m_mdl_addr) {
+		case SpvAddressingModelLogical:
+			if(rd_cfg->m_mdl_mem == (aclspv_wrd_t)SpvMemoryModelOpenCL)
+				return ACLSPV_COMPILE_INVALID_MDL_COMBO;
+			break;
+
+		case SpvAddressingModelPhysical32:
+		case SpvAddressingModelPhysical64:
+			if(rd_cfg->m_mdl_mem != (aclspv_wrd_t)SpvMemoryModelOpenCL)
+				return ACLSPV_COMPILE_INVALID_MDL_COMBO;
+			break;
+
+		case SpvAddressingModelPhysicalStorageBuffer64:
+			if(rd_cfg->m_mdl_mem != (aclspv_wrd_t)SpvMemoryModelVulkan)
+				return ACLSPV_COMPILE_INVALID_MDL_COMBO;
+			break;
+
+		default:
+			return ACLSPV_COMPILE_INVALID_ADDR_MODEL;
+	}
+
+	return ACLSPV_COMPILE_OK;
 }
 
 ae2f_inline_f static x_aclspv_ctx* s_ctx_malloc(const aclspv_usrcfg_t ae2fcc_arg_sarr_restrict(rd_usrcfg, 1)) {
@@ -299,6 +343,15 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_init_ctx(
 	i_ctx->m_usrcfg		= s_setup_usrcfg(i_ctx->m_usrcfg);
 	i_ctx->m_id		= ACLSPV_ID_END;
 
+	{
+		const aclspv_compile_t CFGERR = s_validate_usrcfg(&i_ctx->m_usrcfg);
+
+		if(CFGERR) {
+			_aclctx_err(i_ctx, CFGERR);
+			return i_ctx->m_err;
+		}
+	}
+
 	ae2f_ifnezerr(s_init_vectors(i_ctx))
 		return i_ctx->m_err;
 
@@ -307,7 +360,17 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_init_ctx(
 		return i_ctx->m_err;
 	}
 
-	aclmemzero(i_ctx->m_ctx_slave, sizeof(*i_ctx->m_ctx_slave));
+	{
+		/** `s_ctx_malloc` records the block in the slave: keep the record
+		 * across the zero below, or `aclspv_fini_ctx` has nothing to free. */
+		void* const base = i_ctx->m_ctx_slave->m_ctx_base;
+		const aclspv_wrd_t sz = i_ctx->m_ctx_slave->m_ctx_sz;
+
+		aclmemzero(i_ctx->m_ctx_slave, sizeof(*i_ctx->m_ctx_slave));
+		i_ctx->m_ctx_slave->m_ctx_base = base;
+		i_ctx->m_ctx_slave->m_ctx_sz = sz;
+	}
+
 	i_ctx->m_ctx_slave->m_usrcfg = i_ctx->m_usrcfg;
 	i_ctx->m_ctx_slave->m_usrcfg.m_is_slave = 1;
 	/** the same id base as the main context: a sub-context builds real

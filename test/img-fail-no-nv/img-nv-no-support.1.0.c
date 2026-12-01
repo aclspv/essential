@@ -50,6 +50,7 @@ static const char* const s_lines[] = {
 "    u64 back = aclspv_img_to_u_nv(aclspv_img_from_u_nv(h));\n",
 "    if(back == 0) { }\n",
 "}\n",
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "void t_main(void) {}\n",
 };

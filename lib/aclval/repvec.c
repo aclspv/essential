@@ -108,7 +108,7 @@ aclval_cfg_vec_broadcast_t	aclval_cfg_vec_broadcast(
 			ae2fpat_assertassume(aclutil_get_wrd_of_vec(P_VEC));
 
 			aclutil_get_wrd_of_vec(P_VEC)[ANCHOUR + 0] = OPCODE;
-			aclutil_get_wrd_of_vec(P_VEC)[ANCHOUR + 1] = c_id_ty;
+			aclutil_get_wrd_of_vec(P_VEC)[ANCHOUR + 1] = aclty_type_id(c_id_ty, h_ctx);
 			aclutil_get_wrd_of_vec(P_VEC)[ANCHOUR + 2] = C->m_repvec = h_ctx->m_id++;
 
 			while(VEC_COUNT --> 0) {

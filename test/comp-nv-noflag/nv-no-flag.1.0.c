@@ -51,6 +51,7 @@ static const char* const s_lines[] = {
 "    if(back == 0) { }\n",
 "    if(footprint[0] == 0.0f) { }\n",
 "}\n",
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "void t_main(void) {}\n",
 };

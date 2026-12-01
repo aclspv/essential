@@ -163,7 +163,8 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_atom(
 		struct aclexpr_visit_data* ae2f_restrict	rdwr_data,
 		aclexpr_visit_lbl_t			c_lbl_success,
 		aclexpr_visit_lbl_t			c_lbl_fail,
-		aclexpr_visit_lbl_t			c_lbl_pass
+		aclexpr_visit_lbl_t			c_lbl_pass,
+		aclspv_wrd_t				c_opcode
 		) {
 	const struct s_atom* ae2f_restrict	P;
 	x_scale* ae2f_restrict			NEW_SCALE;
@@ -230,7 +231,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_atom(
 	VEC[ACLEXPR_OPBINCFG_NUMOPRND]		= P->m_nval;
 	VEC[ACLEXPR_OPBINCFG_SPECCONSTANTOP]	= (aclspv_wrd_t)P->m_op;
 	VEC[ACLEXPR_OPBINCFG_RESID]		= 0;
-	VEC[ACLEXPR_OPBINCFG_OPCODE]		= ACLEXPR_OPN_ATOM;
+	VEC[ACLEXPR_OPBINCFG_OPCODE]		= c_opcode;
 
 	aclmemzero(
 			&VEC[ACLEXPR_OPBINCFG_END + P->m_nval]

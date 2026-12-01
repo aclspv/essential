@@ -69,6 +69,7 @@ static const char* const S_SRC_ATOM_VER[] = {
 "u32 aclspv_atom_add(u32* p, u32 s, u32 m, u32 v) __attribute__((overloadable));\n",
 "f32 aclspv_atom_add(f32* p, u32 s, u32 m, f32 v) __attribute__((overloadable));\n",
 "f32 aclspv_atom_min(f32* p, u32 s, u32 m, f32 v) __attribute__((overloadable));\n",
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "void t_atom_ver(\n",
 "    __attribute__((annotate(\"aclspv_storage_class(4)\"))) u32* w,\n",

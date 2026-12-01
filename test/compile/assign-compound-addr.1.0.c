@@ -40,6 +40,7 @@ static const char* const s_src_lines[] = {
 	"typedef int i32;\n",
 	"i32 a(i32*);\n",
 	"i32 b(i32* v) { *v += 2; return a(v); }\n",
+	"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
 	"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 	"void main(void) {\n",
 	"    i32 aa = 0;\n",

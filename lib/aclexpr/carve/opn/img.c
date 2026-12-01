@@ -1150,6 +1150,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 			case ACLTY_DCR:
 			case ACLTY_NBAR:
 			case ACLTY_IMG:
+			case ACLTY_IMG_CL:
 			case ACLTY_SAMPLER:
 			case ACLTY_SAMPLED_IMG:
 			default:

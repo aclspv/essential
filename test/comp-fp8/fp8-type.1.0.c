@@ -34,8 +34,8 @@
 static const char s_src_fp8_type[] =
 "#define aattr(a)	__attribute__((annotate(a)))\n"
 "#define flt(a)		aattr(a) __float128\n"
-"typedef flt(\"__fp8_e4m3\") f8a;\n"
-"typedef flt(\"__fp8_e5m2\") f8b;\n"
+"typedef flt(\"aclspv_fltalias(__fp8_e4m3)\") f8a;\n"
+"typedef flt(\"aclspv_fltalias(__fp8_e5m2)\") f8b;\n"
 "typedef float f32;\n"
 "aattr(\"aclspv_execmodel(5)\")\n"
 "aattr(\"aclspv_wrkgroup_size(2,2,2)\")\n"

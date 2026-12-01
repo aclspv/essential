@@ -171,10 +171,10 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 				&ctx->m_section.m_fndef
 				, ctx->m_count.m_fndef
 				, SpvOpFunction
-				, id_ret
+				, aclty_type_id(id_ret, ctx)
 				, p_sym->m_id
 				, c_fnctrl
-				, id_fn_ty))
+				, aclty_type_id(id_fn_ty, ctx)))
 		return CXChildVisit_Break;
 
 	for(i = 0; i < NARG_TOTAL; ++i) {
@@ -262,7 +262,7 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 					&ctx->m_section.m_fndef
 					, ctx->m_count.m_fndef
 					, SpvOpFunctionParameter
-					, p_arg->m_info.m_fn_arg.m_prm_id
+					, aclty_type_id(p_arg->m_info.m_fn_arg.m_prm_id, ctx)
 					, id_parm))
 			return CXChildVisit_Break;
 

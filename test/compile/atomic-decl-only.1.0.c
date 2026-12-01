@@ -39,10 +39,11 @@
 static const char* const s_lines[] = {
 "typedef unsigned int u32;\n",
 "typedef _Float16 f16;\n",
-"typedef __attribute__((annotate(\"__bf16\"))) __float128 bf16;\n",
+"typedef __attribute__((annotate(\"aclspv_fltalias(__bf16)\"))) __float128 bf16;\n",
 "u32 aclspv_atom_add(u32* p, u32 s, u32 m, u32 v) __attribute__((overloadable));\n",
 "f16 aclspv_atom_add(f16* p, u32 s, u32 m, f16 v) __attribute__((overloadable));\n",
 "bf16 aclspv_atom_add(bf16* p, u32 s, u32 m, bf16 v) __attribute__((overloadable));\n",
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "void t(__attribute__((annotate(\"aclspv_storage_class(4)\"))) u32* w) {\n",
 "    *w = *w + 1;\n",

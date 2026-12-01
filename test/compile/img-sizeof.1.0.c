@@ -34,6 +34,7 @@ static const char* const s_lines[] = {
 "i32 t_size(void) {\n",
 "    return (i32)sizeof(aclspv_img2d);\n",
 "}\n",
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "void t_main(void) {}\n",
 };

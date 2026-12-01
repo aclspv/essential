@@ -48,6 +48,7 @@ static const char* const S_SRC_PARTITION_NV[] = {
 /** the declaration is the USER's: a lowered name is never defined. */
 "u32 aclspv_subgrp_partition(u32 v);\n",
 
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "void t_partition(\n",
 "    __attribute__((annotate(\"aclspv_storage_class(4)\"))) u32* w\n",

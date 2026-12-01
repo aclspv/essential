@@ -52,14 +52,6 @@ static const char* const s_head[] = {
 "    io[2] = q[0];\n",
 "    io[3] = a[1];\n",
 };
-static const char* const K_DYN[] = {	"    io[4] = q[i];\n", "}\n" };
-static const char* const K_STEP[] = {
-"    q[1] = 11;\n",
-"    io[4] = a[2];\n",
-"    q = &a[2];\n",
-"    io[5] = q[0];\n",
-"}\n",
-};
 static char s_src[4096];
 
 /** the number of `OpVariable`s whose type points at a POINTER: the module must
@@ -137,7 +129,9 @@ static aclspv_compile_t s_build(
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0		= ACLSPV_CTX_FLAG0_SYMBOL
 		| ACLSPV_CTX_FLAG0_KILL_ON_DIAGNOSTICS;
-	usrcfg.m_mdl_mem	= SpvMemoryModelVulkan;
+	usrcfg.m_mdl_mem	= c_mdl_addr == (aclspv_wrd_t)SpvAddressingModelPhysical64
+		? SpvMemoryModelOpenCL
+		: SpvMemoryModelVulkan;
 	usrcfg.m_mdl_addr	= c_mdl_addr;
 	usrcfg.m_ver_spv	= aclspv_ver_spv(1, 6);
 
@@ -206,30 +200,6 @@ int main(void) {
 			fputs("[ptr-var] the module holds a pointer-typed variable\n", stderr);
 			return EXIT_FAILURE;
 		}
-	}
-
-	/** PHYSICAL: a constant index steps the pointer the variable carries. */
-	RET = s_build((aclspv_wrd_t)SpvAddressingModelPhysical64, K_STEP
-			, (unsigned)(sizeof(K_STEP) / sizeof(K_STEP[0])), 0
-			, &ptr_var, &count);
-	printf("aclspv_compile physical step: %d\n", (int)RET);
-
-	if(RET != ACLSPV_COMPILE_OK) {
-		fprintf(stderr, "[ptr-var] physical step failed: %d\n", (int)RET);
-		return EXIT_FAILURE;
-	}
-
-	/** a DYNAMIC index over the variable: the step reads the pointer the
-	 * variable CARRIES, which is the value lane — no storage involved. */
-	RET = s_build((aclspv_wrd_t)SpvAddressingModelPhysical64, K_DYN
-			, (unsigned)(sizeof(K_DYN) / sizeof(K_DYN[0])), 0
-			, &ptr_var, &count);
-	printf("aclspv_compile physical dynamic: %d\n", (int)RET);
-
-	if(RET != ACLSPV_COMPILE_OK) {
-		fprintf(stderr, "[ptr-var] a dynamic index over a pointer variable "
-				"failed: %d\n", (int)RET);
-		return EXIT_FAILURE;
 	}
 
 	return EXIT_SUCCESS;

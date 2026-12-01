@@ -68,7 +68,7 @@ static aclspv_compile_t s_setup(h_aclspv_ctx_t h_ctx) {
 	switch(h_ctx->m_usrcfg.m_mdl_mem) {
 		case SpvMemoryModelMax:
 		default:
-			break;
+			ae2f_unreachable();
 
 		case SpvMemoryModelSimple:
 		case SpvMemoryModelGLSL450:

@@ -32,6 +32,7 @@ namespace aclspv {
 	typedef aclspv_wrdcount_t	wrdcount_t;
 	typedef aclspv_ver_vk_t		ver_vk_t;
 	typedef aclspv_ver_spv_t	ver_spirv_t;
+	typedef aclspv_ver_ocl_t	ver_ocl_t;
 
 	ae2f_constexprfun ae2f_ccconst ae2f_inline_f static ver_spirv_t ver_spv(const wrd_t c_mjr, const wrd_t c_mnr) {
 		return aclspv_ver_spv(c_mjr, c_mnr);
@@ -48,6 +49,19 @@ namespace aclspv {
 			const wrd_t c_mjr, const wrd_t c_mnr
 			) {
 		return aclspv_ver_vk2(c_mjr, c_mnr);
+	}
+
+	ae2f_constexprfun ae2f_ccconst ae2f_inline_f static ver_ocl_t ver_ocl(
+			const wrd_t c_mjr, const wrd_t c_mnr,
+			const wrd_t c_patch
+			) {
+		return aclspv_ver_ocl(c_mjr, c_mnr, c_patch);
+	}
+
+	ae2f_constexprfun ae2f_ccconst ae2f_inline_f static ver_ocl_t ver_ocl(
+			const wrd_t c_mjr, const wrd_t c_mnr
+			) {
+		return aclspv_ver_ocl2(c_mjr, c_mnr);
 	}
 
 	struct ctx_base : protected a_aclspv_ctx {
@@ -183,6 +197,16 @@ namespace aclspv {
 		}
 		ae2f_constexprmethod ae2f_inline_f ae2f_ccpure rty spirv_ver(wrd_t c_mjr, wrd_t c_mnr) {
 			return this->spirv_ver(ver_spv(c_mjr, c_mnr));
+		}
+
+		ae2f_constexprmethod ae2f_inline_f ae2f_ccpure ver_ocl_t ocl_ver(void) const { return this->m_ver_ocl; }
+		ae2f_constexprmethod ae2f_inline_f ae2f_ccpure rty ocl_ver(ver_ocl_t c) {
+			rty r = ae2f_rmov(*this);
+			r.m_ver_ocl = c;
+			return ae2f_rmov(r);
+		}
+		ae2f_constexprmethod ae2f_inline_f ae2f_ccpure rty ocl_ver(wrd_t c_mjr, wrd_t c_mnr) {
+			return this->ocl_ver(ver_ocl(c_mjr, c_mnr));
 		}
 
 		ae2f_constexprmethod ae2f_inline_f ae2f_ccpure rty flag0(wrd_t c) {

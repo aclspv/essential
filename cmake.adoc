@@ -180,7 +180,7 @@ A predef switch is a CMake variable that becomes one macro. +
 `ACLSPV_SCLR_F8_E4M3` : `1` | target `aclspv-common` | `INTERFACE`
 
 * allows the 8-bit float `ACLSPV_ID_F8_E4M3` to be named, which is what `OpTypeFloat 8` with the E4M3 encoding becomes.
-* with it off, an `__f8_e4m3`-ish declaration is not a scalar this compiler knows, and a conversion or arithmetic that names it is refused.
+* with it off, an `aclspv_fltalias(__f8_e4m3)` declaration is not a scalar this compiler knows, and a conversion or arithmetic that names it is refused.
 * it gates the compile tests in `test/comp-fp8/`.
 * it also gates the literal and type spelling recognition of <<ACLSPV_TYPE_FLOAT_ALIAS,ACLSPV_TYPE_FLOAT_ALIAS>>.
 
@@ -229,7 +229,8 @@ A predef switch is a CMake variable that becomes one macro. +
 
 * allows the compiler to ADD `OpCapability Kernel` when a construct needs it, rather than refusing the construct.
 * the paths that ask are the ones only a Kernel module can spell: an opaque struct member (`OpTypeOpaque`), the `SpecConstantOp` bit-cast, and the constant fold of a float subtraction.
-* it is `0` because this project targets SHADER modules by default, and a module that declares both is not what a Vulkan consumer expects.
+* it is `0` because the default target is a SHADER module, and a module that declares both is not what a Vulkan consumer expects.
+* the OpenCL target does not use this switch to become Kernel: the OpenCL memory model selects the OpenCL Kernel lane on its own.
 * turning it on does not make a module Kernel: it only lets the compiler reach for the capability when nothing else expresses the construct.
 
 === ACLSPV_OpCapabilityShader
@@ -314,7 +315,7 @@ it is kept so that the build flag a consumer may already pass keeps working; do 
 [quote]
 `ACLSPV_TYPE_FLOAT_ALIAS` : `1` | target `aclspv-aclty` | `PUBLIC`
 
-* recognises the FLOAT spellings a declaration may carry instead of the project's own typedef: `__bf16`, `__nv_bfloat16`, `__f8_e4m3`, `__fp8_e4m3`, `__nv_fp8_e4m3`, `__f8_e5m2`, `__fp8_e5m2`, `__nv_fp8_e5m2`.
+* recognises the FLOAT spellings a declaration may carry instead of the project's own typedef: `aclspv_fltalias(__bf16)`, `aclspv_fltalias(__nv_bfloat16)`, `aclspv_fltalias(__f8_e4m3)`, `aclspv_fltalias(__fp8_e4m3)`, `aclspv_fltalias(__nv_fp8_e4m3)`, `aclspv_fltalias(__f8_e5m2)`, `aclspv_fltalias(__fp8_e5m2)`, `aclspv_fltalias(__nv_fp8_e5m2)`.
 * each spelling is only recognised for a type its own switch enables, so this one does not grant a type: see <<ACLSPV_SCLR_BF16,ACLSPV_SCLR_BF16>>, <<ACLSPV_SCLR_F8_E4M3,ACLSPV_SCLR_F8_E4M3>> and <<ACLSPV_SCLR_F8_E5M2,ACLSPV_SCLR_F8_E5M2>>.
 * with it off, only the `f16` / `bf16` / `f8` typedefs the caller writes reach the scalar table.
 
@@ -365,7 +366,7 @@ it is kept so that the build flag a consumer may already pass keeps working; do 
 * enables the AMD VENDOR shapes: `aclspv_grp_iadd_nonuniform` and the seven relatives, which are `OpGroupIAddNonUniformAMD` and its siblings under `SPV_AMD_shader_ballot`.
 * those are NOT aliases of anything: the opcodes are the vendor's own, so with this off the builtin names do not exist at all.
 * like the Intel ones, the extension and the capability are checked, never added: the caller declares `SPV_AMD_shader_ballot` and `Groups`, and a missing one is a hard rejection.
-* because nothing is added, the `Operation` operand's own requirement is the caller's too — one of `Kernel`, `GroupNonUniformArithmetic` or `GroupNonUniformBallot` — and a module with none of them is refused rather than emitted. `Kernel` keeps the module at 1.0 but forbids SIGNED integer types, so in practice the non-uniform route is the one taken, and that means SPIR-V 1.3.
+* because nothing is added, the `Operation` operand's own requirement is the caller's too — one of `Kernel`, `GroupNonUniformArithmetic` or `GroupNonUniformBallot` — and a module with none of them is refused rather than emitted. `Kernel` keeps the module at 1.0 but forbids SIGNED integer types; the OpenCL Kernel target canonicalises its integer types for that, while a Vulkan/shader module that opts into Kernel must avoid signed types. in practice the non-uniform route is the one taken there, and that means SPIR-V 1.3.
 * the build switch is only half the gate: a context must also set `ACLSPV_CTX_FLAG0_VENDOR_AMD` (see link:aclang.adoc[aclang]).
 * it gates the compile tests in `test/comp-amd/` and `test/comp-amd-noflag/` (the context flag is missing).
 

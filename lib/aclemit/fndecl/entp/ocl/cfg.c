@@ -17,6 +17,7 @@
  */
 
 #include "./cfg.h"
+#include "./args.h"
 
 #include <aclctx/err.h>
 
@@ -159,6 +160,10 @@ static enum CXChildVisitResult s_execmode(CXCursor c, ae2f_unused CXCursor u0, C
 			needs_id |= is_spec[i];
 	}
 
+	/** LocalSize with id operands is LocalSizeId. */
+	if(needs_id && execmode == (aclspv_wrd_t)SpvExecutionModeLocalSize)
+		execmode = (aclspv_wrd_t)SpvExecutionModeLocalSizeId;
+
 	buf[0] = needs_id ? SpvOpExecutionModeId : SpvOpExecutionMode;
 	buf[0] = aclspv_opcode_to_wrd(buf[0], 2 + num_operands);
 	buf[1] = p->m_entp;
@@ -227,11 +232,61 @@ ERR:
 	return CXChildVisit_Break;
 }
 
-aclsym_entp_t aclemit_fndecl_entp_cfg(CXCursor h_parent, h_aclspv_ctx_t CTX) {
+typedef struct {
+	h_aclspv_ctx_t	m_ctx;
+	aclspv_id_t	m_ids[ACLSPV_OCL_BUILTIN_MAX];
+	aclspv_wrd_t	m_num;
+} s_ocl_iface_t;
+
+/** collect the module-scope Input variables this Kernel's built-in parameters
+ * need, so they can be written into OpEntryPoint's interface. */
+static enum CXChildVisitResult s_prepare_builtin(
+		CXCursor c,
+		ae2f_unused CXCursor p,
+		CXClientData ae2f_restrict h
+		) {
+	s_ocl_iface_t* ae2f_restrict I = h;
+	aclspv_wrd_t c_builtin;
+	aclspv_id_t c_var;
+	aclspv_wrd_t i;
+
+	if(c.kind != CXCursor_ParmDecl)
+		return CXChildVisit_Continue;
+
+	if(!aclemit_fndecl_entp_builtin_ocl(c, &c_builtin, I->m_ctx))
+		return I->m_ctx->m_err ? CXChildVisit_Break : CXChildVisit_Continue;
+
+	c_var = aclemit_fndecl_entp_builtin_var_ocl(c, c_builtin, I->m_ctx);
+
+	if(!c_var)
+		return CXChildVisit_Break;
+
+	/** WorkgroupSize is a constant, not a global variable: it must not enter
+	 * the OpEntryPoint interface. */
+	if(c_builtin == (aclspv_wrd_t)SpvBuiltInWorkgroupSize)
+		return CXChildVisit_Continue;
+
+	for(i = 0; i < I->m_num; ++i) {
+		if(I->m_ids[i] == c_var)
+			return CXChildVisit_Continue;
+	}
+
+	if(I->m_num >= (aclspv_wrd_t)ACLSPV_OCL_BUILTIN_MAX) {
+		err_puts("too many distinct OpenCL built-ins");
+		_aclctx_err(I->m_ctx, ACLSPV_COMPILE_UNHANDLED_ARGS);
+		return CXChildVisit_Break;
+	}
+
+	I->m_ids[I->m_num++] = c_var;
+	return CXChildVisit_Continue;
+}
+
+aclsym_entp_t aclemit_fndecl_entp_cfg_ocl(CXCursor h_parent, h_aclspv_ctx_t CTX) {
 	CXString		NAME;
 	struct	aclattr_wrkgroup_prm	XYZ;
 	enum SpvExecutionModel_	EXEC_MODEL = SpvExecutionModelMax;
 	aclsym_entp_t		THIS_ENTRY_POINT;
+	s_ocl_iface_t		IFACE;
 	aclspv_wrdcount_t	POS = CTX->m_count.m_entp;
 	aclspv_bool_t		c_localsize = 0;
 
@@ -260,20 +315,22 @@ aclsym_entp_t aclemit_fndecl_entp_cfg(CXCursor h_parent, h_aclspv_ctx_t CTX) {
 
 	clang_visitChildren(h_parent, s_attr_execmodel, &EXEC_MODEL);
 
-	if(EXEC_MODEL == SpvExecutionModelMax)
-		EXEC_MODEL = SpvExecutionModelGLCompute;	/** fallback */
+	if(EXEC_MODEL != SpvExecutionModelKernel) {
+		err_puts("an OpenCL entry point must use the Kernel execution model");
+		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
+		goto LBL_ABRT;
+	}
 
-	if(EXEC_MODEL == SpvExecutionModelGLCompute || EXEC_MODEL == SpvExecutionModelKernel) {
-		XYZ.m_0  = 1;
-		XYZ.m_1  = 1;
-		XYZ.m_2  = 1;
+	{
+		XYZ.m_0  = 0;
+		XYZ.m_1  = 0;
+		XYZ.m_2  = 0;
 		XYZ.m_flag_specid  = 0;
 		clang_visitChildren(h_parent, aclattr_wrkgroup, &XYZ);
 
 #define	S_GETSPECID(K_idx)										\
 		if(XYZ.m_flag_specid & (1 << K_idx)) {						\
 			aclval_spec_t nd = aclval_get_spec(CTX, XYZ.m_##K_idx);	\
-			ae2f_ifezerr(nd.m_val) goto LBL_ABRT;						\
 			if(nd.m_val) {								\
 				ae2f_ifezerr_strict(aclty_is_sclr_int(nd.m_ty)) {	\
 					_aclctx_err(CTX, ACLSPV_COMPILE_WORKGROUP_SIZE_NO_INT);	\
@@ -281,8 +338,15 @@ aclsym_entp_t aclemit_fndecl_entp_cfg(CXCursor h_parent, h_aclspv_ctx_t CTX) {
 				}								\
 				XYZ.m_##K_idx	= nd.m_val;					\
 			} else {								\
-				ae2f_ifezerr(XYZ.m_##K_idx = aclval_cfg_spec_i32(	\
-							XYZ.m_##K_idx, 1, CTX)) {		\
+				/** WorkgroupSize is a vec3<size_t>; create the default 1	\
+				 * at the size_t width, not as an i32. */				\
+				ae2f_ifezerr(XYZ.m_##K_idx = aclval_cfg_spec_by_enum(	\
+							XYZ.m_##K_idx, 1, CTX			\
+							, (enum ACLSPV_ID_)			\
+							  (CTX->m_usrcfg.m_mdl_addr		\
+							   == (aclspv_wrd_t)SpvAddressingModelPhysical32	\
+							   ? ACLSPV_ID_U32 : ACLSPV_ID_U64)	\
+							).m_val) {				\
 					goto LBL_ABRT;						\
 				}								\
 			}									\
@@ -307,6 +371,12 @@ aclsym_entp_t aclemit_fndecl_entp_cfg(CXCursor h_parent, h_aclspv_ctx_t CTX) {
 	}
 
 	THIS_ENTRY_POINT.m_id	= aclctx_newid(CTX);
+
+	IFACE.m_ctx = CTX;
+	IFACE.m_num = 0;
+	clang_visitChildren(h_parent, s_prepare_builtin, &IFACE);
+	aclctx_err_check(CTX)
+		goto LBL_ABRT;
 
 	{
 		s_execmode_t ex;
@@ -343,6 +413,18 @@ aclsym_entp_t aclemit_fndecl_entp_cfg(CXCursor h_parent, h_aclspv_ctx_t CTX) {
 					, NAME.data)))
 		goto LBL_ABRT;
 
+	{
+		aclspv_wrd_t i;
+
+		for(i = 0; i < IFACE.m_num; ++i) {
+			unless((CTX->m_count.m_entp = aclutil_emit_wrd(
+							&CTX->m_section.m_entp
+							, CTX->m_count.m_entp
+							, IFACE.m_ids[i])))
+				goto LBL_ABRT;
+		}
+	}
+
 	set_oprnd_count_for_opcode(
 			aclutil_get_wrd_of_vec(&CTX->m_section.m_entp)[POS]
 			, CTX->m_count.m_entp - POS - 1
@@ -355,19 +437,27 @@ aclsym_entp_t aclemit_fndecl_entp_cfg(CXCursor h_parent, h_aclspv_ctx_t CTX) {
 
 #endif
 
-	/** OpExecMode: the workgroup-size default, unless an annotation already
-	 * declared LocalSize. */
-	if((EXEC_MODEL == SpvExecutionModelGLCompute
-				|| EXEC_MODEL == SpvExecutionModelKernel)
-			&& !c_localsize)
-		ae2f_expected_but_else(CTX->m_count.m_execmode = aclutil_emitx_6(
-					&CTX->m_section.m_execmode
-					, CTX->m_count.m_execmode
-					, XYZ.m_flag_specid ? SpvOpExecutionModeId : SpvOpExecutionMode
-					, THIS_ENTRY_POINT.m_id
-					, SpvExecutionModeLocalSize
-					, XYZ.m_0, XYZ.m_1, XYZ.m_2
-					)) goto LBL_ABRT;
+	/** OpExecMode: Kernel may omit its workgroup size. an explicit
+	 * `aclspv_wrkgroup_size` / `_id` emits LocalSize; an execmode LocalSize
+	 * already emitted above wins and is not duplicated. */
+	if(!c_localsize) {
+		const aclspv_bool_t c_has_wrkgroup = (aclspv_bool_t)(
+				XYZ.m_flag_specid
+				|| XYZ.m_0 || XYZ.m_1 || XYZ.m_2);
+
+		if(c_has_wrkgroup) {
+			ae2f_expected_but_else(CTX->m_count.m_execmode = aclutil_emitx_6(
+						&CTX->m_section.m_execmode
+						, CTX->m_count.m_execmode
+						, XYZ.m_flag_specid ? SpvOpExecutionModeId : SpvOpExecutionMode
+						, THIS_ENTRY_POINT.m_id
+						, XYZ.m_flag_specid
+							? SpvExecutionModeLocalSizeId
+							: SpvExecutionModeLocalSize
+						, XYZ.m_0, XYZ.m_1, XYZ.m_2
+						)) goto LBL_ABRT;
+		}
+	}
 
 LBL_ABRT:
 	clang_disposeString(NAME);

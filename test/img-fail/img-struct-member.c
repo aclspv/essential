@@ -30,6 +30,7 @@ static const char* const s_lines[] = {
 "struct { f32 m_sampled[1][1]; } aclspv_img2d;\n",
 "struct holder { aclspv_img2d tex; };\n",
 "void t_use(struct holder h) {}\n",
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "void t_main(void) {}\n",
 };

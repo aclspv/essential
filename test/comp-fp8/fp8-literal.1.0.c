@@ -32,8 +32,8 @@
  *   E5M2 0.5 = 0x38, 1.0 = 0x3C
  * */
 static const char s_src_fp8_literal[] =
-"typedef __attribute__((annotate(\"__fp8_e4m3\"))) __float128 f8a;\n"
-"typedef __attribute__((annotate(\"__fp8_e5m2\"))) __float128 f8b;\n"
+"typedef __attribute__((annotate(\"aclspv_fltalias(__fp8_e4m3)\"))) __float128 f8a;\n"
+"typedef __attribute__((annotate(\"aclspv_fltalias(__fp8_e5m2)\"))) __float128 f8b;\n"
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n"
 "__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n"
 "void t(\n"

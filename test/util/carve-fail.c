@@ -44,6 +44,7 @@ static const char s_src_deferred[] =
 "typedef int i32;\n"
 "struct inner { i32 c; };\n"
 "struct outer { struct inner b; };\n"
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n"
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n"
 "void t_deferred(i32* out __attribute__((annotate(\"aclspv_storage_class(3)\")))) {\n"
 "    struct outer s;\n"
@@ -55,6 +56,7 @@ static const char s_src_deferred[] =
  * above is about `s.b.c = 1` and not about the function's scaffolding. */
 static const char s_src_ok[] =
 "typedef int i32;\n"
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n"
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n"
 "void t_ok(i32* out __attribute__((annotate(\"aclspv_storage_class(3)\")))) {\n"
 "    *out = 1;\n"

@@ -18,6 +18,7 @@
 
 #include "./struct.h"
 #include "./implutil.h"
+#include "../aclty.h"
 
 #include <aclmem.h>
 #include <aclctx/capability.h>
@@ -179,7 +180,7 @@ aclty_t* aclty_build_struct(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx) {
 			ae2f_ifezerr(mbr) return 0;
 
 			aclutil_get_wrd_of_vec(&h_ctx->m_section.m_types)[pad + idx + 2]
-				= mbr->m_info.m_struct_mbr.m_id_mbr;
+				= aclty_type_id(mbr->m_info.m_struct_mbr.m_id_mbr, h_ctx);
 		}
 
 		aclutil_get_wrd_of_vec(&h_ctx->m_section.m_types)[pad + 0] = aclspv_opcode_to_wrd(SpvOpTypeStruct, cxtp->m_info.m_struct.m_num_mbr + 1);

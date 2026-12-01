@@ -105,6 +105,11 @@ typedef struct {
 	aclspv_ver_spv_t	m_ver_spv;
 	aclspv_ver_vk_t		m_ver_vk;
 
+	/** the OpenCL environment version.  It selects the OpenCL rules that
+	 * are version-dependent (barrier scopes, subgroup built-ins, atomics);
+	 * the default is OpenCL 1.2.  Use `aclspv_ver_ocl2` to spell it. */
+	aclspv_ver_ocl_t	m_ver_ocl;
+
 	/** default memory layout */
 	aclspv_layout_t		m_layout_default;
 

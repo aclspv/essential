@@ -166,27 +166,27 @@ static aclspv_id_t s_helper2(
 	/** an `aclspv_untyped_ptr(storage)` carrier is an untyped pointer; it
 	 * must be tried before the image marker because it also carries one. */
 	{
-		const aclspv_id_t U = s_untyped_ptr(TYPE, c_cursor, h_ctx);
+		const aclspv_id_t U = s_untyped_ptr(c_ty, c_cursor, h_ctx);
 		if(U) return U;
 	}
 
 	/** an `aclspv_img(...)` declaration is the opaque image type, not the
 	 * struct carrier c spells it as. */
 	{
-		const aclspv_id_t I = s_img(TYPE, c_cursor, h_ctx);
+		const aclspv_id_t I = s_img(c_ty, c_cursor, h_ctx);
 		if(I) return I;
 	}
 
 	/** an `aclspv_sampler` declaration is the opaque sampler, not the void
 	 * pointer handle c spells it as. */
 	{
-		const aclspv_id_t S = s_sampler(TYPE, c_cursor, h_ctx);
+		const aclspv_id_t S = s_sampler(c_ty, c_cursor, h_ctx);
 		if(S) return S;
 	}
 
 	/** an `aclspv_sampled_img` declaration wraps exactly one image type. */
 	{
-		const aclspv_id_t SI = s_sampled_img(TYPE, c_cursor, h_ctx);
+		const aclspv_id_t SI = s_sampled_img(c_ty, c_cursor, h_ctx);
 		if(SI) return SI;
 	}
 
@@ -195,7 +195,7 @@ static aclspv_id_t s_helper2(
 	 * make, and the marker is an ordinary comment. */
 #if	__ACLSPV_SUPPORT_INTEL
 	{
-		const aclspv_id_t VI = s_vme_img(TYPE, c_cursor, h_ctx);
+		const aclspv_id_t VI = s_vme_img(c_ty, c_cursor, h_ctx);
 		if(VI) return VI;
 	}
 #endif
@@ -552,6 +552,7 @@ aclspv_id_t aclty_mk_untyped_data_by_cursor(
 
 	/** no storage class and no layout to name: leave both ABSENT so the
 	 * fallback applies inside `aclty_mk_by_cursor_default3`. */
+	CFG = aclty_mk_by_default_default(h_ctx);
 	CFG.m_storage_class = SpvStorageClassMax;
 	CFG.m_layout = ACLSPV_LAYOUT_MAX;
 	DT = aclty_mk_by_cursor_default3(

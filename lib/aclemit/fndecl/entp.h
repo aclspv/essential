@@ -21,7 +21,29 @@
 
 
 #include <aclspv.h>
-enum CXChildVisitResult aclemit_fndecl_entp(CXCursor h_cur, CXCursor h_parent, CXClientData h_ctx);
+
+typedef enum CXChildVisitResult (*aclemit_fndecl_entp_fn_t)(
+		CXCursor h_cur,
+		CXCursor h_parent,
+		CXClientData h_ctx
+		);
+
+/** select the entry-point emitter for this context by its memory model. */
+aclemit_fndecl_entp_fn_t aclemit_fndecl_entp(h_aclspv_ctx_t h_ctx);
+
+/** the Vulkan / shader lane (GLCompute and every shader execution model). */
+enum CXChildVisitResult aclemit_fndecl_entp_vk(
+		CXCursor h_cur,
+		CXCursor h_parent,
+		CXClientData h_ctx
+		);
+
+/** the OpenCL Kernel lane. */
+enum CXChildVisitResult aclemit_fndecl_entp_ocl(
+		CXCursor h_cur,
+		CXCursor h_parent,
+		CXClientData h_ctx
+		);
 
 /**
  * true when the entry point `c_entp` declares is already in this module: an

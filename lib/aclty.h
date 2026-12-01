@@ -33,6 +33,24 @@
 #include "./aclty/simd.h"
 
 ae2f_ccpure	aclty_t*	aclty_find(const aclspv_id_t c, const h_aclspv_ctx_t h_ctx);
+
+/** find by the EMITTED type id. `aclty_find` looks up the semantic `m_id`; use
+ * this only when the id came from an emitted type operand. */
+ae2f_ccpure	aclty_t*	aclty_find_by_type_id(const aclty_id_t c, const h_aclspv_ctx_t h_ctx);
+
+/** the id written to the module for the semantic type `c`.
+ *
+ * a builtin scalar currently answers itself; OpenCL canonicalisation will make
+ * the signed and unsigned widths share one emitted id here. */
+ae2f_ccpure	aclty_id_t	aclty_type_id(const aclspv_id_t c, const h_aclspv_ctx_t h_ctx);
+
+/** the emitted result id of an earlier non-aggregate type whose declaration is
+ * identical, or 0. */
+aclspv_id_t aclty_emitted_dup(
+		const aclty_t* ae2f_restrict rd_tar,
+		aclspv_wrdcount_t c_skip,
+		const h_aclspv_ctx_t h_ctx
+		);
 aclconst_specsz			aclty_getsize(const aclspv_id_t c, const h_aclspv_ctx_t h_ctx);
 ae2f_ccpure	aclspv_wrd_t	aclty_getalign(const aclspv_id_t c, const h_aclspv_ctx_t h_ctx);
 

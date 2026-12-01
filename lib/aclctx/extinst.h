@@ -48,6 +48,5 @@ ae2f_inline_f static aclspv_extinst_t aclctx_add_extinst_by_flag(
 	return aclspv_add_extinst_from_ctx(h_ctx, c_name);
 }
 
-#define	aclctx_glsl_extinst(h)		aclctx_add_extinst_by_flag(h, "GLSL.std.450")
 
 #endif

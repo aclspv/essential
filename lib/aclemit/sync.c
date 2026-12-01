@@ -29,6 +29,8 @@
 #include <aclctx/capability.h>
 #include <aclctx/extension.h>
 
+#include <aclcfg/ocl.h>
+
 #include <string.h>
 #include <aclutil/builtin.h>
 
@@ -129,6 +131,100 @@ aclspv_bool_t aclemit_sync_is_barrier(CXCursor c_cur) {
 	clang_disposeString(SPL);
 
 	return RET;
+}
+
+/** the OpenCL memory-order bits; storage-class bits may ride along. */
+#define	S_SYNC_ORDER_MASK	((aclspv_wrd_t)(	\
+			SpvMemorySemanticsAcquireMask		\
+			| SpvMemorySemanticsReleaseMask		\
+			| SpvMemorySemanticsAcquireReleaseMask	\
+			| SpvMemorySemanticsSequentiallyConsistentMask))
+
+static aclspv_bool_t s_sync_order_ok(const aclspv_wrd_t c_sem) {
+	switch((unsigned)(c_sem & S_SYNC_ORDER_MASK)) {
+		case (unsigned)SpvMemorySemanticsMaskNone:
+		case (unsigned)SpvMemorySemanticsAcquireMask:
+		case (unsigned)SpvMemorySemanticsReleaseMask:
+		case (unsigned)SpvMemorySemanticsAcquireReleaseMask:
+		case (unsigned)SpvMemorySemanticsSequentiallyConsistentMask:
+			return 1;
+
+		default:
+			return 0;
+	}
+}
+
+/** OpenCL's barrier set is the work-group barrier and the memory barrier.
+ *
+ * 1.2 requires Workgroup memory scope and SequentiallyConsistent order.  from
+ * 2.0 the memory scope may be CrossDevice, Device, Workgroup or Invocation;
+ * Subgroup starts at 2.1.  the execution scope stays Workgroup: these are the
+ * work-group barrier spellings. */
+static aclspv_bool_t s_sync_cl(
+		const struct s_sync*		c_sync,
+		const aclspv_wrd_t*		c_words,
+		h_aclspv_ctx_t			h_ctx
+		) {
+	const aclspv_bool_t c_2 = aclcfg_ocl_at_least(h_ctx, 2, 0);
+	const aclspv_wrd_t SCOPE = c_sync->m_op == SpvOpMemoryBarrier
+		? c_words[0] : c_words[1];
+	const aclspv_wrd_t SEM = c_sync->m_op == SpvOpMemoryBarrier
+		? c_words[1] : c_words[2];
+
+	switch((unsigned)c_sync->m_op) {
+		case (unsigned)SpvOpControlBarrier:
+			if(c_words[0] != (aclspv_wrd_t)SpvScopeWorkgroup) {
+				err_puts("[aclemit::sync] an OpenCL work-group barrier needs Workgroup execution scope");
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+				return 1;
+			}
+
+			break;
+
+		case (unsigned)SpvOpMemoryBarrier:
+			break;
+
+		case (unsigned)SpvOpControlBarrierArriveEXT:
+		case (unsigned)SpvOpControlBarrierWaitEXT:
+		case (unsigned)SpvOpMemoryNamedBarrier:
+		default:
+			err_puts("[aclemit::sync] this barrier is not available in the OpenCL lane");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			return 1;
+	}
+
+	if(!c_2) {
+		if(SCOPE != (aclspv_wrd_t)SpvScopeWorkgroup) {
+			err_puts("[aclemit::sync] OpenCL 1.2 needs Workgroup memory scope");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			return 1;
+		}
+
+		if((SEM & S_SYNC_ORDER_MASK)
+				!= (aclspv_wrd_t)SpvMemorySemanticsSequentiallyConsistentMask) {
+			err_puts("[aclemit::sync] OpenCL 1.2 needs SequentiallyConsistent order");
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			return 1;
+		}
+
+		return 0;
+	}
+
+	if(SCOPE > (aclspv_wrd_t)SpvScopeInvocation
+			|| (SCOPE == (aclspv_wrd_t)SpvScopeSubgroup
+				&& !aclcfg_ocl_at_least(h_ctx, 2, 1))) {
+		err_puts("[aclemit::sync] invalid OpenCL memory scope");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+		return 1;
+	}
+
+	if(!s_sync_order_ok(SEM)) {
+		err_puts("[aclemit::sync] invalid OpenCL memory order");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+		return 1;
+	}
+
+	return 0;
 }
 
 aclspv_bool_t aclemit_sync_barrier(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
@@ -248,6 +344,10 @@ aclspv_bool_t aclemit_sync_barrier(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
 		if(s_arg_word(ARG, &WORDS[i], h_ctx))
 			return 1;
 	}
+
+	if(h_ctx->m_usrcfg.m_mdl_mem == (aclspv_wrd_t)SpvMemoryModelOpenCL
+			&& s_sync_cl(p_sync, WORDS, h_ctx))
+		return 1;
 
 	if(p_sync->m_first_value) {
 		ae2f_ifezerr(aclcur_cfg_nmembar(

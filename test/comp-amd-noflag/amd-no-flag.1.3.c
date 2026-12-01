@@ -32,6 +32,7 @@
 static const char* const s_lines[] = {
 "typedef unsigned int u32;\n",
 "u32 aclspv_grp_umax_nonuniform(u32 e, u32 op, u32 x);\n",
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "void t_grp_amd(__attribute__((annotate(\"aclspv_storage_class(4)\"))) u32* w) {\n",
 "    *w = aclspv_grp_umax_nonuniform(2, 0, *w);\n",

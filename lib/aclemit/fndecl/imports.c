@@ -93,10 +93,10 @@ static aclspv_compile_t s_declare(
 			h_wrds
 			, *wr_count
 			, SpvOpFunction
-			, p_fn_ty->m_info.m_fn.m_ret_id
+			, aclty_type_id(p_fn_ty->m_info.m_fn.m_ret_id, h_ctx)
 			, p_sym->m_id
 			, c_fnctrl
-			, id_fn_ty
+			, aclty_type_id(id_fn_ty, h_ctx)
 			);
 
 	ae2f_ifezerr(c) {

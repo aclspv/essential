@@ -42,14 +42,6 @@ static const char* const s_head[] = {
 "f4 second(f4* p __attribute__((annotate(\"aclspv_storage_class(12)\")))) {\n",
 "    return p[1];\n",
 "}\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
-"void t(\n",
-"    __attribute__((annotate(\"aclspv_storage_class(12)\"))) f4* in,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(12)\"))) f4* out\n",
-") {\n",
-"    *out = second(in);\n",
-"}\n",
 };
 static char s_src[2048];
 
@@ -122,7 +114,9 @@ static aclspv_compile_t s_build(
 
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0		= ACLSPV_CTX_FLAG0_SYMBOL;
-	usrcfg.m_mdl_mem	= SpvMemoryModelVulkan;
+	usrcfg.m_mdl_mem	= c_mdl_addr == (aclspv_wrd_t)SpvAddressingModelPhysical64
+		? SpvMemoryModelOpenCL
+		: SpvMemoryModelVulkan;
 	usrcfg.m_mdl_addr	= c_mdl_addr;
 	usrcfg.m_ver_spv	= aclspv_ver_spv(1, 6);
 
@@ -185,7 +179,8 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	/** PHYSICAL64: the pointer has a size, and `OpPtrAccessChain` steps it. */
+	/** PHYSICAL64 under OpenCL: the pointer has a size, and `OpPtrAccessChain`
+	 * steps it. */
 	RET = s_build((aclspv_wrd_t)SpvAddressingModelPhysical64, ACLTEST_OUT
 			, &step, &stride, &count);
 	printf("aclspv_compile physical64: %d\n", (int)RET);
@@ -212,7 +207,7 @@ int main(void) {
 	}
 
 	/** PhysicalStorageBuffer64: only a PhysicalStorageBuffer pointer steps, and
-	 * these arguments name StorageBuffer. */
+	 * this pointer names StorageBuffer. */
 	step = 0;
 	stride = 0;
 	count = 0;

@@ -17,6 +17,7 @@
  */
 
 #include "./specop.h"
+#include <aclty.h>
 #include <aclctx/err.h>
 #include <aclmem.h>
 #include <ae2f/cc/assume.h>
@@ -101,6 +102,10 @@ aclspv_id_t	aclconst_specop(
 		= aclutil_get_wrd_of_vec(&h_ctx->m_section.m_types);
 
 	const aclspv_wrd_t* anchour, * pool0 = pool;
+
+	/** the result type is word 1 of every SpecConstantOp shape; make it the
+	 * emitted id before dedup or append. */
+	rd_wrds[1] = aclty_type_id(rd_wrds[1], h_ctx);
 
 #if	__ACLSPV_CHECK_EXTRA
 	ae2f_ifnezerr_strict(c_num_wrd < 4) {

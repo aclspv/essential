@@ -54,6 +54,7 @@ aclspv_id_t aclty_simd_elmtype(aclty_simd_t c, h_aclspv_ctx_t h_ctx) {
 
 			case ACLTY_NBAR:
 			case ACLTY_IMG:
+			case ACLTY_IMG_CL:
 			case ACLTY_SAMPLER:
 			case ACLTY_SAMPLED_IMG:
 				return 0;
@@ -104,6 +105,7 @@ aclspv_id_t aclty_simd_chxg_sclr(aclty_simd_t c, aclty_sclr_t c_class, h_aclspv_
 
 			case ACLTY_NBAR:
 			case ACLTY_IMG:
+			case ACLTY_IMG_CL:
 			case ACLTY_SAMPLER:
 			case ACLTY_SAMPLED_IMG:
 				return 0;
@@ -163,6 +165,7 @@ aclspv_id_t aclty_simd_broadcast(aclspv_id_t c, aclty_simd_t c_ty, aclspv_wrd_t 
 
 			case ACLTY_NBAR:
 			case ACLTY_IMG:
+			case ACLTY_IMG_CL:
 			case ACLTY_SAMPLER:
 			case ACLTY_SAMPLED_IMG:
 				return 0;

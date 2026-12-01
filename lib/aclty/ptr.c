@@ -18,6 +18,7 @@
 
 #include "./ptr.h"
 #include "./implutil.h"
+#include "../aclty.h"
 
 #include <aclutil/emitx.h>
 
@@ -72,7 +73,7 @@ ae2f_inline_f static struct __ret s_ret(const h_aclspv_ctx_t h_ctx, const aclty_
 
 	ae2f_ifezerr_strict(IDX == 0xFFFFFFFF) {
 		struct	__ret		RET;
-		RET.m_id	= __get_type_uniques(h_ctx)[IDX].m_type_id;
+		RET.m_id	= __get_type_uniques(h_ctx)[IDX].m_id;
 		RET.m_isfirst	= 0;
 		return RET;
 	}
@@ -134,7 +135,7 @@ aclspv_id_t aclty_mk_ptr(
 					, SpvOpTypePointer
 					, ID.m_id
 					, (aclspv_wrd_t) c_storage_class
-					, c_type_elm
+					, aclty_type_id(c_type_elm, h_ctx)
 					)) return 0;
 
 		/** a PHYSICAL pointer carries the step of ONE element: `p[i]` is
@@ -153,7 +154,9 @@ aclspv_id_t aclty_mk_ptr(
 		 * id is its type — so a null `p_elm` is the plain, steppable case, and
 		 * `aclty_getsize` answers for it anyway. */
 		if(s_aclcfg_get_ptrsz(h_ctx)
-				&& c_storage_class != SpvStorageClassImage) {
+				&& c_storage_class != SpvStorageClassImage
+				&& c_storage_class != SpvStorageClassInput
+				&& c_storage_class != SpvStorageClassOutput) {
 			/** every pointee with a known size carries the step: `p[i]` into
 			 * an AGGREGATE indexes the pointee and never reads it, but
 			 * `p + 1` on a pointer to a struct or an array is a step by that

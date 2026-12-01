@@ -49,21 +49,24 @@
  *     being the value OpNamedBarrierInitialize produced.
  *   - the declared prototypes did not become imports: one OpFunction.
  * */
-static const char s_src_nbar[] =
-"typedef unsigned int u32;\n"
-"typedef __attribute__((annotate(\"aclspv_nbar\"))) void* aclspv_nbar;\n"
-"aclspv_nbar aclspv_nbar_init(u32 n);\n"
-"void aclspv_nmembar(aclspv_nbar bar, u32 m, u32 s);\n"
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n"
-"void t_nbar(\n"
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) u32* out\n"
-") {\n"
-"    u32 n = *out;\n"
-"    aclspv_nbar b = aclspv_nbar_init(n);\n"
-"    aclspv_nmembar(b, 2, 264);\n"
-"    aclspv_nmembar(aclspv_nbar_init(n), 2, 264);\n"
-"    *out = n;\n"
-"}\n";
+static const char* const s_lines_nbar[] = {
+"typedef unsigned int u32;\n",
+"typedef __attribute__((annotate(\"aclspv_nbar\"))) void* aclspv_nbar;\n",
+"aclspv_nbar aclspv_nbar_init(u32 n);\n",
+"void aclspv_nmembar(aclspv_nbar bar, u32 m, u32 s);\n",
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
+"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
+"void t_nbar(\n",
+"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) u32* out\n",
+") {\n",
+"    u32 n = *out;\n",
+"    aclspv_nbar b = aclspv_nbar_init(n);\n",
+"    aclspv_nmembar(b, 2, 264);\n",
+"    aclspv_nmembar(aclspv_nbar_init(n), 2, 264);\n",
+"    *out = n;\n",
+"}\n",
+};
+static char s_src_nbar[2048];
 
 /** the words of the first instruction with opcode `c_op`, or -1 when there is
  * none or its word count is not `c_wr`. */
@@ -166,6 +169,7 @@ int main(void) {
 	aclspv_wrd_t		TY_NBAR;
 
 	acltestcfg();
+	acltest_concat(s_src_nbar, s_lines_nbar, (unsigned)(sizeof(s_lines_nbar) / sizeof(s_lines_nbar[0])));
 
 	files[0].Contents	= s_src_nbar;
 	files[0].Filename	= "main.c";

@@ -254,7 +254,7 @@ static aclspv_id_t s_find_img(
 				|| P->m_info.m_img.m_access != c_tar->m_info.m_img.m_access)
 			continue;
 
-		return P->m_type_id;
+		return P->m_id;
 	}
 
 	return 0;
@@ -269,7 +269,7 @@ static aclspv_id_t s_find_sampler(h_aclspv_ctx_t h_ctx) {
 			= &__get_type_uniques(h_ctx)[i];
 
 		if(P->m_class == ACLTY_SAMPLER)
-			return P->m_type_id;
+			return P->m_id;
 	}
 
 	return 0;
@@ -290,7 +290,83 @@ static aclspv_id_t s_find_sampled_img(
 		if(P->m_class == ACLTY_SAMPLED_IMG
 				&& P->m_info.m_sampled_img.m_img == c_img
 				&& P->m_info.m_sampled_img.m_vme == c_vme)
-			return P->m_type_id;
+			return P->m_id;
+	}
+
+	return 0;
+}
+
+/** validate and add the capabilities an OpenCL image type needs. */
+static aclspv_bool_t s_img_caps_cl(
+		const struct aclattr_img_marker_t*	c_marker,
+		h_aclspv_ctx_t				h_ctx
+		) {
+	/** OpenCL has 1D, 2D and 3D images.  Cube, Rect, Buffer, SubpassData and
+	 * the vendor tile dimensions are shader-only.  Arrayed content is 1D or
+	 * 2D only. */
+	if(c_marker->m_dim > 2
+			|| c_marker->m_arrayed > 1
+			|| (c_marker->m_arrayed && c_marker->m_dim == 2)
+			|| c_marker->m_depth > 2
+			|| c_marker->m_ms > 1
+			|| c_marker->m_sampled != 0
+			|| c_marker->m_format != 0) {
+		err_puts("[cxtp::img] an OpenCL image type operand is out of range");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 1;
+	}
+
+	/** OpenCL C names every image access mode. */
+	if(c_marker->m_access == ACLATTR_IMG_ACCESS_NONE
+			|| c_marker->m_access > 2) {
+		err_puts("[cxtp::img] an OpenCL image needs an access qualifier");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 1;
+	}
+
+	ae2f_ifezerr(aclctx_add_capability_by_flag(
+				h_ctx, SpvCapabilityImageBasic))
+		return 1;
+
+	/** 1D images need Sampled1D; 2D and 3D are covered by ImageBasic. */
+	if(c_marker->m_dim == 0) {
+		ae2f_ifezerr(aclctx_add_capability_by_flag(
+					h_ctx, SpvCapabilitySampled1D))
+			return 1;
+	}
+
+	return 0;
+}
+
+/** find an identical OpenCL image type. */
+static aclspv_id_t s_find_img_cl(
+		const aclty_t* ae2f_restrict	c_tar,
+		h_aclspv_ctx_t			h_ctx
+		) {
+	aclspv_wrd_t i;
+
+	for(i = h_ctx->m_num_type_uniques; i --> 0;) {
+		const aclty_t* const ae2f_restrict P
+			= &__get_type_uniques(h_ctx)[i];
+
+		if(P->m_class != ACLTY_IMG_CL)
+			continue;
+
+		if(P->m_info.m_img_cl.m_sampled_type
+					!= c_tar->m_info.m_img_cl.m_sampled_type
+				|| P->m_info.m_img_cl.m_dim
+					!= c_tar->m_info.m_img_cl.m_dim
+				|| P->m_info.m_img_cl.m_depth
+					!= c_tar->m_info.m_img_cl.m_depth
+				|| P->m_info.m_img_cl.m_arrayed
+					!= c_tar->m_info.m_img_cl.m_arrayed
+				|| P->m_info.m_img_cl.m_ms
+					!= c_tar->m_info.m_img_cl.m_ms
+				|| P->m_info.m_img_cl.m_access
+					!= c_tar->m_info.m_img_cl.m_access)
+			continue;
+
+		return P->m_id;
 	}
 
 	return 0;
@@ -362,8 +438,8 @@ aclspv_id_t aclty_mk_img(
 					&h_ctx->m_section.m_types
 					, h_ctx->m_count.m_types
 					, SpvOpTypeImage
-					, ID.m_id
-					, SAMPLED
+					, aclty_type_id(ID.m_id, h_ctx)
+					, aclty_type_id(SAMPLED, h_ctx)
 					, c_marker->m_dim
 					, c_marker->m_depth
 					, c_marker->m_arrayed
@@ -377,8 +453,8 @@ aclspv_id_t aclty_mk_img(
 					&h_ctx->m_section.m_types
 					, h_ctx->m_count.m_types
 					, SpvOpTypeImage
-					, ID.m_id
-					, SAMPLED
+					, aclty_type_id(ID.m_id, h_ctx)
+					, aclty_type_id(SAMPLED, h_ctx)
 					, c_marker->m_dim
 					, c_marker->m_depth
 					, c_marker->m_arrayed
@@ -387,6 +463,83 @@ aclspv_id_t aclty_mk_img(
 					, c_marker->m_format))
 			return 0;
 	}
+
+	return ID.m_id;
+}
+
+aclspv_id_t aclty_mk_img_cl(
+		const struct aclattr_img_marker_t*	c_marker,
+		h_aclspv_ctx_t				h_ctx
+		) {
+	aclty_t		TAR;
+	aclty_id_t	SAMPLED;
+	aclspv_id_t	FOUND;
+	struct __ret	ID;
+
+	aclctx_err_check(h_ctx)
+		return 0;
+
+	ae2f_ifezerr(c_marker) {
+		err_puts("[cxtp::img] no image marker");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 0;
+	}
+
+	if(s_img_caps_cl(c_marker, h_ctx))
+		return 0;
+
+	/** OpenCL images always sample void: the image format is described by
+	 * the kernel signature and the access qualifier, not the type. */
+	SAMPLED = aclty_mk_default(ACLSPV_ID_VOID, h_ctx);
+
+	ae2f_ifezerr(SAMPLED) {
+		err_puts("[cxtp::img] no void sampled type");
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 0;
+	}
+
+	aclmemzero(&TAR, sizeof(TAR));
+
+	TAR.m_class				= ACLTY_IMG_CL;
+	TAR.m_info.m_img_cl.m_sampled_type	= SAMPLED;
+	TAR.m_info.m_img_cl.m_dim		= c_marker->m_dim;
+	TAR.m_info.m_img_cl.m_depth		= c_marker->m_depth;
+	TAR.m_info.m_img_cl.m_arrayed		= c_marker->m_arrayed;
+	TAR.m_info.m_img_cl.m_ms		= 0;
+	TAR.m_info.m_img_cl.m_access		= c_marker->m_access;
+
+	/** abstract: an image is a value, never storage. */
+	TAR.m_alignof		= 0;
+	TAR.m_sizeof.m_id	= 0;
+	aclconst_specsz_set_wrd(&TAR.m_sizeof, 0);
+	TAR.m_field0		|= ACLTY_FIELD0_NOPOD;
+
+	FOUND = s_find_img_cl(&TAR, h_ctx);
+	if(FOUND)
+		return FOUND;
+
+	ID = s_ret_new(h_ctx, &TAR, 0, 1);
+
+	ae2f_ifezerr(ID.m_id)
+		return 0;
+
+	unless(ID.m_isfirst)
+		return ID.m_id;
+
+	ae2f_ifezerr(h_ctx->m_count.m_types = aclutil_emitx_10(
+				&h_ctx->m_section.m_types
+				, h_ctx->m_count.m_types
+				, SpvOpTypeImage
+				, aclty_type_id(ID.m_id, h_ctx)
+				, aclty_type_id(SAMPLED, h_ctx)
+				, c_marker->m_dim
+				, c_marker->m_depth
+				, c_marker->m_arrayed
+				, 0		/** MS */
+				, 0		/** Sampled */
+				, 0		/** Format: Unknown */
+				, c_marker->m_access))
+		return 0;
 
 	return ID.m_id;
 }
@@ -425,7 +578,7 @@ aclspv_id_t aclty_mk_sampler(h_aclspv_ctx_t h_ctx) {
 				&h_ctx->m_section.m_types
 				, h_ctx->m_count.m_types
 				, SpvOpTypeSampler
-				, ID.m_id))
+				, aclty_type_id(ID.m_id, h_ctx)))
 		return 0;
 
 	return ID.m_id;
@@ -444,6 +597,7 @@ ae2f_ccpure aclspv_bool_t aclty_is_opaque_resource(
 
 	return p
 		? (aclspv_bool_t)(p->m_class == ACLTY_IMG
+				|| p->m_class == ACLTY_IMG_CL
 				|| p->m_class == ACLTY_SAMPLER
 				|| p->m_class == ACLTY_SAMPLED_IMG)
 		: 0;
@@ -499,8 +653,8 @@ static aclspv_id_t s_mk_wrapped_img(
 					&h_ctx->m_section.m_types
 					, h_ctx->m_count.m_types
 					, SpvOpTypeVmeImageINTEL
-					, ID.m_id
-					, c_img))
+					, aclty_type_id(ID.m_id, h_ctx)
+					, aclty_type_id(c_img, h_ctx)))
 			return 0;
 #else
 		/* unreachable: only aclty_mk_vme_img passes a nonzero c_vme, and that
@@ -513,8 +667,8 @@ static aclspv_id_t s_mk_wrapped_img(
 					&h_ctx->m_section.m_types
 					, h_ctx->m_count.m_types
 					, SpvOpTypeSampledImage
-					, ID.m_id
-					, c_img))
+					, aclty_type_id(ID.m_id, h_ctx)
+					, aclty_type_id(c_img, h_ctx)))
 			return 0;
 	}
 

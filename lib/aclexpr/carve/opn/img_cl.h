@@ -16,12 +16,20 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#ifndef	aclemit_fndeclentp_cfg_h
-#define aclemit_fndeclentp_cfg_h
+#ifndef	aclexpr_carve_opn_img_cl_h
+#define	aclexpr_carve_opn_img_cl_h
 
-#include <aclspv.h>
-#include <aclsym/entp.h>
+#include <aclexpr/carve/api.h>
 
-aclsym_entp_t aclemit_fndecl_entp_cfg(CXCursor h_parent, h_aclspv_ctx_t CTX);
+/** the OpenCL image instructions: read, write, size and the format/order
+ * queries over an `ACLTY_IMG_CL`. */
+aclspv_bool_t aclexpr_carve_opn_img_cl(
+		struct aclexpr_visit_data	ae2fcc_arg_sarr_restrict(rdwr_data, 1),
+		aclspv_wrd_t			ae2fcc_arg_sarr_restrict(rdwr_prv_idval, 1),
+		aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_prv_extra, 1),
+		aclspv_wrd_t			ae2fcc_arg_sarr_restrict(rdwr_lst_scale_buf, ACLEXPR_OPBINCFG_END + __ACLSPV_MAX_OPRND),
+		aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_lst_extra, __ACLSPV_MAX_OPRND + 1),
+		ae2f_unused acltrl_t		ae2fcc_arg_sarr_restrict(r_ltrl, 1)
+		);
 
 #endif

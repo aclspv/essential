@@ -33,6 +33,7 @@ static const char* const s_lines[] = {
 "typedef unsigned int u32;\n",
 "u32 aclspv_atom_add(u32* p, u32 s, u32 m, u32 v)\n",
 "    __attribute__((overloadable));\n",
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
 "void t(__attribute__((annotate(\"aclspv_storage_class(4)\"))) u32* w) {\n",
 "    u32 local = 0;\n",

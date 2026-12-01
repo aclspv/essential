@@ -18,6 +18,7 @@
 
 #include "./emit.h"
 #include "../common.h"
+#include <aclty.h>
 #include <ae2f/cc/assume.h>
 #include <aclutil/emitx.h>
 
@@ -41,7 +42,7 @@ aclspv_compile_t EMIT_aclcur_op1(h_aclcur_t h, h_aclspv_ctx_t h_ctx) {
 				&h_ctx->m_section.m_fnimpl
 				, h_ctx->m_count.m_fnimpl
 				, (aclspv_wrd_t)h->m_d.m_op.m_op
-				, h->m_ty
+				, aclty_type_id(h->m_ty, h_ctx)
 				, h->m_id
 				, h->m_d.m_op.m_o[0]
 				)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
@@ -63,7 +64,7 @@ aclspv_compile_t EMIT_aclcur_op2(h_aclcur_t h, h_aclspv_ctx_t h_ctx) {
 				&h_ctx->m_section.m_fnimpl
 				, h_ctx->m_count.m_fnimpl
 				, (aclspv_wrd_t)h->m_d.m_op.m_op
-				, h->m_ty
+				, aclty_type_id(h->m_ty, h_ctx)
 				, h->m_id
 				, h->m_d.m_op.m_o[0]
 				, h->m_d.m_op.m_o[1]
@@ -86,7 +87,7 @@ aclspv_compile_t EMIT_aclcur_op3(h_aclcur_t h, h_aclspv_ctx_t h_ctx) {
 				&h_ctx->m_section.m_fnimpl
 				, h_ctx->m_count.m_fnimpl
 				, (aclspv_wrd_t)h->m_d.m_op.m_op
-				, h->m_ty
+				, aclty_type_id(h->m_ty, h_ctx)
 				, h->m_id
 				, h->m_d.m_op.m_o[0]
 				, h->m_d.m_op.m_o[1]

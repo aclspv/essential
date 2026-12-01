@@ -42,14 +42,14 @@ ____
 |===
 | family | C spelling | SPIR-V type | declared by the type layer
 | f16 | `_Float16` | `OpTypeFloat 16` | `Float16` capability
-| bf16 | `__float128` + `annotate("__bf16")` | `OpTypeFloat 16 BFloat16KHR` | `BFloat16TypeKHR` capability, `SPV_KHR_bfloat16` extension
-| fp8 E4M3 | `__float128` + `annotate("__fp8_e4m3")` | `OpTypeFloat 8 Float8E4M3EXT` | `Float8EXT` capability, `SPV_EXT_float8` extension
-| fp8 E5M2 | `__float128` + `annotate("__fp8_e5m2")` | `OpTypeFloat 8 Float8E5M2EXT` | `Float8EXT` capability, `SPV_EXT_float8` extension
+| bf16 | `__float128` + `annotate("aclspv_fltalias(__bf16)")` | `OpTypeFloat 16 BFloat16KHR` | `BFloat16TypeKHR` capability, `SPV_KHR_bfloat16` extension
+| fp8 E4M3 | `__float128` + `annotate("aclspv_fltalias(__fp8_e4m3)")` | `OpTypeFloat 8 Float8E4M3EXT` | `Float8EXT` capability, `SPV_EXT_float8` extension
+| fp8 E5M2 | `__float128` + `annotate("aclspv_fltalias(__fp8_e5m2)")` | `OpTypeFloat 8 Float8E5M2EXT` | `Float8EXT` capability, `SPV_EXT_float8` extension
 |===
 
-`bf16` and `fp8` have no C keyword. They are carried by `__float128` and named by an annotation on the typedef: the type layer reads the first annotation containing `__bf16` / `__fp8_e4m3` / `__fp8_e5m2` and replaces the width and the encoding of the carrier with it. A type without such an annotation stays an unsupported 128-bit float.
+`bf16` and `fp8` have no C keyword. They are carried by `__float128` and named by `annotate("aclspv_fltalias(<alias>)")` on the typedef: the marker is exactly `aclspv_fltalias(__bf16)`, `aclspv_fltalias(__fp8_e4m3)` or `aclspv_fltalias(__fp8_e5m2)`, and the type layer replaces the width and the encoding of the carrier with it. A type without such an annotation stays an unsupported 128-bit float.
 
-* the annotation spelling also accepts `__nv_bfloat16`, and `__f8_e4m3`, `__nv_fp8_e4m3`, `__f8_e5m2`, `__nv_fp8_e5m2`.
+* the annotation spelling also accepts `aclspv_fltalias(__nv_bfloat16)`, and `aclspv_fltalias(__f8_e4m3)`, `aclspv_fltalias(__nv_fp8_e4m3)`, `aclspv_fltalias(__f8_e5m2)`, `aclspv_fltalias(__nv_fp8_e5m2)`.
 * the capability and the extension are added on first use of the type, so a module that never names an `fp8` type never declares `SPV_EXT_float8`.
 * the encoding lives in the type: an `OpFConvert` between two fp8 encodings is one instruction, and an fp8 value never decays to `f32` on its own.
 
@@ -57,9 +57,9 @@ ____
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
 <pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#d0aa68">float</span> <span style="color:#d8ccd3">f32</span><span style="color:#857780">;</span>
 <span style="color:#d0aa68;font-weight:bold">typedef</span> _Float16 <span style="color:#d0aa68">f16;</span>
-<span style="color:#d0aa68;font-weight:bold">typedef</span> <span style="color:#7ba9c4;font-weight:bold">__attribute__</span>((<span style="color:#7ba9c4;font-weight:bold">annotate</span>(<span style="color:#8fbf91">"__bf16"</span>))) __float128 <span style="color:#d0aa68">bf16;</span>
-<span style="color:#d0aa68;font-weight:bold">typedef</span> <span style="color:#7ba9c4;font-weight:bold">__attribute__</span>((<span style="color:#7ba9c4;font-weight:bold">annotate</span>(<span style="color:#8fbf91">"__fp8_e4m3"</span>))) __float128 <span style="color:#d0aa68">f8_e4m3;</span>
-<span style="color:#d0aa68;font-weight:bold">typedef</span> <span style="color:#7ba9c4;font-weight:bold">__attribute__</span>((<span style="color:#7ba9c4;font-weight:bold">annotate</span>(<span style="color:#8fbf91">"__fp8_e5m2"</span>))) __float128 <span style="color:#d0aa68">f8_e5m2;</span>
+<span style="color:#d0aa68;font-weight:bold">typedef</span> <span style="color:#7ba9c4;font-weight:bold">__attribute__</span>((<span style="color:#7ba9c4;font-weight:bold">annotate</span>(<span style="color:#8fbf91">"aclspv_fltalias(__bf16)"</span>))) __float128 <span style="color:#d0aa68">bf16;</span>
+<span style="color:#d0aa68;font-weight:bold">typedef</span> <span style="color:#7ba9c4;font-weight:bold">__attribute__</span>((<span style="color:#7ba9c4;font-weight:bold">annotate</span>(<span style="color:#8fbf91">"aclspv_fltalias(__fp8_e4m3)"</span>))) __float128 <span style="color:#d0aa68">f8_e4m3;</span>
+<span style="color:#d0aa68;font-weight:bold">typedef</span> <span style="color:#7ba9c4;font-weight:bold">__attribute__</span>((<span style="color:#7ba9c4;font-weight:bold">annotate</span>(<span style="color:#8fbf91">"aclspv_fltalias(__fp8_e5m2)"</span>))) __float128 <span style="color:#d0aa68">f8_e5m2;</span>
 
 <span style="color:#d0aa68;font-weight:bold">void</span> <span style="color:#7ba9c4;font-weight:bold">shrink(</span><span style="color:#d0aa68;font-weight:bold">f32</span>* <span style="color:#a99ba3;font-style:italic">in,</span> <span style="color:#d0aa68">f8_e4m3*</span> <span style="color:#a99ba3;font-style:italic">o4,</span> <span style="color:#d0aa68">f8_e5m2*</span> <span style="color:#a99ba3;font-style:italic">o5,</span> <span style="color:#d0aa68">f16*</span> <span style="color:#a99ba3;font-style:italic">oh,</span> <span style="color:#d0aa68">bf16*</span> <span style="color:#a99ba3;font-style:italic">ob)</span> {
         <span style="color:#6fa6a8">*</span><span style="color:#a99ba3;font-style:italic">o4 </span><span style="color:#6fa6a8">= </span>(<span style="color:#d0aa68">f8_e4m3)</span>(<span style="color:#6fa6a8">*</span><span style="color:#a99ba3;font-style:italic">in)</span>;
@@ -93,7 +93,7 @@ Every conversion is an ordinary SPIR-V conversion on the narrow type; the family
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
 <pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#d0aa68">float</span> <span style="color:#d8ccd3">f32</span><span style="color:#857780">;</span>
-<span style="color:#d0aa68;font-weight:bold">typedef</span> <span style="color:#7ba9c4;font-weight:bold">__attribute__</span>((<span style="color:#7ba9c4;font-weight:bold">annotate</span>(<span style="color:#8fbf91">"__fp8_e4m3"</span>))) __float128 <span style="color:#d0aa68">f8_e4m3;</span>
+<span style="color:#d0aa68;font-weight:bold">typedef</span> <span style="color:#7ba9c4;font-weight:bold">__attribute__</span>((<span style="color:#7ba9c4;font-weight:bold">annotate</span>(<span style="color:#8fbf91">"aclspv_fltalias(__fp8_e4m3)"</span>))) __float128 <span style="color:#d0aa68">f8_e4m3;</span>
 
 <span style="color:#7ba9c4;font-weight:bold">__attribute__</span>((<span style="color:#7ba9c4;font-weight:bold">annotate</span>(<span style="color:#8fbf91">"aclspv_execmodel(5)"</span>)))
 <span style="color:#7ba9c4;font-weight:bold">__attribute__</span>((<span style="color:#7ba9c4;font-weight:bold">annotate</span>(<span style="color:#8fbf91">"aclspv_wrkgroup_size(1,1,1)"</span>)))
@@ -127,8 +127,8 @@ A cast of a literal to a narrow float is folded on the host: the value is encode
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
-<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68;font-weight:bold">typedef</span> <span style="color:#7ba9c4;font-weight:bold">__attribute__</span>((<span style="color:#7ba9c4;font-weight:bold">annotate</span>(<span style="color:#8fbf91">"__fp8_e4m3"</span>))) __float128 <span style="color:#d0aa68">f8_e4m3;</span>
-<span style="color:#d0aa68;font-weight:bold">typedef</span> <span style="color:#7ba9c4;font-weight:bold">__attribute__</span>((<span style="color:#7ba9c4;font-weight:bold">annotate</span>(<span style="color:#8fbf91">"__fp8_e5m2"</span>))) __float128 <span style="color:#d0aa68">f8_e5m2;</span>
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68;font-weight:bold">typedef</span> <span style="color:#7ba9c4;font-weight:bold">__attribute__</span>((<span style="color:#7ba9c4;font-weight:bold">annotate</span>(<span style="color:#8fbf91">"aclspv_fltalias(__fp8_e4m3)"</span>))) __float128 <span style="color:#d0aa68">f8_e4m3;</span>
+<span style="color:#d0aa68;font-weight:bold">typedef</span> <span style="color:#7ba9c4;font-weight:bold">__attribute__</span>((<span style="color:#7ba9c4;font-weight:bold">annotate</span>(<span style="color:#8fbf91">"aclspv_fltalias(__fp8_e5m2)"</span>))) __float128 <span style="color:#d0aa68">f8_e5m2;</span>
 
 <span style="color:#d0aa68;font-weight:bold">void</span> <span style="color:#7ba9c4;font-weight:bold">literals(</span><span style="color:#d0aa68">f8_e4m3*</span> <span style="color:#a99ba3;font-style:italic">o4,</span> <span style="color:#d0aa68">f8_e5m2*</span> <span style="color:#a99ba3;font-style:italic">o5)</span> {
         <span style="color:#6fa6a8">*</span><span style="color:#a99ba3;font-style:italic">o4 </span><span style="color:#6fa6a8">= </span>(<span style="color:#d0aa68">f8_e4m3)</span><span style="color:#d99462">0.5f</span>;
@@ -167,7 +167,7 @@ A cast of a literal to a narrow float is folded on the host: the value is encode
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
-<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68;font-weight:bold">typedef</span> <span style="color:#7ba9c4;font-weight:bold">__attribute__</span>((<span style="color:#7ba9c4;font-weight:bold">annotate</span>(<span style="color:#8fbf91">"__bf16"</span>))) __float128 <span style="color:#d0aa68">bf16;</span>
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68;font-weight:bold">typedef</span> <span style="color:#7ba9c4;font-weight:bold">__attribute__</span>((<span style="color:#7ba9c4;font-weight:bold">annotate</span>(<span style="color:#8fbf91">"aclspv_fltalias(__bf16)"</span>))) __float128 <span style="color:#d0aa68">bf16;</span>
 
 <span style="color:#d0aa68;font-weight:bold">void</span> <span style="color:#7ba9c4;font-weight:bold">bf16_ops(</span><span style="color:#d0aa68">bf16*</span> <span style="color:#a99ba3;font-style:italic">a,</span> <span style="color:#d0aa68">bf16*</span> <span style="color:#a99ba3;font-style:italic">b,</span> <span style="color:#d0aa68">bf16*</span> <span style="color:#a99ba3;font-style:italic">out)</span> {
         <span style="color:#6fa6a8">*</span><span style="color:#a99ba3;font-style:italic">out </span><span style="color:#6fa6a8">= *</span><span style="color:#a99ba3;font-style:italic">a </span><span style="color:#6fa6a8">+ *</span><span style="color:#a99ba3;font-style:italic">b;</span>
@@ -180,7 +180,7 @@ the same operation on fp8 does not compile:
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
-<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68;font-weight:bold">typedef</span> <span style="color:#7ba9c4;font-weight:bold">__attribute__</span>((<span style="color:#7ba9c4;font-weight:bold">annotate</span>(<span style="color:#8fbf91">"__fp8_e4m3"</span>))) __float128 <span style="color:#d0aa68">f8_e4m3;</span>
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68;font-weight:bold">typedef</span> <span style="color:#7ba9c4;font-weight:bold">__attribute__</span>((<span style="color:#7ba9c4;font-weight:bold">annotate</span>(<span style="color:#8fbf91">"aclspv_fltalias(__fp8_e4m3)"</span>))) __float128 <span style="color:#d0aa68">f8_e4m3;</span>
 
 <span style="color:#d0aa68;font-weight:bold">void</span> <span style="color:#7ba9c4;font-weight:bold">fp8_add(</span><span style="color:#d0aa68">f8_e4m3*</span> <span style="color:#a99ba3;font-style:italic">a,</span> <span style="color:#d0aa68">f8_e4m3*</span> <span style="color:#a99ba3;font-style:italic">b,</span> <span style="color:#d0aa68">f8_e4m3*</span> <span style="color:#a99ba3;font-style:italic">out)</span> {
         <span style="color:#6fa6a8">*</span><span style="color:#a99ba3;font-style:italic">out </span><span style="color:#6fa6a8">= *</span><span style="color:#a99ba3;font-style:italic">a </span><span style="color:#6fa6a8">+ *</span><span style="color:#a99ba3;font-style:italic">b;</span>
@@ -225,6 +225,14 @@ The family is compiled in, and can be compiled out, per type. Each switch is a C
 * when a width has to be named without an encoding, 8 bits fall back to E4M3 and 16 bits to f16 (`ACLSPV_ID_F8_OR_Z`, `ACLSPV_ID_F16_OR_Z`).
 
 == Attributes
+
+[NOTE]
+====
+the input surface is common to both lanes. unless a section says otherwise,
+an attribute is available in both lanes. `Vulkan lane only` and
+`OpenCL Kernel lane only` are hard requirements: using the attribute in the
+other lane is an error. see <<EntryPoint,EntryPoint>>.
+====
 
 [quote]
 `__attribute__((ext_vector_type(a)))`
@@ -612,6 +620,8 @@ for local size might be resolved specifically. see below:
 * make a function entry point
 * only attach this on a function which returns void. others should be ignored.
 * possible inputs are defined as enum `SpvExecutionModel_` on spirv-header.
+* Requirement: in the OpenCL Kernel lane, `model` must be `Kernel(6)`.
+* Requirement: in the Vulkan lane, the shader execution models are valid.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -632,33 +642,7 @@ for local size might be resolved specifically. see below:
 </div>
 ++++
 
-entry point
-
-[quote]
-____
-is a void (void); with interface attached. +
-you can have multiple entry points in a shader. (you can have vertex & frag shader at one go!) +
-in aclang the entry point is very flexible since execution mode & objects are represented as attributes & arguments.
-____
-
-arguments
-
-[quote]
-____
-unlike normal function, arguments of entry point have different meaning. +
-for pointers with <<aclspv_storage_class,storage class>> will be a variable declared globally binded. +
-a push-constant argument is a pointer to a struct with `aclspv_storage_class(9)`: it gets its own `PushConstant` variable, so the block layout and its padding belong to that argument alone. +
-a `const` pointee marks a storage buffer or storage image `NonWritable`, so a read-only resource is usable in the vertex stage without the `vertexPipelineStoresAndAtomics` feature. +
-without `storage class` specified on pointer parameter, compiler should emit an error.
-____
-
-bindables
-
-[quote]
-____
-every entry points have its own reserved <<aclspv_set,descriptor set>>, incremented from 0. +
-from left to right, bindable arguments have its reserved <<aclspv_bind_idx,binding index>> from 0, incremented on every bindable obejcts.
-____
+entry point lowering is target-specific: see <<EntryPoint,EntryPoint>>.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -708,6 +692,11 @@ ____
 
 ==== entry point arguments
 
+[NOTE]
+====
+Requirement: Vulkan lane only.
+====
+
 [quote]
 ____
 An entry point's argument is normally a pointer, and the pointer is a storage the shader declares. +
@@ -743,6 +732,15 @@ a POINTER PARAMETER of an ordinary function must spell it too when the caller ha
 a `UniformConstant` entry-point argument spells the opaque handle directly (image / sampler / sampled image) or a fixed/runtime array of handles; a pointer to an opaque handle is refused. an `aclspv_untyped_ptr` image carrier is the descriptor-heap exception: it emits `OpUntypedVariableKHR`, not `OpVariable` + `OpLoad`.
 ____
 
+[NOTE]
+====
+Requirement: in the OpenCL Kernel lane, a real Kernel pointer argument must
+be `CrossWorkgroup`, `Workgroup` or `UniformConstant`. `StorageBuffer`,
+`Uniform`, `PushConstant`, `Input` and `Output` are refused.
+`Input(1)` together with <<aclspv_bltin,aclspv_bltin>> is the built-in
+parameter form; see <<EntryPoint,EntryPoint>>.
+====
+
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
 <pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#d0aa68">int</span> <span style="color:#d8ccd3">i32</span><span style="color:#857780">;</span>
@@ -774,6 +772,11 @@ you can typedef it.
 ++++
 
 ==== aclspv_set
+
+[NOTE]
+====
+Requirement: Vulkan lane only.
+====
 
 [quote]
 `aclspv_set(set : u32)`
@@ -807,6 +810,11 @@ you can typedef it.
 ++++
 
 ==== aclspv_bind_idx
+
+[NOTE]
+====
+Requirement: Vulkan lane only.
+====
 
 [quote]
 `aclspv_bind_idx(idx : u32)`
@@ -850,6 +858,9 @@ ____
 * `x`, `y`, `z` must be a 32-bit integer as decimal literal.
 * this attribute is ignored when its execution model is not either `Kernel(6)` or `GLCompute(5)`.
 * this attribute adds execution mode on an given entry point. to attach others, see <<aclspv_execmode,execution mode>>
+* Requirement: in the Vulkan lane, a `GLCompute` entry point must declare it.
+* Requirement: in the OpenCL Kernel lane it may be omitted; no `LocalSize`
+  execution mode is emitted then.
 
 [NOTE]
 ====
@@ -881,6 +892,10 @@ this attribute is available from spir-v version 1.2.
 * specifies the entry point's workgroup size, with not only literal, but an spec constant id.
 * to specify which is literal or specid, prefix is used.
 * this attribute adds execution mode on an given entry point. to attach others, see <<aclspv_execmode,execution mode>>
+* Requirement: in the Vulkan lane, a `GLCompute` entry point must declare a
+  workgroup size.
+* Requirement: in the OpenCL Kernel lane it may be omitted; no `LocalSize`
+  execution mode is emitted then.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -902,6 +917,11 @@ this attribute is available from spir-v version 1.2.
 ++++
 
 ==== aclspv_location
+
+[NOTE]
+====
+Requirement: Vulkan lane only.
+====
 
 [quote]
 `aclspv_location(location : u32)`
@@ -937,6 +957,11 @@ you cannot specify this with <<aclspv_bltin,aclspv_bltin>>
 ++++
 
 ==== aclspv_flat
+
+[NOTE]
+====
+Requirement: Vulkan lane only.
+====
 
 [quote]
 `aclspv_flat`
@@ -976,6 +1001,11 @@ you cannot specify this with <<aclspv_bltin,aclspv_bltin>>
 ++++
 
 ==== aclspv_noperspective
+
+[NOTE]
+====
+Requirement: Vulkan lane only.
+====
 
 [quote]
 `aclspv_noperspective`
@@ -1105,6 +1135,11 @@ ____
 
 ==== aclspv_mat_coop
 
+[NOTE]
+====
+Requirement: Vulkan lane only. cooperative matrices require the Vulkan memory model.
+====
+
 [quote]
 `aclspv_mat_coop(scope: u32, use: u32)`
 
@@ -1187,6 +1222,13 @@ a named barrier needs SPIR-V 1.1 or later: `NamedBarrier` is missing before it. 
 
 ==== aclspv_img
 
+[NOTE]
+====
+Requirement: the Vulkan lane uses the operands as written.
+
+Requirement: the OpenCL Kernel lane fixes the Sampled Type to `void`, `sampled` to 0, `ms` to 0 and `format` to Unknown, and requires an access qualifier.
+====
+
 [quote]
 `aclspv_img(dim, depth, arrayed, ms, sampled, format, access)`
 
@@ -1202,6 +1244,7 @@ struct { f32 m_sampled[1][1]; } aclspv_img2d;
 the member is never emitted as `OpTypeStruct`; the type builder reads its innermost element type as the SPIR-V Sampled Type.
 * the array rank is the COORDINATE ARITY, not `dim` on its own: `1D`=1, `2D`=2, `3D`=3, `Cube`=3, `Rect`=2, `Buffer`=1, `SubpassData`=2, plus one when `arrayed` is set. the extents are ignored. a rank that disagrees with `dim`/`arrayed` is refused.
 * `dim` values follow `SpvDim_` (0=`1D`, 1=`2D`, 2=`3D`, 3=`Cube`, 4=`Rect`, 5=`Buffer`, 6=`SubpassData`, 4173=`TileImageDataEXT`). `depth` is 0/1/2, `arrayed` and `ms` are 0/1, `sampled` is 0/1/2, `format` follows `SpvImageFormat_`, and `access` follows `SpvAccessQualifier_`; `-1` omits the optional access qualifier.
+* in the OpenCL Kernel lane, the carrier's element type is ignored: the Sampled Type is always `void`. the image is a Kernel argument by value, not a pointer. `dim` is 1D/2D/3D; `Cube`, `Rect`, `Buffer`, `SubpassData` and `TileImageDataEXT` are refused. `arrayed` is 0/1 and is allowed only for 1D/2D; `ms` and `sampled` must be 0, `format` must be Unknown, and `access` is required: 0 read-only, 1 write-only, 2 read-write. `-1` is refused in this lane.
 * `Dim=TileImageDataEXT` is the EXT tile image: it needs `SPV_EXT_shader_tile_image` and `TileImageColorReadAccessEXT`, and its carrier uses rank 2.
 * the type is OPAQUE and unsized: zero size, no alignment, and never in memory. it lives in SSA, or behind a `UniformConstant` pointer.
 * dimension/format capabilities are emitted with the type on first use, not when the c typedef is merely parsed.
@@ -1212,6 +1255,13 @@ the member is never emitted as `OpTypeStruct`; the type builder reads its innerm
 * the type has no C size: `sizeof` of an opaque type evaluates to the signed `-1` sentinel, and pointer arithmetic on it is refused. `sizeof` of any other type is still unsupported.
 
 ==== aclspv_sampler
+
+[NOTE]
+====
+Requirement: in the Vulkan lane the sampler is a `UniformConstant` handle.
+
+Requirement: in the OpenCL Kernel lane it is a Kernel argument by value.
+====
 
 [quote]
 `aclspv_sampler`
@@ -1224,9 +1274,17 @@ the member is never emitted as `OpTypeStruct`; the type builder reads its innerm
 typedef __attribute__((annotate("aclspv_sampler"))) void* aclspv_sampler;
 ----
 +
-the marker — not the pointer shape — is what makes the type. it is unsized and lives only in SSA or behind a `UniformConstant` pointer.
+the marker — not the pointer shape — is what makes the type. it is unsized and lives only in SSA: behind a `UniformConstant` pointer in the Vulkan lane, or as a by-value Kernel argument in the OpenCL Kernel lane.
 
 ==== aclspv_sampled_img
+
+[NOTE]
+====
+Requirement: both lanes may build the type. the OpenCL Kernel lane accepts
+only <<aclspv_img_sample_explicit_lod,`aclspv_img_sample_explicit_lod`>> on
+it; the implicit, dref/proj, fetch, gather and query-lod forms remain
+Vulkan-only.
+====
 
 [quote]
 `aclspv_sampled_img`
@@ -1240,10 +1298,15 @@ typedef __attribute__((annotate("aclspv_sampled_img")))
 struct { aclspv_img2d m_img; } aclspv_sampled_img2d;
 ----
 +
-the image member's type is the type the sampled image wraps. a storage image (`sampled=2`) cannot be wrapped.
-* it is unsized, and is the operand of the sampling/gather instructions; <<aclspv_img_builtins,aclspv_img_sampled>> makes one from an image and a sampler.
+the image member's type is the type the sampled image wraps. a Vulkan storage image (`sampled=2`) and an OpenCL write-only image cannot be wrapped.
+* it is unsized, and is the operand of the sampling/gather instructions; <<aclspv_img_builtins,aclspv_img_sampled>> makes one from an image and a sampler. in the OpenCL Kernel lane only explicit-Lod sampling is lowered.
 
 ==== aclspv_vme_img (type marker)
+
+[NOTE]
+====
+Requirement: Vulkan lane only.
+====
 
 [quote]
 `aclspv_vme_img`
@@ -1264,6 +1327,11 @@ only in SSA.
   missing one is a hard rejection at the use.
 
 ==== aclspv_untyped_ptr (type marker)
+
+[NOTE]
+====
+Requirement: Vulkan lane only.
+====
 
 [quote]
 `aclspv_untyped_ptr(storage_class)`
@@ -1322,6 +1390,27 @@ you cannot specify this with <<aclspv_location,aclspv_location>>
 
 * specify an interface variable (input | output) is builtin variable.
 * see https://registry.khronos.org/SPIR-V/specs/unified1/SPIRV.html#BuiltIn
+* Requirement: the Vulkan lane accepts `Input` and `Output` interface built-ins.
+* Requirement: the OpenCL Kernel lane accepts `Input` only; `Output` is
+  refused. a runtime built-in is a source parameter and is not a host kernel
+  argument.
+* Requirement: `WorkgroupSize` is a value parameter, not a pointer; see
+  <<EntryPoint,EntryPoint>>. its values come from
+  <<aclspv_wrkgroup_size,aclspv_wrkgroup_size>>, `aclspv_wrkgroup_size_id`, or
+  an `aclspv_execmode3(17, ...)` LocalSize.
+* Requirement: `EnqueuedWorkgroupSize` and the subgroup built-ins
+  (`SubgroupSize`, `SubgroupMaxSize`, `NumSubgroups`, `NumEnqueuedSubgroups`,
+  `SubgroupId`, `SubgroupLocalInvocationId`) require OpenCL 2.0.
+
+[NOTE]
+====
+the compiler does not check a built-in parameter's declared type against the
+`BuiltIn` enum. a runtime built-in must be declared with the type the
+consumer expects (`vec3<size_t>` for `GlobalInvocationId`, `size_t` for
+`GlobalLinearId`, `u32` for `WorkDim`, and so on), but that match is the
+caller's responsibility. a mismatch may be accepted here and rejected by the
+consumer or the validator.
+====
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -1348,6 +1437,105 @@ you cannot specify this with <<aclspv_location,aclspv_location>>
 <span style="color:#857780">)</span> <span style="color:#857780">{</span> <span style="color:#c47791;font-weight:bold">return</span><span style="color:#857780">;</span> <span style="color:#857780">}</span></pre>
 </div>
 ++++
+
+== MemoryModel
+
+the memory model is module-wide. it distinguishes the two entry-point lanes:
+
+* `OpenCL` uses the OpenCL Kernel lane.
+* `Simple`, `GLSL450` and `Vulkan` use the Vulkan/shader lane.
+
+== AddressingModel
+
+the addressing model is module-wide.
+
+* the Vulkan/shader lane uses `Logical` or `PhysicalStorageBuffer64`.
+* the OpenCL Kernel lane uses `Physical32` or `Physical64`.
+* `Simple` and `GLSL450` use `Logical`.
+
+the addressing model and the memory model are a pair; the lane rules above
+describe which pairs are valid.
+
+== EntryPoint
+
+[quote]
+____
+an entry point is a void function carrying `aclspv_execmodel(N)`. a module may
+carry several entry points. the context's memory model selects the lowering
+lane: `OpenCL` uses the Kernel lane, every other memory model uses the
+Vulkan/shader lane.
+____
+
+=== Vulkan
+
+[quote]
+____
+is a void (void); with interface attached. +
+you can have multiple entry points in a shader. (you can have vertex & frag shader at one go!) +
+in aclang the entry point is very flexible since execution mode & objects are represented as attributes & arguments.
+____
+
+arguments
+
+[quote]
+____
+unlike normal function, arguments of entry point have different meaning. +
+for pointers with <<aclspv_storage_class,storage class>> will be a variable declared globally binded. +
+a push-constant argument is a pointer to a struct with `aclspv_storage_class(9)`: it gets its own `PushConstant` variable, so the block layout and its padding belong to that argument alone. +
+a `const` pointee marks a storage buffer or storage image `NonWritable`, so a read-only resource is usable in the vertex stage without the `vertexPipelineStoresAndAtomics` feature. +
+without `storage class` specified on pointer parameter, compiler should emit an error.
+____
+
+bindables
+
+[quote]
+____
+every entry points have its own reserved <<aclspv_set,descriptor set>>, incremented from 0. +
+from left to right, bindable arguments have its reserved <<aclspv_bind_idx,binding index>> from 0, incremented on every bindable obejcts.
+____
+
+see <<entry point arguments,entry point arguments>> for the block/array shape
+of the pointer arguments.
+
+=== OpenCL
+
+the OpenCL lane uses the `Kernel` execution model only.
+
+* the C parameters are the host kernel arguments, in source order. a real
+  argument becomes an `OpFunctionParameter` and its type is carried by the
+  `OpTypeFunction`.
+* by-value scalar, vector and struct arguments are kernel arguments. they are
+  seeded into `Function` storage, so the body can read, write or take their
+  address with the ordinary register rules.
+* a pointer argument must be `CrossWorkgroup`, `Workgroup` or
+  `UniformConstant`. `StorageBuffer`, `Uniform`, `PushConstant`, `Input` and
+  `Output` are not Kernel argument pointer storage classes.
+* a pointer argument without `aclspv_storage_class` is a hard error.
+* there are no descriptor sets, bindings, push constants or block wrappers for
+  Kernel arguments.
+* a built-in parameter uses `aclspv_storage_class(1)` with `aclspv_bltin(N)`.
+  it is a source-level parameter but not an `OpFunctionParameter` and not a
+  host kernel argument. it is emitted as one module-scope `Input` variable
+  with a `BuiltIn` decoration, and its id is listed in `OpEntryPoint`.
+  `Output` built-ins are refused. the runtime built-ins are
+  `GlobalInvocationId`, `LocalInvocationId`, `GlobalSize`, `NumWorkgroups`,
+  `WorkgroupId`, `GlobalOffset`, `WorkDim`, `GlobalLinearId` and
+  `LocalInvocationIndex`. from OpenCL 2.0, `EnqueuedWorkgroupSize` and the
+  subgroup built-ins `SubgroupSize`, `SubgroupMaxSize`, `NumSubgroups`,
+  `NumEnqueuedSubgroups`, `SubgroupId` and `SubgroupLocalInvocationId` are also
+  available.
+* `WorkgroupSize` (BuiltIn 25) is a constant, not an `Input` variable. it is
+  written as a `vec3<size_t>` value parameter. its values come from an
+  explicit `aclspv_wrkgroup_size` / `aclspv_wrkgroup_size_id`, or from an
+  `aclspv_execmode3(17, ...)` LocalSize; the compiler emits a
+  `BuiltIn WorkgroupSize` constant composite and does not list it in
+  `OpEntryPoint`. a write or an address-of uses the ordinary by-value
+  `Function` variable path.
+* a Kernel may omit its workgroup size. in that case no `LocalSize` execution
+  mode is emitted. there is no implicit `LocalSize 1 1 1`.
+* see <<opencl-exclusions,OpenCL exclusions>> for the constructs this lane
+  intentionally refuses.
+
 
 == LoweredFunctions
 
@@ -1759,6 +1947,11 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 * emits `OpControlBarrier`.
 * every argument is a CONSTANT: a scope or a semantics mask, never a value. an argument that does not fold to a word-sized non-negative integer is a rejection.
 * the numbers are the spir-v `Scope` and `Memory Semantics` values, so the declaration says nothing this compiler has to interpret.
+* Requirement: in the OpenCL Kernel lane, `exec_scope` must be `Workgroup`.
+  In OpenCL 1.2, `mem_scope` must be `Workgroup` and `mem_semantics` must be
+  SequentiallyConsistent. From OpenCL 2.0, `mem_scope` may also be
+  `CrossDevice`, `Device`, `Subgroup` (2.1+) or `Invocation`, and the order
+  may be Relaxed, Acquire, Release, AcquireRelease or SequentiallyConsistent.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -1781,6 +1974,7 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 * it is a statement and returns no value.
 * the module gains `OpCapability SplitBarrierEXT` and `OpExtension "SPV_EXT_split_barrier"` on first use, unless the caller owns capabilities and extensions itself.
 * `SplitBarrierEXT` needs no special version: the extension is written against SPIR-V 1.0.
+* Requirement: the OpenCL Kernel lane does not accept the split barrier.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -1803,6 +1997,7 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 * it is a statement and returns no value.
 * the module gains `OpCapability SplitBarrierEXT` and `OpExtension "SPV_EXT_split_barrier"` on first use, unless the caller owns capabilities and extensions itself.
 * `SplitBarrierEXT` needs no special version: the extension is written against SPIR-V 1.0.
+* Requirement: the OpenCL Kernel lane does not accept the split barrier.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -1820,6 +2015,9 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 
 * emits `OpMemoryBarrier`: the ordering without the control transfer.
 * every argument is a CONSTANT, exactly as <<aclspv_ctlbar,aclspv_ctlbar>> takes them.
+* Requirement: in the OpenCL Kernel lane, OpenCL 1.2 requires `Workgroup`
+  memory scope and SequentiallyConsistent order. From OpenCL 2.0 the same
+  scope and order choices as <<aclspv_ctlbar,aclspv_ctlbar>> apply.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -1909,10 +2107,15 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 
 * the POINTER is the first argument: any pointer VALUE (`&x`, the address of `w[i]`, a pointer parameter) that points to a scalar. the instruction's Result Type is the pointee type.
 * an `aclspv_untyped_ptr` value is also accepted: its pointee type comes from the value-level data type, which the untyped access chains and the untyped image texel pointer record.
-* the pointer must name a storage class the SPIR-V environment allows atomics on: `Workgroup`, `StorageBuffer`, `Uniform`, `Image` and `PhysicalStorageBuffer` are the usual ones. `Function` and `Private` are refused under the Shader capability — the universal validation rules and Vulkan both forbid them — while the OpenCL memory model is exempt.
-* the scope and memory-semantics arguments are CONSTANTS, exactly as the barriers take theirs. they follow the pointer in SPIR-V operand order: Pointer, Scope, Memory Semantics, [Unequal Memory Semantics,] Value(s). their numbering belongs to the memory model, and the validity of the ordering bits is the caller's, like a barrier's.
+* the pointer must name a storage class the SPIR-V environment allows atomics on: `Workgroup`, `StorageBuffer`, `Uniform`, `Image` and `PhysicalStorageBuffer` are the usual ones. `Function` and `Private` are refused under the Shader capability — the universal validation rules and Vulkan both forbid them — while the OpenCL Kernel lane allows `Function`, `Workgroup` and `CrossWorkgroup` and refuses `Private`.
+* Requirement: in the OpenCL Kernel lane, the pointee must be a 32-bit integer and the pointer must name `Function`, `Workgroup` or `CrossWorkgroup` storage. floating-point, 16-bit, 64-bit and vendor atomics are refused. a 64-bit atomic is not available here either: the OpenCL environment validation rules keep atomic Result Type and Value at 32-bit integers in every OpenCL version (1.2 through 3.0), and `Int64Atomics` is not an allowed capability.
+* Requirement: in the OpenCL Kernel lane, OpenCL 1.2 requires Device scope and
+  Relaxed order. From OpenCL 2.0 the scope may be `CrossDevice`, `Device`,
+  `Workgroup` or `Subgroup` (2.1+), and the order may be Relaxed, Acquire,
+  Release, AcquireRelease or SequentiallyConsistent.
+* the scope and memory-semantics arguments are CONSTANTS, exactly as the barriers take theirs. they follow the pointer in SPIR-V operand order: Pointer, Scope, Memory Semantics, [Unequal Memory Semantics,] Value(s). their numbering belongs to the memory model. in the Vulkan lane the validity of the ordering bits is the caller's, like a barrier's; the OpenCL lane validates its version rules above.
 * in the Vulkan environment a non-`Relaxed` memory order must also set at least one storage-class semantics bit — `UniformMemory`, `WorkgroupMemory`, `ImageMemory` or `OutputMemory` — or `spirv-val` rejects the module. a Workgroup atomic therefore spells `8 | 0x100` for acquire-release, not `8`.
-* integer atomics accept 16-, 32- and 64-bit scalars. a 64-bit integer atomic adds `OpCapability Int64Atomics`; `Int64` is added when the 64-bit type is made.
+* in the Vulkan lane, integer atomics accept 16-, 32- and 64-bit scalars. a 64-bit integer atomic adds `OpCapability Int64Atomics`; `Int64` is added when the 64-bit type is made.
 * a 16-bit integer atomic is the Intel vendor extension: it needs `SPV_INTEL_16bit_atomics`, plus `Int16AtomicsINTEL` for the arithmetic forms or `AtomicInt16CompareExchangeINTEL` for compare-exchange. these are NEVER added by the compiler: the caller declares them first, and a missing one is a hard rejection. the build must also enable `ACLSPV_SUPPORT_INTEL` (off by default; `-DACLSPV_SUPPORT_INTEL=1`) and the context must opt in with `ACLSPV_CTX_FLAG0_VENDOR_INTEL`.
 * `load`, `store` and `exchange` accept `f16`, `f32` and `f64`. `f16` needs `OpCapability Float16`, which the type layer adds when the type is made.
 * `add`, `min` and `max` on a float emit the extension form. `aclspv_atom_add` adds `SPV_EXT_shader_atomic_float_add` and `AtomicFloat32AddEXT` / `AtomicFloat64AddEXT`; on `f16` it adds `SPV_EXT_shader_atomic_float16_add` and `AtomicFloat16AddEXT`. `min` / `max` add `SPV_EXT_shader_atomic_float_min_max` and the width's `AtomicFloat16MinMaxEXT` / `AtomicFloat32MinMaxEXT` / `AtomicFloat64MinMaxEXT`, on first use.
@@ -1937,6 +2140,32 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 
 [[aclspv_img_builtins]]
 === aclspv_img
+
+[NOTE]
+====
+Requirement: this instruction family is available in the Vulkan lane, except
+for the instructions that explicitly say they require the Kernel capability.
+
+Requirement: the OpenCL Kernel lane accepts `aclspv_img_read`,
+`aclspv_img_write`, `aclspv_img_query_size`, `aclspv_img_query_levels`,
+`aclspv_img_query_format`, `aclspv_img_query_order`, `aclspv_img_query_size_lod`,
+`aclspv_img_sampled`,
+`aclspv_img_from_sampled` and `aclspv_img_sample_explicit_lod` on an OpenCL
+image type. `aclspv_img_query_levels` requires OpenCL 2.0; the others are
+available from OpenCL 1.2. The implicit, fetch, gather, query-lod, sparse,
+texel-pointer image forms are shader-only and refuse it. vendor image
+instructions are available only when their build switch and context vendor
+flag are both set; they reuse the existing vendor image lowering.
+`aclspv_img_query_samples` is not accepted: the OpenCL image type has `ms=0`,
+and the instruction requires a multisampled image.
+
+Requirement: in the OpenCL Kernel lane image read/write accepts only
+`SignExtend` and `ZeroExtend`; `aclspv_img_sample_explicit_lod` requires `Lod`
+and accepts no other bit except the two extend bits. the extend bits are
+SPIR-V 1.4 operands, so a SPIR-V 1.0-1.3 module carries `Lod` alone. `Offset`
+and `ConstOffset` are refused because the OpenCL environment does not allow
+them on this image type.
+====
 
 image handles live in `UniformConstant`. an entry-point argument spells the
 handle DIRECTLY, not a pointer to it; a fixed array of handles is a descriptor
@@ -2121,7 +2350,7 @@ core instructions.
 [quote]
 `aclspv_img_query_size_lod(image, lod)`
 
-* emits `OpImageQuerySizeLod`; adds `ImageQuery`.
+* emits `OpImageQuerySizeLod`; the Vulkan lane adds `ImageQuery`, the OpenCL Kernel lane uses `Kernel`.
 
 ===== aclspv_img_query_size
 
@@ -2773,6 +3002,10 @@ the shader-friendly family is <<aclspv_subgrp,`aclspv_subgrp_*`>>, the non-unifo
 
 * emits the SPIR-V "Non-Uniform Instructions": `OpGroupNonUniformElect` and its siblings. the argument order is the SPIR-V operand order, so `Execution` — the scope — comes first and `Operation` second; the two exceptions are `quad_all` / `quad_any`, which act on the implicit quad and take no scope, and `partition`, which takes only its value.
 * `GroupNonUniform` is introduced in SPIR-V 1.3 and every subclass lists it as a prerequisite, so the module gains it together with the subclass the instruction needs, and the version must be 1.3 or later. a module the compiler builds at 1.0 refuses the call rather than emitting it.
+* Requirement: the OpenCL Kernel lane accepts this non-uniform family only
+  from OpenCL 3.0, where a SPIR-V 1.3 module is allowed. below 3.0 the
+  environment is SPIR-V 1.0; use the uniform
+  <<aclspv_grp,`aclspv_grp_*`>> forms.
 * the subclass capability is the instruction's: `GroupNonUniformVote` for `all` / `any` / `all_equal`, `GroupNonUniformBallot` for the ballot family, `GroupNonUniformShuffle` for `shuffle` / `shuffle_xor`, `GroupNonUniformShuffleRelative` for `shuffle_up` / `shuffle_down`, `GroupNonUniformQuad` for the quad forms, and `GroupNonUniformArithmetic` (or `GroupNonUniformClustered`) for the arithmetic, bitwise and logical forms.
 * the RESULT is fixed by the instruction: a scalar `bool` for `elect`, the votes and the ballot extraction; a four-component 32-bit vector for `ballot`; a 32-bit integer for `ballot_bit_count` and the two bit searches; and the value operand's own type for everything else. a declaration that says otherwise is refused.
 * `operation` is a LITERAL, `SpvGroupOperation`: `0` reduce, `1` inclusive scan, `2` exclusive scan, `3` clustered reduce, and `6` / `7` / `8` for the partitioned forms of `SPV_EXT_shader_subgroup_partitioned`.
@@ -3118,6 +3351,36 @@ Some statements / extensions may not be planned to be supported for now.
 * a component conversion that changes only the SIGNEDNESS of an integer cooperative matrix AND moves its `Use` (or transposes): `OpBitcast` carries the signedness change, and it is not one of the conversions <<aclspv_matcvrt,`aclspv_matcvrt`>> relaxes — the tile keeps its `Use`. a signedness change of one width with the `Use` in place IS allowed.
 * `bf16` and `fp8` block-scope variables: those types exist as parameters, pointees, function results and expression values, see <<narrow-float,narrow float types>>.
 * arithmetic, comparison and math on `fp8`: the encodings define no such instructions, see <<narrow-float,narrow float types>>.
+
+[[opencl-exclusions]]
+=== OpenCL exclusions
+
+these are deliberate exclusions, not missing lowering:
+
+* 64-bit atomics. every OpenCL version keeps atomic `Result Type` and `Value`
+  at 32-bit integers, and `Int64Atomics` is not an allowed capability.
+* `aclspv_img_query_samples`. an OpenCL image has `ms=0`, while the
+  instruction requires a multisampled image.
+* the sampling family except `aclspv_img_sample_explicit_lod`:
+  `aclspv_img_sample_implicit_lod`, the dref/proj forms, `aclspv_img_fetch`,
+  `aclspv_img_gather` and `aclspv_img_query_lod`. the implicit and dref/proj
+  forms require the Shader capability, which OpenCL Full Profile does not
+  allow; fetch and gather do too.
+* OpenCL `Dim=Cube`, `Dim=Rect`, `Dim=Buffer`, `Dim=SubpassData` and the
+  vendor tile dimensions. only 1D, 2D and 3D are OpenCL image dimensions, and
+  `arrayed` is 1D/2D only.
+* sparse image instructions: `SparseResidency` requires the `Shader`
+  capability.
+* texel-pointer instructions: they require a pointer-to-image operand, while
+  an OpenCL Kernel image argument is by value.
+* `ImageOperands` other than `SignExtend` / `ZeroExtend` on OpenCL image
+  read/write, or other than `Lod` (plus the SPIR-V 1.4 extend bits) on
+  explicit-Lod sampling. `Offset` needs `ImageGatherExtended`, which requires
+  `Shader`; `ConstOffset` is explicitly forbidden by the OpenCL environment.
+* non-uniform subgroup instructions below OpenCL 3.0. they need a SPIR-V 1.3
+  module, and the pre-3.0 OpenCL environment is SPIR-V 1.0.
+* built-in parameter type checking. the caller is responsible for matching the
+  declared type to the `BuiltIn` enum; see <<aclspv_bltin,aclspv_bltin>>.
 
 [[restriction-c]]
 === C features

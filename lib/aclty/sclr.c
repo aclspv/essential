@@ -308,6 +308,21 @@ ae2f_ccconst aclspv_uiter_t aclty_get_sclr_width(const aclty_sclr_t c_id_default
 	ae2f_unreachable();
 }
 
+/** OpenCL has one OpTypeInt per width: the signed and unsigned names share
+ * the unsigned declaration. the semantic signed id stays distinct so the
+ * instruction selection keeps choosing OpSDiv / OpSLessThan. */
+static aclspv_id_t s_mk_sclr_ocl(
+		const aclspv_id_t	c_unsigned,
+		const aclspv_id_t	c_signed,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	ae2f_ifezerr(aclty_mk_default(c_unsigned, h_ctx))
+		return 0;
+
+	h_ctx->m_id_defaults[c_signed] = c_signed;
+	return c_signed;
+}
+
 aclspv_id_t aclty_mk_default(
 		const aclty_default_t	c_id_default,
 		h_aclspv_ctx_t	h_ctx
@@ -320,6 +335,28 @@ aclspv_id_t aclty_mk_default(
 
 	if(h_ctx->m_id_defaults[c_id_default])
 		return c_id_default;
+
+	if(h_ctx->m_usrcfg.m_mdl_mem == (aclspv_wrd_t)SpvMemoryModelOpenCL) {
+		switch(c_id_default) {
+			case ACLSPV_ID_I8:
+				return s_mk_sclr_ocl(ACLSPV_ID_U8, ACLSPV_ID_I8, h_ctx);
+			case ACLSPV_ID_I16:
+				return s_mk_sclr_ocl(ACLSPV_ID_U16, ACLSPV_ID_I16, h_ctx);
+			case ACLSPV_ID_I32:
+				return s_mk_sclr_ocl(ACLSPV_ID_U32, ACLSPV_ID_I32, h_ctx);
+			case ACLSPV_ID_I64:
+				return s_mk_sclr_ocl(ACLSPV_ID_U64, ACLSPV_ID_I64, h_ctx);
+
+			case ACLSPV_ID_U8:
+			case ACLSPV_ID_U16:
+			case ACLSPV_ID_U32:
+			case ACLSPV_ID_U64:
+			case ACLSPV_ID_BOOL:
+			case ACLSPV_ID_VOID:
+			default:
+				break;
+		}
+	}
 
 #define CTX		h_ctx
 #define	ret_count	h_ctx->m_count.m_types

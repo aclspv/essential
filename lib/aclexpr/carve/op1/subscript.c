@@ -26,6 +26,7 @@
 #include <aclcur/common.h>
 #include <aclcur/op.h>
 #include <aclcur/reg/view.h>
+#include <aclcur/load.h>
 #include <aclcur/opX.h>
 
 /** capture the children of a subscript: the array, then the index. */
@@ -1523,8 +1524,10 @@ aclspv_bool_t aclexpr_carve2_subscript(
 		aclspv_id_t	VEC_VAL;
 		aclspv_id_t	ELEM_VAL;
 
-		/** resolve the vector register to its value. */
-		ae2f_ifezerr(VEC_VAL = aclexpr_ptrval(REG, CTX(rdwr_data)))
+		/** resolve the vector register to its value. a view / ghost names
+		 * an address, so this must LOAD the vector, not hand the address to
+		 * OpVectorExtractDynamic. */
+		ae2f_ifezerr(VEC_VAL = aclcur_load_reg(REG, CTX(rdwr_data), 0))
 			return ACLEXPR_CARVE_NO;
 
 		/** `&v[i]`: the address-of wants the element's ADDRESS, not
@@ -1889,8 +1892,10 @@ aclspv_bool_t aclexpr_carve2_subscriptwrite(
 		aclspv_id_t	VEC_VAL;
 		aclspv_id_t	NEW_VEC;
 
-		/** resolve the vector register to its value. */
-		ae2f_ifezerr(VEC_VAL = aclexpr_ptrval(REG, CTX(rdwr_data)))
+		/** resolve the vector register to its value. a view / ghost names
+		 * an address, so this must LOAD the vector, not hand the address to
+		 * OpVectorExtractDynamic. */
+		ae2f_ifezerr(VEC_VAL = aclcur_load_reg(REG, CTX(rdwr_data), 0))
 			return ACLEXPR_CARVE_NO;
 
 		/** the component must already have the element type. */

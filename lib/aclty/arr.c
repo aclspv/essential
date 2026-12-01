@@ -270,7 +270,7 @@ aclty_t* aclty_build_arr(
 					, h_ctx->m_count.m_types
 					, SpvOpTypeArray
 					, rdwr_arr->m_type_id
-					, rdwr_arr->m_info.m_arr.m_type
+					, aclty_type_id(rdwr_arr->m_info.m_arr.m_type, h_ctx)
 					, rdwr_arr->m_info.m_arr.m_num.m_id
 					)) return 0;
 	} else {
@@ -301,7 +301,7 @@ aclty_t* aclty_build_arr(
 					, h_ctx->m_count.m_types
 					, SpvOpTypeRuntimeArray
 					, rdwr_arr->m_type_id
-					, rdwr_arr->m_info.m_arr.m_type
+					, aclty_type_id(rdwr_arr->m_info.m_arr.m_type, h_ctx)
 					)) return 0;
 
 		rdwr_arr->m_field0 |= ACLTY_FIELD0_RUNTIME_ARRAY;

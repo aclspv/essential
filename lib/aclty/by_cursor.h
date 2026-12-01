@@ -62,6 +62,11 @@ typedef struct {
 	 * `ACLSPV_LAYOUT_MAX` means "use the context default"
 	 * (`aclty_mk_by_default_default`). */
 	aclty_layout_t		m_layout;
+
+	/** the target memory model the type is built FOR. `SpvMemoryModelMax`
+	 * means "inherit from h_ctx". OpenCL canonicalises the integer type ids;
+	 * the other models keep the identity mapping. */
+	aclspv_wrd_t		m_mdl_mem;
 } aclty_mk_by_cursor_default_t;
 
 /** the default (and initial) `aclty_mk_by_cursor_default_t` for h_ctx.

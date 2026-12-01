@@ -91,7 +91,7 @@ ae2f_MAC((L, )) aclemit_body_vardecl(const CXCursor h_cur, aclemit_body_t& rdwr_
 	aclspv_id_t		L$$REG = 0;
 	aclspv_id_t		L$$INIT = 0;
 	aclspv_bool_t		L$$CONSTRUCTED = 0;
-	const CXType	L$$TYPE = clang_getCanonicalType(clang_getCursorType(h_cur));
+	const CXType	L$$TYPE = clang_getCursorType(h_cur);
 	(rdwr_body).m_vid = 0;
 
 	L$$LITERAL.m_api_uintmax = 0;

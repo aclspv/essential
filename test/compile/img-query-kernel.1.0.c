@@ -29,7 +29,7 @@
 static const char* const s_lines[] = {
 "typedef unsigned int u32;\n",
 "typedef float f32;\n",
-"typedef __attribute__((annotate(\"aclspv_img(1, 0, 0, 0, 1, 0, -1)\")))\n",
+"typedef __attribute__((annotate(\"aclspv_img(1, 0, 0, 0, 0, 0, 0)\")))\n",
 "struct { f32 m_sampled[1][1]; } aclspv_img2d;\n",
 "u32 aclspv_img_query_format(aclspv_img2d);\n",
 "u32 aclspv_img_query_order(aclspv_img2d);\n",
@@ -86,6 +86,7 @@ int main(void) {
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0 = ACLSPV_CTX_FLAG0_SYMBOL;
 	usrcfg.m_mdl_mem = SpvMemoryModelOpenCL;
+	usrcfg.m_mdl_addr = SpvAddressingModelPhysical64;
 
 	if(aclspv_init_ctx(&CTX, &usrcfg)) {
 		fputs("[img-query-kernel] init failed\n", stderr);

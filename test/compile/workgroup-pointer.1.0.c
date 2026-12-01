@@ -55,6 +55,7 @@
  * */
 static const char s_src_wgptr[] =
 "typedef unsigned int u32;\n"
+"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n"
 "__attribute__((annotate(\"aclspv_execmodel(5)\")))\n"
 "void t_wg(u32* w __attribute__((annotate(\"aclspv_storage_class(4)\")))) {\n"
 "    *w = 7;\n"

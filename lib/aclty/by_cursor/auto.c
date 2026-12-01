@@ -30,13 +30,13 @@ aclty_mk_by_cursor_default_t ae2f_ccpure aclty_mk_by_default_default(
 		) {
 	aclty_mk_by_cursor_default_t R;
 
-	/** a context-specific default would be read from h_ctx here. there is
-	 * none yet, so std430 is the answer the compiler has always used. this
-	 * is a value to START from, never one to impose on a caller. */
-	(void)h_ctx;
-
+	/** a context-specific default is read from h_ctx here. this is a value
+	 * to START from, never one to impose on a caller. */
 	R.m_storage_class	= SpvStorageClassMax;
 	R.m_layout		= ACLSPV_LAYOUT_STD430;
+	R.m_mdl_mem		= h_ctx
+		? h_ctx->m_usrcfg.m_mdl_mem
+		: (aclspv_wrd_t)SpvMemoryModelMax;
 
 	return R;
 }

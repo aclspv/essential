@@ -383,6 +383,27 @@ static aclspv_compile_t	s_id_ptr(
 	return ACLSPV_COMPILE_OK;
 }
 
+/** storage class of the pointer a load/store memory operand names. an
+ * OpAccessChain / parameter / register node carries its pointer type in
+ * m_ty. */
+static enum SpvStorageClass_ s_ptr_storage(
+		const aclspv_id_t	c_ptr,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	h_aclcur_t p = aclcur_get_node(c_ptr, h_ctx);
+	const aclty_t* ae2f_restrict p_ty;
+
+	if(!p || !p->m_ty)
+		return SpvStorageClassMax;
+
+	p_ty = aclty_find(p->m_ty, h_ctx);
+
+	if(!p_ty || p_ty->m_class != ACLTY_PTR)
+		return SpvStorageClassMax;
+
+	return (enum SpvStorageClass_)p_ty->m_info.m_ptr.m_storage;
+}
+
 aclspv_compile_t	aclcur_regvar_emit_loadof(
 		aclspv_id_t c_id
 		, h_aclspv_ctx_t h_ctx
@@ -396,6 +417,8 @@ aclspv_compile_t	aclcur_regvar_emit_loadof(
 	aclspv_wrd_t nkeep;
 	aclspv_wrd_t i;
 	aclspv_id_t keeps[ACLCUR_EMIT_PHI_MAX_PRED * 2];
+	aclspv_bool_t c_psb;
+	aclspv_wrd_t algn;
 
 	ae2f_ifezerr(p = aclcur_get_node(c_id, h_ctx))
 		return ACLSPV_COMPILE_UNHANDLED;
@@ -422,7 +445,7 @@ aclspv_compile_t	aclcur_regvar_emit_loadof(
 
 		wr	= &aclutil_get_wrd_of_vec(&h_ctx->m_section.m_fnimpl)[ANCHOUR];
 		wr[0]	= aclspv_opcode_to_wrd(SpvOpPhi, 2 + 2 * nkeep);
-		wr[1]	= p_reg->m_ty;
+		wr[1]	= aclty_type_id(p_reg->m_ty, h_ctx);
 		wr[2]	= c_id;
 
 		for(i = 0; i < nkeep; ++i) {
@@ -443,13 +466,31 @@ aclspv_compile_t	aclcur_regvar_emit_loadof(
 			return err;
 	}
 
-	if(c_volatile) {
+	c_psb = (aclspv_bool_t)(s_ptr_storage(id_ptr, h_ctx)
+			== SpvStorageClassPhysicalStorageBuffer);
+	algn = aclty_getalign(p_reg->m_ty, h_ctx);
+	unless(algn) algn = 1;
+
+	if(c_psb) {
+		/** PhysicalStorageBuffer loads must name Aligned. */
+		ae2f_ifezerr(h_ctx->m_count.m_fnimpl = aclutil_emitx_6(
+					&h_ctx->m_section.m_fnimpl
+					, h_ctx->m_count.m_fnimpl
+					, SpvOpLoad
+					, aclty_type_id(p_reg->m_ty, h_ctx)
+					, c_id
+					, id_ptr
+					, (c_volatile ? (aclspv_wrd_t)SpvMemoryAccessVolatileMask : 0)
+						| (aclspv_wrd_t)SpvMemoryAccessAlignedMask
+					, algn
+					)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+	} else if(c_volatile) {
 		/** volatile load: OpLoad with the Volatile memory-access operand. */
 		ae2f_ifezerr(h_ctx->m_count.m_fnimpl = aclutil_emitx_5(
 					&h_ctx->m_section.m_fnimpl
 					, h_ctx->m_count.m_fnimpl
 					, SpvOpLoad
-					, p_reg->m_ty
+					, aclty_type_id(p_reg->m_ty, h_ctx)
 					, c_id
 					, id_ptr
 					, SpvMemoryAccessVolatileMask
@@ -459,7 +500,7 @@ aclspv_compile_t	aclcur_regvar_emit_loadof(
 					&h_ctx->m_section.m_fnimpl
 					, h_ctx->m_count.m_fnimpl
 					, SpvOpLoad
-					, p_reg->m_ty
+					, aclty_type_id(p_reg->m_ty, h_ctx)
 					, c_id
 					, id_ptr
 					)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
@@ -486,10 +527,16 @@ aclspv_compile_t	aclcur_regvar_emit_storeof(
 		, aclspv_bool_t c_volatile
 		) {
 	h_aclcur_t p;
+	h_aclcur_t p_reg;
 	aclspv_compile_t err;
 	aclspv_id_t id_ptr;
+	aclspv_bool_t c_psb;
+	aclspv_wrd_t algn;
 
 	ae2f_ifezerr(p = aclcur_get_node(c_id, h_ctx))
+		return ACLSPV_COMPILE_UNHANDLED;
+
+	ae2f_ifezerr(p_reg = aclcur_get_node(p->m_d.m_store.m_reg, h_ctx))
 		return ACLSPV_COMPILE_UNHANDLED;
 
 	/** a non-explicit store is a pure SSA definition of the register's
@@ -514,13 +561,32 @@ aclspv_compile_t	aclcur_regvar_emit_storeof(
 			return err;
 	}
 
-	ae2f_ifezerr(h_ctx->m_count.m_fnimpl = aclutil_emitx_3(
-				&h_ctx->m_section.m_fnimpl
-				, h_ctx->m_count.m_fnimpl
-				, SpvOpStore
-				, id_ptr
-				, p->m_val
-				)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+	c_psb = (aclspv_bool_t)(s_ptr_storage(id_ptr, h_ctx)
+			== SpvStorageClassPhysicalStorageBuffer);
+	algn = aclty_getalign(p_reg->m_ty, h_ctx);
+	unless(algn) algn = 1;
+
+	if(c_psb) {
+		/** PhysicalStorageBuffer stores must name Aligned. */
+		ae2f_ifezerr(h_ctx->m_count.m_fnimpl = aclutil_emitx_5(
+					&h_ctx->m_section.m_fnimpl
+					, h_ctx->m_count.m_fnimpl
+					, SpvOpStore
+					, id_ptr
+					, p->m_val
+					, (c_volatile ? (aclspv_wrd_t)SpvMemoryAccessVolatileMask : 0)
+						| (aclspv_wrd_t)SpvMemoryAccessAlignedMask
+					, algn
+					)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+	} else {
+		ae2f_ifezerr(h_ctx->m_count.m_fnimpl = aclutil_emitx_3(
+					&h_ctx->m_section.m_fnimpl
+					, h_ctx->m_count.m_fnimpl
+					, SpvOpStore
+					, id_ptr
+					, p->m_val
+					)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+	}
 
 	return ACLSPV_COMPILE_OK;
 }

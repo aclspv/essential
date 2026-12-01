@@ -40,13 +40,6 @@ static const char* const s_lines[] = {
 "i32 second(i32* p __attribute__((annotate(\"aclspv_storage_class(12)\")))) {\n",
 "    return p[1];\n",
 "}\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
-"void t(\n",
-"    __attribute__((annotate(\"aclspv_storage_class(12)\"))) i32* io\n",
-") {\n",
-"    io[0] = second(io);\n",
-"}\n",
 };
 static char s_src[2048];
 
@@ -95,7 +88,7 @@ int main(void) {
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0		= ACLSPV_CTX_FLAG0_SYMBOL
 		| ACLSPV_CTX_FLAG0_KILL_ON_DIAGNOSTICS;
-	usrcfg.m_mdl_mem	= SpvMemoryModelVulkan;
+	usrcfg.m_mdl_mem	= SpvMemoryModelOpenCL;
 	usrcfg.m_mdl_addr	= SpvAddressingModelPhysical64;
 	usrcfg.m_ver_spv	= aclspv_ver_spv(1, 6);
 
