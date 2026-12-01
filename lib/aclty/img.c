@@ -301,10 +301,12 @@ static aclspv_bool_t s_img_caps_cl(
 		const struct aclattr_img_marker_t*	c_marker,
 		h_aclspv_ctx_t				h_ctx
 		) {
-	/** OpenCL has 1D, 2D, 3D and cube image dimensions.  Rect, Buffer,
-	 * SubpassData and the vendor tile dimensions are shader-only. */
-	if(c_marker->m_dim > 3
+	/** OpenCL has 1D, 2D and 3D images.  Cube, Rect, Buffer, SubpassData and
+	 * the vendor tile dimensions are shader-only.  Arrayed content is 1D or
+	 * 2D only. */
+	if(c_marker->m_dim > 2
 			|| c_marker->m_arrayed > 1
+			|| (c_marker->m_arrayed && c_marker->m_dim == 2)
 			|| c_marker->m_depth > 2
 			|| c_marker->m_ms > 1
 			|| c_marker->m_sampled != 0

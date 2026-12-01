@@ -1244,7 +1244,7 @@ struct { f32 m_sampled[1][1]; } aclspv_img2d;
 the member is never emitted as `OpTypeStruct`; the type builder reads its innermost element type as the SPIR-V Sampled Type.
 * the array rank is the COORDINATE ARITY, not `dim` on its own: `1D`=1, `2D`=2, `3D`=3, `Cube`=3, `Rect`=2, `Buffer`=1, `SubpassData`=2, plus one when `arrayed` is set. the extents are ignored. a rank that disagrees with `dim`/`arrayed` is refused.
 * `dim` values follow `SpvDim_` (0=`1D`, 1=`2D`, 2=`3D`, 3=`Cube`, 4=`Rect`, 5=`Buffer`, 6=`SubpassData`, 4173=`TileImageDataEXT`). `depth` is 0/1/2, `arrayed` and `ms` are 0/1, `sampled` is 0/1/2, `format` follows `SpvImageFormat_`, and `access` follows `SpvAccessQualifier_`; `-1` omits the optional access qualifier.
-* in the OpenCL Kernel lane, the carrier's element type is ignored: the Sampled Type is always `void`. the image is a Kernel argument by value, not a pointer. `dim` is 1D/2D/3D or Cube; `Rect`, `Buffer`, `SubpassData` and `TileImageDataEXT` are refused. `arrayed` is 0/1, `ms` and `sampled` must be 0, `format` must be Unknown, and `access` is required: 0 read-only, 1 write-only, 2 read-write. `-1` is refused in this lane.
+* in the OpenCL Kernel lane, the carrier's element type is ignored: the Sampled Type is always `void`. the image is a Kernel argument by value, not a pointer. `dim` is 1D/2D/3D; `Cube`, `Rect`, `Buffer`, `SubpassData` and `TileImageDataEXT` are refused. `arrayed` is 0/1 and is allowed only for 1D/2D; `ms` and `sampled` must be 0, `format` must be Unknown, and `access` is required: 0 read-only, 1 write-only, 2 read-write. `-1` is refused in this lane.
 * `Dim=TileImageDataEXT` is the EXT tile image: it needs `SPV_EXT_shader_tile_image` and `TileImageColorReadAccessEXT`, and its carrier uses rank 2.
 * the type is OPAQUE and unsized: zero size, no alignment, and never in memory. it lives in SSA, or behind a `UniformConstant` pointer.
 * dimension/format capabilities are emitted with the type on first use, not when the c typedef is merely parsed.
@@ -1545,6 +1545,9 @@ these are deliberate exclusions, not missing lowering:
   `aclspv_img_sample_implicit_lod`, the dref/proj forms, `aclspv_img_fetch`,
   `aclspv_img_gather` and `aclspv_img_query_lod`. the implicit form requires
   the Shader capability, which OpenCL Full Profile does not allow.
+* OpenCL `Dim=Cube`, `Dim=Rect`, `Dim=Buffer`, `Dim=SubpassData` and the
+  vendor tile dimensions. only 1D, 2D and 3D are OpenCL image dimensions, and
+  `arrayed` is 1D/2D only.
 * sparse image instructions, texel-pointer instructions and vendor image
   instructions. they are shader-only in this compiler.
 * `aclspv_img_query_size_lod`. the OpenCL image type is `sampled=0`; use
