@@ -19,6 +19,18 @@
 #ifndef	aclspv_diag_h
 #define aclspv_diag_h
 
-#include "./diag/elm.h"
+#include "./diag/ctx.h"
+#include "./ctx.h"
+#include "./bool.h"
+#include "./link.h"
+
+#include <ae2f/cc/fnpretty.h>
+
+ACLSPV_ABI_LINK aclspv_bool_t aclspv_diag_init(h_aclspv_diag_t init, h_aclspv_ctx_t h);
+ACLSPV_ABI_LINK void aclspv_diag_fini(h_aclspv_diag_t fini_opt);
+
+ACLSPV_ABI_LINK void aclspv_diag_free(h_aclspv_diag_t dispose_opt);
+
+ACLSPV_ABI_LINK ae2f_retnew1(aclspv_diag_free) x_aclspv_diag* aclspv_diag_make(h_aclspv_ctx_t h);
 
 #endif
