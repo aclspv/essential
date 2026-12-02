@@ -32,7 +32,7 @@
 typedef aclspv_wrd_t	aclspv_diag_pos_t;
 
 /** diagnostic record index. 0xFFFFFFFF is invalid; 0 is the first record. */
-typedef aclspv_wrd_t	aclspv_diag_idx_t;
+typedef aclspv_wrd_t	aclspv_diagelm_idx_t;
 
 typedef struct {
 	/** message, as `(offset, length)` into the message arena. the arena is
@@ -53,8 +53,13 @@ typedef struct {
 
 	/** for a NOTE: the index of the diagnostic it explains. 0xFFFFFFFF =
 	 * none; it must be less than this record's own index. */
-	aclspv_diag_idx_t	m_parent;
+	aclspv_diagelm_idx_t	m_parent;
 	aclspv_diag_code_t	m_code;
 } aclspv_diagelm_t;
+
+/**
+ * aclspv_diag_str_t is ignored.
+ * */
+typedef aclspv_diagelm_t aclspv_diagelm_seed_t;
 
 #endif

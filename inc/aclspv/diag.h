@@ -20,17 +20,114 @@
 #define aclspv_diag_h
 
 #include "./diag/ctx.h"
+#include "./diag/elm.h"
+
 #include "./ctx.h"
 #include "./bool.h"
 #include "./link.h"
 
 #include <ae2f/cc/fnpretty.h>
 
-ACLSPV_ABI_LINK aclspv_bool_t aclspv_diag_init(h_aclspv_diag_t init, h_aclspv_ctx_t h);
-ACLSPV_ABI_LINK void aclspv_diag_fini(h_aclspv_diag_t fini_opt);
+/** initialize a caller-owned diag context on `h`'s allocator.
+ *
+ * the context borrows `h`: it must be finalized before `h` is finalized.
+ * 0 = success. */
+ae2f_extern ACLSPV_ABI_LINK aclspv_bool_t aclspv_diag_init(h_aclspv_diag_t init, h_aclspv_ctx_t h);
 
-ACLSPV_ABI_LINK void aclspv_diag_free(h_aclspv_diag_t dispose_opt);
+/** release the vectors. `fini_opt` may be 0. the struct itself is not
+ * freed; a `make`d context also needs `aclspv_diag_free`. */
+ae2f_extern ACLSPV_ABI_LINK void aclspv_diag_fini(h_aclspv_diag_t fini_opt);
 
-ACLSPV_ABI_LINK ae2f_retnew1(aclspv_diag_free) x_aclspv_diag* aclspv_diag_make(h_aclspv_ctx_t h);
+/** free a `make`d context. its main context must still be alive. */
+ae2f_extern ACLSPV_ABI_LINK void aclspv_diag_free(h_aclspv_diag_t dispose_opt);
+
+/** allocate a diag context from `h`'s allocator. the result borrows `h`
+ * and must be freed before `h`. 0 = allocation failed. */
+ae2f_extern ACLSPV_ABI_LINK ae2f_retnew1(aclspv_diag_free) x_aclspv_diag* aclspv_diag_make(h_aclspv_ctx_t h);
+
+/** the clear family. each resets the count and the vector size of what it
+ * drops; allocated capacity stays. */
+
+/** drop every element. messages, paths and path strings stay, and every
+ * element index becomes invalid. */
+ae2f_extern ACLSPV_ABI_LINK void aclspv_diag_clear_elm(h_aclspv_diag_t h);
+
+/** drop every element and the message arena. the elements go first, so no
+ * `m_msg` reference is left behind. */
+ae2f_extern ACLSPV_ABI_LINK void aclspv_diag_clear_elm_str(h_aclspv_diag_t h);
+
+/** drop the path table. the caller must drop the elements first
+ * (`aclspv_diag_clear_elm`): an element's `m_file` names a path, and a path
+ * index reused by a later push would make the old element name the wrong
+ * path. the path-string arena stays, and every cached path index becomes
+ * invalid. */
+ae2f_extern ACLSPV_ABI_LINK void aclspv_diag_clear_path(h_aclspv_diag_t h);
+
+/** drop the path table and the path-string arena. same precondition as
+ * `aclspv_diag_clear_path`: no element may still name a path, and every
+ * cached path index becomes invalid. */
+ae2f_extern ACLSPV_ABI_LINK void aclspv_diag_clear_path_str(h_aclspv_diag_t h);
+
+/** drop everything: elements, messages, paths and path strings. every
+ * element and path index becomes invalid. */
+ae2f_extern ACLSPV_ABI_LINK void aclspv_diag_clear(h_aclspv_diag_t h);
+
+/** number of elements. valid element indexes are [0, count). */
+ae2f_extern ACLSPV_ABI_LINK ae2f_ccpure aclspv_diagelm_idx_t aclspv_diag_getnum_elm(const x_aclspv_diag* ae2f_restrict rd);
+
+/** number of paths. valid path indexes are [0, count). */
+ae2f_extern ACLSPV_ABI_LINK ae2f_ccpure aclspv_diag_pathidx_t aclspv_diag_getnum_path(const x_aclspv_diag* ae2f_restrict rd);
+
+/** borrowed element at `c_idx`. 0 when `c_idx` is 0xFFFFFFFF or >= the
+ * element count. valid until the next push/clear/fini. */
+ae2f_extern ACLSPV_ABI_LINK ae2f_ccpure const aclspv_diagelm_t* aclspv_diag_getelm(
+		const x_aclspv_diag* ae2f_restrict rd,
+		aclspv_diagelm_idx_t c_idx
+		);
+
+/** borrowed path at `c_idx`. 0 when `c_idx` is 0xFFFFFFFF or >= the path
+ * count. valid until the next push/clear/fini. */
+ae2f_extern ACLSPV_ABI_LINK ae2f_ccpure const aclspv_diag_path_t* aclspv_diag_getpath(
+		const x_aclspv_diag* ae2f_restrict rd,
+		aclspv_diag_pathidx_t c_idx
+		);
+
+/** append one element. `rd_elm` supplies everything except the message;
+ * `c_msg` is interned into the message arena (`c_msg.m_sz == 0` is the
+ * empty message), and `rd_elm->m_msg` is ignored.
+ *
+ * returns the new element index, or 0xFFFFFFFF on failure.
+ *
+ * `rd_elm->m_file` must be 0xFFFFFFFF or < the path count.
+ * `rd_elm->m_parent` must be 0xFFFFFFFF or < the element count before this
+ * push. an ABORT element is appended last; the caller raises `m_err`
+ * afterwards, and every later push is rejected. */
+ae2f_extern ACLSPV_ABI_LINK aclspv_diagelm_idx_t aclspv_diag_pushelm(
+		h_aclspv_diag_t		h,
+		const aclspv_diagelm_seed_t* ae2f_restrict	rd_elm,
+		aclspv_diag_strview_t				c_msg
+		);
+
+/** append `rd_path` if it is absent, else return the existing index.
+ * returns 0xFFFFFFFF on failure, or when `rd_path` is 0 / `c_num_path` is
+ * 0. the index stays valid until `aclspv_diag_clear_path`. */
+ae2f_extern ACLSPV_ABI_LINK aclspv_diag_pathidx_t aclspv_diag_pushpath(
+		h_aclspv_diag_t		h,
+		const char*		rd_path,
+		aclspv_wrd_t		c_num_path);
+
+/** borrowed view of a message string. { 0, 0 } when the range is outside
+ * the message arena. valid until the next push/clear/fini. */
+ae2f_extern ACLSPV_ABI_LINK ae2f_ccpure aclspv_diag_strview_t aclspv_diag_getview_msg(
+		const x_aclspv_diag* ae2f_restrict   rd,
+		aclspv_diag_str_t   c_str
+		);
+
+/** borrowed view of a path string. { 0, 0 } when the range is outside the
+ * path arena. valid until the next push/clear/fini. */
+ae2f_extern ACLSPV_ABI_LINK ae2f_ccpure aclspv_diag_strview_t aclspv_diag_getview_path(
+		const x_aclspv_diag* ae2f_restrict   rd,
+		aclspv_diag_str_t   c_str
+		);
 
 #endif

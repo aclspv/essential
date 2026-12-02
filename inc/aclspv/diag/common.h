@@ -20,6 +20,7 @@
 #define aclspv_diag_common_h
 
 #include <aclspv/wrd.h>
+#include <ae2f/cc/qualifier.h>
 
 /** byte offset into a diagnostic string arena (message or path). */
 typedef aclspv_wrd_t	aclspv_diag_stroff_t;
@@ -31,5 +32,12 @@ typedef struct {
 	aclspv_diag_stroff_t m_off;
 	aclspv_wrd_t m_num;
 } aclspv_diag_str_t;
+
+typedef struct {
+	const char* ae2f_restrict m_p;
+
+	/** excluding null */
+	aclspv_wrd_t m_sz;
+} aclspv_diag_strview_t;
 
 #endif
