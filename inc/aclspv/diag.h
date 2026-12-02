@@ -113,8 +113,8 @@ ae2f_extern ACLSPV_ABI_LINK aclspv_diagelm_idx_t aclspv_diag_pushelm(
  * 0. the index stays valid until `aclspv_diag_clear_path`. */
 ae2f_extern ACLSPV_ABI_LINK aclspv_diag_pathidx_t aclspv_diag_pushpath(
 		h_aclspv_diag_t		h,
-		const char*		rd_path,
-		aclspv_wrd_t		c_num_path);
+		aclspv_diag_strview_t	c
+		);
 
 /** borrowed view of a message string. { 0, 0 } when the range is outside
  * the message arena. valid until the next push/clear/fini. */

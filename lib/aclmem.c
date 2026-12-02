@@ -43,6 +43,7 @@ aclspv_bool_t aclmem_calloc(x_aclspv_vec* ae2f_restrict	h,
 				, h->m_ctx->m_usrcfg.m_usrdata);
 
 		ae2f_ifnezerr_strict(ret) {
+			_aclctx_err(h->m_ctx, ACLSPV_COMPILE_ALLOC_FAILED);
 			return 1;
 		}
 
@@ -80,6 +81,7 @@ aclspv_bool_t aclmem_cgrow(x_aclspv_vec* ae2f_restrict	h,
 					));
 
 		ae2f_ifnezerr_strict(ret) {
+			_aclctx_err(h->m_ctx, ACLSPV_COMPILE_ALLOC_FAILED);
 			return 1;
 		}
 
