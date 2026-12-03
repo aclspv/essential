@@ -39,7 +39,7 @@ aclspv_compile_t EMIT_aclcur_jc(h_aclcur_t h, h_aclspv_ctx_t h_ctx) {
 						, h->m_d.m_jc.m_continue
 						, h->m_d.m_jc.m_ctl
 						))
-				return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+				return ACLSPV_COMPILE_ALLOC_FAILED;
 		} else {
 			ae2f_ifezerr(h_ctx->m_count.m_fnimpl = aclutil_emitx_3(
 						&h_ctx->m_section.m_fnimpl
@@ -48,7 +48,7 @@ aclspv_compile_t EMIT_aclcur_jc(h_aclcur_t h, h_aclspv_ctx_t h_ctx) {
 						, h->m_d.m_jc.m_merge
 						, h->m_d.m_jc.m_ctl
 						))
-				return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+				return ACLSPV_COMPILE_ALLOC_FAILED;
 		}
 	}
 
@@ -63,7 +63,7 @@ aclspv_compile_t EMIT_aclcur_jc(h_aclcur_t h, h_aclspv_ctx_t h_ctx) {
 					, h->m_d.m_jc.m_brw_true
 					, h->m_d.m_jc.m_brw_false
 					))
-			return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+			return ACLSPV_COMPILE_ALLOC_FAILED;
 	} else {
 		ae2f_ifezerr(h_ctx->m_count.m_fnimpl = aclutil_emitx_4(
 					&h_ctx->m_section.m_fnimpl
@@ -73,7 +73,7 @@ aclspv_compile_t EMIT_aclcur_jc(h_aclcur_t h, h_aclspv_ctx_t h_ctx) {
 					, h->m_d.m_jc.m_lbl_true
 					, h->m_d.m_jc.m_lbl_false
 					))
-			return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+			return ACLSPV_COMPILE_ALLOC_FAILED;
 	}
 
 #if	__ACLSPV_CHECK_EXTRA

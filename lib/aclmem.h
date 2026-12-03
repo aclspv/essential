@@ -128,7 +128,7 @@ ae2f_inline_f static aclspv_bool_t aclmem_vecstck_push(
 				rw_stck
 				, *rw_num + 1
 				, sizeof(x_aclspv_vec)
-				, ACLSPV_COMPILE_ALLOC_FAILED_VEC))
+				, ACLSPV_COMPILE_ALLOC_FAILED))
 		return 1;
 
 	base = (x_aclspv_vec* ae2f_restrict)rw_stck->m_p;

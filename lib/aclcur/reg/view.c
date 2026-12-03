@@ -475,10 +475,10 @@ static aclspv_compile_t	s_regview_chain(
 			return ACLSPV_COMPILE_UNHANDLED;
 
 		ae2f_ifezerr(TY_ELEM)
-			return ACLSPV_COMPILE_ALLOC_FAILED_ID;
+			return ACLSPV_COMPILE_ALLOC_FAILED;
 
 		ae2f_ifezerr(id_nxt = aclctx_newid(h_ctx))
-			return ACLSPV_COMPILE_ALLOC_FAILED_ID;
+			return ACLSPV_COMPILE_ALLOC_FAILED;
 
 		ae2f_ifezerr(h_ctx->m_count.m_fnimpl = aclutil_emitx_5(
 					&h_ctx->m_section.m_fnimpl
@@ -488,7 +488,7 @@ static aclspv_compile_t	s_regview_chain(
 					, id_nxt
 					, id_base
 					, idxs[J]
-					)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+					)) return ACLSPV_COMPILE_ALLOC_FAILED;
 
 		id_base	= id_nxt;
 	}

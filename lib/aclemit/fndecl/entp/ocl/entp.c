@@ -164,7 +164,7 @@ enum CXChildVisitResult aclemit_fndecl_entp_ocl(		CXCursor h_cur,
 				&ctx->m_fnlist.m_entp
 				, (ctx->m_fnlist.m_num_entp + 1)
 				, sizeof(entp)
-				, ACLSPV_COMPILE_ALLOC_FAILED_ENTP
+				, ACLSPV_COMPILE_ALLOC_FAILED
 				)) return CXChildVisit_Break;
 
 	((aclsym_entp_t* ae2f_restrict)ctx->m_fnlist.m_entp.m_p)

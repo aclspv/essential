@@ -371,7 +371,7 @@ static aclspv_compile_t s_builtin_load(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx) {
 				, aclty_type_id(p_reg->m_ty, h_ctx)
 				, c_id
 				, p_reg->m_d.m_reg.m_id_addr))
-		return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+		return ACLSPV_COMPILE_ALLOC_FAILED;
 
 	return ACLSPV_COMPILE_OK;
 }

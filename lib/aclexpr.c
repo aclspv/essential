@@ -75,7 +75,7 @@ enum ACLEXPR_RET_ aclspv_get_expr2(
 	ae2f_ifnezerr(s_aclmem_cgrow2(
 				&CTX->m_body.m_cmdcountstck
 				, 1, sizeof(aclspv_wrd_t)
-				, ACLSPV_COMPILE_ALLOC_FAILED_EXPR))
+				, ACLSPV_COMPILE_ALLOC_FAILED))
 		return ACLEXPR_RET_FAILURE;
 
 	((aclspv_wrd_t* ae2f_restrict)CTX->m_body.m_cmdcountstck.m_p)[0] = 0;
@@ -154,7 +154,7 @@ enum ACLEXPR_RET_ aclexpr_eval_btcast(
 	ae2f_ifnezerr(s_aclmem_cgrow2(
 				&CTX->m_body.m_cmdcountstck
 				, 1, sizeof(aclspv_wrd_t)
-				, ACLSPV_COMPILE_ALLOC_FAILED_EXPR))
+				, ACLSPV_COMPILE_ALLOC_FAILED))
 		return ACLEXPR_RET_FAILURE;
 	((aclspv_wrd_t* ae2f_restrict)CTX->m_body.m_cmdcountstck.m_p)[0] = 0;
 
@@ -239,7 +239,7 @@ enum ACLEXPR_RET_ aclexpr_eval(
 	ae2f_ifnezerr(s_aclmem_cgrow2(
 				&CTX->m_body.m_cmdcountstck
 				, 1, sizeof(aclspv_wrd_t)
-				, ACLSPV_COMPILE_ALLOC_FAILED_EXPR))
+				, ACLSPV_COMPILE_ALLOC_FAILED))
 		return ACLEXPR_RET_FAILURE;
 
 	((aclspv_wrd_t* ae2f_restrict)CTX->m_body.m_cmdcountstck.m_p)[0] = 0;

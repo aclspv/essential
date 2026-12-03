@@ -118,7 +118,7 @@ static aclspv_bool_t s_aclemit_switch_case_push(
 				&p->m_cases
 				, n + 1u
 				, ae2f_static_cast(aclspv_wrd_t, sizeof(aclcur_sw_entry_t))
-				, ACLSPV_COMPILE_ALLOC_FAILED_VEC))
+				, ACLSPV_COMPILE_ALLOC_FAILED))
 		return 0;
 
 	{
@@ -142,7 +142,7 @@ static aclspv_bool_t s_aclemit_switch_group_push(
 				&p->m_groups
 				, n + 1u
 				, ae2f_static_cast(aclspv_wrd_t, sizeof(aclspv_id_t))
-				, ACLSPV_COMPILE_ALLOC_FAILED_VEC))
+				, ACLSPV_COMPILE_ALLOC_FAILED))
 		return 0;
 
 	ae2f_reinterpret_cast(aclspv_id_t*, p->m_groups.m_p)[n] = c_lbl;

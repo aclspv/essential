@@ -45,7 +45,7 @@ aclspv_compile_t EMIT_aclcur_op1(h_aclcur_t h, h_aclspv_ctx_t h_ctx) {
 				, aclty_type_id(h->m_ty, h_ctx)
 				, h->m_id
 				, h->m_d.m_op.m_o[0]
-				)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+				)) return ACLSPV_COMPILE_ALLOC_FAILED;
 
 	return ACLSPV_COMPILE_OK;
 }
@@ -68,7 +68,7 @@ aclspv_compile_t EMIT_aclcur_op2(h_aclcur_t h, h_aclspv_ctx_t h_ctx) {
 				, h->m_id
 				, h->m_d.m_op.m_o[0]
 				, h->m_d.m_op.m_o[1]
-				)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+				)) return ACLSPV_COMPILE_ALLOC_FAILED;
 
 	return ACLSPV_COMPILE_OK;
 }
@@ -92,7 +92,7 @@ aclspv_compile_t EMIT_aclcur_op3(h_aclcur_t h, h_aclspv_ctx_t h_ctx) {
 				, h->m_d.m_op.m_o[0]
 				, h->m_d.m_op.m_o[1]
 				, h->m_d.m_op.m_o[2]
-				)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+				)) return ACLSPV_COMPILE_ALLOC_FAILED;
 
 	return ACLSPV_COMPILE_OK;
 }
@@ -114,7 +114,7 @@ aclspv_compile_t EMIT_aclcur_st(h_aclcur_t h, h_aclspv_ctx_t h_ctx) {
 				, (aclspv_wrd_t)h->m_d.m_op.m_op
 				, h->m_d.m_op.m_o[0]
 				, h->m_d.m_op.m_o[1]
-				)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+				)) return ACLSPV_COMPILE_ALLOC_FAILED;
 
 	return ACLSPV_COMPILE_OK;
 }

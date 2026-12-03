@@ -44,7 +44,7 @@ aclval_t*  aclval_cfg_node2(
 					&h_ctx->m_constant_cache
 					, COUNT
 					, sizeof(aclval_t)
-					, ACLSPV_COMPILE_ALLOC_FAILED_CONSTANT
+					, ACLSPV_COMPILE_ALLOC_FAILED
 					)) return 0;
 
 #define	LEFT	LR[1]
@@ -75,7 +75,7 @@ aclval_t*  aclval_cfg_node2(
 				&h_ctx->m_constant_cache
 				, COUNT + 1
 				, sizeof(aclval_t)
-				, ACLSPV_COMPILE_ALLOC_FAILED_CONSTANT))
+				, ACLSPV_COMPILE_ALLOC_FAILED))
 		return 0;
 
 

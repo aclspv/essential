@@ -103,7 +103,7 @@ ACLSPV_ABI_LINK aclspv_bool_t aclspv_add_capability_from_ctx(
 				, h_ctx->m_count.m_capability
 				, SpvOpCapability
 				, KEY)) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED_CAPABILITY);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED);
 		return 0;
 	}
 

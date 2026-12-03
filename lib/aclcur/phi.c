@@ -162,7 +162,7 @@ aclspv_compile_t aclcur_phi_emit(aclspv_id_t c_head, h_aclspv_ctx_t h_ctx) {
 				&h_ctx->m_section.m_fnimpl
 				, h_ctx->m_count.m_fnimpl + 2 + 2 * n
 				, 0
-				)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+				)) return ACLSPV_COMPILE_ALLOC_FAILED;
 
 	wr	= &aclutil_get_wrd_of_vec(&h_ctx->m_section.m_fnimpl)[anch];
 	wr[0]	= aclspv_opcode_to_wrd(SpvOpPhi, 2 + 2 * n);

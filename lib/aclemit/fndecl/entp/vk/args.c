@@ -256,7 +256,7 @@ static aclspv_compile_t	s_argv_emit_load(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx)
 						, p_reg->m_ty
 						, c_id
 						, p_reg->m_d.m_reg.m_id_addr))
-				return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+				return ACLSPV_COMPILE_ALLOC_FAILED;
 
 			if(DT && aclctx_untyped_dt_set(h_ctx, c_id, DT))
 				return h_ctx->m_err;
@@ -275,7 +275,7 @@ static aclspv_compile_t	s_argv_emit_load(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx)
 					, p_reg->m_ty
 					, c_id
 					, p_reg->m_d.m_reg.m_id_addr))
-			return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+			return ACLSPV_COMPILE_ALLOC_FAILED;
 
 		return ACLSPV_COMPILE_OK;
 	}
@@ -319,7 +319,7 @@ static aclspv_compile_t	s_argv_emit_load(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx)
 							, p_reg->m_d.m_reg.m_id_addr
 							, IDX0
 							, IDX0
-							)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+							)) return ACLSPV_COMPILE_ALLOC_FAILED;
 			} else {
 				ae2f_ifezerr(h_ctx->m_count.m_fnimpl = aclutil_emitx_5(
 							&h_ctx->m_section.m_fnimpl
@@ -329,7 +329,7 @@ static aclspv_compile_t	s_argv_emit_load(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx)
 							, c_id
 							, p_reg->m_d.m_reg.m_id_addr
 							, IDX0
-							)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+							)) return ACLSPV_COMPILE_ALLOC_FAILED;
 			}
 		} else {
 			ae2f_ifezerr(h_ctx->m_count.m_fnimpl = aclutil_emitx_4(
@@ -339,7 +339,7 @@ static aclspv_compile_t	s_argv_emit_load(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx)
 						, p_reg->m_ty
 						, c_id
 						, p_reg->m_d.m_reg.m_id_addr
-						)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+						)) return ACLSPV_COMPILE_ALLOC_FAILED;
 		}
 	}
 
@@ -1190,8 +1190,8 @@ static aclspv_compile_t s_arg_iface(
 						&CTX->m_section.m_entp
 						, CTX->m_count.m_entp + 1
 						, sizeof(aclspv_wrd_t)
-						, ACLSPV_COMPILE_ALLOC_FAILED_ENTP_ARGS))
-				return ACLSPV_COMPILE_ALLOC_FAILED_ENTP_ARGS;
+						, ACLSPV_COMPILE_ALLOC_FAILED))
+				return ACLSPV_COMPILE_ALLOC_FAILED;
 
 			((aclspv_wrd_t* ae2f_restrict)CTX->m_section.m_entp.m_p)[CTX->m_count.m_entp++]
 				= var_id;

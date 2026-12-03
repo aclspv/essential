@@ -178,7 +178,7 @@ static int s_push(
 				p->m_buf
 				, c_n + 1
 				, sizeof(struct s_pending)
-				, ACLSPV_COMPILE_ALLOC_FAILED_FUNCTION))
+				, ACLSPV_COMPILE_ALLOC_FAILED))
 		return 1;
 
 	((struct s_pending*)p->m_buf->m_p)[c_n] = ITEM;
@@ -323,7 +323,7 @@ static enum CXChildVisitResult s_collect_visit(
 				p->m_buf
 				, c_n + 1
 				, sizeof(struct s_pending)
-				, ACLSPV_COMPILE_ALLOC_FAILED_FUNCTION))
+				, ACLSPV_COMPILE_ALLOC_FAILED))
 		return CXChildVisit_Break;
 
 	((struct s_pending*)p->m_buf->m_p)[c_n] = ITEM;
@@ -816,7 +816,7 @@ ae2f_inline_f static aclspv_compile_t s_run(
 					&scratch
 					, c_num * c_num + c_num
 					, sizeof(aclspv_wrd_t)
-					, ACLSPV_COMPILE_ALLOC_FAILED_FUNCTION)) {
+					, ACLSPV_COMPILE_ALLOC_FAILED)) {
 			aclmem_fini(&scratch);
 			aclmem_fini(&buf);
 			return h_ctx->m_err;

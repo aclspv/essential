@@ -73,7 +73,7 @@ static ae2f_inline_f aclspv_sz_t aclutil_emit_wrd(
 			h_wrds
 			, c_wrdcount + 1u
 			, sizeof(aclspv_wrd_t)
-			, ACLSPV_COMPILE_ALLOC_FAILED_EMIT_WRD
+			, ACLSPV_COMPILE_ALLOC_FAILED
 			)) {
 		err_puts("failed");
 		return 0;
@@ -131,7 +131,7 @@ ae2f_inline static aclspv_sz_t aclutil_emit_str(
 				h_wrds
 				, pad_wrds + c_wrdcount
 				, sizeof(aclspv_wrd_t)
-				, ACLSPV_COMPILE_ALLOC_FAILED_EMIT_WRD
+				, ACLSPV_COMPILE_ALLOC_FAILED
 				)) return 0u;
 
 	aclmemzero(&aclutil_get_wrd_of_vec(h_wrds)[c_wrdcount], aclutil_count_to_sz(pad_wrds));

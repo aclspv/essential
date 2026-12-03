@@ -229,7 +229,7 @@ void aclemit_dtor_begin(h_aclspv_ctx_t h_ctx) {
 	S = init_scale(&h_ctx->m_dtor_scope, sizeof(aclspv_wrd_t));
 
 	if(!S) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED_VEC);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED);
 		return;
 	}
 
@@ -251,7 +251,7 @@ aclspv_bool_t aclemit_dtor_push(h_aclspv_ctx_t h_ctx) {
 	S = mk_scale_from_vec(&h_ctx->m_dtor_scope, sizeof(aclspv_wrd_t));
 
 	ae2f_ifezerr(S)	{
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED_VEC);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED);
 		return 0;
 	}
 
@@ -347,7 +347,7 @@ static aclspv_bool_t s_reserve_own(
 	FRAME = get_buf_from_scale2(aclspv_wrd_t, &h_ctx->m_dtor_scope, *LAST);
 
 	unless(FRAME) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED_VEC);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED);
 		return 0;
 	}
 
@@ -357,7 +357,7 @@ static aclspv_bool_t s_reserve_own(
 				&h_ctx->m_dtor_scope
 				, (aclspv_wrd_t)(sizeof(aclspv_wrd_t)
 					+ (c_used + 1) * sizeof(acldtor_t)))) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED_VEC);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED);
 		return 0;
 	}
 
@@ -373,7 +373,7 @@ static aclspv_bool_t s_reserve_own(
 	FRAME = get_buf_from_scale2(aclspv_wrd_t, &h_ctx->m_dtor_scope, *LAST);
 
 	unless(FRAME) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED_VEC);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED);
 		return 0;
 	}
 
@@ -440,7 +440,7 @@ static enum CXChildVisitResult s_field_dtor_visit(
 	}
 
 	ae2f_ifezerr(IDX = aclutil_mk_constant_val_id(p->m_idx, p->m_ctx)) {
-		_aclctx_err(p->m_ctx, ACLSPV_COMPILE_ALLOC_FAILED_CONSTANT);
+		_aclctx_err(p->m_ctx, ACLSPV_COMPILE_ALLOC_FAILED);
 		return CXChildVisit_Break;
 	}
 
@@ -529,7 +529,7 @@ static aclspv_bool_t s_reserve_type(
 
 					ae2f_ifezerr(IDX = aclutil_mk_constant_val_id(
 							(aclspv_wrd_t)i, h_ctx)) {
-						_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED_CONSTANT);
+						_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED);
 						return 0;
 					}
 

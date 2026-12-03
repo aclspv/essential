@@ -51,7 +51,7 @@ aclspv_compile_t EMIT_aclcur_sw(h_aclcur_t h, h_aclspv_ctx_t h_ctx) {
 					, h->m_d.m_sw.m_merge
 					, h->m_d.m_sw.m_ctl
 					))
-			return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+			return ACLSPV_COMPILE_ALLOC_FAILED;
 	}
 
 	n_case	= h->m_d.m_sw.m_num_case;
@@ -69,7 +69,7 @@ aclspv_compile_t EMIT_aclcur_sw(h_aclcur_t h, h_aclspv_ctx_t h_ctx) {
 				&h_ctx->m_section.m_fnimpl
 				, anchor + wc - 1u
 				, 0
-				)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+				)) return ACLSPV_COMPILE_ALLOC_FAILED;
 
 	wr = &aclutil_get_wrd_of_vec(&h_ctx->m_section.m_fnimpl)[anchor];
 	wr[0] = aclspv_opcode_to_wrd(SpvOpSwitch, wc - 1u);

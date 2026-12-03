@@ -102,7 +102,7 @@ enum CXChildVisitResult aclemit_fndecl_entp_vk(		CXCursor h_cur,
 				);
 
 		ae2f_ifezerr(id_void_func) {
-			_aclctx_err(ctx, ACLSPV_COMPILE_ALLOC_FAILED_ID);
+			_aclctx_err(ctx, ACLSPV_COMPILE_ALLOC_FAILED);
 			return CXChildVisit_Break;
 		}
 
@@ -123,7 +123,7 @@ enum CXChildVisitResult aclemit_fndecl_entp_vk(		CXCursor h_cur,
 				&ctx->m_fnlist.m_entp
 				, (ctx->m_fnlist.m_num_entp + 1)
 				, sizeof(entp)
-				, ACLSPV_COMPILE_ALLOC_FAILED_ENTP
+				, ACLSPV_COMPILE_ALLOC_FAILED
 				)) return CXChildVisit_Break;
 
 	((aclsym_entp_t* ae2f_restrict)ctx->m_fnlist.m_entp.m_p)

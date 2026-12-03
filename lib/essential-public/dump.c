@@ -158,7 +158,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_dump_ctx_output(
 	unless(ret)		return ACLSPV_COMPILE_OK;
 
 	*ret = RET = malloc(aclutil_count_to_sz(NUM_RET));
-	ae2f_ifezerr(RET)	return ACLSPV_COMPILE_ALLOC_FAILED_ASM;
+	ae2f_ifezerr(RET)	return ACLSPV_COMPILE_ALLOC_FAILED;
 
 	return aclspv_dump_ctx_output1(h_ctx, &NUM_RET, RET);
 }

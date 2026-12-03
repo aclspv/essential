@@ -346,7 +346,7 @@ aclspv_id_t aclcur_cfg_root(aclspv_id_t c_retty, h_aclspv_ctx_t h_ctx) {
 				&h_ctx->m_cursors
 				, 1
 				, sizeof(aclcur_t)
-				, ACLSPV_COMPILE_ALLOC_FAILED_CURSOR))
+				, ACLSPV_COMPILE_ALLOC_FAILED))
 		return 0;
 	h_ctx->m_num_cursor = 1;
 

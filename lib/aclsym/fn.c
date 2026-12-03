@@ -141,7 +141,7 @@ static aclspv_compile_t s_txt_app(
 				h_arena
 				, *h_num + (aclspv_wrd_t)c_len_term
 				, 1
-				, ACLSPV_COMPILE_ALLOC_FAILED_FUNCTION))
+				, ACLSPV_COMPILE_ALLOC_FAILED))
 		ret = h_arena->m_ctx->m_err;
 	else {
 		memcpy(
@@ -551,7 +551,7 @@ static aclspv_compile_t s_add(
 					p_list
 					, *p_num + 1
 					, sizeof(aclsym_fn_t)
-					, ACLSPV_COMPILE_ALLOC_FAILED_FUNCTION))
+					, ACLSPV_COMPILE_ALLOC_FAILED))
 			return h_ctx->m_err;
 
 		p_sym = &((aclsym_fn_t*)p_list->m_p)[*p_num];
@@ -635,7 +635,7 @@ static aclspv_compile_t s_add_entry(CXCursor c_fn, h_aclspv_ctx_t h_ctx) {
 				&h_ctx->m_fnlist.m_fn,
 				h_ctx->m_fnlist.m_num_fn + 1,
 				sizeof(aclsym_fn_t),
-				ACLSPV_COMPILE_ALLOC_FAILED_FUNCTION))
+				ACLSPV_COMPILE_ALLOC_FAILED))
 		return h_ctx->m_err;
 
 	p_sym = &((aclsym_fn_t*)h_ctx->m_fnlist.m_fn.m_p)

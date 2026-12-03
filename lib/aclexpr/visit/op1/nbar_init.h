@@ -97,7 +97,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_op1_nbar_init(
 				&rdwr_data->m_ctx->m_body.m_cmdcountstck
 				, rdwr_data->m_num_cmdcounter + 1
 				, sizeof(aclexpr_cmdcounterstckelm)
-				, ACLSPV_COMPILE_ALLOC_FAILED_EXPR))
+				, ACLSPV_COMPILE_ALLOC_FAILED))
 		return c_lbl_fail;
 
 	(void)++rdwr_data->m_num_cmdcounter;
