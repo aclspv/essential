@@ -20,6 +20,7 @@
 #define aclspv_ctx_h
 
 #include "./ctx/common.h"
+#include "./ctx/diag.h"
 #include "./ctx/capability.h"
 #include "./ctx/comp.h"
 #include "./ctx/dump.h"

@@ -56,11 +56,20 @@ ae2f_MAC((L, )) aclctx_err_i(
 	if(!aclspv_compile_is_abort((h)->m_err)) {
 		const aclspv_compile_t L$$C = (c);
 
-		if(aclspv_compile_is_abort(L$$C))
-			(h)->m_err = L$$C;
-		else if(aclspv_compile_is_reject(L$$C)
-				&& (h)->m_err == ACLSPV_COMPILE_OK)
-			(h)->m_err = L$$C;
+		/** push before m_err is raised: the abort record must be appended
+		 * while the diag context is still open. the hook may itself fail to
+		 * allocate and raise ALLOC_FAILED. */
+		if((aclspv_compile_is_abort(L$$C) || aclspv_compile_is_reject(L$$C))
+				&& (h)->m_diag_push)
+			(h)->m_diag_push((h), L$$C);
+
+		if(!aclspv_compile_is_abort((h)->m_err)) {
+			if(aclspv_compile_is_abort(L$$C))
+				(h)->m_err = L$$C;
+			else if(aclspv_compile_is_reject(L$$C)
+					&& (h)->m_err == ACLSPV_COMPILE_OK)
+				(h)->m_err = L$$C;
+		}
 	}
 
 	_aclctx_err_log(h);

@@ -56,12 +56,49 @@ int main(void) {
 	const aclspv_diag_path_t* path;
 
 	memset(&cfg, 0, sizeof(cfg));
+	cfg.m_mdl_mem = SpvMemoryModelVulkan;
+	cfg.m_mdl_addr = SpvAddressingModelLogical;
 
 	ctx = aclspv_ctx_make(&cfg);
 	CHECK(ctx);
 
 	d = aclspv_diag_make(ctx);
 	CHECK(d);
+
+	CHECK(aclspv_ctx_get_diag(ctx) == 0);
+	CHECK(aclspv_ctx_change_diag(d, ctx) == 0);
+	CHECK(aclspv_ctx_get_diag(ctx) == d);
+
+	/* the pipeline records its first abort into the attached handle. */
+	{
+		struct CXUnsavedFile	file;
+		const char* const	ARG[] = {"main.c"};
+		const char*		src =
+			"#define AC(a) __attribute__((annotate(a)))\n"
+			"AC(\"aclspv_execmodel(5)\")\n"
+			"void k(void) { }\n";
+
+		file.Filename = "main.c";
+		file.Contents = src;
+		file.Length = (unsigned long)strlen(src);
+
+		CHECK(aclspv_ctx_build3(ctx, &file, 1, ARG, 1, 0)
+				== ACLSPV_COMPILE_WORKGROUP_SIZE_MISSING);
+	}
+
+	CHECK(aclspv_diag_getnum_elm(d) >= (aclspv_diagelm_idx_t)1);
+
+	e0 = aclspv_diag_getelm(d, (aclspv_diagelm_idx_t)0);
+	CHECK(e0);
+	CHECK(e0->m_class == ACLSPV_DIAG_CLASS_ABORT);
+	CHECK(e0->m_code == ACLSPV_DIAG_CODE_ABORTED);
+	CHECK(e0->m_file == (aclspv_diag_pathidx_t)0xFFFFFFFFu);
+
+	ctx->m_err = ACLSPV_COMPILE_OK;
+	CHECK(aclspv_ctx_change_diag(0, ctx) == d);
+	CHECK(aclspv_ctx_get_diag(ctx) == 0);
+
+	aclspv_diag_clear(d);
 
 	/* path interning is append-only and unique. */
 	p0 = s_diag_pushpath(d, "main.c", 6);
@@ -126,12 +163,14 @@ int main(void) {
 	seed.m_file = (aclspv_diag_pathidx_t)2;
 	CHECK(aclspv_diag_pushelm(d, &seed, msg) == (aclspv_diagelm_idx_t)0xFFFFFFFFu);
 
-	/* a fatal flag freezes the mutating API. */
+	/* a fatal flag freezes the mutating API while the handle is attached. */
+	CHECK(aclspv_ctx_change_diag(d, ctx) == 0);
 	seed.m_file = p0;
 	ctx->m_err = ACLSPV_COMPILE_ALLOC_FAILED;
 	CHECK(s_diag_pushpath(d, "main.c", 6) == (aclspv_diag_pathidx_t)0xFFFFFFFFu);
 	CHECK(aclspv_diag_pushelm(d, &seed, msg) == (aclspv_diagelm_idx_t)0xFFFFFFFFu);
 	ctx->m_err = ACLSPV_COMPILE_OK;
+	CHECK(aclspv_ctx_change_diag(0, ctx) == d);
 
 	/* clear_elm keeps the path table. */
 	aclspv_diag_clear_elm(d);

@@ -21,6 +21,7 @@
 
 #include "../elm.h"
 
+#include <aclspv/usrcfg.h>
 #include <aclspv/vec.h>
 
 struct a_aclspv_diag {

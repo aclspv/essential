@@ -21,6 +21,7 @@
 #define aclspv_vec_h
 
 #include "./ctx/common.h"
+#include "./usrcfg.h"
 #include "./wrd.h"
 
 #include <stddef.h>

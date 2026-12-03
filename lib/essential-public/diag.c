@@ -61,6 +61,65 @@ ACLSPV_ABI_LINK void aclspv_diag_setctx(h_aclspv_diag_t init, h_aclspv_ctx_t h_o
 	init->m_path.m_ctx = h_opt;
 }
 
+static void s_ctx_diag_push(h_aclspv_ctx_t h, aclspv_compile_t c) {
+	aclspv_diagelm_t	seed;
+	aclspv_diag_strview_t	msg;
+	aclspv_diag_class_t	cls;
+
+	if(!h || !h->m_diag || h->m_in_diag_push) return;
+
+	if(aclspv_compile_is_abort(c))
+		cls = ACLSPV_DIAG_CLASS_ABORT;
+	else if(aclspv_compile_is_reject(c))
+		cls = ACLSPV_DIAG_CLASS_REJECT;
+	else
+		return;
+
+	/** the hook itself may fail to allocate and raise ALLOC_FAILED through
+	 * the same error path; the flag stops the nested record. */
+	h->m_in_diag_push = 1;
+
+	aclmemzero(&seed, sizeof(seed));
+	seed.m_file = (aclspv_diag_pathidx_t)0xFFFFFFFFu;
+	seed.m_severity = ACLSPV_DIAG_SEVERITY_ERR;
+	seed.m_class = cls;
+	seed.m_code = cls == ACLSPV_DIAG_CLASS_ABORT
+		? ACLSPV_DIAG_CODE_ABORTED
+		: ACLSPV_DIAG_CODE_NONE;
+	seed.m_parent = (aclspv_diagelm_idx_t)0xFFFFFFFFu;
+
+	msg.m_p = 0;
+	msg.m_sz = 0;
+
+	(void)aclspv_diag_pushelm(h->m_diag, &seed, msg);
+
+	h->m_in_diag_push = 0;
+}
+
+ACLSPV_ABI_LINK x_aclspv_diag* aclspv_ctx_change_diag(h_aclspv_diag_t h_diag, h_aclspv_ctx_t h_ctx) {
+	x_aclspv_diag* old;
+
+	ae2f_ifezerr(h_ctx) return 0;
+
+	old = h_ctx->m_diag;
+
+	if(old && old != h_diag)
+		aclspv_diag_setctx(old, 0);
+
+	h_ctx->m_diag = h_diag;
+	h_ctx->m_diag_push = h_diag ? s_ctx_diag_push : 0;
+	h_ctx->m_in_diag_push = 0;
+
+	if(h_diag)
+		aclspv_diag_setctx(h_diag, h_ctx);
+
+	return old;
+}
+
+ACLSPV_ABI_LINK x_aclspv_diag* aclspv_ctx_get_diag(h_aclspv_ctx_t h_ctx) {
+	return h_ctx ? h_ctx->m_diag : 0;
+}
+
 ACLSPV_ABI_LINK void aclspv_diag_fini(h_aclspv_diag_t fini_opt) {
 	ae2f_ifezerr(fini_opt)		return;
 

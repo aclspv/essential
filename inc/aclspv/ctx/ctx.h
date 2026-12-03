@@ -28,6 +28,7 @@
 #include <aclspv/enum/id.h>
 #include <aclspv/vec.h>
 #include <clang-c/Index.h>
+#include <aclspv/diag/ctx.h>
 
 /** fixed number of distinct built-ins one module may declare. */
 #define	ACLSPV_OCL_BUILTIN_MAX	16
@@ -41,7 +42,13 @@ typedef struct aclspv_fn	aclspv_fn_t;
 
 struct a_aclspv_ctx {
 	/** sub-ctx for something not should be emitted */
-	x_aclspv_ctx* ae2f_restrict m_ctx_slave;
+	h_aclspv_ctx_t		m_ctx_slave;
+	h_aclspv_diag_t		m_diag;
+
+	/** optional: set by aclspv_ctx_change_diag(); called before m_err is
+	 * raised so the abort record can still be appended. */
+	void			(*m_diag_push)(h_aclspv_ctx_t, aclspv_compile_t);
+	aclspv_bool_t		m_in_diag_push;
 
 	/** cache for elements related to unsigned integer constants [lib_build_constant] */
 	x_aclspv_vec		m_constant_cache;
