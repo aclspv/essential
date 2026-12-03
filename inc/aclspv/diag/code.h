@@ -55,6 +55,15 @@ enum ACLSPV_DIAG_CODE_ {
 	/** cooperative-matrix operands are unknown specialization constants. */
 	ACLSPV_DIAG_CODE_COOP_SPECID_UNKNOWN,
 
+	/** a while/for statement is missing a component the emitter needs. */
+	ACLSPV_DIAG_CODE_WHILE_LACK_COMPONENTS,
+	ACLSPV_DIAG_CODE_FOR_LACK_COMPONENTS,
+
+	/** a switch statement is missing a selector/body or has an invalid case. */
+	ACLSPV_DIAG_CODE_SWITCH_LACK_COMPONENTS,
+	ACLSPV_DIAG_CODE_SWITCH_SELECTOR_INVAL,
+	ACLSPV_DIAG_CODE_SWITCH_CASE_INVAL,
+
 	/** a GLCompute/WorkgroupSize entry point states no workgroup size. */
 	ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING,
 
