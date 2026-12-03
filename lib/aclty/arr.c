@@ -325,7 +325,7 @@ aclty_t* aclty_cfg_arr_dcr(
 	aclspv_wrd_t c_idx_arr;
 
 	ae2f_ifezerr(rdwr_arr) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_CXTP_ZERO);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_PRM_INVAL_NIL);
 		return 0;
 	}
 

@@ -109,7 +109,7 @@ aclspv_id_t aclty_mk_fn1(
 				);
 
 		ae2f_expected_but_else(ARG_ID)	{
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_CXTP_ZERO);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_PRM_INVAL_NIL);
 			return 0;
 		}
 
@@ -181,7 +181,7 @@ aclspv_id_t aclty_mk_fn1_this(
 				);
 
 		ae2f_expected_but_else(ARG_ID) {
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_CXTP_ZERO);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_PRM_INVAL_NIL);
 			return 0;
 		}
 

@@ -32,7 +32,7 @@ aclty_t* aclty_cfg_fn_dcr(
 	aclty_t*	r = 0;
 
 	ae2fpat_assertassumeunless(rdwr_fn) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_CXTP_ZERO);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_PRM_INVAL_NIL);
 		return 0;
 	}
 

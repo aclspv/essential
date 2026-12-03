@@ -110,7 +110,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_op1_memberread(
 
 	ae2f_ifezerr(TY_M = aclty_mk_by_cursor_default(FD, TY_C, h_ctx)) {
 		err_puts("[visit::op1::memberread] failed to make the member type");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_CXTP_ZERO);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_PRM_INVAL_NIL);
 		return c_lbl_fail;
 	}
 

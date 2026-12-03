@@ -201,7 +201,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_initlist(
 
 	ae2f_ifezerr(TY_RES) {
 		err_puts("[visit::opn::initlist] failed to make the result type");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_CXTP_ZERO);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_PRM_INVAL_NIL);
 		return c_lbl_fail;
 	}
 

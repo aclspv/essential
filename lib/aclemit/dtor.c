@@ -435,7 +435,7 @@ static enum CXChildVisitResult s_field_dtor_visit(
 	}
 
 	ae2f_ifezerr(TY_ID = aclty_mk_by_cursor_default(c_field, TY, p->m_ctx)) {
-		_aclctx_err(p->m_ctx, ACLSPV_COMPILE_CXTP_ZERO);
+		_aclctx_err(p->m_ctx, ACLSPV_COMPILE_PRM_INVAL_NIL);
 		return CXChildVisit_Break;
 	}
 
@@ -523,7 +523,7 @@ static aclspv_bool_t s_reserve_type(
 
 					ae2f_ifezerr(TY_ID = aclty_mk_by_cursor_default(
 							c_cur, TYPE_ELM, h_ctx)) {
-						_aclctx_err(h_ctx, ACLSPV_COMPILE_CXTP_ZERO);
+						_aclctx_err(h_ctx, ACLSPV_COMPILE_PRM_INVAL_NIL);
 						return 0;
 					}
 

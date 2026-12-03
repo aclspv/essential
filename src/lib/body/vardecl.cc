@@ -312,11 +312,8 @@ ae2f_MAC((L, )) aclemit_body_vardecl(const CXCursor h_cur, aclemit_body_t& rdwr_
 						, &L$$LITERAL
 						, (rdwr_body).m_ctx))
 			{
-				case ACLEXPR_RET_NOT_THE_CASE:
-					_aclctx_err(L$$CTX, ACLSPV_COMPILE_NOIMPL);
-					break;
-
 				default:
+				case ACLEXPR_RET_NOT_THE_CASE:
 				case ACLEXPR_RET_FAILURE:
 					unless(L$$CTX->m_err)
 						acldiag_reject(L$$CTX, ACLSPV_DIAG_CODE_MET_INVAL_BODY_VARDECL_GET_EXPR

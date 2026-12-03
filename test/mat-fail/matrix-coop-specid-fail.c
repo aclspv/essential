@@ -110,7 +110,7 @@ static aclspv_compile_t s_build(const char* const* c_kernel, unsigned c_n) {
 
 	if(aclspv_init_ctx(&CTX, &usrcfg)) {
 		fputs("[matrix-coop-specid-fail] init failed\n", stderr);
-		return ACLSPV_COMPILE_CXTP_ZERO;
+		return ACLSPV_COMPILE_PRM_INVAL_NIL;
 	}
 
 	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);

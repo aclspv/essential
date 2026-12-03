@@ -28,7 +28,7 @@ ae2f_ccpure aclty_t* aclty_get_dcr(
 		h_aclspv_ctx_t h_ctx
 		) {
 	ae2fpat_assertassumeunless(rd_dcr) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_CXTP_ZERO);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_PRM_INVAL_NIL);
 		return 0;
 	}
 

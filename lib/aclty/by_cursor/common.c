@@ -78,7 +78,7 @@ static enum CXChildVisitResult s_field_visit(CXCursor c, ae2f_unused CXCursor c_
 	FIELD_PTR = aclty_find(h_visit->m_struct, h_visit->m_ctx);
 
 	ae2f_ifezerr(FIELD_PTR) {
-		_aclctx_err(h_visit->m_ctx, ACLSPV_COMPILE_CXTP_ZERO);
+		_aclctx_err(h_visit->m_ctx, ACLSPV_COMPILE_PRM_INVAL_NIL);
 		return CXChildVisit_Break;
 	}
 
@@ -349,7 +349,7 @@ static aclspv_id_t s_helper2(
 								SPECID, 1, h_ctx);
 
 					ae2f_expected_but_else(SPECID_WRD) {
-						_aclctx_err(h_ctx, ACLSPV_COMPILE_CXTP_ZERO);
+						_aclctx_err(h_ctx, ACLSPV_COMPILE_PRM_INVAL_NIL);
 						return 0; /** not found */
 					}
 
@@ -421,7 +421,7 @@ static aclspv_id_t s_helper2(
 								SPECID, ELMCOUNT, h_ctx);
 
 					ae2f_ifezerr(SPECID_WRD) {
-						_aclctx_err(h_ctx, ACLSPV_COMPILE_CXTP_ZERO);
+						_aclctx_err(h_ctx, ACLSPV_COMPILE_PRM_INVAL_NIL);
 						return 0; /** not found */
 					}
 
