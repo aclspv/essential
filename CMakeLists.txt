@@ -317,6 +317,7 @@ target_include_directories(aclspv-essential-test
 	)
 
 ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/util)
+ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/diag)
 
 # one build target that materialises every module the tests can write.
 aclspv_spv_target()

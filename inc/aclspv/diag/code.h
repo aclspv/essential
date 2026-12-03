@@ -29,7 +29,10 @@ enum ACLSPV_DIAG_CODE_ {
 	ACLSPV_DIAG_CODE_ABORTED,
 
 	/** a WorkgroupSize id form needs SPIR-V 1.2 or later. */
-	ACLSPV_DIAG_CODE_NOIMPL_V_WRKGROUP_SIZE
+	ACLSPV_DIAG_CODE_NOIMPL_V_WRKGROUP_SIZE,
+
+	/** the caller asked for explicit extinst imports, and this one is absent. */
+	ACLSPV_DIAG_CODE_NOIMPL_EXTINST
 };
 
 typedef aclspv_wrd_t	aclspv_diag_code_t;

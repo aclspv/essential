@@ -150,9 +150,6 @@ enum ACLSPV_COMPILE_ {
 	/** see ACLSPV_CTX_FLAG0_ERROR_UNASSIGNED_VAL_USED */
 	ACLSPV_COMPILE_UNASSIGNED_VALUE,
 
-	/** see ACLSPV_CTX_FLAG0_EXPLICIT_EXTINST_IMPORT */
-	ACLSPV_COMPILE_NOIMPL_EXTINST,
-
 	/** two declarations of the same name do not share a canonical function
 	 * type. the language model has no overloading, so the conflict is
 	 * rejected before any body is parsed. see aclemit_fn_gather(). */

@@ -20,7 +20,10 @@
 #define	aclctx_extinst_h
 
 #include <aclspv.h>
+#include <aclspv/diag.h>
 #include <aclctx/err.h>
+#include <aclmem.h>
+#include <string.h>
 
 /** id of the `c_name` OpExtInstImport, adding it on first use; 0 when
  * failed.
@@ -41,7 +44,41 @@ ae2f_inline_f static aclspv_extinst_t aclctx_add_extinst_by_flag(
 
 	ae2f_ifnezerr(h_ctx->m_usrcfg.m_flag0
 			& ACLSPV_CTX_FLAG0_EXPLICIT_EXTINST_IMPORT) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_EXTINST);
+		if(h_ctx->m_diag && c_name) {
+			const char		PREFIX[] = "missing extinst import: ";
+			aclspv_diagelm_t	seed;
+			aclspv_diag_strview_t	msg;
+			aclspv_wrd_t		n_prefix;
+			aclspv_wrd_t		n_name;
+			aclspv_wrd_t		n_total;
+
+			n_prefix = (aclspv_wrd_t)(sizeof(PREFIX) - 1u);
+			n_name = (aclspv_wrd_t)strlen(c_name);
+
+			if(n_name <= (aclspv_wrd_t)0xFFFFFFFFu - n_prefix) {
+				n_total = n_prefix + n_name;
+
+				if(!aclmem_cgrow(&h_ctx->m_tmp.m_v0, n_total)) {
+					aclmemzero(&seed, sizeof(seed));
+					seed.m_file = (aclspv_diag_pathidx_t)0xFFFFFFFFu;
+					seed.m_severity = ACLSPV_DIAG_SEVERITY_ERR;
+					seed.m_class = ACLSPV_DIAG_CLASS_CONFIG;
+					seed.m_code = ACLSPV_DIAG_CODE_NOIMPL_EXTINST;
+					seed.m_parent = (aclspv_diagelm_idx_t)0xFFFFFFFFu;
+
+					aclmemcpy(h_ctx->m_tmp.m_v0.m_p, PREFIX, n_prefix);
+					aclmemcpy((char*)h_ctx->m_tmp.m_v0.m_p + n_prefix
+							, c_name, n_name);
+
+					msg.m_p = (const char*)h_ctx->m_tmp.m_v0.m_p;
+					msg.m_sz = n_total;
+
+					(void)aclspv_diag_pushelm(h_ctx->m_diag, &seed, msg);
+				}
+			}
+		}
+
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_CONFIG);
 		return 0;
 	}
 
