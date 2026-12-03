@@ -32,6 +32,7 @@
 #include <aclspv.h>
 #include <aclctx/err.h>
 #include <acldef.h>
+#include <acldiag/loc.h>
 
 /** the switches live on the shared `common-essential` target. a module built
  * without it sees no lane, which is the same answer as `0`. */
@@ -120,7 +121,8 @@ ae2f_inline_f static aclspv_bool_t aclctx_vendor_require(
 					, "[vendor] the %s lane is built in but not enabled for "
 					"this context: set ACLSPV_CTX_FLAG0_VENDOR_%s\n"
 					, NAME, NAME));
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_EXTENSION);
+		acldiag_configcat(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
+				, "the vendor lane is built in but not enabled: ", NAME);
 		return 1;
 	}
 
@@ -129,7 +131,8 @@ ae2f_inline_f static aclspv_bool_t aclctx_vendor_require(
 				, "[vendor] the %s lane is not built into this compiler: "
 				"build with ACLSPV_SUPPORT_%s\n"
 				, NAME, NAME));
-	_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_EXTENSION);
+	acldiag_configcat(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
+			, "the vendor lane is not built into this compiler: ", NAME);
 	return 1;
 }
 

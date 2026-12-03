@@ -44,8 +44,6 @@ enum ACLSPV_COMPILE_ {
 	ACLSPV_COMPILE_PRM_INVAL_NIL,
 
 	ACLSPV_COMPILE_NOIMPL,
-	ACLSPV_COMPILE_NOIMPL_CAPABILITY,
-	ACLSPV_COMPILE_NOIMPL_EXTENSION,
 
 	ACLSPV_COMPILE_ALLOC_FAILED,
 	ACLSPV_COMPILE_ALLOC_FAILED_EMIT_WRD,
@@ -188,13 +186,6 @@ enum ACLSPV_COMPILE_ {
 	 * `PhysicalStorageBuffer` pointers there. appended, so the existing
 	 * values do not move. */
 	ACLSPV_COMPILE_PHYSICAL_PTR_ARITH_UNSUPPORTED,
-
-	/** the host's `m_vk_ext_req_tryadd` returned failure for a Vulkan
-	 * extension the image/descriptor-heap path requires. this is distinct from
-	 * a missing SPIR-V extension/capability: the module may be structurally
-	 * fine, but the host could not satisfy the Vulkan requirement set.
-	 * appended, so the existing values do not move. */
-	ACLSPV_COMPILE_NO_VK_EXT,
 
 	/** an addressing model outside the SPIR-V enumerants, after the Max
 	 * fallback. appended, so the existing values do not move. */

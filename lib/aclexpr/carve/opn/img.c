@@ -33,6 +33,7 @@
 #include <aclutil/emitx.h>
 #include <aclcfg/vk.h>
 #include <aclctx/extension.h>
+#include <acldiag/loc.h>
 
 #include <util/log.h>
 
@@ -405,17 +406,18 @@ static aclspv_bool_t s_img_vendor_req(
 		h_aclspv_ctx_t			h_ctx
 		) {
 	unless(aclspv_chck_extension_from_ctx(h_ctx, c_ext)) {
-		err_prefix();
-		err_call((void), fprintf(stderr
-					, "[carve::opn::img] the vendor extension %s was not declared\n"
-					, c_ext));
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_EXTENSION);
+		acldiag_configcat(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
+				, "[carve::opn::img] the vendor extension was not declared: "
+				, c_ext);
 		return 1;
 	}
 
 	unless(aclspv_chck_capability_from_ctx(h_ctx, c_cap)) {
-		err_puts("[carve::opn::img] a vendor capability was not declared");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_CAPABILITY);
+		const char MSG[] =
+			"[carve::opn::img] a vendor capability was not declared";
+
+		acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
+				, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 		return 1;
 	}
 
@@ -457,8 +459,11 @@ static aclspv_bool_t s_img_vendor_caps(
 		case (aclspv_wrd_t)SpvOpImageGatherQCOM:
 			unless(aclspv_chck_extension_from_ctx(
 						h_ctx, "SPV_QCOM_image_processing3")) {
-				err_puts("[carve::opn::img] SPV_QCOM_image_processing3 was not declared");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_EXTENSION);
+				const char MSG[] =
+					"[carve::opn::img] SPV_QCOM_image_processing3 was not declared";
+
+				acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
+						, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 				return 1;
 			}
 
@@ -466,8 +471,11 @@ static aclspv_bool_t s_img_vendor_caps(
 						h_ctx, SpvCapabilityImageGatherLinearQCOM)
 					|| aclspv_chck_capability_from_ctx(
 						h_ctx, SpvCapabilityImageGatherExtendedModesQCOM)) {
-				err_puts("[carve::opn::img] a QCOM gather capability was not declared");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_CAPABILITY);
+				const char MSG[] =
+					"[carve::opn::img] a QCOM gather capability was not declared";
+
+				acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
+						, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 				return 1;
 			}
 
@@ -856,9 +864,12 @@ static aclspv_bool_t s_img_caps(
 
 			unless(aclspv_chck_capability_from_ctx(
 						h_ctx, SpvCapabilityKernel)) {
-				err_puts("[carve::opn::img] OpImageQueryFormat/Order "
-						"needs the Kernel capability");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_CAPABILITY);
+				const char MSG[] =
+					"[carve::opn::img] OpImageQueryFormat/Order "
+					"needs the Kernel capability";
+
+				acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
+						, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 				return 1;
 			}
 

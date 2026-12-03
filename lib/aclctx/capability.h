@@ -21,12 +21,17 @@
 
 #include <aclspv.h>
 #include <aclctx/err.h>
+#include <acldiag/loc.h>
 
 /** 1 on success */
 ae2f_inline_f static aclspv_bool_t	aclctx_add_capability_by_flag(h_aclspv_ctx_t h_ctx, enum SpvCapability_ c) {
 	if(aclspv_chck_capability_from_ctx(h_ctx, c))		return 1;
 	ae2f_ifnezerr(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_EXPLICIT_CAPABILITY) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_CAPABILITY);
+		const char MSG[] =
+			"a required capability is not enabled in this context";
+
+		acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
+				, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 		return 0;
 	}
 

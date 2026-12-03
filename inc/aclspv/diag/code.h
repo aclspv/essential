@@ -34,6 +34,15 @@ enum ACLSPV_DIAG_CODE_ {
 	/** the caller asked for explicit extinst imports, and this one is absent. */
 	ACLSPV_DIAG_CODE_NOIMPL_EXTINST,
 
+	/** the caller could not satisfy a Vulkan extension the image path needs. */
+	ACLSPV_DIAG_CODE_NO_VK_EXT,
+
+	/** a required capability is not enabled in this context. */
+	ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY,
+
+	/** a required extension is not enabled in this context. */
+	ACLSPV_DIAG_CODE_NOIMPL_EXTENSION,
+
 	/** a pointer operand was required and the register/value is not one. */
 	ACLSPV_DIAG_CODE_NOT_A_POINTER,
 

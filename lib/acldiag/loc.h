@@ -60,4 +60,34 @@ aclspv_diagelm_idx_t acldiag_push_msg(
 		aclspv_wrd_t		c_msg_num
 		);
 
+/** push a message made of `rd_prefix` followed by `rd_name`. both are
+ * NUL-terminated; the concatenation lives in a temporary vector and is
+ * copied into the message arena before return. */
+aclspv_diagelm_idx_t acldiag_push_msgcat(
+		h_aclspv_diag_t		d,
+		aclspv_diag_class_t	c_class,
+		aclspv_diag_severity_t	c_severity,
+		aclspv_diag_code_t	c_code,
+		aclspv_diagelm_idx_t	c_parent,
+		const char*		rd_prefix,
+		const char*		rd_name
+		);
+
+/** push a CONFIG record (when a diag context is attached) and raise the
+ * config status. `rd_msg` is copied before return. */
+void acldiag_config(
+		h_aclspv_ctx_t		h_ctx,
+		aclspv_diag_code_t	c_code,
+		const char*		rd_msg,
+		aclspv_wrd_t		c_msg_num
+		);
+
+/** `acldiag_config` with a prefix/name message. */
+void acldiag_configcat(
+		h_aclspv_ctx_t		h_ctx,
+		aclspv_diag_code_t	c_code,
+		const char*		rd_prefix,
+		const char*		rd_name
+		);
+
 #endif

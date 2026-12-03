@@ -29,6 +29,7 @@
 #include <aclctx/capability.h>
 #include <aclctx/extension.h>
 #include <aclmem.h>
+#include <acldiag/loc.h>
 
 #include <util/log.h>
 
@@ -219,9 +220,12 @@ static aclspv_bool_t s_img_caps(
 	 * the caller did not. */
 	if(c_marker->m_access != ACLATTR_IMG_ACCESS_NONE) {
 		unless(aclspv_chck_capability_from_ctx(h_ctx, SpvCapabilityKernel)) {
-			err_puts("[cxtp::img] an access qualifier needs the Kernel "
-					"capability");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_CAPABILITY);
+			const char MSG[] =
+				"[cxtp::img] an access qualifier needs the Kernel "
+				"capability";
+
+			acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
+					, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 			return 1;
 		}
 	}
@@ -697,15 +701,21 @@ aclspv_id_t aclty_mk_vme_img(
 	if(!h_ctx->m_usrcfg.m_is_slave) {
 		unless(aclspv_chck_extension_from_ctx(
 					h_ctx, "SPV_INTEL_device_side_avc_motion_estimation")) {
-			err_puts("[cxtp::img] SPV_INTEL_device_side_avc_motion_estimation was not declared");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_EXTENSION);
+			const char MSG[] =
+				"[cxtp::img] SPV_INTEL_device_side_avc_motion_estimation was not declared";
+
+			acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
+					, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 			return 0;
 		}
 
 		unless(aclspv_chck_capability_from_ctx(
 					h_ctx, SpvCapabilitySubgroupAvcMotionEstimationINTEL)) {
-			err_puts("[cxtp::img] SubgroupAvcMotionEstimationINTEL was not declared");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_CAPABILITY);
+			const char MSG[] =
+				"[cxtp::img] SubgroupAvcMotionEstimationINTEL was not declared";
+
+			acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
+					, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 			return 0;
 		}
 	}

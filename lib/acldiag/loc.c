@@ -19,6 +19,7 @@
 #include "./loc.h"
 
 #include <aclmem.h>
+#include <aclctx/err.h>
 #include <string.h>
 
 /** 1 = failure; 0 = success (a missing file is not a failure: the record
@@ -155,4 +156,87 @@ aclspv_diagelm_idx_t acldiag_push_msg(
 	msg.m_sz = c_msg_num;
 
 	return aclspv_diag_pushelm(d, &seed, msg);
+}
+
+aclspv_diagelm_idx_t acldiag_push_msgcat(
+		h_aclspv_diag_t		d,
+		aclspv_diag_class_t	c_class,
+		aclspv_diag_severity_t	c_severity,
+		aclspv_diag_code_t	c_code,
+		aclspv_diagelm_idx_t	c_parent,
+		const char*		rd_prefix,
+		const char*		rd_name
+		) {
+	x_aclspv_vec		buf;
+	aclspv_wrd_t		prefix_n;
+	aclspv_wrd_t		name_n;
+	aclspv_wrd_t		total;
+	aclspv_diagelm_idx_t	ret;
+
+	if(!d) return (aclspv_diagelm_idx_t)0xFFFFFFFFu;
+
+	prefix_n = rd_prefix ? (aclspv_wrd_t)strlen(rd_prefix) : 0;
+	name_n = rd_name ? (aclspv_wrd_t)strlen(rd_name) : 0;
+	total = prefix_n + name_n;
+
+	if(total < prefix_n)
+		return (aclspv_diagelm_idx_t)0xFFFFFFFFu;
+
+	aclmem_init2(&buf, &d->m_usrcfg);
+
+	if(aclmem_cgrow(&buf, total)) {
+		aclmem_fini(&buf);
+		return (aclspv_diagelm_idx_t)0xFFFFFFFFu;
+	}
+
+	if(prefix_n)
+		aclmemcpy(buf.m_p, rd_prefix, prefix_n);
+	if(name_n)
+		aclmemcpy((char*)buf.m_p + prefix_n, rd_name, name_n);
+	buf.m_sz = total;
+
+	ret = acldiag_push_msg(d
+			, c_class, c_severity, c_code, c_parent
+			, (const char*)buf.m_p, total);
+
+	aclmem_fini(&buf);
+	return ret;
+}
+
+void acldiag_config(
+		h_aclspv_ctx_t		h_ctx,
+		aclspv_diag_code_t	c_code,
+		const char*		rd_msg,
+		aclspv_wrd_t		c_msg_num
+		) {
+	if(!h_ctx) return;
+
+	if(h_ctx->m_diag)
+		(void)acldiag_push_msg(h_ctx->m_diag
+				, ACLSPV_DIAG_CLASS_CONFIG
+				, ACLSPV_DIAG_SEVERITY_ERR
+				, c_code
+				, (aclspv_diagelm_idx_t)0xFFFFFFFFu
+				, rd_msg, c_msg_num);
+
+	_aclctx_err(h_ctx, ACLSPV_COMPILE_CONFIG);
+}
+
+void acldiag_configcat(
+		h_aclspv_ctx_t		h_ctx,
+		aclspv_diag_code_t	c_code,
+		const char*		rd_prefix,
+		const char*		rd_name
+		) {
+	if(!h_ctx) return;
+
+	if(h_ctx->m_diag)
+		(void)acldiag_push_msgcat(h_ctx->m_diag
+				, ACLSPV_DIAG_CLASS_CONFIG
+				, ACLSPV_DIAG_SEVERITY_ERR
+				, c_code
+				, (aclspv_diagelm_idx_t)0xFFFFFFFFu
+				, rd_prefix, rd_name);
+
+	_aclctx_err(h_ctx, ACLSPV_COMPILE_CONFIG);
 }

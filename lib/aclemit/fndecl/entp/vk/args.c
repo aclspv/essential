@@ -37,6 +37,7 @@
 #include <aclctx/capability.h>
 #include <aclctx/vendor.h>
 #include <aclcfg/vk.h>
+#include <acldiag/loc.h>
 
 #include <aclctx/err.h>
 #include <aclctx/untyped.h>
@@ -1428,7 +1429,7 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg_vk(
 		if(QCOM != ACLATTR_QCOM_NONE) {
 			if(aclctx_vendor_require(DAT->m_ctx
 						, (aclspv_wrd_t)ACLSPV_CTX_FLAG0_VENDOR_QCOM)) {
-				RET = ACLSPV_COMPILE_NOIMPL_EXTENSION;
+				RET = ACLSPV_COMPILE_CONFIG;
 			} else {
 				const char* ae2f_restrict EXT
 				= QCOM == (aclspv_wrd_t)SpvDecorationBlockMatchSamplerQCOM
@@ -1436,10 +1437,11 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg_vk(
 				: "SPV_QCOM_image_processing";
 
 				unless(aclspv_chck_extension_from_ctx(DAT->m_ctx, EXT)) {
-					err_prefix();
-					err_call((void), fprintf(stderr
-								, "[args] the QCOM decoration needs %s\n", EXT));
-					RET = ACLSPV_COMPILE_NOIMPL_EXTENSION;
+					acldiag_configcat(DAT->m_ctx
+							, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
+							, "[args] the QCOM decoration needs "
+							, EXT);
+					RET = ACLSPV_COMPILE_CONFIG;
 				} else {
 					ae2f_ifezerr(DAT->m_ctx->m_count.m_decorate = aclutil_emitx_3(
 									&DAT->m_ctx->m_section.m_decorate

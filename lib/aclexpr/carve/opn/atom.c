@@ -150,17 +150,23 @@ static aclspv_bool_t s_intel_i16(
 	 * rejection. both are checked by id, so the caller must have declared
 	 * them before the build. */
 	unless(aclspv_chck_extension_from_ctx(h_ctx, "SPV_INTEL_16bit_atomics")) {
-		err_puts("[carve::opn::atom] the Intel 16-bit atomics extension "
-				"SPV_INTEL_16bit_atomics was not declared by the caller");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_EXTENSION);
+		const char MSG[] =
+			"[carve::opn::atom] the Intel 16-bit atomics extension "
+			"SPV_INTEL_16bit_atomics was not declared by the caller";
+
+		acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
+				, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 		return 1;
 	}
 
 	/** load/store/exchange take the extension alone. */
 	if(cap && !aclspv_chck_capability_from_ctx(h_ctx, cap)) {
-		err_puts("[carve::opn::atom] the Intel 16-bit atomics capability "
-				"was not declared by the caller");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_CAPABILITY);
+		const char MSG[] =
+			"[carve::opn::atom] the Intel 16-bit atomics capability "
+			"was not declared by the caller";
+
+		acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
+				, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 		return 1;
 	}
 
@@ -229,16 +235,22 @@ static aclspv_bool_t s_intel_bf16(
 	}
 
 	unless(aclspv_chck_extension_from_ctx(h_ctx, "SPV_INTEL_16bit_atomics")) {
-		err_puts("[carve::opn::atom] the Intel 16-bit atomics extension "
-				"SPV_INTEL_16bit_atomics was not declared by the caller");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_EXTENSION);
+		const char MSG[] =
+			"[carve::opn::atom] the Intel 16-bit atomics extension "
+			"SPV_INTEL_16bit_atomics was not declared by the caller";
+
+		acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
+				, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 		return 1;
 	}
 
 	unless(aclspv_chck_capability_from_ctx(h_ctx, cap)) {
-		err_puts("[carve::opn::atom] the Intel bfloat16 atomics capability "
-				"was not declared by the caller");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_CAPABILITY);
+		const char MSG[] =
+			"[carve::opn::atom] the Intel bfloat16 atomics capability "
+			"was not declared by the caller";
+
+		acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
+				, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 		return 1;
 	}
 

@@ -32,6 +32,7 @@
 #include <aclctx/extension.h>
 
 #include <aclcfg/ocl.h>
+#include <acldiag/loc.h>
 
 #include <util/log.h>
 
@@ -127,16 +128,22 @@ static aclspv_bool_t s_group_amd_cap(h_aclspv_ctx_t h_ctx) {
 		return 1;
 
 	unless(aclspv_chck_extension_from_ctx(h_ctx, "SPV_AMD_shader_ballot")) {
-		err_puts("[carve::opn::group] the AMD non-uniform group extension "
-				"SPV_AMD_shader_ballot was not declared by the caller");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_EXTENSION);
+		const char MSG[] =
+			"[carve::opn::group] the AMD non-uniform group extension "
+			"SPV_AMD_shader_ballot was not declared by the caller";
+
+		acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
+				, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 		return 1;
 	}
 
 	unless(aclspv_chck_capability_from_ctx(h_ctx, SpvCapabilityGroups)) {
-		err_puts("[carve::opn::group] the Groups capability was not "
-				"declared by the caller");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_CAPABILITY);
+		const char MSG[] =
+			"[carve::opn::group] the Groups capability was not "
+			"declared by the caller";
+
+		acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
+				, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 		return 1;
 	}
 
@@ -149,10 +156,15 @@ static aclspv_bool_t s_group_amd_cap(h_aclspv_ctx_t h_ctx) {
 				h_ctx, SpvCapabilityGroupNonUniformArithmetic)
 			|| aclspv_chck_capability_from_ctx(
 				h_ctx, SpvCapabilityGroupNonUniformBallot)) {
-		err_puts("[carve::opn::group] the AMD forms need the Operation "
+		{
+			const char MSG[] =
+				"[carve::opn::group] the AMD forms need the Operation "
 				"operand's capability declared too: Kernel, "
-				"GroupNonUniformArithmetic or GroupNonUniformBallot");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_CAPABILITY);
+				"GroupNonUniformArithmetic or GroupNonUniformBallot";
+
+			acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
+					, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+		}
 		return 1;
 	}
 
