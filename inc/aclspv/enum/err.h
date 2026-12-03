@@ -61,16 +61,6 @@ enum ACLSPV_COMPILE_ {
 	ACLSPV_COMPILE_ALLOC_FAILED_FUNCTION,
 	ACLSPV_COMPILE_ALLOC_FAILED_CONSTANT,
 
-	ACLSPV_COMPILE_MET_INVAL,
-	ACLSPV_COMPILE_MET_INVAL_BRK,
-	ACLSPV_COMPILE_MET_INVAL_CONTINUE,
-	ACLSPV_COMPILE_MET_INVAL_UNREACHABLE,
-	ACLSPV_COMPILE_MET_INVAL_ENTP_ARGS,
-	ACLSPV_COMPILE_MET_INVAL_BODY_NOKIND,
-	ACLSPV_COMPILE_MET_INVAL_GOTO_NOT_LABEL,
-	ACLSPV_COMPILE_MET_INVAL_TYPE_NOT_KNOWN,
-	ACLSPV_COMPILE_MET_INVAL_BODY_VARDECL_GET_EXPR,
-
 	ACLSPV_COMPILE_ERR_CLANG,
 	ACLSPV_COMPILE_ERR_CXIDX,
 	ACLSPV_COMPILE_ERR_CXTU,
@@ -136,11 +126,6 @@ enum ACLSPV_COMPILE_ {
 
 	/** see ACLSPV_CTX_FLAG0_ERROR_UNASSIGNED_VAL_USED */
 	ACLSPV_COMPILE_UNASSIGNED_VALUE,
-
-	/** two declarations of the same name do not share a canonical function
-	 * type. the language model has no overloading, so the conflict is
-	 * rejected before any body is parsed. see aclemit_fn_gather(). */
-	ACLSPV_COMPILE_MET_INVAL_FN_REDECL,
 
 	/** build phase: a deferred body never becomes emittable — a call cycle
 	 * (recursion), or a callee that never got a body. */

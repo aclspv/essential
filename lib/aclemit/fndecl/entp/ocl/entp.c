@@ -35,6 +35,7 @@
 #include <aclsym/entp.h>
 #include <aclutil/scale.h>
 #include <util/log.h>
+#include <acldiag/loc.h>
 
 #include <ae2f/pat/dbg.h>
 
@@ -107,7 +108,10 @@ enum CXChildVisitResult aclemit_fndecl_entp_ocl(		CXCursor h_cur,
 	DATA.m_ctx = ctx;
 
 	if(NPARAMS < 0) {
-		_aclctx_err(ctx, ACLSPV_COMPILE_MET_INVAL_ENTP_ARGS);
+		acldiag_reject(ctx, ACLSPV_DIAG_CODE_MET_INVAL_ENTP_ARGS
+				, "the OpenCL entry point has an invalid argument list"
+				, (aclspv_wrd_t)(sizeof(
+						"the OpenCL entry point has an invalid argument list") - 1u));
 		return CXChildVisit_Break;
 	}
 

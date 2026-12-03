@@ -98,7 +98,8 @@ static void s_ctx_diag_push(h_aclspv_ctx_t h, aclspv_compile_t c) {
 }
 
 ACLSPV_ABI_LINK x_aclspv_diag* aclspv_ctx_change_diag(h_aclspv_diag_t h_diag, h_aclspv_ctx_t h_ctx) {
-	x_aclspv_diag* old;
+	x_aclspv_diag*	old;
+	h_aclspv_ctx_t	slave;
 
 	ae2f_ifezerr(h_ctx) return 0;
 
@@ -110,6 +111,23 @@ ACLSPV_ABI_LINK x_aclspv_diag* aclspv_ctx_change_diag(h_aclspv_diag_t h_diag, h_
 	h_ctx->m_diag = h_diag;
 	h_ctx->m_diag_push = h_diag ? s_ctx_diag_push : 0;
 	h_ctx->m_in_diag_push = 0;
+
+	/** the type/gather passes run in the scratch context; its diagnostics
+	 * belong to the same sink as the module pass. keep the diag's fatal sink
+	 * on the main context. */
+	slave = h_ctx->m_ctx_slave;
+	if(slave) {
+		x_aclspv_diag* const old_slave = slave->m_diag;
+
+		if(old_slave && old_slave != h_diag)
+			aclspv_diag_setctx(old_slave, 0);
+
+		slave->m_diag = h_diag;
+		slave->m_diag_push = h_diag ? s_ctx_diag_push : 0;
+		slave->m_in_diag_push = 0;
+		slave->m_diag_msg = 0;
+		slave->m_diag_msg_num = 0;
+	}
 
 	if(h_diag)
 		aclspv_diag_setctx(h_diag, h_ctx);

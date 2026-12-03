@@ -23,6 +23,7 @@
 #include <aclattr/pure.h>
 #include <aclattr/export.h>
 #include <aclmem.h>
+#include <acldiag/loc.h>
 
 #include <aclemit/sync.h>
 #include <aclty.h>
@@ -502,7 +503,10 @@ static aclspv_compile_t s_add(
 		 * types, so comparing the ids compares the signatures. a lowered name
 		 * carries none: two declarations of one builtin need not agree. */
 		if(c_ty && p_sym->m_type_id != c_ty) {
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_MET_INVAL_FN_REDECL);
+			acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_MET_INVAL_FN_REDECL
+					, "one name is declared with different function types"
+					, (aclspv_wrd_t)(sizeof(
+							"one name is declared with different function types") - 1u));
 			return h_ctx->m_err;
 		}
 

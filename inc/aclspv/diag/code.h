@@ -43,6 +43,31 @@ enum ACLSPV_DIAG_CODE_ {
 	/** a required extension is not enabled in this context. */
 	ACLSPV_DIAG_CODE_NOIMPL_EXTENSION,
 
+	/** a malformed compile input the old MET_INVAL status named. */
+	ACLSPV_DIAG_CODE_MET_INVAL,
+
+	/** a break/continue outside the construct that owns it. */
+	ACLSPV_DIAG_CODE_MET_INVAL_BRK,
+	ACLSPV_DIAG_CODE_MET_INVAL_CONTINUE,
+
+	/** an entry point whose argument list clang cannot describe. */
+	ACLSPV_DIAG_CODE_MET_INVAL_ENTP_ARGS,
+
+	/** a body statement that has no usable kind. */
+	ACLSPV_DIAG_CODE_MET_INVAL_BODY_NOKIND,
+
+	/** a goto target that is not a label. */
+	ACLSPV_DIAG_CODE_MET_INVAL_GOTO_NOT_LABEL,
+
+	/** a variable declaration whose type is unknown. */
+	ACLSPV_DIAG_CODE_MET_INVAL_TYPE_NOT_KNOWN,
+
+	/** a variable initializer the expression evaluator could not take. */
+	ACLSPV_DIAG_CODE_MET_INVAL_BODY_VARDECL_GET_EXPR,
+
+	/** one name declared twice with different function types. */
+	ACLSPV_DIAG_CODE_MET_INVAL_FN_REDECL,
+
 	/** a pointer operand was required and the register/value is not one. */
 	ACLSPV_DIAG_CODE_NOT_A_POINTER,
 

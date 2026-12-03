@@ -42,6 +42,7 @@
 #include <acltrl.h>
 
 #include <aclctx/err.h>
+#include <acldiag/loc.h>
 
 #include <aclemit/sync.h>
 #include <aclemit/dtor.h>
@@ -159,6 +160,10 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 	register aclemit_body_t* ae2f_restrict const DAT = rdwr_data;
 	register const h_aclspv_ctx_t	CTX = DAT->m_ctx;
 #define	jmpfail(c_why)		{ _aclctx_err(CTX, (c_why)); goto LBL_BREAK; }
+#define	jmpfail_reject(c_code, c_msg)	{ \
+	acldiag_reject(CTX, (c_code), (c_msg), (aclspv_wrd_t)(sizeof(c_msg) - 1u)); \
+	goto LBL_BREAK; \
+}
 #define	jmpfail_msg(rd_why)	{ err_puts(rd_why); goto LBL_FAIL; }
 #define	ctxcheck(h)	aclctx_err_check(h) { err_puts("ctx check failed.\n"); goto LBL_FAIL; }
 
@@ -173,7 +178,8 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 
 
 	ae2f_expected_but_else(KIND)
-		jmpfail(ACLSPV_COMPILE_MET_INVAL_BODY_NOKIND);
+		jmpfail_reject(ACLSPV_DIAG_CODE_MET_INVAL_BODY_NOKIND
+			, "the body statement has no kind");
 
 	aclctx_err_check(CTX) {
 		goto LBL_BREAK;
@@ -333,7 +339,8 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 
 					clang_disposeString(CURSORSPL);
 
-					jmpfail(ACLSPV_COMPILE_MET_INVAL_GOTO_NOT_LABEL);
+					jmpfail_reject(ACLSPV_DIAG_CODE_MET_INVAL_GOTO_NOT_LABEL
+						, "a goto target is not a label");
 				}
 
 				LBL_ID = s_body_lbl_find(LBL_STMT, CTX);
@@ -442,7 +449,8 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 
 		case CXCursor_BreakStmt:
 			ae2f_ifezerr(aclcur_get_break_loop(CTX)) {
-				jmpfail(ACLSPV_COMPILE_MET_INVAL_BRK);
+				jmpfail_reject(ACLSPV_DIAG_CODE_MET_INVAL_BRK
+					, "break is not inside a loop or switch");
 			}
 
 			ae2f_expected_but_else(aclcur_cfg_jmp(aclcur_get_break_loop(CTX), CTX))
@@ -459,7 +467,8 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 
 		case CXCursor_ContinueStmt:
 			ae2f_ifezerr(aclcur_get_continue_loop(CTX))
-				jmpfail(ACLSPV_COMPILE_MET_INVAL_CONTINUE);
+				jmpfail_reject(ACLSPV_DIAG_CODE_MET_INVAL_CONTINUE
+					, "continue is not inside a loop");
 
 			ae2f_ifezerr(aclcur_cfg_jmp(aclcur_get_continue_loop(CTX), CTX))
 				jmpfail_msg("aclcur_cfg_jmp\n");

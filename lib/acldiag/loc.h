@@ -23,6 +23,10 @@
 #include <aclspv/diag.h>
 #include <clang-c/Index.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /** push one diagnostic whose path and range come from `c_cur`.
  *
  * the location is read with clang_getFileLocation(): a macro argument or an
@@ -89,5 +93,18 @@ void acldiag_configcat(
 		const char*		rd_prefix,
 		const char*		rd_name
 		);
+
+/** push a REJECT record (when a diag context is attached) and raise the
+ * reject status. `rd_msg` is copied before return. */
+void acldiag_reject(
+		h_aclspv_ctx_t		h_ctx,
+		aclspv_diag_code_t	c_code,
+		const char*		rd_msg,
+		aclspv_wrd_t		c_msg_num
+		);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

@@ -240,3 +240,22 @@ void acldiag_configcat(
 
 	_aclctx_err(h_ctx, ACLSPV_COMPILE_CONFIG);
 }
+
+void acldiag_reject(
+		h_aclspv_ctx_t		h_ctx,
+		aclspv_diag_code_t	c_code,
+		const char*		rd_msg,
+		aclspv_wrd_t		c_msg_num
+		) {
+	if(!h_ctx) return;
+
+	if(h_ctx->m_diag)
+		(void)acldiag_push_msg(h_ctx->m_diag
+				, ACLSPV_DIAG_CLASS_REJECT
+				, ACLSPV_DIAG_SEVERITY_ERR
+				, c_code
+				, (aclspv_diagelm_idx_t)0xFFFFFFFFu
+				, rd_msg, c_msg_num);
+
+	_aclctx_err(h_ctx, ACLSPV_COMPILE_REJECT);
+}

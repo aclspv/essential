@@ -235,7 +235,7 @@ const char* aclsym_cursor_name(CXCursor c_cur, CXString* ae2f_restrict wr_name);
  *
  * a normal name has exactly one declared function type: a redeclaration whose
  * aclty type value differs is rejected
- * (ACLSPV_COMPILE_MET_INVAL_FN_REDECL). a redeclaration with the same type
+ * (ACLSPV_DIAG_CODE_MET_INVAL_FN_REDECL). a redeclaration with the same type
  * merges onto the existing symbol, and a definition supersedes an earlier
  * prototype (its cursor becomes the authoritative one).
  *
