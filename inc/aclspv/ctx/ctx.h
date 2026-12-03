@@ -50,6 +50,11 @@ struct a_aclspv_ctx {
 	void			(*m_diag_push)(h_aclspv_ctx_t, aclspv_compile_t);
 	aclspv_bool_t		m_in_diag_push;
 
+	/** optional message for the next automatic ABORT record. the hook
+	 * copies it and clears it. */
+	const char*		m_diag_msg;
+	aclspv_wrd_t		m_diag_msg_num;
+
 	/** cache for elements related to unsigned integer constants [lib_build_constant] */
 	x_aclspv_vec		m_constant_cache;
 

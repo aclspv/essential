@@ -24,6 +24,8 @@
 
 #include <string.h>
 #include <ae2f/c90/stdbool.h>
+#include <acldiag/cfgview.h>
+#include <acldiag/class.h>
 
 ACLSPV_ABI_LINK aclspv_bool_t aclspv_diag_init(
 		h_aclspv_diag_t		init,
@@ -68,11 +70,8 @@ static void s_ctx_diag_push(h_aclspv_ctx_t h, aclspv_compile_t c) {
 
 	if(!h || !h->m_diag || h->m_in_diag_push) return;
 
-	if(aclspv_compile_is_abort(c))
-		cls = ACLSPV_DIAG_CLASS_ABORT;
-	else if(aclspv_compile_is_reject(c))
-		cls = ACLSPV_DIAG_CLASS_REJECT;
-	else
+	cls = acldiag_class_of_compile(c);
+	if(cls == ACLSPV_DIAG_CLASS_NONE)
 		return;
 
 	/** the hook itself may fail to allocate and raise ALLOC_FAILED through
@@ -88,11 +87,13 @@ static void s_ctx_diag_push(h_aclspv_ctx_t h, aclspv_compile_t c) {
 		: ACLSPV_DIAG_CODE_NONE;
 	seed.m_parent = (aclspv_diagelm_idx_t)0xFFFFFFFFu;
 
-	msg.m_p = 0;
-	msg.m_sz = 0;
+	msg.m_p = h->m_diag_msg;
+	msg.m_sz = h->m_diag_msg_num;
 
 	(void)aclspv_diag_pushelm(h->m_diag, &seed, msg);
 
+	h->m_diag_msg = 0;
+	h->m_diag_msg_num = 0;
 	h->m_in_diag_push = 0;
 }
 
@@ -303,54 +304,6 @@ ACLSPV_ABI_LINK ae2f_ccpure aclspv_diag_strview_t aclspv_diag_getview_path(
 	ret.m_sz = c_str.m_num;
 
 	return ret;
-}
-
-/** 
- * returns the offset into the arena.
- * on failure the arena and its used size are left untouched, and
- * 0xffffffff is returned.
- * */
-static aclspv_diag_stroff_t acldiag_cfgview(
-		const aclspv_diag_strview_t c,
-		x_aclspv_vec* ae2f_restrict rdwr,
-		aclspv_diag_stroff_t* ae2f_restrict rdwr_sz
-		) {
-	/** a fatal flag means an earlier allocation failed: do not touch the
-	 * arena any more. */
-	ae2f_ifnezerr_strict(rdwr->m_ctx && aclspv_compile_is_abort(rdwr->m_ctx->m_err))
-		return (aclspv_diag_stroff_t)0xFFFFFFFFu;
-
-	/** nothing to intern: the empty string is length 0 wherever it sits. */
-	if(!c.m_sz)		return *rdwr_sz;
-
-	/** read the arena from the end: recently added strings repeat. */
-	if(c.m_sz <= *rdwr_sz) {
-		aclspv_wrd_t i;
-		for(i = *rdwr_sz - c.m_sz + 1; i-- > 0; ) {
-			if(!memcmp(
-						(const char*)rdwr->m_p + i,
-						c.m_p,
-						(size_t)c.m_sz)) {
-				/** found. no allocation is needed. */
-				return i;
-			}
-		}
-	}
-
-	/** not found: append it at the current end. */
-
-	ae2f_ifnezerr_strict(c.m_sz > (aclspv_wrd_t)0xFFFFFFFFu - *rdwr_sz)
-		return (aclspv_diag_stroff_t)0xFFFFFFFFu;
-
-	ae2f_ifnezerr_strict(aclmem_cgrow(rdwr, *rdwr_sz + c.m_sz))
-		return (aclspv_diag_stroff_t)0xFFFFFFFFu;
-
-	aclmemcpy(
-			(char*)rdwr->m_p + *rdwr_sz,
-			c.m_p,
-			c.m_sz);
-
-	return (*rdwr_sz += c.m_sz) - c.m_sz;
 }
 
 ACLSPV_ABI_LINK aclspv_diagelm_idx_t aclspv_diag_pushelm(

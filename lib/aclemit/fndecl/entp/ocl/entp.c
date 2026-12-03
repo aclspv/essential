@@ -118,6 +118,14 @@ enum CXChildVisitResult aclemit_fndecl_entp_ocl(		CXCursor h_cur,
 	}
 
 	entp = aclemit_fndecl_entp_cfg_ocl(h_parent, ctx);
+
+	if(!entp.m_id) {
+		/** config/reject skipped this entry: keep visiting the rest. */
+		if(aclspv_compile_is_abort(ctx->m_err))
+			return CXChildVisit_Break;
+		return CXChildVisit_Continue;
+	}
+
 	entp.m_mark = (aclspv_wrd_t)clang_hashCursor(h_parent);
 	aclctx_err_check(ctx)
 		return CXChildVisit_Break;

@@ -36,4 +36,13 @@
 #define	aclctx_err_check(h)	_aclctx_err_log(h); ae2f_ifnezerr(aclspv_compile_is_abort((h)->m_err))
 #define	aclctx_err_check2(h, c)	_aclctx_err(h, c); ae2f_ifnezerr(aclspv_compile_is_abort((h)->m_err))
 
+/** raise `c` and attach `msg` to the automatic ABORT record. */
+#define	_aclctx_err_msg(h, c, msg, c_msg_num) do { \
+	(h)->m_diag_msg = (msg); \
+	(h)->m_diag_msg_num = (aclspv_wrd_t)(c_msg_num); \
+	_aclctx_err((h), (c)); \
+	(h)->m_diag_msg = 0; \
+	(h)->m_diag_msg_num = 0; \
+} while(0)
+
 #endif

@@ -27,8 +27,9 @@
 
 /** replace the diag context attached to `h_ctx`; returns the previous one.
  * the previous handle is detached from `h_ctx`, and the new one is attached
- * both as the stored handle and as the fatal sink. aborts and rejects that
- * pass through the error path are recorded into the new handle. */
+ * both as the stored handle and as the fatal sink. aborts are recorded
+ * automatically; reject/config sites push their own detailed record before
+ * raising the status. */
 ae2f_extern ACLSPV_ABI_LINK x_aclspv_diag* aclspv_ctx_change_diag(h_aclspv_diag_t h_diag, h_aclspv_ctx_t h_ctx);
 
 /** current diag handle, or 0. */

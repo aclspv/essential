@@ -26,7 +26,10 @@ enum ACLSPV_DIAG_CODE_ {
 
 	/** every ABORT diagnostic carries this code; the abort reason lives in
 	 * `m_err` (`ACLSPV_COMPILE_ABORT_REASON_*`) instead. */
-	ACLSPV_DIAG_CODE_ABORTED
+	ACLSPV_DIAG_CODE_ABORTED,
+
+	/** a WorkgroupSize id form needs SPIR-V 1.2 or later. */
+	ACLSPV_DIAG_CODE_NOIMPL_V_WRKGROUP_SIZE
 };
 
 typedef aclspv_wrd_t	aclspv_diag_code_t;

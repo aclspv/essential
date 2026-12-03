@@ -25,6 +25,8 @@
 #include <aclattr/execmodel.h>
 
 #include <aclspv.h>
+#include <aclspv/diag.h>
+#include <acldiag/loc.h>
 #include <aclmem.h>
 #include <aclval/spec.h>
 
@@ -170,10 +172,19 @@ static enum CXChildVisitResult s_execmode(CXCursor c, ae2f_unused CXCursor u0, C
 	buf[2] = execmode;
 
 	ae2f_ifnezerr(needs_id && p->m_ctx->m_usrcfg.m_ver_spv < aclspv_ver_spv(1, 2)) {
-		/** a capability diagnostic, not an invariant: report it and stop. */
-		if(!p->m_ctx->m_err)
-			_aclctx_err(p->m_ctx, ACLSPV_COMPILE_NOIMPL_V_WRKGROUP_SIZE);
-		err_puts("execution mode id is for spirv 1.2");
+		/** a configuration diagnostic: the detail goes to the record and
+		 * only the status stops this entry point. */
+		if(p->m_ctx->m_diag)
+			(void)acldiag_push_cursor(
+					p->m_ctx->m_diag
+					, c
+					, ACLSPV_DIAG_CLASS_CONFIG
+					, ACLSPV_DIAG_SEVERITY_ERR
+					, ACLSPV_DIAG_CODE_NOIMPL_V_WRKGROUP_SIZE
+					, (aclspv_diagelm_idx_t)0xFFFFFFFFu
+					, "execution mode id is for spirv 1.2"
+					, (aclspv_wrd_t)(sizeof("execution mode id is for spirv 1.2") - 1u));
+		_aclctx_err(p->m_ctx, ACLSPV_COMPILE_CONFIG);
 		goto ERR;
 	}
 
@@ -358,8 +369,17 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_ocl(CXCursor h_parent, h_aclspv_ctx_t CTX)
 
 		if(XYZ.m_flag_specid) {
 			ae2f_ifnezerr(CTX->m_usrcfg.m_ver_spv < aclspv_ver_spv(1, 2)) {
-				_aclctx_err(CTX, ACLSPV_COMPILE_NOIMPL_V_WRKGROUP_SIZE);
-				err_puts("workgroup size id is for spirv 1.2");
+				if(CTX->m_diag)
+					(void)acldiag_push_cursor(
+							CTX->m_diag
+							, h_parent
+							, ACLSPV_DIAG_CLASS_CONFIG
+							, ACLSPV_DIAG_SEVERITY_ERR
+							, ACLSPV_DIAG_CODE_NOIMPL_V_WRKGROUP_SIZE
+							, (aclspv_diagelm_idx_t)0xFFFFFFFFu
+							, "workgroup size id is for spirv 1.2"
+							, (aclspv_wrd_t)(sizeof("workgroup size id is for spirv 1.2") - 1u));
+				_aclctx_err(CTX, ACLSPV_COMPILE_CONFIG);
 				goto LBL_ABRT;
 			}
 

@@ -876,7 +876,8 @@ ae2f_inline_f static aclspv_compile_t s_run(
 					continue;
 				}
 
-				ae2f_ifnezerr(s_emit(&items[i], h_ctx)) {
+				(void)s_emit(&items[i], h_ctx);
+				ae2f_ifnezerr_strict(aclspv_compile_is_abort(h_ctx->m_err)) {
 					aclmem_fini(&buf);
 					return h_ctx->m_err;
 				}

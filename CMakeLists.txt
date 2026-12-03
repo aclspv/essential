@@ -222,6 +222,7 @@ aclspv_abitent(aclcfg)
 aclspv_abitent(aclmem)
 aclspv_abitent(aclty)
 aclspv_abitent(aclval)
+aclspv_abitent(acldiag)
 
 aclspv_abitent(essential-public)
 
@@ -260,6 +261,7 @@ target_link_libraries(aclspv-essential
 	PRIVATE	$<BUILD_INTERFACE:aclspv::aclcfg>
 	PRIVATE	$<BUILD_INTERFACE:aclspv::aclty>
 	PRIVATE	$<BUILD_INTERFACE:aclspv::aclval>
+	PRIVATE	$<BUILD_INTERFACE:aclspv::acldiag>
 	PRIVATE $<BUILD_INTERFACE:aclspv::essential-public>
 	)
 

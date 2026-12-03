@@ -42,7 +42,9 @@ typedef struct {
 	/** path table index. 0xFFFFFFFF is invalid; 0 names the first path. */
 	aclspv_diag_pathidx_t	m_file;
 
-	/** 1-based; 0 = unknown. a diagnostic with no range sets end = begin. */
+	/** 1-based; 0 = unknown. `m_end_*` is clang's range end, i.e. the last
+	 * character is inclusive; the LSP adapter converts it to an exclusive
+	 * range. a diagnostic with no range sets end = begin. */
 	aclspv_diag_pos_t	m_begin_line;
 	aclspv_diag_pos_t	m_begin_col;
 	aclspv_diag_pos_t	m_end_line;

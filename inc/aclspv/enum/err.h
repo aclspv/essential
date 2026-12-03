@@ -28,6 +28,11 @@ enum ACLSPV_COMPILE_ {
 	 * the diagnostic record's `m_code`; `m_err` only says a reject happened. */
 	ACLSPV_COMPILE_REJECT,
 
+	/** the host must enable a capability/extension/vendor lane, or fix the
+	 * context setup. the detail is in the diagnostic record's `m_code`;
+	 * `m_err` only says a configuration problem happened. */
+	ACLSPV_COMPILE_CONFIG,
+
 	/** abort anchor: every value >= this is an abort, and the value itself
 	 * is the reason. only abort reasons may be appended above this. */
 	ACLSPV_COMPILE_ABORT,
@@ -39,7 +44,6 @@ enum ACLSPV_COMPILE_ {
 	ACLSPV_COMPILE_PRM_INVAL_NIL,
 
 	ACLSPV_COMPILE_NOIMPL,
-	ACLSPV_COMPILE_NOIMPL_V_WRKGROUP_SIZE,
 	ACLSPV_COMPILE_NOIMPL_CAPABILITY,
 	ACLSPV_COMPILE_NOIMPL_EXTENSION,
 
@@ -234,5 +238,9 @@ typedef int ACLSPV_COMPILE_SIZE_CHECK[sizeof(enum ACLSPV_COMPILE_) == sizeof(acl
  * a reject always carries exactly `ACLSPV_COMPILE_REJECT`; the specific
  * reject reason lives in the diagnostic record's `m_code`. */
 #define	aclspv_compile_is_reject(e)	((e) == ACLSPV_COMPILE_REJECT)
+
+/** true for a host/context configuration problem. the specific reason lives
+ * in the diagnostic record's `m_code`. */
+#define	aclspv_compile_is_config(e)	((e) == ACLSPV_COMPILE_CONFIG)
 
 #endif

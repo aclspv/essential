@@ -37,6 +37,10 @@ enum ACLSPV_DIAG_CLASS_ {
 	/** recorded; the pass keeps going */
 	ACLSPV_DIAG_CLASS_COLLECT,
 
+	/** the host must enable a capability/extension/vendor lane, or fix the
+	 * context setup; the source itself is not at fault. */
+	ACLSPV_DIAG_CLASS_CONFIG,
+
 	/** recorded; the construct is rejected, but the pass keeps going.
 	 * `m_code` carries the specific reject code. */
 	ACLSPV_DIAG_CLASS_REJECT,
