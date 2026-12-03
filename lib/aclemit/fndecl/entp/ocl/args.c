@@ -165,9 +165,8 @@ static aclspv_id_t s_workgroup_size_const_ocl(
 		clang_visitChildren(fn, aclattr_execmode_localsize, &LS);
 
 		if(!LS.m_found) {
-			_aclctx_err_msg(h_ctx, ACLSPV_COMPILE_WORKGROUP_SIZE_MISSING
-					, "WorkgroupSize needs an explicit workgroup size"
-					, sizeof("WorkgroupSize needs an explicit workgroup size") - 1u);
+			_aclctx_err_msgltrl(h_ctx, ACLSPV_COMPILE_WORKGROUP_SIZE_MISSING
+					, "WorkgroupSize needs an explicit workgroup size");
 			return 0;
 		}
 

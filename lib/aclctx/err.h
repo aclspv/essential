@@ -45,4 +45,8 @@
 	(h)->m_diag_msg_num = 0; \
 } while(0)
 
+/** `msg` must be a string literal/array; the terminating NUL is excluded. */
+#define	_aclctx_err_msgltrl(h, c, msg) \
+	_aclctx_err_msg((h), (c), (msg), sizeof(msg) - 1u)
+
 #endif

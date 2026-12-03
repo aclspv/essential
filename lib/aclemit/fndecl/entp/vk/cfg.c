@@ -390,9 +390,8 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) 
 
 		if(!c_has_wrkgroup) {
 			if(EXEC_MODEL == SpvExecutionModelGLCompute) {
-				_aclctx_err_msg(CTX, ACLSPV_COMPILE_WORKGROUP_SIZE_MISSING
-						, "a GLCompute entry point must declare a workgroup size"
-						, sizeof("a GLCompute entry point must declare a workgroup size") - 1u);
+				_aclctx_err_msgltrl(CTX, ACLSPV_COMPILE_WORKGROUP_SIZE_MISSING
+						, "a GLCompute entry point must declare a workgroup size");
 				goto LBL_ABRT;
 			}
 		} else {
