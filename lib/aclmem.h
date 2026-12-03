@@ -47,11 +47,15 @@ ae2f_inline_f static aclspv_bool_t	s_aclmem_cgrow2(
 		aclspv_wrd_t			c_elml,
 		enum ACLSPV_COMPILE_		c_err_in_case
 		) {
-	ae2f_ifnezerr_strict(
-			c_elmc * c_elml < c_elmc || 
-			c_elmc * c_elml < c_elml || 
-			aclmem_cgrow(h, c_elmc * c_elml)) {
-		if(h->m_ctx) _aclctx_err(h->m_ctx, (aclspv_compile_t)c_err_in_case);
+	if(c_elmc && c_elml > (aclspv_wrd_t)0xFFFFFFFFu / c_elmc) {
+		if(h && h->m_ctx)
+			_aclctx_err(h->m_ctx, ACLSPV_COMPILE_IDX_OVERFLOW);
+		return 1;
+	}
+
+	if(aclmem_cgrow(h, c_elmc * c_elml)) {
+		if(h && h->m_ctx)
+			_aclctx_err(h->m_ctx, (aclspv_compile_t)c_err_in_case);
 		return 1;
 	}
 
@@ -65,11 +69,15 @@ ae2f_inline_f static aclspv_bool_t	s_aclmem_calloc2(
 		aclspv_wrd_t			c_elml,
 		enum ACLSPV_COMPILE_		c_err_in_case
 		) {
-	ae2f_ifnezerr_strict(
-			c_elmc * c_elml < c_elmc ||
-			c_elmc * c_elml < c_elml ||
-			aclmem_calloc(h, c_elmc * c_elml)) {
-		if(h->m_ctx) _aclctx_err(h->m_ctx, (aclspv_compile_t)c_err_in_case);
+	if(c_elmc && c_elml > (aclspv_wrd_t)0xFFFFFFFFu / c_elmc) {
+		if(h && h->m_ctx)
+			_aclctx_err(h->m_ctx, ACLSPV_COMPILE_IDX_OVERFLOW);
+		return 1;
+	}
+
+	if(aclmem_calloc(h, c_elmc * c_elml)) {
+		if(h && h->m_ctx)
+			_aclctx_err(h->m_ctx, (aclspv_compile_t)c_err_in_case);
 		return 1;
 	}
 

@@ -69,6 +69,12 @@ static ae2f_inline_f aclspv_sz_t aclutil_emit_wrd(
 		const aclspv_wrd_t c_wrd
 		)
 {
+	if(c_wrdcount == (aclspv_sz_t)0xFFFFFFFFu) {
+		if(h_wrds && h_wrds->m_ctx)
+			_aclctx_err(h_wrds->m_ctx, ACLSPV_COMPILE_IDX_OVERFLOW);
+		return 0;
+	}
+
 	ae2f_ifnezerr_strict(0u != s_aclmem_cgrow2(
 			h_wrds
 			, c_wrdcount + 1u
@@ -122,10 +128,30 @@ ae2f_inline static aclspv_sz_t aclutil_emit_str(
 {
 	/** string len: null included. */
 	const size_t	len_		= strlen(rd_str) + 1u;
-	const aclspv_sz_t	len		= ae2f_expected_strict(len_ > (size_t)0xFFFFFFFFu) ? (aclspv_sz_t)0u : (aclspv_sz_t)len_;
-	const aclspv_sz_t	pad_wrds	= (len + 3u) >> 2u;
+	aclspv_sz_t	len;
+	aclspv_sz_t	pad_wrds;
 
-	ae2f_expected_but_else(len)		return 0u;
+	if(len_ > (size_t)0xFFFFFFFFu) {
+		if(h_wrds && h_wrds->m_ctx)
+			_aclctx_err(h_wrds->m_ctx, ACLSPV_COMPILE_IDX_OVERFLOW);
+		return 0u;
+	}
+
+	len = (aclspv_sz_t)len_;
+
+	if(len > (aclspv_sz_t)0xFFFFFFFFu - 3u) {
+		if(h_wrds && h_wrds->m_ctx)
+			_aclctx_err(h_wrds->m_ctx, ACLSPV_COMPILE_IDX_OVERFLOW);
+		return 0u;
+	}
+
+	pad_wrds = (len + 3u) >> 2u;
+
+	if(c_wrdcount > (aclspv_sz_t)0xFFFFFFFFu - pad_wrds) {
+		if(h_wrds && h_wrds->m_ctx)
+			_aclctx_err(h_wrds->m_ctx, ACLSPV_COMPILE_IDX_OVERFLOW);
+		return 0u;
+	}
 
 	ae2f_ifnezerr_strict(0u != s_aclmem_cgrow2(
 				h_wrds
