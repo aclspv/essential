@@ -51,14 +51,14 @@
 
 		ae2f_ifnezerr_strict(!REG) {
 			err_puts("[carve1::incr] no register for the lvalue.");
-			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
 		/** `++p` / `--p` on a pointer is pointer arithmetic: a fatal error in
 		 * the logical addressing model. */
 		if(aclexpr_ptr_arith_fatal(rdwr_lst_extra->m_type_original, rdwr_data->m_ctx)) {
-			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
@@ -145,7 +145,7 @@
 			if(!aclty_is_sclr(TY_V) || !aclty_is_sclr_int(TY_V)) {
 				err_puts("[carve1::incr] `++` | `--` take an integer SCALAR: "
 						"a float has no increment, and neither has a vector");
-				_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 		}

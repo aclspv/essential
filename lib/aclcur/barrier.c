@@ -156,7 +156,7 @@ aclcur_id_t aclcur_cfg_barrier(
 
 	if(c_num > S_MAX_WORD) {
 		err_puts("[aclcur::cfg::barrier] too many scope words");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 

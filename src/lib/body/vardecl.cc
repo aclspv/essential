@@ -220,7 +220,7 @@ ae2f_MAC((L, )) aclemit_body_vardecl(const CXCursor h_cur, aclemit_body_t& rdwr_
 			else {
 				CXCursor	L$$VAR_INIT = clang_Cursor_getVarDeclInitializer(h_cur);
 				ae2f_ifnezerr(clang_Cursor_isNull(L$$VAR_INIT)) {
-					_aclctx_err((rdwr_body).m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY_VARDECL);
+					_aclctx_err((rdwr_body).m_ctx, ACLSPV_COMPILE_UNHANDLED);
 					goto L$$LBL_END;
 				}
 				else {
@@ -278,7 +278,7 @@ ae2f_MAC((L, )) aclemit_body_vardecl(const CXCursor h_cur, aclemit_body_t& rdwr_
 
 			ae2f_ifnezerr(L$$HAS_INIT) {
 				err_puts("[aclemit::body::vardecl] initializer exists but is invisible to clang_Cursor_getVarDeclInitializer (compound-literal init?) — not supported");
-				_aclctx_err(L$$CTX, ACLSPV_COMPILE_UNHANDLED_BODY_VARDECL);
+				_aclctx_err(L$$CTX, ACLSPV_COMPILE_UNHANDLED);
 			}
 			goto L$$LBL_END;
 		}

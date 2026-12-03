@@ -73,7 +73,7 @@ aclspv_bool_t aclexpr_carve_opn_img_cl(
 
 		unless(p_img && p_img->m_class == ACLTY_IMG_CL) {
 			err_puts("[carve::opn::img_cl] the first operand is not an OpenCL image");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 	}
@@ -83,14 +83,14 @@ aclspv_bool_t aclexpr_carve_opn_img_cl(
 			if(p_img->m_info.m_img_cl.m_access != 0
 					&& p_img->m_info.m_img_cl.m_access != 2) {
 				err_puts("[carve::opn::img_cl] OpImageRead needs read or read-write access");
-				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 
 			unless(TY_RES
 					&& aclty_get_veccfg(TY_RES, CTX).m_num == 4) {
 				err_puts("[carve::opn::img_cl] OpImageRead returns a 4-component vector");
-				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 
@@ -100,13 +100,13 @@ aclspv_bool_t aclexpr_carve_opn_img_cl(
 			if(p_img->m_info.m_img_cl.m_access != 1
 					&& p_img->m_info.m_img_cl.m_access != 2) {
 				err_puts("[carve::opn::img_cl] OpImageWrite needs write or read-write access");
-				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 
 			if(TY_RES) {
 				err_puts("[carve::opn::img_cl] OpImageWrite has no result type");
-				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 
@@ -114,7 +114,7 @@ aclspv_bool_t aclexpr_carve_opn_img_cl(
 						rdwr_lst_extra[2].m_type_original
 						, CTX).m_num == 4) {
 				err_puts("[carve::opn::img_cl] OpImageWrite takes a 4-component texel");
-				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 
@@ -129,14 +129,14 @@ aclspv_bool_t aclexpr_carve_opn_img_cl(
 
 				unless(p_si && p_si->m_class == ACLTY_SAMPLED_IMG) {
 					err_puts("[carve::opn::img_cl] OpImage needs a sampled image");
-					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 					return ACLEXPR_CARVE_NO;
 				}
 
 				unless(p_res && p_res->m_class == ACLTY_IMG_CL
 						&& p_si->m_info.m_sampled_img.m_img == TY_RES) {
 					err_puts("[carve::opn::img_cl] the image result does not match the sampled image");
-					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 					return ACLEXPR_CARVE_NO;
 				}
 			}
@@ -152,14 +152,14 @@ aclspv_bool_t aclexpr_carve_opn_img_cl(
 
 				unless(p_smp && p_smp->m_class == ACLTY_SAMPLER) {
 					err_puts("[carve::opn::img_cl] OpSampledImage needs a sampler");
-					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 					return ACLEXPR_CARVE_NO;
 				}
 
 				unless(p_res && p_res->m_class == ACLTY_SAMPLED_IMG
 						&& p_res->m_info.m_sampled_img.m_img == TY0) {
 					err_puts("[carve::opn::img_cl] the sampled-image result does not wrap the image");
-					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 					return ACLEXPR_CARVE_NO;
 				}
 			}
@@ -174,7 +174,7 @@ aclspv_bool_t aclexpr_carve_opn_img_cl(
 
 				unless(p_si && p_si->m_class == ACLTY_SAMPLED_IMG) {
 					err_puts("[carve::opn::img_cl] explicit sampling needs a sampled image");
-					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 					return ACLEXPR_CARVE_NO;
 				}
 
@@ -182,19 +182,19 @@ aclspv_bool_t aclexpr_carve_opn_img_cl(
 
 				unless(p_si_img && p_si_img->m_class == ACLTY_IMG_CL) {
 					err_puts("[carve::opn::img_cl] explicit sampling needs an OpenCL image");
-					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 					return ACLEXPR_CARVE_NO;
 				}
 
 				if(p_si_img->m_info.m_img_cl.m_access == 1) {
 					err_puts("[carve::opn::img_cl] explicit sampling cannot read a write-only image");
-					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 					return ACLEXPR_CARVE_NO;
 				}
 
 				unless(TY_RES && aclty_get_veccfg(TY_RES, CTX).m_num == 4) {
 					err_puts("[carve::opn::img_cl] explicit sampling returns a 4-component vector");
-					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 					return ACLEXPR_CARVE_NO;
 				}
 			}
@@ -212,7 +212,7 @@ aclspv_bool_t aclexpr_carve_opn_img_cl(
 		case (unsigned)SpvOpImageQueryLevels:
 			if(!aclcfg_ocl_at_least(CTX, 2, 0)) {
 				err_puts("[carve::opn::img_cl] OpImageQueryLevels needs OpenCL 2.0");
-				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 
@@ -220,7 +220,7 @@ aclspv_bool_t aclexpr_carve_opn_img_cl(
 
 		default:
 			err_puts("[carve::opn::img_cl] unknown OpenCL image instruction");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 	}
 
@@ -252,7 +252,7 @@ aclspv_bool_t aclexpr_carve_opn_img_cl(
 				, IS_VAL
 				, CTX)) {
 		err_puts("[carve::opn::img_cl] the image instruction failed");
-		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 

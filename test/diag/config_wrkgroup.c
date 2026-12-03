@@ -56,7 +56,7 @@ int main(void) {
 		file.Length = (unsigned long)strlen(src);
 
 		CHECK(aclspv_ctx_build3(ctx, &file, 1, ARG, 1, 0)
-				== ACLSPV_COMPILE_ABORT_REASON_UNHANDLED);
+				== ACLSPV_COMPILE_UNHANDLED);
 	}
 
 	ncfg = 0;
@@ -76,7 +76,7 @@ int main(void) {
 	CHECK(ncfg == (aclspv_wrd_t)2);
 
 	/* build completion turns a non-OK status into an abort, and dump refuses. */
-	CHECK(aclspv_ctx_getstatus(ctx) == ACLSPV_COMPILE_ABORT_REASON_UNHANDLED);
+	CHECK(aclspv_ctx_getstatus(ctx) == ACLSPV_COMPILE_UNHANDLED);
 	{
 		aclspv_wrdcount_t	count = 123;
 		aclspv_wrd_t*		out = (aclspv_wrd_t*)1;

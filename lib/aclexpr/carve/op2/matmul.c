@@ -129,7 +129,7 @@ static aclspv_bool_t s_is_mat_ok(
 
 	if(P->m_info.m_mat.m_coop) {
 		err_puts("[carve2::matmul] a cooperative matrix has no plain product");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 
@@ -163,7 +163,7 @@ aclspv_bool_t aclexpr_carve2_matmul(
 	if((P_A && P_A->m_class == ACLTY_MAT && P_A->m_info.m_mat.m_coop)
 			|| (P_B && P_B->m_class == ACLTY_MAT && P_B->m_info.m_mat.m_coop)) {
 		err_puts("[carve2::matmul] a cooperative matrix is not multiplied by this call");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 

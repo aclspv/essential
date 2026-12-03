@@ -465,7 +465,7 @@ aclspv_bool_t aclexpr_math_carve(
 	SCLR = aclty_get_simd_sclr(TY, CTX);
 
 	if(!SCLR || !aclty_is_sclr_flt(SCLR)) {
-		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -473,7 +473,7 @@ aclspv_bool_t aclexpr_math_carve(
 	WIDTH = (aclspv_wrd_t)aclty_get_sclr_width(SCLR);
 
 	if(WIDTH != 16 && WIDTH != 32) {
-		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -489,7 +489,7 @@ aclspv_bool_t aclexpr_math_carve(
 					, &OPS[I]
 					, &rdwr_lst_extra[I]
 					, CTX)) {
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 	}
@@ -562,7 +562,7 @@ aclspv_bool_t aclexpr_math_carve(
 	 * arithmetic for it. literal operands were folded above; a runtime bf16
 	 * operand cannot be lowered. */
 	if(SCLR == ACLSPV_ID_BF16) {
-		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 #endif

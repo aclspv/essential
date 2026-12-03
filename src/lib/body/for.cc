@@ -272,7 +272,7 @@ ae2f_MAC((L, )) aclemit_body_for(CXCursor h_cur, aclemit_body_t& rdwr_body) { do
 
 	ae2f_unreachable();
 	L$$ERR:
-		_aclctx_err((rdwr_body).m_ctx, ACLSPV_COMPILE_UNHANDLED_FOR);
+		_aclctx_err((rdwr_body).m_ctx, ACLSPV_COMPILE_UNHANDLED);
 
 	/**
 	 * for(init; cond; inc) { ... }

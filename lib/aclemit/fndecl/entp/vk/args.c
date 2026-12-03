@@ -396,7 +396,7 @@ static aclspv_compile_t s_arg_ty(
 
 			/*** Extension Default **/
 			ae2f_ifezerr(aclctx_add_extension_by_flag(CTX, "SPV_KHR_storage_buffer_storage_class")) {
-				return ACLSPV_COMPILE_UNHANDLED_ARGS;
+				return ACLSPV_COMPILE_UNHANDLED;
 			}
 
 			ae2f_ifezerr(var_type_id = aclty_mk_by_cursor_default3(
@@ -405,24 +405,24 @@ static aclspv_compile_t s_arg_ty(
 						, CTX
 						, CFG
 						)) {
-				return ACLSPV_COMPILE_UNHANDLED_ARGS;
+				return ACLSPV_COMPILE_UNHANDLED;
 			}
 
 			{
 				aclty_t* ae2f_restrict p_ty = aclty_find(var_type_id, CTX);
 				ae2f_ifezerr(p_ty) {
-					return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					return ACLSPV_COMPILE_UNHANDLED;
 				}
 
 				if(p_ty->m_class == ACLTY_UNTYPED_PTR) {
 					if(CTX->m_usrcfg.m_ver_spv
 							< aclspv_ver_spv(1, 4)) {
 						err_puts("[args] an untyped pointer entry needs SPIR-V 1.4");
-						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+						return ACLSPV_COMPILE_UNHANDLED;
 					}
 
 					if(aclcfg_vk_untyped_pointers(CTX))
-						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+						return ACLSPV_COMPILE_UNHANDLED;
 
 					var_elm_type_id = var_type_id;
 					break;
@@ -438,7 +438,7 @@ static aclspv_compile_t s_arg_ty(
 									, 0
 									, CTX
 									)) {
-							return ACLSPV_COMPILE_UNHANDLED_ARGS;
+							return ACLSPV_COMPILE_UNHANDLED;
 						}
 
 						break;
@@ -453,7 +453,7 @@ static aclspv_compile_t s_arg_ty(
 							aclty_t* ae2f_restrict p_elm = aclty_find(id_elm, CTX);
 
 							ae2f_ifnezerr_strict(!p_elm && id_elm >= ACLSPV_ID_END) {
-								return ACLSPV_COMPILE_UNHANDLED_ARGS;
+								return ACLSPV_COMPILE_UNHANDLED;
 							}
 
 							if(p_elm && p_elm->m_class == ACLTY_STRUCT) {
@@ -463,7 +463,7 @@ static aclspv_compile_t s_arg_ty(
 											, 0
 											, CTX
 											)) {
-									return ACLSPV_COMPILE_UNHANDLED_ARGS;
+									return ACLSPV_COMPILE_UNHANDLED;
 								}
 							} else {
 								aclconst_specsz a;
@@ -480,7 +480,7 @@ static aclspv_compile_t s_arg_ty(
 											, aclattr_find_arr_stride(h_cur, PARAM_TY)
 											, CTX
 											)) {
-									return ACLSPV_COMPILE_UNHANDLED_ARGS;
+									return ACLSPV_COMPILE_UNHANDLED;
 								}
 
 								ae2f_ifezerr(var_elm_type_id = aclty_mk_struct_single_blk(
@@ -489,7 +489,7 @@ static aclspv_compile_t s_arg_ty(
 											, 0
 											, CTX
 											)) {
-									return ACLSPV_COMPILE_UNHANDLED_ARGS;
+									return ACLSPV_COMPILE_UNHANDLED;
 								}
 							}
 						}
@@ -510,7 +510,7 @@ static aclspv_compile_t s_arg_ty(
 					case ACLTY_SAMPLER:
 					case ACLTY_SAMPLED_IMG:
 					default:
-						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+						return ACLSPV_COMPILE_UNHANDLED;
 				}
 
 			}
@@ -529,7 +529,7 @@ static aclspv_compile_t s_arg_ty(
 						, CTX
 						, CFG
 						)) {
-				return ACLSPV_COMPILE_UNHANDLED_ARGS;
+				return ACLSPV_COMPILE_UNHANDLED;
 			}
 
 			{
@@ -537,13 +537,13 @@ static aclspv_compile_t s_arg_ty(
 				aclty_t* ae2f_restrict p_elm;
 
 				ae2f_ifezerr(p_ty) {
-					return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					return ACLSPV_COMPILE_UNHANDLED;
 				}
 
 				ae2f_ifnezerr_strict(p_ty->m_class != ACLTY_PTR) {
 					err_prefix(0);
 					err_puts("a push constant argument must be a pointer to a struct\n");
-					return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					return ACLSPV_COMPILE_UNHANDLED;
 				}
 
 				p_elm = aclty_find(p_ty->m_info.m_ptr.m_type, CTX);
@@ -551,7 +551,7 @@ static aclspv_compile_t s_arg_ty(
 				ae2f_ifnezerr_strict(!p_elm || p_elm->m_class != ACLTY_STRUCT) {
 					err_prefix(0);
 					err_puts("a push constant pointer must point to a struct\n");
-					return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					return ACLSPV_COMPILE_UNHANDLED;
 				}
 
 				ae2f_ifezerr(var_elm_type_id = aclty_mk_struct_single_blk(
@@ -560,7 +560,7 @@ static aclspv_compile_t s_arg_ty(
 							, 0
 							, CTX
 							)) {
-					return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					return ACLSPV_COMPILE_UNHANDLED;
 				}
 			}
 
@@ -574,24 +574,24 @@ static aclspv_compile_t s_arg_ty(
 						, CTX
 						, CFG
 						)) {
-				return ACLSPV_COMPILE_UNHANDLED_ARGS;
+				return ACLSPV_COMPILE_UNHANDLED;
 			}
 
 			{
 				aclty_t* ae2f_restrict p_ty = aclty_find(var_type_id, CTX);
 				ae2f_ifezerr(p_ty) {
-					return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					return ACLSPV_COMPILE_UNHANDLED;
 				}
 
 				ae2f_ifnezerr_strict(p_ty->m_class != ACLTY_PTR) {
-					return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					return ACLSPV_COMPILE_UNHANDLED;
 				}
 
 				{
 					aclty_t* ae2f_restrict p_elm = aclty_find(p_ty->m_info.m_ptr.m_type, CTX);
 
 					ae2f_ifnezerr_strict(!p_elm && p_ty->m_info.m_ptr.m_type >= ACLSPV_ID_END) {
-						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+						return ACLSPV_COMPILE_UNHANDLED;
 					}
 
 					var_elm_type_id = p_ty->m_info.m_ptr.m_type;
@@ -605,7 +605,7 @@ static aclspv_compile_t s_arg_ty(
 							, "input/output type must have a fixed size (type id %lu)\n"
 							, (unsigned long)var_type_id)
 						);
-				return ACLSPV_COMPILE_UNHANDLED_ARGS;
+				return ACLSPV_COMPILE_UNHANDLED;
 			}
 
 			break;
@@ -623,7 +623,7 @@ static aclspv_compile_t s_arg_ty(
 					if(CTX->m_usrcfg.m_ver_vk < aclspv_ver_vk2(1, 2)) ae2f_ifezerr(aclctx_add_extension_by_flag(
 								CTX
 								, "VK_KHR_uniform_buffer_standard_layout")) {
-						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+						return ACLSPV_COMPILE_UNHANDLED;
 					}
 
 					break;
@@ -633,7 +633,7 @@ static aclspv_compile_t s_arg_ty(
 
 				default:
 					/** idk what this is */
-					return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					return ACLSPV_COMPILE_UNHANDLED;
 			}
 
 			ae2f_fallthrough;
@@ -656,7 +656,7 @@ static aclspv_compile_t s_arg_ty(
 						, CTX
 						, CFG
 						)) {
-				return ACLSPV_COMPILE_UNHANDLED_ARGS;
+				return ACLSPV_COMPILE_UNHANDLED;
 			}
 
 			{
@@ -685,7 +685,7 @@ static aclspv_compile_t s_arg_ty(
 									, 0
 									, CTX
 									)) {
-							return ACLSPV_COMPILE_UNHANDLED_ARGS;
+							return ACLSPV_COMPILE_UNHANDLED;
 						}
 
 						break;
@@ -697,7 +697,7 @@ static aclspv_compile_t s_arg_ty(
 						{
 							aclty_t* ae2f_restrict p_elm = aclty_find(p_ty->m_info.m_ptr.m_type, CTX);
 							ae2f_ifnezerr_strict(!p_elm && p_ty->m_info.m_ptr.m_type >= ACLSPV_ID_END) {
-								return ACLSPV_COMPILE_UNHANDLED_ARGS;
+								return ACLSPV_COMPILE_UNHANDLED;
 							}
 
 							var_elm_type_id = p_ty->m_info.m_ptr.m_type;
@@ -707,7 +707,7 @@ static aclspv_compile_t s_arg_ty(
 										, 0
 										, CTX
 										)) {
-								return ACLSPV_COMPILE_UNHANDLED_ARGS;
+								return ACLSPV_COMPILE_UNHANDLED;
 							}
 						}
 						break;
@@ -723,7 +723,7 @@ static aclspv_compile_t s_arg_ty(
 			ae2f_ifezerr(aclty_getsize(var_elm_type_id, CTX).m_id || aclty_getsize(var_elm_type_id, CTX).m_lit.m_max) {
 				err_prefix(0);
 				err_call(fprintf, (stderr, "workgroup/uniform type must have a fixed size (type id %lu)\n", (unsigned long)var_elm_type_id));
-				return ACLSPV_COMPILE_UNHANDLED_ARGS;
+				return ACLSPV_COMPILE_UNHANDLED;
 			}
 
 			break;
@@ -740,7 +740,7 @@ static aclspv_compile_t s_arg_ty(
 						, CTX
 						, CFG
 						)) {
-				return ACLSPV_COMPILE_UNHANDLED_ARGS;
+				return ACLSPV_COMPILE_UNHANDLED;
 			}
 
 			{
@@ -757,11 +757,11 @@ static aclspv_compile_t s_arg_ty(
 					if(CTX->m_usrcfg.m_ver_spv
 							< aclspv_ver_spv(1, 4)) {
 						err_puts("[args] an untyped pointer entry needs SPIR-V 1.4");
-						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+						return ACLSPV_COMPILE_UNHANDLED;
 					}
 
 					if(aclcfg_vk_descriptor_heap(CTX))
-						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+						return ACLSPV_COMPILE_UNHANDLED;
 
 					var_elm_type_id = var_type_id;
 					break;
@@ -776,7 +776,7 @@ static aclspv_compile_t s_arg_ty(
 
 				err_prefix(0);
 				err_puts("a UniformConstant argument must be an opaque resource or a descriptor array\n");
-				return ACLSPV_COMPILE_UNHANDLED_ARGS;
+				return ACLSPV_COMPILE_UNHANDLED;
 			}
 	}
 	*r_var_type_id		= var_type_id;
@@ -831,7 +831,7 @@ static aclspv_compile_t s_arg_var(
 						var_elm_type_id
 						, SpvStorageClassPushConstant
 						, CTX)) {
-				return ACLSPV_COMPILE_UNHANDLED_ARGS;
+				return ACLSPV_COMPILE_UNHANDLED;
 			}
 
 			ae2f_ifezerr(CTX->m_count.m_vars = aclutil_emitx_4(
@@ -842,7 +842,7 @@ static aclspv_compile_t s_arg_var(
 						, var_id = aclctx_newid(CTX)
 						, SpvStorageClassPushConstant
 						)) {
-				return ACLSPV_COMPILE_UNHANDLED_ARGS;
+				return ACLSPV_COMPILE_UNHANDLED;
 			}
 
 			break;
@@ -871,7 +871,7 @@ static aclspv_compile_t s_arg_var(
 				}
 
 				ae2f_ifezerr(var_native_type_id) {
-					return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					return ACLSPV_COMPILE_UNHANDLED;
 				}
 
 				clang_visitChildren(h_cur
@@ -885,7 +885,7 @@ static aclspv_compile_t s_arg_var(
 						);
 
 				ae2f_ifnezerr_strict(bind_set != 0xFFFFFFFF && bind_idx == 0xFFFFFFFF) {
-					return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					return ACLSPV_COMPILE_UNHANDLED;
 				}
 
 				if(bind_set == 0xFFFFFFFF)
@@ -896,11 +896,11 @@ static aclspv_compile_t s_arg_var(
 					bind_idx = aclval_inc_bind_last_index(bind_set, CTX);
 
 				ae2f_ifnezerr_strict( 0xFFFFFFFF == bind_idx) {
-					return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					return ACLSPV_COMPILE_UNHANDLED;
 				}
 
 				ae2f_ifnezerr_strict( 0xFFFFFFFF == bind_set) {
-					return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					return ACLSPV_COMPILE_UNHANDLED;
 				}
 
 				ae2f_ifnezerr_strict( storage_class != aclval_cfg_bind_storage_class(
@@ -908,7 +908,7 @@ static aclspv_compile_t s_arg_var(
 							, bind_idx
 							, storage_class
 							, CTX) ) {
-					return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					return ACLSPV_COMPILE_UNHANDLED;
 				}
 
 				ae2f_ifezerr(CTX->m_count.m_decorate = aclutil_emitx_4(
@@ -920,7 +920,7 @@ static aclspv_compile_t s_arg_var(
 							, SpvDecorationDescriptorSet
 							, bind_set
 							)) {
-					return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					return ACLSPV_COMPILE_UNHANDLED;
 				}
 
 				ae2f_ifezerr(CTX->m_count.m_decorate = aclutil_emitx_4(
@@ -932,7 +932,7 @@ static aclspv_compile_t s_arg_var(
 							, SpvDecorationBinding
 							, bind_idx
 							)) {
-					return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					return ACLSPV_COMPILE_UNHANDLED;
 				}
 
 				if(c_untyped) {
@@ -942,7 +942,7 @@ static aclspv_compile_t s_arg_var(
 							, CTX);
 
 					if(!data_type && CTX->m_err)
-						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+						return ACLSPV_COMPILE_UNHANDLED;
 
 					if(data_type) {
 						ae2f_ifezerr(CTX->m_count.m_vars = aclutil_emitx_5(
@@ -953,7 +953,7 @@ static aclspv_compile_t s_arg_var(
 									, var_id
 									, storage_class
 									, data_type)) {
-							return ACLSPV_COMPILE_UNHANDLED_ARGS;
+							return ACLSPV_COMPILE_UNHANDLED;
 						}
 
 						if(aclctx_untyped_dt_set(CTX, var_id, data_type))
@@ -966,7 +966,7 @@ static aclspv_compile_t s_arg_var(
 									, var_native_type_id
 									, var_id
 									, storage_class)) {
-							return ACLSPV_COMPILE_UNHANDLED_ARGS;
+							return ACLSPV_COMPILE_UNHANDLED;
 						}
 					}
 				} else {
@@ -978,7 +978,7 @@ static aclspv_compile_t s_arg_var(
 								, var_id
 								, storage_class
 								)) {
-						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+						return ACLSPV_COMPILE_UNHANDLED;
 					}
 				}
 			}
@@ -993,13 +993,13 @@ static aclspv_compile_t s_arg_var(
 					ae2f_ifezerr(aclctx_add_capability_by_flag(
 								CTX
 								, SpvCapabilityWorkgroupMemoryExplicitLayoutKHR)) {
-						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+						return ACLSPV_COMPILE_UNHANDLED;
 					}
 
 					ae2f_ifezerr(aclctx_add_extension_by_flag(
 								CTX
 								, "SPV_KHR_workgroup_memory_explicit_layout")) {
-						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+						return ACLSPV_COMPILE_UNHANDLED;
 					}
 				}
 
@@ -1007,7 +1007,7 @@ static aclspv_compile_t s_arg_var(
 							var_elm_type_id
 							, SpvStorageClassWorkgroup
 							, CTX)) {
-					return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					return ACLSPV_COMPILE_UNHANDLED;
 				}
 
 				ae2f_ifezerr(CTX->m_count.m_vars = util_emitx_variable(
@@ -1017,7 +1017,7 @@ static aclspv_compile_t s_arg_var(
 							, var_id = aclctx_newid(CTX)
 							, SpvStorageClassWorkgroup
 							)) {
-					return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					return ACLSPV_COMPILE_UNHANDLED;
 				}
 
 				/** with explicit layout, every Block Workgroup variable in
@@ -1029,7 +1029,7 @@ static aclspv_compile_t s_arg_var(
 								, SpvOpDecorate
 								, var_id
 								, SpvDecorationAliased)) {
-						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+						return ACLSPV_COMPILE_UNHANDLED;
 					}
 				}
 			}
@@ -1085,7 +1085,7 @@ static aclspv_compile_t s_arg_var(
 							, var_id = aclctx_newid(CTX)
 							, storage_class
 							)) {
-					return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					return ACLSPV_COMPILE_UNHANDLED;
 				}
 
 
@@ -1098,7 +1098,7 @@ static aclspv_compile_t s_arg_var(
 								, SpvDecorationLocation
 								, location
 								)) {
-						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+						return ACLSPV_COMPILE_UNHANDLED;
 					}
 				}
 
@@ -1111,7 +1111,7 @@ static aclspv_compile_t s_arg_var(
 								, SpvDecorationBuiltIn
 								, bltin
 								)) {
-						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+						return ACLSPV_COMPILE_UNHANDLED;
 					}
 				}
 
@@ -1123,7 +1123,7 @@ static aclspv_compile_t s_arg_var(
 								, var_id
 								, SpvDecorationFlat
 								)) {
-						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+						return ACLSPV_COMPILE_UNHANDLED;
 					}
 				}
 
@@ -1135,7 +1135,7 @@ static aclspv_compile_t s_arg_var(
 								, var_id
 								, SpvDecorationNoPerspective
 								)) {
-						return ACLSPV_COMPILE_UNHANDLED_ARGS;
+						return ACLSPV_COMPILE_UNHANDLED;
 					}
 				}
 			}
@@ -1256,14 +1256,14 @@ static aclspv_compile_t s_arg_reg(
 							, &REGIN
 							, CTX
 							)) {
-					return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					return ACLSPV_COMPILE_UNHANDLED;
 				}
 
 				/** the register's ADDRESS is the OpVariable result id; its
 				 * identity is the node's own (an address can be shared — see
 				 * aclcur_reg_t::m_id_addr). */
 				ae2f_ifezerr(p_reg = aclcur_get_node(reg, CTX)) {
-					return ACLSPV_COMPILE_UNHANDLED_ARGS;
+					return ACLSPV_COMPILE_UNHANDLED;
 				}
 				p_reg->m_d.m_reg.m_id_addr = var_id;
 
@@ -1294,7 +1294,7 @@ static aclspv_compile_t s_arg_reg(
 
 					if(p_mbr0) {
 						ae2f_ifezerr(cst0 = aclutil_mk_constant_val_id(0, CTX)) {
-							return ACLSPV_COMPILE_UNHANDLED_ARGS;
+							return ACLSPV_COMPILE_UNHANDLED;
 						}
 
 						/** ELEMENT step (not MEMBER) so this view is
@@ -1314,12 +1314,12 @@ static aclspv_compile_t s_arg_reg(
 									, ACLCUR_REGVIEW_STEP_ELEMENT
 									, CTX
 									)) {
-							return ACLSPV_COMPILE_UNHANDLED_ARGS;
+							return ACLSPV_COMPILE_UNHANDLED;
 						}
 
 						/** aclcur_reg_view allocates: re-fetch by identity. */
 						ae2f_ifezerr(p_reg = aclcur_get_node(reg, CTX)) {
-							return ACLSPV_COMPILE_UNHANDLED_ARGS;
+							return ACLSPV_COMPILE_UNHANDLED;
 						}
 						p_reg->m_d.m_reg.m_id_native = id_nat;
 					}
@@ -1449,7 +1449,7 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg_vk(
 									, SpvOpDecorate
 									, var_id
 									, QCOM))
-						RET = ACLSPV_COMPILE_UNHANDLED_ARGS;
+						RET = ACLSPV_COMPILE_UNHANDLED;
 				}
 			}
 		}
@@ -1473,7 +1473,7 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg_vk(
 						, SpvOpDecorate
 						, var_id
 						, SpvDecorationNonWritable))
-				RET = ACLSPV_COMPILE_UNHANDLED_ARGS;
+				RET = ACLSPV_COMPILE_UNHANDLED;
 		}
 	}
 

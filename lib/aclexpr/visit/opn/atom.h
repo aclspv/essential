@@ -107,14 +107,14 @@ static aclspv_bool_t s_atom_word(
 
 	if(!EVAL) {
 		err_puts("[visit::opn::atom] an atomic scope/semantics is not a constant");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	}
 
 	if(clang_EvalResult_getKind(EVAL) != CXEval_Int) {
 		err_puts("[visit::opn::atom] an atomic scope/semantics is not an integer");
 		clang_EvalResult_dispose(EVAL);
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	}
 
@@ -123,7 +123,7 @@ static aclspv_bool_t s_atom_word(
 
 	if(VAL > 0xFFFFFFFFu) {
 		err_puts("[visit::opn::atom] an atomic scope/semantics does not fit in a word");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	}
 
@@ -190,7 +190,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_atom(
 					, "[visit::opn::atom] %s takes %u argument(s)\n"
 					, P->m_name
 					, (unsigned)P->m_narg));
-		_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+		_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return c_lbl_fail;
 	}
 
@@ -202,7 +202,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_atom(
 
 		ae2f_ifnezerr_strict(clang_Cursor_isNull(ARG)) {
 			err_puts("[visit::opn::atom] an atomic argument is missing");
-			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return c_lbl_fail;
 		}
 
@@ -254,7 +254,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_atom(
 			err_call((void), fprintf(stderr
 						, "[visit::opn::atom] cannot type the result of %s\n"
 						, P->m_name));
-			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return c_lbl_fail;
 		}
 	}
@@ -279,7 +279,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_atom(
 
 		ae2f_ifnezerr_strict(clang_Cursor_isNull(ARG)) {
 			err_puts("[visit::opn::atom] an atomic value operand is missing");
-			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return c_lbl_fail;
 		}
 

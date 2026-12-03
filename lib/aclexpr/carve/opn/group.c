@@ -392,7 +392,7 @@ static aclspv_bool_t s_group_val(
 				err_call((void), fprintf(stderr
 							, "[carve::opn::group] operand %u is not a four-component 32-bit ballot\n"
 							, (unsigned)c_idx));
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -407,7 +407,7 @@ static aclspv_bool_t s_group_val(
 				err_call((void), fprintf(stderr
 							, "[carve::opn::group] operand %u is not a 32-bit integer\n"
 							, (unsigned)c_idx));
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -415,7 +415,7 @@ static aclspv_bool_t s_group_val(
 
 		default:
 			err_puts("[carve::opn::group] unknown operand kind");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 1;
 	}
 }
@@ -432,7 +432,7 @@ static aclspv_bool_t s_group_result(
 			/** spir-v requires the result type to BE the operand's. */
 			unless(c_ty_res && c_ty_res == c_ty_val) {
 				err_puts("[carve::opn::group] the declared result is not the operand's type");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -441,7 +441,7 @@ static aclspv_bool_t s_group_result(
 		case ACLEXPR_GROUP_RES_BOOL:
 			unless(c_ty_res == ACLSPV_ID_BOOL) {
 				err_puts("[carve::opn::group] the declared result is not a bool");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -450,7 +450,7 @@ static aclspv_bool_t s_group_result(
 		case ACLEXPR_GROUP_RES_BALLOT:
 			unless(s_is_ballot(c_ty_res, h_ctx)) {
 				err_puts("[carve::opn::group] the declared result is not a four-component 32-bit ballot");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -459,7 +459,7 @@ static aclspv_bool_t s_group_result(
 		case ACLEXPR_GROUP_RES_I32:
 			unless(s_is_i32(c_ty_res)) {
 				err_puts("[carve::opn::group] the declared result is not a 32-bit integer");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -467,7 +467,7 @@ static aclspv_bool_t s_group_result(
 
 		default:
 			err_puts("[carve::opn::group] unknown result rule");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 1;
 	}
 }
@@ -488,7 +488,7 @@ static aclspv_bool_t s_group_op_word(
 	if(c_cluster) {
 		unless(c_grp_op == (aclspv_wrd_t)SpvGroupOperationClusteredReduce) {
 			err_puts("[carve::opn::group] a cluster size needs a clustered reduce");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 1;
 		}
 
@@ -506,7 +506,7 @@ static aclspv_bool_t s_group_op_word(
 		case SpvGroupOperationPartitionedExclusiveScanEXT:
 			unless(c_partitioned_ok) {
 				err_puts("[carve::opn::group] this instruction has no partitioned form");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -514,7 +514,7 @@ static aclspv_bool_t s_group_op_word(
 
 		default:
 			err_puts("[carve::opn::group] unknown group operation");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 1;
 	}
 
@@ -560,7 +560,7 @@ aclspv_bool_t aclexpr_carve_opn_group(
 
 	if(NUM_VAL > ACLEXPR_GROUP_MAX_VAL) {
 		err_puts("[carve::opn::group] too many value operands");
-		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -617,7 +617,7 @@ aclspv_bool_t aclexpr_carve_opn_group(
 			err_call((void), fprintf(stderr
 						, "[carve::opn::group] operand %u cannot be made the instruction's type\n"
 						, (unsigned)I));
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
@@ -659,7 +659,7 @@ aclspv_bool_t aclexpr_carve_opn_group(
 			err_call((void), fprintf(stderr
 						, "[carve::opn::group] op %u needs spir-v 1.3 or later\n"
 						, (unsigned)OP));
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
@@ -670,7 +670,7 @@ aclspv_bool_t aclexpr_carve_opn_group(
 			err_puts("[carve::opn::group] the non-uniform subgroup "
 					"instructions need OpenCL 3.0 for a SPIR-V 1.3 "
 					"module");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 	}
@@ -699,7 +699,7 @@ aclspv_bool_t aclexpr_carve_opn_group(
 
 		ae2f_ifezerr(ID) {
 			err_puts("[carve::opn::group] the group instruction failed");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 

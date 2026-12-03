@@ -88,7 +88,7 @@ ae2f_inline_f static aclspv_bool_t aclexpr_lvalue_storeback(
 					, c_val
 					, h_ctx)) {
 			err_puts(c_tag);
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 0;
 		}
 
@@ -116,7 +116,7 @@ ae2f_inline_f static aclspv_bool_t aclexpr_lvalue_storeback(
 					, rdwr_lst_extra->m_extra.m_vecelm.m_idx
 					, h_ctx)) {
 			err_puts(c_tag);
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 0;
 		}
 
@@ -125,7 +125,7 @@ ae2f_inline_f static aclspv_bool_t aclexpr_lvalue_storeback(
 					, NEW_VEC
 					, h_ctx)) {
 			err_puts(c_tag);
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 0;
 		}
 
@@ -154,7 +154,7 @@ ae2f_inline_f static aclspv_bool_t aclexpr_lvalue_storeback(
 
 		unless(p_reg && p_mat && p_mat->m_class == ACLTY_MAT) {
 			err_puts(c_tag);
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 0;
 		}
 
@@ -163,7 +163,7 @@ ae2f_inline_f static aclspv_bool_t aclexpr_lvalue_storeback(
 					, p_mat->m_info.m_mat.m_num_rows
 					, h_ctx)) {
 			err_puts(c_tag);
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 0;
 		}
 
@@ -176,14 +176,14 @@ ae2f_inline_f static aclspv_bool_t aclexpr_lvalue_storeback(
 					, ACLCUR_REGVIEW_STEP_ELEMENT
 					, h_ctx)) {
 			err_puts(c_tag);
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 0;
 		}
 
 
 		unless(aclcur_store_reg(VIEW, c_val, h_ctx)) {
 			err_puts(c_tag);
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 0;
 		}
 
@@ -205,7 +205,7 @@ ae2f_inline_f static aclspv_bool_t aclexpr_lvalue_storeback(
 					, rdwr_lst_extra->m_extra.m_matcol.m_idx
 					, h_ctx)) {
 			err_puts(c_tag);
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 0;
 		}
 
@@ -214,7 +214,7 @@ ae2f_inline_f static aclspv_bool_t aclexpr_lvalue_storeback(
 					, NEW_MAT
 					, h_ctx)) {
 			err_puts(c_tag);
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 0;
 		}
 
@@ -231,13 +231,13 @@ ae2f_inline_f static aclspv_bool_t aclexpr_lvalue_storeback(
 
 	unless(REG) {
 		err_puts(c_tag);
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 
 	unless(aclcur_store_reg(REG, c_val, h_ctx)) {
 		err_puts(c_tag);
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 

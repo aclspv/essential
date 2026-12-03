@@ -56,7 +56,7 @@ static aclspv_bool_t s_mat_ok(
 
 	if(P->m_info.m_mat.m_coop) {
 		err_puts("[carve2::matadd] a cooperative matrix is not summed here");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 
@@ -86,7 +86,7 @@ aclspv_bool_t aclexpr_carve2_matadd(
 	aclspv_id_t				ID;
 
 	unless(s_mat_ok(P_A, CTX(rdwr_data)) && s_mat_ok(P_B, CTX(rdwr_data))) {
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -94,7 +94,7 @@ aclspv_bool_t aclexpr_carve2_matadd(
 	 * no shape, and a sum of different components has no operand type. */
 	unless(TY_A == TY_B) {
 		err_puts("[carve2::matadd] the operands are not the same matrix type");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -109,7 +109,7 @@ aclspv_bool_t aclexpr_carve2_matadd(
 
 		unless(NCOL && NCOL <= ACLSPV_MAT_ADD_MAXCOL) {
 			err_puts("[carve2::matadd] the matrix has too many columns");
-			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 

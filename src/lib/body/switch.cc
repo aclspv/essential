@@ -506,7 +506,7 @@ ae2f_MAC((L, )) aclemit_body_switch(CXCursor h_cur, aclemit_body_t& rdwr_body) {
 			, (rdwr_body).m_ctx);
 
 	ae2f_ifnezerr_strict(!L$$SW) {
-		_aclctx_err((rdwr_body).m_ctx, ACLSPV_COMPILE_UNHANDLED_SWITCH);
+		_aclctx_err((rdwr_body).m_ctx, ACLSPV_COMPILE_UNHANDLED);
 		goto L$$LBL_END;
 	}
 
@@ -544,7 +544,7 @@ ae2f_MAC((L, )) aclemit_body_switch(CXCursor h_cur, aclemit_body_t& rdwr_body) {
 	aclemit_inline_merge_pop((rdwr_body).m_ctx);
 
 	if(L$$EMIT.m_err) {
-		_aclctx_err((rdwr_body).m_ctx, ACLSPV_COMPILE_UNHANDLED_SWITCH);
+		_aclctx_err((rdwr_body).m_ctx, ACLSPV_COMPILE_UNHANDLED);
 		goto L$$LBL_END;
 	}
 
@@ -552,7 +552,7 @@ ae2f_MAC((L, )) aclemit_body_switch(CXCursor h_cur, aclemit_body_t& rdwr_body) {
 		goto L$$LBL_END;
 
 	ae2f_ifezerr(aclcur_cfg_lbl(L$$MERGE, (rdwr_body).m_ctx)) {
-		_aclctx_err((rdwr_body).m_ctx, ACLSPV_COMPILE_UNHANDLED_SWITCH);
+		_aclctx_err((rdwr_body).m_ctx, ACLSPV_COMPILE_UNHANDLED);
 		goto L$$LBL_END;
 	}
 

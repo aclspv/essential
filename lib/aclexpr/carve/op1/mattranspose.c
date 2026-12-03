@@ -46,7 +46,7 @@ aclspv_bool_t aclexpr_carve1_mattranspose(
 
 	unless(P_ARG && P_ARG->m_class == ACLTY_MAT) {
 		err_puts("[carve1::mattranspose] the operand is not a matrix");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -66,7 +66,7 @@ aclspv_bool_t aclexpr_carve1_mattranspose(
 					"USE conversion and this context forbids the implicit change: "
 					"write aclspv_mat_coop_cvrtuse with the "
 					"aclspv_mat_coop_transpose annotation instead");
-			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
@@ -85,13 +85,13 @@ aclspv_bool_t aclexpr_carve1_mattranspose(
 
 	unless(P_RES && P_RES->m_class == ACLTY_MAT) {
 		err_puts("[carve1::mattranspose] the declared result is not a matrix");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
 	unless(!P_RES->m_info.m_mat.m_coop) {
 		err_puts("[carve1::mattranspose] a cooperative matrix has no OpTranspose");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -99,14 +99,14 @@ aclspv_bool_t aclexpr_carve1_mattranspose(
 	 * swapped. anything else is a different operation written by mistake. */
 	unless(P_RES->m_info.m_mat.m_type == P_ARG->m_info.m_mat.m_type) {
 		err_puts("[carve1::mattranspose] the component types differ");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
 	unless(P_RES->m_info.m_mat.m_num_rows == P_ARG->m_info.m_mat.m_num_cols
 			&& P_RES->m_info.m_mat.m_num_cols == P_ARG->m_info.m_mat.m_num_rows) {
 		err_puts("[carve1::mattranspose] the declared result is not the operand's mirror shape");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 

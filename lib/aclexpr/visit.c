@@ -274,7 +274,7 @@ enum CXChildVisitResult aclexpr_visit(
 			 * success. */
 			if(!CTX->m_err) {
 				err_puts("[visit] a carve failed without a reason");
-				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			}
 
 			return CXChildVisit_Break;

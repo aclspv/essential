@@ -301,7 +301,7 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 							"PHYSICAL addressing model defines. this context is "
 							"LOGICAL: index a buffer whose pointee is an array "
 							"or a struct");
-					_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 					return 0;
 				}
 

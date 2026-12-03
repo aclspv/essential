@@ -71,7 +71,7 @@ static aclspv_bool_t s_float_cap(
 
 		default:
 			err_puts("[carve::opn::atom] a float atomic is 16-, 32- or 64-bit only");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 1;
 	}
 
@@ -141,7 +141,7 @@ static aclspv_bool_t s_intel_i16(
 
 		default:
 			err_puts("[carve::opn::atom] unsupported 16-bit atomic shape");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 1;
 	}
 
@@ -230,7 +230,7 @@ static aclspv_bool_t s_intel_bf16(
 		default:
 			err_puts("[carve::opn::atom] bfloat16 atoms support "
 					"load/store/exchange/add/min/max only");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 1;
 	}
 
@@ -292,7 +292,7 @@ static aclspv_bool_t s_atom_op(
 
 	if(!IS_INT && !IS_FLT) {
 		err_puts("[carve::opn::atom] the pointee is not an integer or float scalar");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	}
 
@@ -308,12 +308,12 @@ static aclspv_bool_t s_atom_op(
 #else
 			err_puts("[carve::opn::atom] 16-bit integer atomics require "
 					"ACLSPV_SUPPORT_INTEL");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 1;
 #endif
 		} else if(WIDTH != 32 && WIDTH != 64) {
 			err_puts("[carve::opn::atom] an integer atomic is 16-, 32- or 64-bit only");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 1;
 		} else if(WIDTH == 64) {
 			/** Int64 is added when the 64-bit type is made. */
@@ -332,14 +332,14 @@ static aclspv_bool_t s_atom_op(
 #else
 			err_puts("[carve::opn::atom] bfloat16 atomics require "
 					"ACLSPV_SUPPORT_INTEL");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 1;
 #endif
 		}
 
 		if(!IS_F16 && WIDTH != 32 && WIDTH != 64) {
 			err_puts("[carve::opn::atom] a float atomic is 16-, 32- or 64-bit only");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 1;
 		}
 	}
@@ -361,7 +361,7 @@ static aclspv_bool_t s_atom_op(
 			/** the spec limits it to an integer scalar. */
 			unless(IS_INT) {
 				err_puts("[carve::opn::atom] compare-exchange is integer-only");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -371,7 +371,7 @@ static aclspv_bool_t s_atom_op(
 		case ACLEXPR_ATOM_INCREMENT:
 			unless(IS_INT) {
 				err_puts("[carve::opn::atom] increment is integer-only");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -381,7 +381,7 @@ static aclspv_bool_t s_atom_op(
 		case ACLEXPR_ATOM_DECREMENT:
 			unless(IS_INT) {
 				err_puts("[carve::opn::atom] decrement is integer-only");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -407,7 +407,7 @@ static aclspv_bool_t s_atom_op(
 		case ACLEXPR_ATOM_SUB:
 			unless(IS_INT) {
 				err_puts("[carve::opn::atom] subtract is integer-only");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -449,7 +449,7 @@ static aclspv_bool_t s_atom_op(
 		case ACLEXPR_ATOM_AND:
 			unless(IS_INT) {
 				err_puts("[carve::opn::atom] bitwise AND is integer-only");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -459,7 +459,7 @@ static aclspv_bool_t s_atom_op(
 		case ACLEXPR_ATOM_OR:
 			unless(IS_INT) {
 				err_puts("[carve::opn::atom] bitwise OR is integer-only");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -469,7 +469,7 @@ static aclspv_bool_t s_atom_op(
 		case ACLEXPR_ATOM_XOR:
 			unless(IS_INT) {
 				err_puts("[carve::opn::atom] bitwise XOR is integer-only");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -478,7 +478,7 @@ static aclspv_bool_t s_atom_op(
 
 		default:
 			err_puts("[carve::opn::atom] unknown atomic family");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 1;
 	}
 }
@@ -512,13 +512,13 @@ static aclspv_bool_t s_carve_atom(
 
 	ae2f_ifezerr(PTR) {
 		err_puts("[carve::opn::atom] no pointer operand");
-		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
 	ae2f_ifezerr(P_PTR = aclty_find(TY_PTR, CTX)) {
 		err_puts("[carve::opn::atom] the pointer operand has no type");
-		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -545,7 +545,7 @@ static aclspv_bool_t s_carve_atom(
 
 		unless(TY_POI) {
 			err_puts("[carve::opn::atom] an untyped pointer has no data type");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 	} else {
@@ -572,13 +572,13 @@ static aclspv_bool_t s_carve_atom(
 				|| STORAGE == SpvStorageClassPrivate)
 			&& CTX->m_usrcfg.m_mdl_mem != SpvMemoryModelOpenCL) {
 		err_puts("[carve::opn::atom] an atomic cannot target Function or Private storage");
-		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
 	unless(aclty_is_sclr(TY_POI)) {
 		err_puts("[carve::opn::atom] the pointee is not a scalar");
-		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -589,7 +589,7 @@ static aclspv_bool_t s_carve_atom(
 		if(!aclty_is_sclr_int(TY_POI)
 				|| aclty_get_sclr_width(TY_POI) != 32) {
 			err_puts("[carve::opn::atom] OpenCL atomics are 32-bit integer-only");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
@@ -597,7 +597,7 @@ static aclspv_bool_t s_carve_atom(
 				&& STORAGE != SpvStorageClassWorkgroup
 				&& STORAGE != SpvStorageClassCrossWorkgroup) {
 			err_puts("[carve::opn::atom] an OpenCL atomic must target Function, Workgroup or CrossWorkgroup storage");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 	}
@@ -606,7 +606,7 @@ static aclspv_bool_t s_carve_atom(
 	 * type is the source's statement of it. */
 	if(OP != ACLEXPR_ATOM_STORE && TY_RES != TY_POI) {
 		err_puts("[carve::opn::atom] the result type is not the pointee type");
-		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -621,7 +621,7 @@ static aclspv_bool_t s_carve_atom(
 			/** OpenCL 1.2: Device scope and Relaxed order. */
 			if(SCOPE != (aclspv_wrd_t)SpvScopeDevice) {
 				err_puts("[carve::opn::atom] an OpenCL 1.2 atomic needs Device scope");
-				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 
@@ -630,7 +630,7 @@ static aclspv_bool_t s_carve_atom(
 						.m_literal.m_wrd
 						& S_ATOM_ORDER_MASK) {
 					err_puts("[carve::opn::atom] an OpenCL 1.2 atomic needs Relaxed order");
-					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 					return ACLEXPR_CARVE_NO;
 				}
 			}
@@ -641,7 +641,7 @@ static aclspv_bool_t s_carve_atom(
 					|| (SCOPE == (aclspv_wrd_t)SpvScopeSubgroup
 						&& !aclcfg_ocl_at_least(CTX, 2, 1))) {
 				err_puts("[carve::opn::atom] invalid OpenCL atomic scope");
-				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 
@@ -650,7 +650,7 @@ static aclspv_bool_t s_carve_atom(
 						rdwr_lst_extra[NUM_VAL + k]
 							.m_literal.m_wrd)) {
 					err_puts("[carve::opn::atom] invalid OpenCL atomic memory order");
-					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 					return ACLEXPR_CARVE_NO;
 				}
 			}
@@ -667,7 +667,7 @@ static aclspv_bool_t s_carve_atom(
 						|| OP == ACLEXPR_ATOM_DECREMENT
 						? 1u : 2u)))) {
 		err_puts("[carve::opn::atom] malformed operand count");
-		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -685,7 +685,7 @@ static aclspv_bool_t s_carve_atom(
 					, &rdwr_lst_extra[i]
 					, CTX)) {
 			err_puts("[carve::opn::atom] a value operand cannot be cast to the pointee");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
@@ -705,7 +705,7 @@ static aclspv_bool_t s_carve_atom(
 
 		ae2f_ifezerr(C) {
 			err_puts("[carve::opn::atom] the scope/semantics constant failed");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
@@ -725,7 +725,7 @@ static aclspv_bool_t s_carve_atom(
 
 		ae2f_ifezerr(ID) {
 			err_puts("[carve::opn::atom] the atomic instruction failed");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 

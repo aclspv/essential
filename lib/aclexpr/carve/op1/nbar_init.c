@@ -44,7 +44,7 @@ aclspv_bool_t aclexpr_carve1_nbar_init(
 
 	unless(P_RES && P_RES->m_class == ACLTY_NBAR) {
 		err_puts("[carve1::nbar_init] the declared result is not a named barrier");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -54,7 +54,7 @@ aclspv_bool_t aclexpr_carve1_nbar_init(
 	 * rejects, and it is refused here instead. */
 	unless(aclty_is_sclr_uint(TY_CNT) && aclty_get_sclr_width(TY_CNT) == 32) {
 		err_puts("[carve1::nbar_init] the subgroup count is not an unsigned 32-bit integer");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 

@@ -324,7 +324,7 @@ aclspv_bool_t aclexpr_carve2_cmp(
 		err_call((void), fprintf(stderr, "[carve2::cmp] opcode: %u %u\n"
 					, (unsigned)rdwr_lst_extra[0].m_type_original
 					, (unsigned)rdwr_lst_extra[1].m_type_original));
-		_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -417,7 +417,7 @@ aclspv_bool_t aclexpr_carve2_cmp(
 		/** no SPIR-V comparison for this scalar (bf16 without the EXT, fp8):
 		 * hard error. */
 		err_puts("[carve2::cmp] no SPIR-V comparison for this type");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	} else {
 		dbg_prefix(a);

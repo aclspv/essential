@@ -641,7 +641,7 @@ static aclspv_bool_t s_mat_col_dyn_write(
 	 * in and out is `aclspv_mat_coopload` | `_coopstore`. */
 	if(P_MAT && P_MAT->m_class == ACLTY_MAT && P_MAT->m_info.m_mat.m_coop) {
 		err_puts("[carve1::subscript] a cooperative matrix is opaque: it has no columns");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 
@@ -675,7 +675,7 @@ static aclspv_bool_t s_mat_col_dyn_write(
 
 	unless(IDX) {
 		err_puts("[carve1::subscriptwrite] the column index is missing");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 
@@ -777,7 +777,7 @@ static aclspv_bool_t s_mat_view_col_write(
 	/** opaque: a cooperative matrix has no addressable column. */
 	if(P_MAT && P_MAT->m_class == ACLTY_MAT && P_MAT->m_info.m_mat.m_coop) {
 		err_puts("[carve1::subscriptwrite] a cooperative matrix is opaque: it has no columns");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 
@@ -790,7 +790,7 @@ static aclspv_bool_t s_mat_view_col_write(
 	/** a literal index only: the column is replaced inside the value. */
 	ae2f_ifnezerr_strict(!s_subscript_idx_lit(c_sub, &IDX_LIT)) {
 		err_puts("[carve1::subscriptwrite] matrix column index must be a literal");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 
@@ -891,7 +891,7 @@ static aclspv_bool_t s_mat_ptr_col_write(
 	/** a literal index only: the column is replaced inside the value. */
 	ae2f_ifnezerr_strict(!s_subscript_idx_lit(c_sub, &IDX_LIT)) {
 		err_puts("[carve1::subscriptwrite] matrix column index must be a literal");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 

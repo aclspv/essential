@@ -419,7 +419,7 @@ aclspv_bool_t aclexpr_carve2_arithmetic_do(
 		/** no SPIR-V arithmetic for this scalar (bf16 without the EXT, fp8):
 		 * a hard error, not a silently dropped operation. */
 		err_puts(("[carve2::arithmetic] no SPIR-V arithmetic for this type"));
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	} else {
 		dbg_prefix(a);

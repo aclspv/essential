@@ -233,7 +233,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_compile1(
 static aclspv_compile_t s_completion(h_aclspv_ctx_t h_ctx) {
 	if(aclspv_compile_is_reject(h_ctx->m_err)
 			|| aclspv_compile_is_config(h_ctx->m_err))
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_ABORT_REASON_UNHANDLED);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 
 	return h_ctx->m_err;
 }

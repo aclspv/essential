@@ -47,19 +47,19 @@ ae2f_inline_f static aclspv_id_t aclutil_fnref_id(
 
 	unless(clang_getCursorKind(CALLEE) == CXCursor_FunctionDecl) {
 		err_puts("[fnref] the operand does not name a function");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 
 	ae2f_ifezerr(p_sym = aclsym_fn_find(CALLEE, h_ctx)) {
 		err_puts("[fnref] the function has no symbol");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 
 	unless(p_sym->m_flag0 & ACLSYM_FN_FLAG0_CALLABLE) {
 		err_puts("[fnref] the function is not nameable yet: its body has not been emitted");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 

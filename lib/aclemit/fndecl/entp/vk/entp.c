@@ -65,7 +65,7 @@ enum CXChildVisitResult aclemit_fndecl_entp_vk(		CXCursor h_cur,
 
 	if(clang_getResultType(FN_TY).kind != CXType_Void) {
 		err_puts("an entry point must return void");
-		_aclctx_err(ctx, ACLSPV_COMPILE_UNHANDLED_ARGS);
+		_aclctx_err(ctx, ACLSPV_COMPILE_UNHANDLED);
 		return CXChildVisit_Break;
 	}
 
@@ -85,7 +85,7 @@ enum CXChildVisitResult aclemit_fndecl_entp_vk(		CXCursor h_cur,
 	clang_visitChildren(h_parent, aclemit_fndecl_entp_arg_vk, &DATA);
 
 	ae2f_ifezerr(aclctx_add_capability_by_flag(ctx, SpvCapabilityShader)) {
-		_aclctx_err(ctx, ACLSPV_COMPILE_UNHANDLED_ARGS);
+		_aclctx_err(ctx, ACLSPV_COMPILE_UNHANDLED);
 		return CXChildVisit_Break;
 	}
 

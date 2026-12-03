@@ -133,7 +133,7 @@ ae2f_inline_f static aclspv_bool_t aclexpr_matptr_implicit(
 		return 0;
 
 	err_puts("[visit::matptr] a matrix pointer re-layout must be an explicit cast");
-	_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+	_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 
 	return 1;
 }

@@ -63,7 +63,7 @@ static aclspv_bool_t s_combine_ok(
 
 	unless(PT.kind == CXType_FunctionProto) {
 		err_puts("[carve::coopreduce] the combiner is not a function");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 
@@ -75,7 +75,7 @@ static aclspv_bool_t s_combine_ok(
 
 	if(TY_RET != c_comp) {
 		err_puts("[carve::coopreduce] the combiner does not return the component type");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 
@@ -84,7 +84,7 @@ static aclspv_bool_t s_combine_ok(
 
 		if(N != 2) {
 			err_puts("[carve::coopreduce] the combiner takes two parameters");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 0;
 		}
 
@@ -100,7 +100,7 @@ static aclspv_bool_t s_combine_ok(
 
 		if(T != c_comp) {
 			err_puts("[carve::coopreduce] the combiner takes something other than the component type");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 0;
 		}
 	}
@@ -132,13 +132,13 @@ aclspv_bool_t aclexpr_carve_opn_coopreduce(
 
 	unless(P_MAT && P_MAT->m_class == ACLTY_MAT && P_MAT->m_info.m_mat.m_coop) {
 		err_puts("[carve::coopreduce] the operand is not a cooperative matrix");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
 	unless(P_RES && P_RES->m_class == ACLTY_MAT && P_RES->m_info.m_mat.m_coop) {
 		err_puts("[carve::coopreduce] the declared result is not a cooperative matrix");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -150,7 +150,7 @@ aclspv_bool_t aclexpr_carve_opn_coopreduce(
 	 * constant settles it only against itself, see `cooprule.h`. */
 	unless(P_MAT->m_info.m_mat.m_type == P_RES->m_info.m_mat.m_type) {
 		err_puts("[carve::coopreduce] the components differ");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -171,7 +171,7 @@ aclspv_bool_t aclexpr_carve_opn_coopreduce(
 		unless(P_MAT->m_info.m_mat.m_coop_use == S_USE_ACC
 				&& P_RES->m_info.m_mat.m_coop_use == S_USE_ACC) {
 			err_puts("[carve::coopreduce] a reduction is over accumulators");
-			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 	}
@@ -189,7 +189,7 @@ aclspv_bool_t aclexpr_carve_opn_coopreduce(
 			|| MODE == S_REDUCE_COL
 			|| MODE == (S_REDUCE_ROW | S_REDUCE_COL)) {
 		err_puts("[carve::coopreduce] 2x2 cannot be combined with row | column");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -198,7 +198,7 @@ aclspv_bool_t aclexpr_carve_opn_coopreduce(
 		unless(P_RES->m_info.m_mat.m_num_rows * 2u == P_MAT->m_info.m_mat.m_num_rows
 				&& P_RES->m_info.m_mat.m_num_cols * 2u == P_MAT->m_info.m_mat.m_num_cols) {
 			err_puts("[carve::coopreduce] a 2x2 reduction halves both sides");
-			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 	}
@@ -206,7 +206,7 @@ aclspv_bool_t aclexpr_carve_opn_coopreduce(
 		if(MODE & S_REDUCE_ROW) {
 			unless(P_RES->m_info.m_mat.m_num_rows == P_MAT->m_info.m_mat.m_num_rows) {
 				err_puts("[carve::coopreduce] a row reduction keeps the rows");
-				_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 		}
@@ -214,7 +214,7 @@ aclspv_bool_t aclexpr_carve_opn_coopreduce(
 		if(MODE & S_REDUCE_COL) {
 			unless(P_RES->m_info.m_mat.m_num_cols == P_MAT->m_info.m_mat.m_num_cols) {
 				err_puts("[carve::coopreduce] a column reduction keeps the columns");
-				_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 		}

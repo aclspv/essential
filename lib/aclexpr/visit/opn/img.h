@@ -406,14 +406,14 @@ static aclspv_bool_t s_img_word(
 
 	if(!EVAL) {
 		err_puts("[visit::opn::img] an ImageOperands mask is not a constant");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	}
 
 	if(clang_EvalResult_getKind(EVAL) != CXEval_Int) {
 		err_puts("[visit::opn::img] an ImageOperands mask is not an integer");
 		clang_EvalResult_dispose(EVAL);
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	}
 
@@ -422,7 +422,7 @@ static aclspv_bool_t s_img_word(
 
 	if(VAL > 0xFFFFFFFFu) {
 		err_puts("[visit::opn::img] an ImageOperands mask does not fit in a word");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	}
 
@@ -479,7 +479,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img(
 					, "[visit::opn::img] %s takes at least %u argument(s)\n"
 					, P->m_name
 					, (unsigned)N_FIXED_ARG));
-		_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+		_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return c_lbl_fail;
 	}
 
@@ -490,7 +490,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img(
 
 		ae2f_ifnezerr_strict(clang_Cursor_isNull(ARG)) {
 			err_puts("[visit::opn::img] a literal operand is missing");
-			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return c_lbl_fail;
 		}
 
@@ -504,7 +504,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img(
 
 		ae2f_ifnezerr_strict(clang_Cursor_isNull(MASK_ARG)) {
 			err_puts("[visit::opn::img] the ImageOperands mask is missing");
-			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return c_lbl_fail;
 		}
 
@@ -518,7 +518,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img(
 			err_call((void), fprintf(stderr
 						, "[visit::opn::img] unsupported ImageOperands mask 0x%x\n"
 						, (unsigned)MASK));
-			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return c_lbl_fail;
 		}
 
@@ -529,7 +529,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img(
 						, "[visit::opn::img] %s takes %u argument(s)\n"
 						, P->m_name
 						, (unsigned)(N_FIXED_ARG + 1u + N_OPT)));
-			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return c_lbl_fail;
 		}
 	} else if(P->m_opt_sample) {
@@ -542,7 +542,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img(
 						, P->m_name
 						, (unsigned)N_FIXED_ARG
 						, (unsigned)(N_FIXED_ARG + 1u)));
-			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return c_lbl_fail;
 		}
 	} else {
@@ -552,7 +552,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img(
 						, "[visit::opn::img] %s takes %u argument(s)\n"
 						, P->m_name
 						, (unsigned)N_FIXED_ARG));
-			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return c_lbl_fail;
 		}
 	}
@@ -616,7 +616,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img(
 			err_call((void), fprintf(stderr
 						, "[visit::opn::img] cannot type the result of %s\n"
 						, P->m_name));
-			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return c_lbl_fail;
 		}
 	}
@@ -688,7 +688,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img(
 
 		ae2f_ifnezerr_strict(clang_Cursor_isNull(ARG)) {
 			err_puts("[visit::opn::img] a fixed operand is missing");
-			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return c_lbl_fail;
 		}
 
@@ -704,7 +704,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img(
 
 		ae2f_ifnezerr_strict(clang_Cursor_isNull(ARG)) {
 			err_puts("[visit::opn::img] an optional operand is missing");
-			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return c_lbl_fail;
 		}
 
@@ -720,7 +720,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_img(
 
 		ae2f_ifnezerr_strict(clang_Cursor_isNull(ARG)) {
 			err_puts("[visit::opn::img] the sample index is missing");
-			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return c_lbl_fail;
 		}
 

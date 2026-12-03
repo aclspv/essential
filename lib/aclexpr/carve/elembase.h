@@ -87,14 +87,14 @@ ae2f_inline_f static aclspv_id_t aclexpr_elem_index_id(
 		case CXCursor_BinaryOperator:
 			ae2f_ifezerr(EV = clang_Cursor_Evaluate(IDX)) {
 				err_puts("[carve1::elembase] the array index could not be folded\n");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 0;
 			}
 
 			unless(clang_EvalResult_getKind(EV) == CXEval_Int) {
 				clang_EvalResult_dispose(EV);
 				err_puts("[carve1::elembase] the array index is not an integer\n");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 0;
 			}
 
@@ -109,7 +109,7 @@ ae2f_inline_f static aclspv_id_t aclexpr_elem_index_id(
 		case CXCursor_DeclRefExpr:
 			ae2f_ifezerr(REG = aclexpr_opnd_reg(IDX, h_ctx)) {
 				err_puts("[carve1::elembase] the array index names no register\n");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 0;
 			}
 
@@ -117,7 +117,7 @@ ae2f_inline_f static aclspv_id_t aclexpr_elem_index_id(
 
 		default:
 			err_puts("[carve1::elembase] the array index is neither a literal nor a variable\n");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 0;
 	}
 }

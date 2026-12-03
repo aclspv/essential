@@ -284,7 +284,7 @@ static enum CXChildVisitResult s_prepare_builtin(
 
 	if(I->m_num >= (aclspv_wrd_t)ACLSPV_OCL_BUILTIN_MAX) {
 		err_puts("too many distinct OpenCL built-ins");
-		_aclctx_err(I->m_ctx, ACLSPV_COMPILE_UNHANDLED_ARGS);
+		_aclctx_err(I->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return CXChildVisit_Break;
 	}
 

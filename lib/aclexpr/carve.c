@@ -588,7 +588,7 @@ aclspv_bool_t aclexpr_carve(
 	 * dispatcher is also the only caller of a lane, so a NO here always means
 	 * "this expression cannot be emitted", never "try something else". */
 	if(RET && !CTX(rdwr_data)->m_err)
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 
 	return RET;
 }

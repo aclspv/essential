@@ -251,7 +251,7 @@ ae2f_MAC((L, )) aclemit_body_while(CXCursor h_cur, aclemit_body_t& rdwr_body) { 
 
 	ae2f_unreachable();
 	L$$ERR:
-		_aclctx_err((rdwr_body).m_ctx, ACLSPV_COMPILE_UNHANDLED_WHILE);
+		_aclctx_err((rdwr_body).m_ctx, ACLSPV_COMPILE_UNHANDLED);
 
 	/**
 	 * while(c) { ... }

@@ -88,7 +88,7 @@ aclspv_id_t aclemit_body_stmtexpr(CXCursor c_stmtexpr, aclty_id_t* wr_ty, h_acls
 	ae2f_ifnezerr(clang_Cursor_isNull(COMPOUND)
 			|| COMPOUND.kind != CXCursor_CompoundStmt) {
 		err_puts("[aclemit::body::stmtexpr] statement expression has no block");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY_CURKINDER);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 
@@ -138,7 +138,7 @@ aclspv_id_t aclemit_body_stmtexpr(CXCursor c_stmtexpr, aclty_id_t* wr_ty, h_acls
 	 * by an invalid source) yields no value. */
 	ae2f_ifezerr(DAT.m_vid) {
 		err_puts("[aclemit::body::stmtexpr] statement expression has no value");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY_STMTEXPR);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 
@@ -147,7 +147,7 @@ aclspv_id_t aclemit_body_stmtexpr(CXCursor c_stmtexpr, aclty_id_t* wr_ty, h_acls
 	 * make the two differ. */
 	ae2f_ifezerr(DAT.m_ty) {
 		err_puts("[aclemit::body::stmtexpr] statement expression has no type");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY_STMTEXPR);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 
@@ -214,7 +214,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 					clang_visitChildren(h_cur, s_aclattr_getkinder_visit, &KINDER);
 
 					ae2f_ifnezerr(clang_Cursor_isNull(CURSORCHILD))
-						jmpfail(ACLSPV_COMPILE_UNHANDLED_BODY_RET);
+						jmpfail(ACLSPV_COMPILE_UNHANDLED);
 
 					switch(aclexpr_eval(&RETVAL
 								, CTX->m_inline.m_ty_ret
@@ -224,7 +224,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 						default:
 						case ACLEXPR_RET_NOT_THE_CASE:
 						case ACLEXPR_RET_FAILURE:
-							jmpfail(ACLSPV_COMPILE_UNHANDLED_BODY_RET);
+							jmpfail(ACLSPV_COMPILE_UNHANDLED);
 
 						case ACLEXPR_RET_SUCCESS:
 						case ACLEXPR_RET_SUCCESS_CONSTANT:
@@ -234,7 +234,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 
 					ae2f_ifezerr(aclcur_store_reg(
 								CTX->m_inline.m_reg_ret, RETVAL, CTX))
-						jmpfail(ACLSPV_COMPILE_UNHANDLED_BODY_RET);
+						jmpfail(ACLSPV_COMPILE_UNHANDLED);
 				}
 
 				/** the branch below ends this block, so nothing of the
@@ -247,7 +247,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 
 				if(CTX->m_inline.m_lbl_end) {
 					ae2f_ifezerr(aclcur_cfg_jmp(CTX->m_inline.m_lbl_end, CTX))
-						jmpfail(ACLSPV_COMPILE_UNHANDLED_BODY_LBL);
+						jmpfail(ACLSPV_COMPILE_UNHANDLED);
 				}
 
 				CTX->m_inline.m_branched = 1;
@@ -268,7 +268,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 				clang_visitChildren(h_cur, s_aclattr_getkinder_visit, &KINDER);
 
 				ae2f_ifnezerr(clang_Cursor_isNull(CURSORCHILD))
-					jmpfail(ACLSPV_COMPILE_UNHANDLED_BODY_CURKINDER);
+					jmpfail(ACLSPV_COMPILE_UNHANDLED);
 
 				switch(aclexpr_eval(&RETVAL
 							, aclcur_get_retty(CTX)
@@ -278,7 +278,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 					case ACLEXPR_RET_NOT_THE_CASE:
 					case ACLEXPR_RET_FAILURE:
 					default:
-						jmpfail(ACLSPV_COMPILE_UNHANDLED_BODY_RET);
+						jmpfail(ACLSPV_COMPILE_UNHANDLED);
 
 					case ACLEXPR_RET_SUCCESS:
 					case ACLEXPR_RET_SUCCESS_CONSTANT:
@@ -287,7 +287,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 				}
 
 				ae2f_ifezerr_strict(aclcur_cfg_ret(RETVAL, CTX)) {
-					jmpfail(ACLSPV_COMPILE_UNHANDLED_BODY_RET);
+					jmpfail(ACLSPV_COMPILE_UNHANDLED);
 				}
 
 			} else ae2f_expected_but_else(aclcur_cfg_ret(0, CTX)) {
@@ -299,7 +299,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 			}
 
 			ae2f_ifezerr_strict(aclcur_cfg_lbl(CTX->m_id++, CTX)) {
-				jmpfail(ACLSPV_COMPILE_UNHANDLED_BODY_LBL);
+				jmpfail(ACLSPV_COMPILE_UNHANDLED);
 			}
 			goto LBL_DONE;
 
@@ -404,7 +404,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 			 * child. */
 			if(aclemit_sync_is_barrier(h_cur)) {
 				if(aclemit_sync_barrier(h_cur, CTX))
-					jmpfail(ACLSPV_COMPILE_UNHANDLED_BODY);
+					jmpfail(ACLSPV_COMPILE_UNHANDLED);
 
 				ctxcheck(CTX) else goto LBL_DONE;
 			}
@@ -511,7 +511,7 @@ LBL_FAIL:
 	 * and hide every later entry point. */
 	unless(aclspv_compile_is_reject(CTX->m_err)
 			|| aclspv_compile_is_config(CTX->m_err))
-		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_BODY);
+		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 
 LBL_BREAK:
 	clang_disposeString(SPELL);
