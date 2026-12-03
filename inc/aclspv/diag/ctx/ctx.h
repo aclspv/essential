@@ -30,6 +30,8 @@ struct a_aclspv_diag {
 	x_aclspv_vec	m_path;
 
 	h_aclspv_ctx_t	m_ctx;
+	aclspv_usrcfg_t	m_usrcfg;
+
 	void*		m_ctx_base;
 	aclspv_wrd_t	m_ctx_size;
 

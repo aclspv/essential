@@ -28,21 +28,24 @@
 
 #include <ae2f/cc/fnpretty.h>
 
-/** initialize a caller-owned diag context on `h`'s allocator.
- *
- * the context borrows `h`: it must be finalized before `h` is finalized.
- * 0 = success. */
+/** initialize a caller-owned diag context with a copy of `h`'s usrcfg.
+ * `h` is kept only as an optional fatal-flag sink; `aclspv_diag_setctx`
+ * can replace or clear it. 0 = success. */
 ae2f_extern ACLSPV_ABI_LINK aclspv_bool_t aclspv_diag_init(h_aclspv_diag_t init, h_aclspv_ctx_t h);
+
+/** attach (`h_opt`) or detach (0) the fatal-flag sink. allocation keeps
+ * the usrcfg captured by init. */
+ae2f_extern ACLSPV_ABI_LINK void aclspv_diag_setctx(h_aclspv_diag_t init, h_aclspv_ctx_t h_opt);
 
 /** release the vectors. `fini_opt` may be 0. the struct itself is not
  * freed; a `make`d context also needs `aclspv_diag_free`. */
 ae2f_extern ACLSPV_ABI_LINK void aclspv_diag_fini(h_aclspv_diag_t fini_opt);
 
-/** free a `make`d context. its main context must still be alive. */
+/** free a `make`d context. it uses the usrcfg captured by init. */
 ae2f_extern ACLSPV_ABI_LINK void aclspv_diag_free(h_aclspv_diag_t dispose_opt);
 
-/** allocate a diag context from `h`'s allocator. the result borrows `h`
- * and must be freed before `h`. 0 = allocation failed. */
+/** allocate a diag context from `h`'s allocator. the result owns a usrcfg
+ * copy and must be freed with `aclspv_diag_free`. 0 = allocation failed. */
 ae2f_extern ACLSPV_ABI_LINK ae2f_retnew1(aclspv_diag_free) x_aclspv_diag* aclspv_diag_make(h_aclspv_ctx_t h);
 
 /** the clear family. each resets the count and the vector size of what it

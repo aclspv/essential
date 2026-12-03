@@ -31,6 +31,7 @@ target_link_libraries(aclspv-common-essential
 	INTERFACE ae2f::Pat
 	INTERFACE aclspv::common
 	INTERFACE ae2f::num
+	INTERFACE ae2f::xscanf
 	)
 
 ae2f_CoreTestTentVerbose(aclspv-common-essential ./test/dummy)

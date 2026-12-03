@@ -51,7 +51,7 @@ ae2f_inline_f static aclspv_bool_t	s_aclmem_cgrow2(
 			c_elmc * c_elml < c_elmc || 
 			c_elmc * c_elml < c_elml || 
 			aclmem_cgrow(h, c_elmc * c_elml)) {
-		_aclctx_err(h->m_ctx, (aclspv_compile_t)c_err_in_case);
+		if(h->m_ctx) _aclctx_err(h->m_ctx, (aclspv_compile_t)c_err_in_case);
 		return 1;
 	}
 
@@ -69,7 +69,7 @@ ae2f_inline_f static aclspv_bool_t	s_aclmem_calloc2(
 			c_elmc * c_elml < c_elmc ||
 			c_elmc * c_elml < c_elml ||
 			aclmem_calloc(h, c_elmc * c_elml)) {
-		_aclctx_err(h->m_ctx, (aclspv_compile_t)c_err_in_case);
+		if(h->m_ctx) _aclctx_err(h->m_ctx, (aclspv_compile_t)c_err_in_case);
 		return 1;
 	}
 
@@ -77,6 +77,7 @@ ae2f_inline_f static aclspv_bool_t	s_aclmem_calloc2(
 }
 
 #include "./aclmem/ptr.h"
+#include <ae2f/cc/expect/naive.h>
 
 #ifndef	aclmem_cvoid_aclmem_ptr
 #define aclmem_cvoid_aclmem_ptr
@@ -92,7 +93,12 @@ ae2f_ccconst ae2f_inline_f static aclspv_wrd_t aclmemremaddr(const void* c_p, ac
 	return c.m_a[0] & ((c_a) - 1u);
 }
 
-void aclmem_init(x_aclspv_vec* ae2f_restrict fini, h_aclspv_ctx_t h_ctx);
+void aclmem_init2(x_aclspv_vec* ae2f_restrict init, const aclspv_usrcfg_t* ae2f_restrict rd_opt);
+ae2f_inline_f static void aclmem_init(x_aclspv_vec* ae2f_restrict init, h_aclspv_ctx_t h_ctx_opt) {
+	ae2f_ifezerr(init) return;
+	aclmem_init2(init, h_ctx_opt ? &h_ctx_opt->m_usrcfg : 0);
+	init->m_ctx = h_ctx_opt;
+}
 
 void aclmemcpy(void* ae2f_restrict wr, const void* ae2f_restrict rd, aclspv_wrd_t c);
 void aclmemzero(void* ae2f_restrict wr, aclspv_wrd_t c);
@@ -130,7 +136,8 @@ ae2f_inline_f static aclspv_bool_t aclmem_vecstck_push(
 	(void)++*rw_num;
 
 	/** detach without freeing: the parked copy owns the buffer. */
-	aclmem_init(rw_cur, ctx);
+	if(ctx) aclmem_init(rw_cur, ctx);
+	else aclmem_init2(rw_cur, &rw_cur->m_usrcfg);
 
 	return 0;
 }

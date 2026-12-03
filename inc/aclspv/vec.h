@@ -42,9 +42,11 @@ typedef struct {
 
 	/** should be freed */
 	void* ae2f_restrict 	m_base;
-	h_aclspv_ctx_t		m_ctx;
-
 	aclspv_wrd_t		m_sz, m_sz_real;
+	aclspv_usrcfg_t		m_usrcfg;
+
+	/** this CAN be null */
+	h_aclspv_ctx_t		m_ctx;
 } x_aclspv_vec;
 
 #endif

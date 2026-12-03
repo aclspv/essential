@@ -20,6 +20,8 @@
 #include <aclspv/diag.h>
 
 #include <aclmem.h>
+#include <aclcfg/init.h>
+
 #include <string.h>
 #include <ae2f/c90/stdbool.h>
 
@@ -32,13 +34,31 @@ ACLSPV_ABI_LINK aclspv_bool_t aclspv_diag_init(
 
 	aclmemzero(init, sizeof(*init));
 	init->m_ctx = h;
+	init->m_usrcfg = s_setup_usrcfg(h->m_usrcfg);
 
-	aclmem_init(&init->m_elm, h);
-	aclmem_init(&init->m_msgstr, h);
-	aclmem_init(&init->m_pathstr, h);
-	aclmem_init(&init->m_path, h);
+	/** the vectors allocate from the copied usrcfg. the ctx is kept only as
+	 * an optional fatal-flag sink. */
+	aclmem_init2(&init->m_elm, &init->m_usrcfg);
+	aclmem_init2(&init->m_msgstr, &init->m_usrcfg);
+	aclmem_init2(&init->m_pathstr, &init->m_usrcfg);
+	aclmem_init2(&init->m_path, &init->m_usrcfg);
+
+	init->m_elm.m_ctx = h;
+	init->m_msgstr.m_ctx = h;
+	init->m_pathstr.m_ctx = h;
+	init->m_path.m_ctx = h;
 
 	return 0;
+}
+
+ACLSPV_ABI_LINK void aclspv_diag_setctx(h_aclspv_diag_t init, h_aclspv_ctx_t h_opt) {
+	ae2f_ifezerr(init) return;
+
+	init->m_ctx = h_opt;
+	init->m_elm.m_ctx = h_opt;
+	init->m_msgstr.m_ctx = h_opt;
+	init->m_pathstr.m_ctx = h_opt;
+	init->m_path.m_ctx = h_opt;
 }
 
 ACLSPV_ABI_LINK void aclspv_diag_fini(h_aclspv_diag_t fini_opt) {
@@ -53,21 +73,21 @@ ACLSPV_ABI_LINK void aclspv_diag_fini(h_aclspv_diag_t fini_opt) {
 }
 
 ACLSPV_ABI_LINK void aclspv_diag_free(h_aclspv_diag_t dispose_opt) {
-	h_aclspv_ctx_t		ctx;
+	aclspv_usrcfg_t		cfg;
 	void*			base;
 	aclspv_wrd_t		sz;
 
 	ae2f_ifezerr(dispose_opt)	return;
 
 	/** capture the allocator and the block before fini zeroes the struct. */
-	ctx = dispose_opt->m_ctx;
+	cfg = dispose_opt->m_usrcfg;
 	base = dispose_opt->m_ctx_base;
 	sz = dispose_opt->m_ctx_size;
 
 	aclspv_diag_fini(dispose_opt);
 
-	if(ctx && base)
-		ctx->m_usrcfg.m_free(base, sz, ctx->m_usrcfg.m_usrdata);
+	if(base)
+		cfg.m_free(base, sz, cfg.m_usrdata);
 }
 
 ACLSPV_ABI_LINK ae2f_retnew1(aclspv_diag_free) x_aclspv_diag* aclspv_diag_make(h_aclspv_ctx_t h) {
@@ -84,7 +104,7 @@ ACLSPV_ABI_LINK ae2f_retnew1(aclspv_diag_free) x_aclspv_diag* aclspv_diag_make(h
 			, &mem
 			, h->m_usrcfg.m_usrdata);
 	ae2f_ifezerr(base) {
-		_aclctx_err(h, ACLSPV_COMPILE_ALLOC_FAILED);
+		if(h) _aclctx_err(h, ACLSPV_COMPILE_ALLOC_FAILED);
 		return 0;
 	}
 
