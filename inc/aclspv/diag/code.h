@@ -43,6 +43,15 @@ enum ACLSPV_DIAG_CODE_ {
 	/** a required extension is not enabled in this context. */
 	ACLSPV_DIAG_CODE_NOIMPL_EXTENSION,
 
+	/** a function-local value is read before any store reaches the read. */
+	ACLSPV_DIAG_CODE_UNASSIGNED_VALUE,
+
+	/** a call graph cycle the target cannot express. */
+	ACLSPV_DIAG_CODE_RECURSIVE_CALL,
+
+	/** a physical pointer step the addressing model/storage class cannot spell. */
+	ACLSPV_DIAG_CODE_PHYSICAL_PTR_ARITH_UNSUPPORTED,
+
 	/** a malformed compile input the old MET_INVAL status named. */
 	ACLSPV_DIAG_CODE_MET_INVAL,
 

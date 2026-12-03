@@ -285,11 +285,11 @@ static int s_recursive(void) {
 
 	printf("recursion: %d\n", (int)ret);
 
-	if(ret == ACLSPV_COMPILE_RECURSIVE_CALL)
+	if(ret == ACLSPV_COMPILE_REJECT)
 		rc = 0;
 	else
 		fprintf(stderr, "[forward] recursion compile: %d, want %d\n"
-				, (int)ret, (int)ACLSPV_COMPILE_RECURSIVE_CALL);
+				, (int)ret, (int)ACLSPV_COMPILE_REJECT);
 
 	aclspv_fini_ctx(&ctx);
 

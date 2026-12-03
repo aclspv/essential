@@ -215,7 +215,7 @@ int main(void) {
 			, &step, &stride, &count);
 	printf("aclspv_compile physical storage buffer: %d\n", (int)RET);
 
-	if(RET != ACLSPV_COMPILE_PHYSICAL_PTR_ARITH_UNSUPPORTED) {
+	if(!aclspv_compile_is_abort(RET)) {
 		fprintf(stderr, "[ptr-arith-physical] a StorageBuffer pointer stepped "
 				"under PhysicalStorageBuffer64: %d\n", (int)RET);
 		return EXIT_FAILURE;

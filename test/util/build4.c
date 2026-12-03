@@ -389,9 +389,9 @@ static int s_case_static_cycle(void) {
 
 	if(s_compile(&ctx, s_cycle, 0)) {
 		printf("[build4/3] compile named a static cycle: %d (want %d)\n"
-				, (int)ctx.m_err, (int)ACLSPV_COMPILE_RECURSIVE_CALL);
+				, (int)ctx.m_err, (int)ACLSPV_COMPILE_REJECT);
 
-		if(ctx.m_err != ACLSPV_COMPILE_RECURSIVE_CALL) {
+		if(ctx.m_err != ACLSPV_COMPILE_REJECT) {
 			fputs("[build4/3] a static cycle was reported as something else\n"
 					, stderr);
 			ret = EXIT_FAILURE;
@@ -429,9 +429,9 @@ static int s_case_mutual_one_tu(void) {
 
 	if(s_compile(&ctx, s_mutual, 0)) {
 		printf("[build4/4] compile named a mutual recursion: %d (want %d)\n"
-				, (int)ctx.m_err, (int)ACLSPV_COMPILE_RECURSIVE_CALL);
+				, (int)ctx.m_err, (int)ACLSPV_COMPILE_REJECT);
 
-		if(ctx.m_err != ACLSPV_COMPILE_RECURSIVE_CALL) {
+		if(ctx.m_err != ACLSPV_COMPILE_REJECT) {
 			fputs("[build4/4] mutual recursion was reported as something "
 					"else\n", stderr);
 			ret = EXIT_FAILURE;

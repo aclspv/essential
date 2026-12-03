@@ -29,6 +29,7 @@
 #include <aclutil/emitx.h>
 #include <aclctx/id.h>
 #include <aclcfg/ptr.h>
+#include <acldiag/loc.h>
 #include <ae2f/Cxx/Constexpr.h>
 
 /** OpAccessChain index-chain depth cap (fixed-size accumulator). */
@@ -312,11 +313,14 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 						= aclty_getsize(id_ptee, h_ctx);
 
 					unless(!SZ.m_id && SZ.m_lit.m_wrd) {
-						err_puts("[aclcur::regview] this pointer steps by a size "
-								"only specialization knows, so no ArrayStride "
-								"can be derived for its type");
-						_aclctx_err(h_ctx
-								, ACLSPV_COMPILE_PHYSICAL_PTR_ARITH_UNSUPPORTED);
+						const char MSG[] =
+							"[aclcur::regview] this pointer steps by a size "
+							"only specialization knows, so no ArrayStride "
+							"can be derived for its type";
+
+						acldiag_config(h_ctx
+								, ACLSPV_DIAG_CODE_PHYSICAL_PTR_ARITH_UNSUPPORTED
+								, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 						return 0;
 					}
 				}
@@ -329,11 +333,14 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 						== (aclspv_wrd_t)SpvAddressingModelPhysicalStorageBuffer64
 						&& storage
 							!= (aclspv_wrd_t)SpvStorageClassPhysicalStorageBuffer) {
-					err_puts("[aclcur::regview] under PhysicalStorageBuffer64 only "
-							"a PhysicalStorageBuffer pointer can be stepped: this "
-							"one names another storage class");
-					_aclctx_err(h_ctx
-							, ACLSPV_COMPILE_PHYSICAL_PTR_ARITH_UNSUPPORTED);
+					const char MSG[] =
+						"[aclcur::regview] under PhysicalStorageBuffer64 only "
+						"a PhysicalStorageBuffer pointer can be stepped: this "
+						"one names another storage class";
+
+					acldiag_config(h_ctx
+							, ACLSPV_DIAG_CODE_PHYSICAL_PTR_ARITH_UNSUPPORTED
+							, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 					return 0;
 				}
 

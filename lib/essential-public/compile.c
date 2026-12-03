@@ -24,6 +24,7 @@
 #include <aclemit/export.h>
 #include <aclsym/fn.h>
 #include <aclctx/err.h>
+#include <acldiag/loc.h>
 
 #include <aclctx/capability.h>
 #include <aclctx/extension.h>
@@ -334,8 +335,10 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build4(
 	 * */
 	ae2f_ifnezerr_strict(aclemit_body_pending(h_ctx)) {
 		if(aclemit_body_cyclic(h_ctx)) {
-			err_puts("a static body never became emittable: a call cycle");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_RECURSIVE_CALL);
+			acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_RECURSIVE_CALL
+					, "a static body never became emittable: a call cycle"
+					, (aclspv_wrd_t)(sizeof(
+							"a static body never became emittable: a call cycle") - 1u));
 			return s_release(h_ctx);
 		}
 

@@ -18,6 +18,7 @@
 
 #include "./bodies.h"
 #include <aclctx/err.h>
+#include <acldiag/loc.h>
 
 #include "./fndecl/imports.h"
 #include "./fndecl/norm.h"
@@ -831,10 +832,13 @@ ae2f_inline_f static aclspv_compile_t s_run(
 		aclmem_fini(&scratch);
 
 		if(c_cyclic) {
-			err_puts("a call cycle: Vulkan refuses a recursive call graph "
-					"([VUID-StandaloneSpirv-None-04634]); set "
-					"ACLSPV_CTX_FLAG0_ALLOW_RECURSION if the target accepts it");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_RECURSIVE_CALL);
+			const char MSG[] =
+				"a call cycle: Vulkan refuses a recursive call graph "
+				"([VUID-StandaloneSpirv-None-04634]); set "
+				"ACLSPV_CTX_FLAG0_ALLOW_RECURSION if the target accepts it";
+
+			acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_RECURSIVE_CALL
+					, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 			aclmem_fini(&buf);
 			return h_ctx->m_err;
 		}
@@ -952,7 +956,10 @@ ae2f_inline_f static aclspv_compile_t s_run(
 			unless(items[i].m_done) {
 				/** a call cycle (recursion) or a callee that never got
 				 * a body: nothing in the target can express it. */
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_RECURSIVE_CALL);
+				acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_RECURSIVE_CALL
+						, "a call cycle or a callee that never got a body"
+						, (aclspv_wrd_t)(sizeof(
+							"a call cycle or a callee that never got a body") - 1u));
 				break;
 			}
 		}

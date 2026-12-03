@@ -36,14 +36,12 @@ enum ACLSPV_COMPILE_ {
 	/** abort anchor: every value >= this is an abort, and the value itself
 	 * is the reason. only abort reasons may be appended above this. */
 	ACLSPV_COMPILE_ABORT,
+	ACLSPV_COMPILE_UNHANDLED = ACLSPV_COMPILE_ABORT,
 
 	/** every value below is an abort reason (and therefore >= ABORT). */
 	ACLSPV_COMPILE_PRM_INVAL_NIL,
-
 	ACLSPV_COMPILE_NOIMPL,
-
 	ACLSPV_COMPILE_ALLOC_FAILED,
-
 	ACLSPV_COMPILE_ERR_CLANG,
 	ACLSPV_COMPILE_ERR_CXIDX,
 	ACLSPV_COMPILE_ERR_CXTU,
@@ -84,22 +82,11 @@ enum ACLSPV_COMPILE_ {
 	ACLSPV_COMPILE_ASSIGN_ON_NON_LVAL,
 	ACLSPV_COMPILE_ASSIGN_CAST_GOT_ZERO,
 
-	ACLSPV_COMPILE_UNHANDLED,
-
 	ACLSPV_COMPILE_DIAG_FTAL,
 	ACLSPV_COMPILE_DIAG_ERR,
 
 	ACLSPV_COMPILE_NOT_INIT_STATE,
 	ACLSPV_COMPILE_PUSHCONSTANT_TOO_BIG,
-
-
-
-	/** see ACLSPV_CTX_FLAG0_ERROR_UNASSIGNED_VAL_USED */
-	ACLSPV_COMPILE_UNASSIGNED_VALUE,
-
-	/** build phase: a deferred body never becomes emittable — a call cycle
-	 * (recursion), or a callee that never got a body. */
-	ACLSPV_COMPILE_RECURSIVE_CALL,
 
 	/** the module already declares this symbol as an import, and this pass
 	 * found a body for it: `LinkageAttributes Import` promises the definition
@@ -132,15 +119,6 @@ enum ACLSPV_COMPILE_ {
 	 * the caller, who then owns the invalid module a bad specialization
 	 * produces. appended, so the existing values do not move. */
 	ACLSPV_COMPILE_COOP_SPECID_UNKNOWN,
-
-	/** a pointer step that the PHYSICAL addressing model would spell, but
-	 * whose shape this compiler cannot emit: the pointee's size is a
-	 * specialization constant (no `ArrayStride` can be derived from it), or
-	 * the model is `PhysicalStorageBuffer64` while the pointer names another
-	 * storage class — conversion and stepping are reserved to
-	 * `PhysicalStorageBuffer` pointers there. appended, so the existing
-	 * values do not move. */
-	ACLSPV_COMPILE_PHYSICAL_PTR_ARITH_UNSUPPORTED,
 
 	/** an addressing model outside the SPIR-V enumerants, after the Max
 	 * fallback. appended, so the existing values do not move. */
