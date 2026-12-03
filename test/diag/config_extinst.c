@@ -61,7 +61,7 @@ int main(void) {
 		file.Length = (unsigned long)strlen(src);
 
 		CHECK(aclspv_ctx_build3(ctx, &file, 1, ARG, 1, 0)
-				== ACLSPV_COMPILE_CONFIG);
+				== ACLSPV_COMPILE_ABORT_REASON_UNHANDLED);
 	}
 
 	{

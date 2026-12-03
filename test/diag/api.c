@@ -42,6 +42,12 @@ int main(void) {
 	CHECK(aclspv_ctx_change_diag(d, ctx) == 0);
 	CHECK(aclspv_ctx_get_diag(ctx) == d);
 
+	CHECK(aclspv_ctx_getstatus(ctx) == ACLSPV_COMPILE_OK);
+	ctx->m_err = ACLSPV_COMPILE_REJECT;
+	CHECK(aclspv_ctx_getstatus(ctx) == ACLSPV_COMPILE_REJECT);
+	ctx->m_err = ACLSPV_COMPILE_OK;
+	CHECK(aclspv_ctx_getstatus(0) == ACLSPV_COMPILE_PRM_INVAL_NIL);
+
 	/* path interning is append-only and unique. */
 	p0 = s_diag_pushpath(d, "main.c", 6);
 	p1 = s_diag_pushpath(d, "main.c", 6);

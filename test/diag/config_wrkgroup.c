@@ -56,7 +56,7 @@ int main(void) {
 		file.Length = (unsigned long)strlen(src);
 
 		CHECK(aclspv_ctx_build3(ctx, &file, 1, ARG, 1, 0)
-				== ACLSPV_COMPILE_CONFIG);
+				== ACLSPV_COMPILE_ABORT_REASON_UNHANDLED);
 	}
 
 	ncfg = 0;
@@ -74,6 +74,22 @@ int main(void) {
 		}
 	}
 	CHECK(ncfg == (aclspv_wrd_t)2);
+
+	/* build completion turns a non-OK status into an abort, and dump refuses. */
+	CHECK(aclspv_ctx_getstatus(ctx) == ACLSPV_COMPILE_ABORT_REASON_UNHANDLED);
+	{
+		aclspv_wrdcount_t	count = 123;
+		aclspv_wrd_t*		out = (aclspv_wrd_t*)1;
+		aclspv_wrd_t		buf[4] = {0,};
+
+		CHECK(aclspv_dump_ctx_output(ctx, &count, &out) != ACLSPV_COMPILE_OK);
+		CHECK(count == 0);
+		CHECK(out == 0);
+
+		count = 123;
+		CHECK(aclspv_dump_ctx_output1(ctx, &count, buf) != ACLSPV_COMPILE_OK);
+		CHECK(count == 0);
+	}
 
 	ctx->m_err = ACLSPV_COMPILE_OK;
 	CHECK(aclspv_ctx_change_diag(0, ctx) == d);

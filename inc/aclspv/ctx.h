@@ -27,10 +27,13 @@
 #include "./ctx/ext.h"
 #include "./ctx/extinst.h"
 #include "./ctx/init-fini.h"
+#include "./ctx/status.h"
 #include "./ctx/sym.h"
 
 #ifdef	aclspv_h
 #include "./ctx/ctx.h"
 #endif
+
+ae2f_extern ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_clear(h_aclspv_ctx_t h_ctx);
 
 #endif

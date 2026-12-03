@@ -228,6 +228,16 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_compile1(
 			);
 }
 
+/** the build phase is the completion point: a reject/config cannot make a
+ * module, so it becomes an abort here. the diag records keep the detail. */
+static aclspv_compile_t s_completion(h_aclspv_ctx_t h_ctx) {
+	if(aclspv_compile_is_reject(h_ctx->m_err)
+			|| aclspv_compile_is_config(h_ctx->m_err))
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_ABORT_REASON_UNHANDLED);
+
+	return h_ctx->m_err;
+}
+
 /** release every deferred body cursor, whatever the outcome.
  *
  * build is the last phase: once it returns the caller may dispose each
@@ -246,15 +256,27 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build(
 	ae2f_ifezerr(h_ctx)		return ACLSPV_COMPILE_PRM_INVAL_NIL;
 	aclctx_err_check(h_ctx)	return h_ctx->m_err;
 
+	if(aclspv_compile_is_reject(h_ctx->m_err)
+			|| aclspv_compile_is_config(h_ctx->m_err)) {
+		(void)s_completion(h_ctx);
+		return s_release(h_ctx);
+	}
+
 	/** a build without a compile first runs the compile phase, which
 	 * rebuilds the cache from this translation unit before it emits. */
-	ae2f_ifnezerr(aclspv_ctx_compile(h_ctx, c_cur_root))
-		return h_ctx->m_err;
+	(void)aclspv_ctx_compile(h_ctx, c_cur_root);
+	if(h_ctx->m_err) {
+		(void)s_completion(h_ctx);
+		return s_release(h_ctx);
+	}
 
 	/** the build half: the imports, then the deferred bodies in dependency
 	 * order. */
-	ae2f_ifnezerr(aclemit_build_bodies(h_ctx, c_cur_root))
-		return h_ctx->m_err;
+	(void)aclemit_build_bodies(h_ctx, c_cur_root);
+	if(h_ctx->m_err) {
+		(void)s_completion(h_ctx);
+		return s_release(h_ctx);
+	}
 
 	/** a module without any entry point is only valid under Linkage, so ask
 	 * for it now that every body is out. imports and exports request it
@@ -268,6 +290,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build(
 	/** every emitted body has an id now: decorate the exports. */
 	(void)aclemit_export(h_ctx);
 
+	(void)s_completion(h_ctx);
 	return s_release(h_ctx);
 }
 
@@ -278,6 +301,12 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build4(
 
 	ae2f_ifezerr(h_ctx)		return ACLSPV_COMPILE_PRM_INVAL_NIL;
 	aclctx_err_check(h_ctx)	return h_ctx->m_err;
+
+	if(aclspv_compile_is_reject(h_ctx->m_err)
+			|| aclspv_compile_is_config(h_ctx->m_err)) {
+		(void)s_completion(h_ctx);
+		return s_release(h_ctx);
+	}
 
 	c_null_cursor = (aclspv_bool_t)(
 			!h_ctx->m_root_built.kind
@@ -325,6 +354,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build4(
 	/** every emitted body has an id now: decorate the exports. */
 	(void)aclemit_export(h_ctx);
 
+	(void)s_completion(h_ctx);
 	return s_release(h_ctx);
 }
 
@@ -363,6 +393,12 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build2(
 
 	aclctx_err_check(h_ctx)	return h_ctx->m_err;
 
+	if(aclspv_compile_is_reject(h_ctx->m_err)
+			|| aclspv_compile_is_config(h_ctx->m_err)) {
+		(void)s_completion(h_ctx);
+		return s_release(h_ctx);
+	}
+
 	{
 		enum CXErrorCode CXERR = clang_parseTranslationUnit2(
 				h_cxidx, 0
@@ -385,6 +421,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build2(
 	}
 
 	clang_disposeTranslationUnit(CXTU);
+	(void)s_completion(h_ctx);
 	return h_ctx->m_err;
 }
 
@@ -411,4 +448,10 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build3(
 	}
 
 	return h_ctx->m_err;
+}
+
+ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_getstatus(
+		const x_aclspv_ctx* ae2f_restrict h_ctx
+		) {
+	return h_ctx ? h_ctx->m_err : ACLSPV_COMPILE_PRM_INVAL_NIL;
 }
