@@ -22,7 +22,10 @@ int main(void) {
 	x_aclspv_ctx*		ctx;
 	aclspv_usrcfg_t		cfg;
 	x_aclspv_diag*		d;
-	const aclspv_diagelm_t*	e0;
+	const aclspv_diagelm_t*	e;
+	aclspv_diagelm_idx_t	k;
+	aclspv_wrd_t		nrej;
+	aclspv_wrd_t		nabort;
 
 	memset(&cfg, 0, sizeof(cfg));
 	cfg.m_mdl_mem = SpvMemoryModelVulkan;
@@ -36,7 +39,6 @@ int main(void) {
 
 	CHECK(aclspv_ctx_change_diag(d, ctx) == 0);
 
-	/* the pipeline records its first abort into the attached handle. */
 	{
 		struct CXUnsavedFile	file;
 		const char* const	ARG[] = {"main.c"};
@@ -44,27 +46,39 @@ int main(void) {
 			"#define AC(a) __attribute__((annotate(a)))\n"
 			"AC(\"aclspv_execmodel(5)\")\n"
 			"void k(void) { }\n";
+		aclspv_compile_t	RET;
 
 		file.Filename = "main.c";
 		file.Contents = src;
 		file.Length = (unsigned long)strlen(src);
 
-		CHECK(aclspv_ctx_build3(ctx, &file, 1, ARG, 1, 0)
-				== ACLSPV_COMPILE_WORKGROUP_SIZE_MISSING);
+		RET = aclspv_ctx_build3(ctx, &file, 1, ARG, 1, 0);
+		CHECK(aclspv_compile_is_abort(RET));
 	}
 
-	CHECK(aclspv_diag_getnum_elm(d) >= (aclspv_diagelm_idx_t)1);
+	nrej = 0;
+	nabort = 0;
+	for(k = 0; k < aclspv_diag_getnum_elm(d); ++k) {
+		e = aclspv_diag_getelm(d, k);
+		if(!e) continue;
 
-	e0 = aclspv_diag_getelm(d, (aclspv_diagelm_idx_t)0);
-	CHECK(e0);
-	CHECK(e0->m_class == ACLSPV_DIAG_CLASS_ABORT);
-	CHECK(e0->m_code == ACLSPV_DIAG_CODE_ABORTED);
-	CHECK(e0->m_file == (aclspv_diag_pathidx_t)0xFFFFFFFFu);
+		if(e->m_class == ACLSPV_DIAG_CLASS_REJECT
+				&& e->m_code == ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING) {
+			CHECK(s_view_eq(
+						aclspv_diag_getview_msg(d, e->m_msg)
+						, "a GLCompute entry point must declare a workgroup size"
+						, (aclspv_wrd_t)(sizeof(
+							"a GLCompute entry point must declare a workgroup size") - 1u)));
+			++nrej;
+		}
 
-	CHECK(s_view_eq(
-				aclspv_diag_getview_msg(d, e0->m_msg)
-				, "a GLCompute entry point must declare a workgroup size"
-				, (aclspv_wrd_t)(sizeof("a GLCompute entry point must declare a workgroup size") - 1u)));
+		if(e->m_class == ACLSPV_DIAG_CLASS_ABORT
+				&& e->m_code == ACLSPV_DIAG_CODE_ABORTED)
+			++nabort;
+	}
+
+	CHECK(nrej == (aclspv_wrd_t)1);
+	CHECK(nabort >= (aclspv_wrd_t)1);
 
 	ctx->m_err = ACLSPV_COMPILE_OK;
 	CHECK(aclspv_ctx_change_diag(0, ctx) == d);

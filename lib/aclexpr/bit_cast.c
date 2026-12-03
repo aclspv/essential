@@ -106,17 +106,17 @@ enum ACLEXPR_RET_ aclexpr_bit_cast(
 	}
 
 	ae2f_ifezerr(c_old_type) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_ARITHMETIC_CAST_TYPE_IS_UNDEFINED_OLD);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_ARITH_NO_ID);
 		return ACLEXPR_RET_FAILURE;
 	}
 
 	ae2f_ifezerr(c_new_type) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_ARITHMETIC_CAST_TYPE_IS_UNDEFINED_NEW);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_ARITH_NO_ID);
 		return ACLEXPR_RET_FAILURE;
 	}
 
 	ae2f_ifezerr(c_old_id) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_ARITHMETIC_CAST_TYPE_IS_UNDEFINED_OLD);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_ARITH_NO_ID);
 		return ACLEXPR_RET_FAILURE;
 	}
 

@@ -49,6 +49,15 @@ enum ACLSPV_DIAG_CODE_ {
 	/** a call graph cycle the target cannot express. */
 	ACLSPV_DIAG_CODE_RECURSIVE_CALL,
 
+	/** a compiler-reserved/builtin function carries a user body. */
+	ACLSPV_DIAG_CODE_BUILTIN_BODY,
+
+	/** cooperative-matrix operands are unknown specialization constants. */
+	ACLSPV_DIAG_CODE_COOP_SPECID_UNKNOWN,
+
+	/** a GLCompute/WorkgroupSize entry point states no workgroup size. */
+	ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING,
+
 	/** a physical pointer step the addressing model/storage class cannot spell. */
 	ACLSPV_DIAG_CODE_PHYSICAL_PTR_ARITH_UNSUPPORTED,
 

@@ -27,7 +27,7 @@
  *
  * both `aclspv_` and `__builtin_` name functions the compiler lowers instead of
  * calling, so a definition under either prefix competes with that lowering and
- * is reported as `ACLSPV_COMPILE_BUILTIN_BODY`.
+ * is reported as `ACLSPV_DIAG_CODE_BUILTIN_BODY`.
  * */
 static const char* const s_aclspv[] = {
 "typedef float f32;\n",
@@ -97,7 +97,7 @@ int main(void) {
 	RET = s_compile(s_aclspv, (unsigned)(sizeof(s_aclspv) / sizeof(s_aclspv[0])));
 	printf("aclspv body compile: %d\n", (int)RET);
 
-	if(RET != ACLSPV_COMPILE_BUILTIN_BODY) {
+	if(RET != ACLSPV_COMPILE_UNHANDLED) {
 		fprintf(stderr, "[builtin-body] an aclspv_ body gave %d\n", (int)RET);
 		return EXIT_FAILURE;
 	}
@@ -105,7 +105,7 @@ int main(void) {
 	RET = s_compile(s_builtin, (unsigned)(sizeof(s_builtin) / sizeof(s_builtin[0])));
 	printf("__builtin_ body compile: %d\n", (int)RET);
 
-	if(RET != ACLSPV_COMPILE_BUILTIN_BODY) {
+	if(RET != ACLSPV_COMPILE_UNHANDLED) {
 		fprintf(stderr, "[builtin-body] a __builtin_ body gave %d\n", (int)RET);
 		return EXIT_FAILURE;
 	}

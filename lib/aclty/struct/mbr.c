@@ -110,7 +110,7 @@ ae2f_ccpure aclty_t* aclty_get_struct_mbr(
 
 	/** UNLIKELY */
 	ae2f_ifnezerr_strict(1) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_CXTP_STRUCT_MBR_NUM_IS_LYING);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_LLIST_NOMATCH);
 		return 0;
 	} else {
 		ae2f_unreachable();
@@ -166,7 +166,7 @@ aclty_t* aclty_struct_add_mbr(aclty_t* ae2f_restrict rdwr_struct, aclspv_id_t c_
 		err_call((void), fprintf(stderr, "struct member num is lying: %u %u\n"
 					, r2->m_info.m_struct_mbr.m_idx + 1
 					, r->m_info.m_struct_mbr.m_idx));
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_CXTP_STRUCT_MBR_NUM_IS_LYING);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_LLIST_NOMATCH);
 		return 0;
 	}
 

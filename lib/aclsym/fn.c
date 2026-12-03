@@ -456,7 +456,10 @@ static aclspv_compile_t s_add(
 		clang_disposeString(SPL);
 
 		if(IS_BUILTIN) {
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_BUILTIN_BODY);
+			acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_BUILTIN_BODY
+					, "a lowered function must not have a body"
+					, (aclspv_wrd_t)(sizeof(
+							"a lowered function must not have a body") - 1u));
 			return h_ctx->m_err;
 		}
 	}

@@ -21,6 +21,7 @@
 
 #include <aclspv.h>
 #include <aclctx/err.h>
+#include <acldiag/loc.h>
 #include <util/log.h>
 
 /** the rules of `SPV_EXT_cooperative_matrix_maintenance1` compare the VALUES
@@ -33,7 +34,7 @@
  *    settles a "must be equal" rule and refutes a "must differ" one.
  *  - anything else (different spec constants, or a spec constant against a
  *    literal): the rule cannot be checked. it is refused with
- *    `ACLSPV_COMPILE_COOP_SPECID_UNKNOWN`, unless
+ *    `ACLSPV_DIAG_CODE_COOP_SPECID_UNKNOWN`, unless
  *    `ACLSPV_CTX_FLAG0_MAT_COOP_ALLOW_SPECID_DIFFERENT` says the caller takes
  *    the responsibility — a bad specialization then produces a module a
  *    validator rejects, which is the caller's to own.
@@ -76,7 +77,12 @@ ae2f_inline_f static aclspv_bool_t aclcarve_coop_unknown_ok(
 				  "ACLSPV_CTX_FLAG0_MAT_COOP_ALLOW_SPECID_DIFFERENT leaves it "
 				  "to the caller\n"
 				, c_what));
-	_aclctx_err(h_ctx, ACLSPV_COMPILE_COOP_SPECID_UNKNOWN);
+	acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_COOP_SPECID_UNKNOWN
+			, "the cooperative matrix operands are unknown specialization "
+			  "constants, so the rule cannot be checked"
+			, (aclspv_wrd_t)(sizeof(
+					"the cooperative matrix operands are unknown specialization "
+					"constants, so the rule cannot be checked") - 1u));
 	return 0;
 }
 
@@ -117,7 +123,12 @@ ae2f_inline_f static aclspv_bool_t aclcarve_coop_ne(
 					  "constant, so they cannot differ whatever it specializes "
 					  "to\n"
 					, c_what));
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_COOP_SPECID_UNKNOWN);
+		acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_COOP_SPECID_UNKNOWN
+				, "the cooperative matrix operands are one specialization "
+				  "constant, so they cannot differ"
+				, (aclspv_wrd_t)(sizeof(
+						"the cooperative matrix operands are one specialization "
+						"constant, so they cannot differ") - 1u));
 		return 0;
 	}
 

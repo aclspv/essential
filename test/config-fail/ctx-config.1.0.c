@@ -88,9 +88,9 @@ static int s_build_without_wrkgroup(void) {
 
 	printf("build glcompute without workgroup -> %d\n", (int)RET);
 
-	if(RET != ACLSPV_COMPILE_WORKGROUP_SIZE_MISSING) {
+	if(RET != ACLSPV_COMPILE_UNHANDLED) {
 		fprintf(stderr, "[ctx-config] expected %d, got %d\n"
-				, (int)ACLSPV_COMPILE_WORKGROUP_SIZE_MISSING
+				, (int)ACLSPV_COMPILE_UNHANDLED
 				, (int)RET);
 		return 1;
 	}

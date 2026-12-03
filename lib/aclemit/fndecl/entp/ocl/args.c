@@ -34,6 +34,7 @@
 #include <aclctx/capability.h>
 
 #include <aclcfg/ocl.h>
+#include <acldiag/loc.h>
 
 #include <aclcur/common.h>
 #include <aclcur/reg.h>
@@ -165,8 +166,10 @@ static aclspv_id_t s_workgroup_size_const_ocl(
 		clang_visitChildren(fn, aclattr_execmode_localsize, &LS);
 
 		if(!LS.m_found) {
-			_aclctx_err_msgltrl(h_ctx, ACLSPV_COMPILE_WORKGROUP_SIZE_MISSING
-					, "WorkgroupSize needs an explicit workgroup size");
+			acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING
+					, "WorkgroupSize needs an explicit workgroup size"
+					, (aclspv_wrd_t)(sizeof(
+							"WorkgroupSize needs an explicit workgroup size") - 1u));
 			return 0;
 		}
 

@@ -159,7 +159,7 @@ enum CXChildVisitResult aclexpr_visit(
 
 	
 	ae2f_ifezerr(NUM_CMDCOUNTERSTCK) {
-		_aclctx_err(CTX, ACLSPV_COMPILE_TOO_BIG_EXPRVISIT);
+		_aclctx_err(CTX, ACLSPV_COMPILE_IDX_OVERFLOW);
 		return CXChildVisit_Break;
 	}
 

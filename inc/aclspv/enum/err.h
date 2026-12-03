@@ -45,12 +45,11 @@ enum ACLSPV_COMPILE_ {
 	ACLSPV_COMPILE_ERR_CXIDX,
 	ACLSPV_COMPILE_ERR_CXTU,
 
-	ACLSPV_COMPILE_TOO_BIG,
-	ACLSPV_COMPILE_TOO_BIG_EXPRVISIT,
-	ACLSPV_COMPILE_TOO_BIG_CUR_LBL,
+	/** a 32-bit word/index count would overflow. */
+	ACLSPV_COMPILE_IDX_OVERFLOW,
 
-	ACLSPV_COMPILE_CXTP_STRUCT_MBR_NUM_IS_LYING,
-	ACLSPV_COMPILE_CXTP_FN_ARGS_NUM_IS_LYING,
+	/** a stored count/index walk did not find the requested linked-list node. */
+	ACLSPV_COMPILE_LLIST_NOMATCH,
 
 	ACLSPV_COMPILE_CXTP_TYINVL_STRUCT_DCR,
 	ACLSPV_COMPILE_CXTP_TYINVL_ARR_DCR,
@@ -73,18 +72,15 @@ enum ACLSPV_COMPILE_ {
 	ACLSPV_COMPILE_SWITCH_SELECTOR_INVAL,
 	ACLSPV_COMPILE_SWITCH_CASE_INVAL,
 
-	ACLSPV_COMPILE_ARITHMETIC_CAST_TYPE_IS_UNDEFINED_OLD,
-	ACLSPV_COMPILE_ARITHMETIC_CAST_TYPE_IS_UNDEFINED_NEW,
-	ACLSPV_COMPILE_ARITHMETIC_CAST_ID_IS_UNDEFINED_OLD,
+	/** an arithmetic cast has no usable source/target type or id. */
+	ACLSPV_COMPILE_ARITH_NO_ID,
 
 	ACLSPV_COMPILE_ASSIGN_ON_NON_LVAL,
-	ACLSPV_COMPILE_ASSIGN_CAST_GOT_ZERO,
 
 	ACLSPV_COMPILE_DIAG_FTAL,
 	ACLSPV_COMPILE_DIAG_ERR,
 
 	ACLSPV_COMPILE_NOT_INIT_STATE,
-	ACLSPV_COMPILE_PUSHCONSTANT_TOO_BIG,
 
 	/** the module already declares this symbol as an import, and this pass
 	 * found a body for it: `LinkageAttributes Import` promises the definition
@@ -106,18 +102,6 @@ enum ACLSPV_COMPILE_ {
 	 * (aclspv_ctx_build1), or compile in a shape that defers nothing. */
 	ACLSPV_COMPILE_HOST_PENDING,
 
-	/** a function whose name starts with `aclspv_` carries a body: the prefix
-	 * is reserved for the compiler's own lowering. appended, so the existing
-	 * values do not move. */
-	ACLSPV_COMPILE_BUILTIN_BODY,
-
-	/** a `Scope` | `Use` of a cooperative matrix is a specialization constant
-	 * whose value the rule cannot know, and the two ids are not the same one.
-	 * `ACLSPV_CTX_FLAG0_MAT_COOP_ALLOW_SPECID_DIFFERENT` leaves the check to
-	 * the caller, who then owns the invalid module a bad specialization
-	 * produces. appended, so the existing values do not move. */
-	ACLSPV_COMPILE_COOP_SPECID_UNKNOWN,
-
 	/** an addressing model outside the SPIR-V enumerants, after the Max
 	 * fallback. appended, so the existing values do not move. */
 	ACLSPV_COMPILE_INVALID_ADDR_MODEL,
@@ -125,10 +109,7 @@ enum ACLSPV_COMPILE_ {
 	/** the addressing model and the memory model cannot be paired: OpenCL
 	 * needs Physical32/64, Vulkan needs Logical or PhysicalStorageBuffer64,
 	 * and the shader memory models need Logical. appended. */
-	ACLSPV_COMPILE_INVALID_MDL_COMBO,
-
-	/** a GLCompute entry point declared no workgroup size. appended. */
-	ACLSPV_COMPILE_WORKGROUP_SIZE_MISSING
+	ACLSPV_COMPILE_INVALID_MDL_COMBO
 };
 
 /** 

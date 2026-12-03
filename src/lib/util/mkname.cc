@@ -40,7 +40,7 @@ ae2f_MAC((L, )) aclutil_mkname_dbg(const aclspv_id_t c_id, const char* const c_n
 		const aclspv_wrd_t L$$POS = (cr_ctx).m_count.m_name;
 
 		ae2f_ifezerr((size_t)L$$STRLEN == L$$STRLEN_ORIG) {
-			_aclctx_err(&(cr_ctx), ACLSPV_COMPILE_TOO_BIG);
+			_aclctx_err(&(cr_ctx), ACLSPV_COMPILE_IDX_OVERFLOW);
 			goto L$$LBL_DONE;
 		}
 
