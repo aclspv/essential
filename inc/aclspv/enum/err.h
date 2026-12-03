@@ -134,18 +134,7 @@ enum ACLSPV_COMPILE_ {
 	ACLSPV_COMPILE_NOT_INIT_STATE,
 	ACLSPV_COMPILE_PUSHCONSTANT_TOO_BIG,
 
-	/** pointer arithmetic (`p + n`, `p - n`, `p - q`, `++p`, `--p`) is a
-	 * deliberate language-model rejection in the logical addressing model,
-	 * not a missing feature: pointers are plain ids there, with no
-	 * address to offset. physical addressing will need it later, so this
-	 * is gated on ACLSPV_CTX_FLAG0_LOGICAL, never unconditional. */
-	ACLSPV_COMPILE_POINTER_ARITHMETIC,
 
-	/** dereference / address-of applied to something that is not a
-	 * pointer. an explicit rejection, never a silent pass: emitting a load
-	 * or a store through a non-pointer id produces a module that is
-	 * structurally wrong rather than diagnosable. */
-	ACLSPV_COMPILE_NOT_A_POINTER,
 
 	/** see ACLSPV_CTX_FLAG0_ERROR_UNASSIGNED_VAL_USED */
 	ACLSPV_COMPILE_UNASSIGNED_VALUE,

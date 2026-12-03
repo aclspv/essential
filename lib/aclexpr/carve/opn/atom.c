@@ -33,6 +33,7 @@
 #include <aclctx/extension.h>
 
 #include <aclcfg/ocl.h>
+#include <acldiag/loc.h>
 
 #include <util/log.h>
 
@@ -536,8 +537,19 @@ static aclspv_bool_t s_carve_atom(
 			return ACLEXPR_CARVE_NO;
 		}
 	} else {
-		err_puts("[carve::opn::atom] the first operand is not a pointer");
-		_aclctx_err(CTX, ACLSPV_COMPILE_NOT_A_POINTER);
+		const char MSG[] =
+			"[carve::opn::atom] the first operand is not a pointer";
+
+		if(CTX->m_diag)
+			(void)acldiag_push_msg(
+					CTX->m_diag
+					, ACLSPV_DIAG_CLASS_REJECT
+					, ACLSPV_DIAG_SEVERITY_ERR
+					, ACLSPV_DIAG_CODE_NOT_A_POINTER
+					, (aclspv_diagelm_idx_t)0xFFFFFFFFu
+					, MSG
+					, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+		_aclctx_err(CTX, ACLSPV_COMPILE_REJECT);
 		return ACLEXPR_CARVE_NO;
 	}
 

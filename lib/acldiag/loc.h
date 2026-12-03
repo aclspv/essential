@@ -49,4 +49,15 @@ aclspv_diagelm_idx_t acldiag_push_cursor(
 		aclspv_wrd_t		c_msg_num
 		);
 
+/** push a record that names no source location. */
+aclspv_diagelm_idx_t acldiag_push_msg(
+		h_aclspv_diag_t		d,
+		aclspv_diag_class_t	c_class,
+		aclspv_diag_severity_t	c_severity,
+		aclspv_diag_code_t	c_code,
+		aclspv_diagelm_idx_t	c_parent,
+		const char*		rd_msg,
+		aclspv_wrd_t		c_msg_num
+		);
+
 #endif

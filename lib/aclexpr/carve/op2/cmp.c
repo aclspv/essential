@@ -283,12 +283,24 @@ aclspv_bool_t aclexpr_carve2_cmp(
 					}
 					break;
 
-				default:
-					err_puts("[carve2::cmp] a pointer compares with ==, !=, "
-							"<, <=, > and >= only");
-					_aclctx_err(CTX(rdwr_data)
-							, ACLSPV_COMPILE_POINTER_ARITHMETIC);
+				default: {
+					const char MSG[] =
+						"[carve2::cmp] a pointer compares with ==, !=, "
+						"<, <=, > and >= only";
+					h_aclspv_ctx_t h_ctx = CTX(rdwr_data);
+
+					if(h_ctx->m_diag)
+						(void)acldiag_push_msg(
+								h_ctx->m_diag
+								, ACLSPV_DIAG_CLASS_REJECT
+								, ACLSPV_DIAG_SEVERITY_ERR
+								, ACLSPV_DIAG_CODE_POINTER_ARITHMETIC
+								, (aclspv_diagelm_idx_t)0xFFFFFFFFu
+								, MSG
+								, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+					_aclctx_err(h_ctx, ACLSPV_COMPILE_REJECT);
 					return ACLEXPR_CARVE_NO;
+				}
 			}
 
 			rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_RESID]	= *rdwr_prv_idval = ID;

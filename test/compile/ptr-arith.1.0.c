@@ -26,8 +26,9 @@
 /** POINTER ARITHMETIC, under the model that defines it.
  *
  * a logical pointer is an abstract handle: no size, no order, no step — every
- * form below is refused there with `ACLSPV_COMPILE_POINTER_ARITHMETIC`. a
- * PHYSICAL one is an address: `p + n`, `p - n`, `p - q`, `p += n`, `++p` and a
+ * form below is a source rejection. the detail is recorded as a REJECT diag;
+ * the build phase then ends as an abort because it cannot complete a module.
+ * a PHYSICAL one is an address: `p + n`, `p - n`, `p - q`, `p += n`, `++p` and a
  * COMPARISON all have instructions, and `*(q + 1)` reaches the pointer the
  * expression produced.
  *
@@ -198,7 +199,7 @@ int main(void) {
 			, (unsigned)(sizeof(K_PHYS) / sizeof(K_PHYS[0])), 0, &step);
 	printf("aclspv_compile logical: %d\n", (int)RET);
 
-	if(RET != ACLSPV_COMPILE_POINTER_ARITHMETIC) {
+	if(!aclspv_compile_is_abort(RET)) {
 		fprintf(stderr, "[ptr-arith] a logical pointer stepped: %d\n", (int)RET);
 		return EXIT_FAILURE;
 	}

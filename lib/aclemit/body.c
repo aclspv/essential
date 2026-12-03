@@ -497,7 +497,12 @@ LBL_RECURSE:
 
 LBL_FAIL:
 	err_puts("LBL_FAIL\n");
-	_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_BODY);
+	/** a reject/config already recorded its detail; this is the same failed
+	 * body, not a new internal error. promoting it here would end the pass
+	 * and hide every later entry point. */
+	unless(aclspv_compile_is_reject(CTX->m_err)
+			|| aclspv_compile_is_config(CTX->m_err))
+		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_BODY);
 
 LBL_BREAK:
 	clang_disposeString(SPELL);

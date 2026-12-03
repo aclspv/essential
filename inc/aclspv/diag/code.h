@@ -32,7 +32,13 @@ enum ACLSPV_DIAG_CODE_ {
 	ACLSPV_DIAG_CODE_NOIMPL_V_WRKGROUP_SIZE,
 
 	/** the caller asked for explicit extinst imports, and this one is absent. */
-	ACLSPV_DIAG_CODE_NOIMPL_EXTINST
+	ACLSPV_DIAG_CODE_NOIMPL_EXTINST,
+
+	/** a pointer operand was required and the register/value is not one. */
+	ACLSPV_DIAG_CODE_NOT_A_POINTER,
+
+	/** a pointer arithmetic/compare form the addressing model cannot spell. */
+	ACLSPV_DIAG_CODE_POINTER_ARITHMETIC
 };
 
 typedef aclspv_wrd_t	aclspv_diag_code_t;

@@ -71,11 +71,22 @@
 
 			unless(REG_PTR) {
 				unless(p_opnd && p_opnd->m_class == ACLTY_PTR) {
-					err_puts("[carve1::deref] the deref operand is not a "
-							"pointer: neither its register nor its value names "
-							"an address");
-					_aclctx_err(CTX(rdwr_data)
-							, ACLSPV_COMPILE_NOT_A_POINTER);
+					const char MSG[] =
+						"[carve1::deref] the deref operand is not a "
+						"pointer: neither its register nor its value names "
+						"an address";
+					h_aclspv_ctx_t h_ctx = CTX(rdwr_data);
+
+					if(h_ctx->m_diag)
+						(void)acldiag_push_msg(
+								h_ctx->m_diag
+								, ACLSPV_DIAG_CLASS_REJECT
+								, ACLSPV_DIAG_SEVERITY_ERR
+								, ACLSPV_DIAG_CODE_NOT_A_POINTER
+								, (aclspv_diagelm_idx_t)0xFFFFFFFFu
+								, MSG
+								, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+					_aclctx_err(h_ctx, ACLSPV_COMPILE_REJECT);
 					return ACLEXPR_CARVE_NO;
 				}
 

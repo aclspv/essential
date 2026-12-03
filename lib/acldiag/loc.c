@@ -131,3 +131,28 @@ aclspv_diagelm_idx_t acldiag_push_cursor(
 
 	return aclspv_diag_pushelm(d, &seed, msg);
 }
+
+aclspv_diagelm_idx_t acldiag_push_msg(
+		h_aclspv_diag_t		d,
+		aclspv_diag_class_t	c_class,
+		aclspv_diag_severity_t	c_severity,
+		aclspv_diag_code_t	c_code,
+		aclspv_diagelm_idx_t	c_parent,
+		const char*		rd_msg,
+		aclspv_wrd_t		c_msg_num
+		) {
+	aclspv_diagelm_t	seed;
+	aclspv_diag_strview_t	msg;
+
+	aclmemzero(&seed, sizeof(seed));
+	seed.m_file = (aclspv_diag_pathidx_t)0xFFFFFFFFu;
+	seed.m_severity = c_severity;
+	seed.m_class = c_class;
+	seed.m_code = c_code;
+	seed.m_parent = c_parent;
+
+	msg.m_p = rd_msg;
+	msg.m_sz = c_msg_num;
+
+	return aclspv_diag_pushelm(d, &seed, msg);
+}
