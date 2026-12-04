@@ -869,7 +869,7 @@ static aclspv_id_t	s_load_without_phi(
 		 *   nothing else distinguishes it here — the TRACKED flag, m_val and
 		 *   the resolver's answer are bit-identical to an unassigned local's.
 		 *   args.c cannot produce a Function-storage parameter at all (it
-		 *   reaches default: -> ACLSPV_COMPILE_STORAGE_CLASS_UNDEFINED),
+		 *   reaches default: -> ACLSPV_DIAG_CODE_STORAGE_CLASS_UNDEFINED),
 		 *   while vardecl always passes Function, so this closes the class
 		 *   rather than the individual cases. That invariant is
 		 *   undocumented and load-bearing; keep it.

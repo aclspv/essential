@@ -196,7 +196,7 @@ static enum CXChildVisitResult s_execmode(CXCursor c, ae2f_unused CXCursor u0, C
 				ae2f_ifezerr(nd.m_val) goto ERR;
 				if(nd.m_val) {								
 					ae2f_ifezerr_strict(aclty_is_sclr_int((aclty_default_t) nd.m_ty)) {
-						_aclctx_err(p->m_ctx, ACLSPV_COMPILE_WORKGROUP_SIZE_NO_INT);
+						acldiag_reject(p->m_ctx, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_NO_INT, "a WorkgroupSize specialization constant must be an integer scalar", (aclspv_wrd_t)(sizeof("a WorkgroupSize specialization constant must be an integer scalar") - 1u));
 						goto ERR;
 					}
 					buf[3 + i]	= nd.m_val;		
@@ -290,7 +290,7 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) 
 			aclval_spec_t nd = aclval_get_spec(CTX, XYZ.m_##K_idx);	\
 			if(nd.m_val) {								\
 				ae2f_ifezerr_strict(aclty_is_sclr_int(nd.m_ty)) {	\
-					_aclctx_err(CTX, ACLSPV_COMPILE_WORKGROUP_SIZE_NO_INT);	\
+					acldiag_reject(CTX, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_NO_INT, "a WorkgroupSize specialization constant must be an integer scalar", (aclspv_wrd_t)(sizeof("a WorkgroupSize specialization constant must be an integer scalar") - 1u));	\
 					goto LBL_ABRT;						\
 				}								\
 				XYZ.m_##K_idx	= nd.m_val;					\

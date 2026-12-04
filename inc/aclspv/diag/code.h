@@ -64,6 +64,12 @@ enum ACLSPV_DIAG_CODE_ {
 	ACLSPV_DIAG_CODE_SWITCH_SELECTOR_INVAL,
 	ACLSPV_DIAG_CODE_SWITCH_CASE_INVAL,
 
+	/** a WorkgroupSize specialization constant is not an integer scalar. */
+	ACLSPV_DIAG_CODE_WORKGROUP_SIZE_NO_INT,
+
+	/** an argument annotation gives no usable storage class. */
+	ACLSPV_DIAG_CODE_STORAGE_CLASS_UNDEFINED,
+
 	/** a GLCompute/WorkgroupSize entry point states no workgroup size. */
 	ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING,
 
