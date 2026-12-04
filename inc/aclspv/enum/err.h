@@ -54,12 +54,15 @@ enum ACLSPV_COMPILE_ {
 	/** an INTERNAL caller passed a type/id of the wrong class. public API
 	 * argument validation stays ACLSPV_COMPILE_PRM_INVAL_NIL. */
 	ACLSPV_COMPILE_STUPID,
-	ACLSPV_COMPILE_CURSOR_NOT_FOUND,
+
+	/** an INTERNAL caller passed null where a non-null type/id was required. */
+	ACLSPV_COMPILE_STUPID_NULL,
+
+	/** an INTERNAL helper returned no value/cursor where one was required. */
+	ACLSPV_COMPILE_DISAPPOINTED,
+
 	ACLSPV_COMPILE_IF_COND_INVAL,
 	ACLSPV_COMPILE_INSUFFICIENT_BUFFER_LENGTH,
-
-	/** an arithmetic cast has no usable source/target type or id. */
-	ACLSPV_COMPILE_ARITH_NO_ID,
 
 	ACLSPV_COMPILE_DIAG_FTAL,
 	ACLSPV_COMPILE_DIAG_ERR,
