@@ -41,7 +41,7 @@ aclty_t* aclty_get_fn_arg(
 
 	/** UNLIKELY */
 	ae2f_ifnezerr_strict(1) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_LLIST_NOMATCH);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_INVL);
 		return 0;
 	} else {
 		ae2f_unreachable();

@@ -330,7 +330,7 @@ aclty_t* aclty_cfg_arr_dcr(
 	}
 
 	ae2f_ifnezerr_strict(rdwr_arr->m_class != ACLTY_ARR) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_CXTP_TYINVL_ARR_DCR);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_STUPID);
 		return 0;
 	}
 

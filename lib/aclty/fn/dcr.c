@@ -37,7 +37,7 @@ aclty_t* aclty_cfg_fn_dcr(
 	}
 
 	ae2fpat_assertassumeunless(rdwr_fn->m_class == ACLTY_FN) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_CXTP_TYINVL_STRUCT_DCR);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_STUPID);
 		return 0;
 	}
 

@@ -48,12 +48,12 @@ enum ACLSPV_COMPILE_ {
 	/** a 32-bit word/index count would overflow. */
 	ACLSPV_COMPILE_IDX_OVERFLOW,
 
-	/** a stored count/index walk did not find the requested linked-list node. */
-	ACLSPV_COMPILE_LLIST_NOMATCH,
+	/** the compiler's own type arena/linked-list invariant is broken. */
+	ACLSPV_COMPILE_INVL,
 
-	ACLSPV_COMPILE_CXTP_TYINVL_STRUCT_DCR,
-	ACLSPV_COMPILE_CXTP_TYINVL_ARR_DCR,
-
+	/** an INTERNAL caller passed a type/id of the wrong class. public API
+	 * argument validation stays ACLSPV_COMPILE_PRM_INVAL_NIL. */
+	ACLSPV_COMPILE_STUPID,
 	ACLSPV_COMPILE_WORKGROUP_MUST_BE_CONSTANT_ARRAY,
 	ACLSPV_COMPILE_WORKGROUP_SIZE_NO_INT,
 	ACLSPV_COMPILE_STORAGE_CLASS_UNDEFINED,

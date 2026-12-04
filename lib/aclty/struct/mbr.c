@@ -110,7 +110,7 @@ ae2f_ccpure aclty_t* aclty_get_struct_mbr(
 
 	/** UNLIKELY */
 	ae2f_ifnezerr_strict(1) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_LLIST_NOMATCH);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_INVL);
 		return 0;
 	} else {
 		ae2f_unreachable();
@@ -127,7 +127,7 @@ aclty_t* aclty_struct_add_mbr(aclty_t* ae2f_restrict rdwr_struct, aclspv_id_t c_
 	}
 
 	ae2fpat_assertassumeunless(rdwr_struct->m_class == ACLTY_STRUCT) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_CXTP_TYINVL_STRUCT_DCR);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_STUPID);
 		return 0;
 	}
 
@@ -166,7 +166,7 @@ aclty_t* aclty_struct_add_mbr(aclty_t* ae2f_restrict rdwr_struct, aclspv_id_t c_
 		err_call((void), fprintf(stderr, "struct member num is lying: %u %u\n"
 					, r2->m_info.m_struct_mbr.m_idx + 1
 					, r->m_info.m_struct_mbr.m_idx));
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_LLIST_NOMATCH);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_INVL);
 		return 0;
 	}
 
@@ -184,7 +184,7 @@ aclty_t* aclty_cfg_struct_mdcr(aclty_t* ae2f_restrict rdwr_mbr, SpvDecoration c_
 	}
 
 	ae2fpat_assertassumeunless(rdwr_mbr->m_class == ACLTY_STRUCT_MBR) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_CXTP_TYINVL_STRUCT_DCR);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_STUPID);
 		return 0;
 	}
 
