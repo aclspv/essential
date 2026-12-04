@@ -24,4 +24,8 @@
 
 ae2f_ccconst aclspv_usrcfg_t s_setup_usrcfg(aclspv_usrcfg_t c_usrcfg);
 
+/** validate the addressing/memory model pair. returns OK or an invalid-model
+ * abort code. used by init and re-checked at compile/build entry. */
+aclspv_compile_t aclcfg_validate_usrcfg(const aclspv_usrcfg_t* ae2f_restrict rd_cfg);
+
 #endif

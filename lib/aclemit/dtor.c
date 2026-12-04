@@ -21,6 +21,7 @@
 #endif
 
 #include "./dtor.h"
+#include <acldiag/loc.h>
 
 #include <aclctx/err.h>
 
@@ -124,8 +125,10 @@ static aclspv_bool_t s_emit_one(const acldtor_t* c_rec, h_aclspv_ctx_t h_ctx) {
 		if(aclattr_is_noinline(c_rec->m_cur)
 				|| !(aclattr_is_always_inline(c_rec->m_cur)
 					|| clang_Cursor_isFunctionInlined(c_rec->m_cur))) {
-			err_puts("[dtor] a subobject destructor must be inlinable");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_SUBOBJECT_DTOR_NOT_INLINE);
+			acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_SUBOBJECT_DTOR_NOT_INLINE
+					, "[dtor] a subobject destructor must be inlinable"
+					, (aclspv_wrd_t)(sizeof(
+							"[dtor] a subobject destructor must be inlinable") - 1u));
 			return 0;
 		}
 

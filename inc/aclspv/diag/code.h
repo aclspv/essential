@@ -34,6 +34,12 @@ enum ACLSPV_DIAG_CODE_ {
 	/** the caller asked for explicit extinst imports, and this one is absent. */
 	ACLSPV_DIAG_CODE_NOIMPL_EXTINST,
 
+	/** clang emitted an error diagnostic and the context kills on diagnostics. */
+	ACLSPV_DIAG_CODE_DIAG_ERR,
+
+	/** clang emitted a fatal diagnostic and the context kills on diagnostics. */
+	ACLSPV_DIAG_CODE_DIAG_FTAL,
+
 	/** the caller could not satisfy a Vulkan extension the image path needs. */
 	ACLSPV_DIAG_CODE_NO_VK_EXT,
 
@@ -69,6 +75,24 @@ enum ACLSPV_DIAG_CODE_ {
 
 	/** an argument annotation gives no usable storage class. */
 	ACLSPV_DIAG_CODE_STORAGE_CLASS_UNDEFINED,
+
+	/** an if condition produced no value. */
+	ACLSPV_DIAG_CODE_IF_COND_INVAL,
+
+	/** a later pass defines a function this module already imported. */
+	ACLSPV_DIAG_CODE_IMPORT_DEFINED,
+
+	/** a subobject destructor is not inlinable. */
+	ACLSPV_DIAG_CODE_SUBOBJECT_DTOR_NOT_INLINE,
+
+	/** a deferred body remains, and no compiled source can complete it. */
+	ACLSPV_DIAG_CODE_HOST_PENDING,
+
+	/** the context's addressing model is not a known SPIR-V model. */
+	ACLSPV_DIAG_CODE_INVALID_ADDR_MODEL,
+
+	/** the addressing and memory models cannot be paired. */
+	ACLSPV_DIAG_CODE_INVALID_MDL_COMBO,
 
 	/** a GLCompute/WorkgroupSize entry point states no workgroup size. */
 	ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING,

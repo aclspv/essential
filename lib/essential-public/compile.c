@@ -17,6 +17,7 @@
  */
 
 #include <aclspv.h>
+#include <string.h>
 
 #include <util/log.h>
 
@@ -28,6 +29,37 @@
 
 #include <aclctx/capability.h>
 #include <aclctx/extension.h>
+#include <aclcfg/init.h>
+
+/** init already rejects an invalid model pair, but a caller can still reach a
+ * compile/build entry with such a context (or mutate the config). record a
+ * REJECT there as well, then keep the abort status. */
+static aclspv_bool_t s_validate_model(h_aclspv_ctx_t h_ctx) {
+	const aclspv_compile_t E = aclcfg_validate_usrcfg(&h_ctx->m_usrcfg);
+
+	if(E == ACLSPV_COMPILE_OK)
+		return 0;
+
+	/** init already raised this exact abort before a diag could exist; clear
+	 * it briefly so the diag does not freeze the REJECT record, then put the
+	 * abort back below. */
+	if(h_ctx->m_err == E)
+		h_ctx->m_err = ACLSPV_COMPILE_OK;
+
+	if(E == ACLSPV_COMPILE_INVALID_ADDR_MODEL)
+		acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_INVALID_ADDR_MODEL
+				, "the addressing model is not a SPIR-V model"
+				, (aclspv_wrd_t)(sizeof(
+						"the addressing model is not a SPIR-V model") - 1u));
+	else
+		acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_INVALID_MDL_COMBO
+				, "the addressing and memory models cannot be paired"
+				, (aclspv_wrd_t)(sizeof(
+						"the addressing and memory models cannot be paired") - 1u));
+
+	_aclctx_err(h_ctx, E);
+	return 1;
+}
 
 /** addressing-model and memory-model capabilities, once per context. */
 static aclspv_compile_t s_setup(h_aclspv_ctx_t h_ctx) {
@@ -145,8 +177,15 @@ static void s_diagnostics(h_aclspv_ctx_t h_ctx, CXTranslationUnit h_tu) {
 					dbg_puts("NOTE");
 				break;
 			case CXDiagnostic_Error:
-				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_KILL_ON_DIAGNOSTICS)
-					_aclctx_err(h_ctx, ACLSPV_COMPILE_DIAG_ERR);
+				{
+					const char* const MSG = clang_getCString(TXT);
+
+					if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_KILL_ON_DIAGNOSTICS)
+						acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_DIAG_ERR
+								, MSG ? MSG : "clang emitted an error diagnostic"
+								, MSG ? (aclspv_wrd_t)strlen(MSG) : (aclspv_wrd_t)(sizeof(
+										"clang emitted an error diagnostic") - 1u));
+				}
 				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
 					dbg_puts("_ERR");
 				break;
@@ -161,8 +200,15 @@ static void s_diagnostics(h_aclspv_ctx_t h_ctx, CXTranslationUnit h_tu) {
 				break;
 
 			case CXDiagnostic_Fatal:
-				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_KILL_ON_DIAGNOSTICS)
-					_aclctx_err(h_ctx, ACLSPV_COMPILE_DIAG_FTAL);
+				{
+					const char* const MSG = clang_getCString(TXT);
+
+					if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_KILL_ON_DIAGNOSTICS)
+						acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_DIAG_FTAL
+								, MSG ? MSG : "clang emitted a fatal diagnostic"
+								, MSG ? (aclspv_wrd_t)strlen(MSG) : (aclspv_wrd_t)(sizeof(
+										"clang emitted a fatal diagnostic") - 1u));
+				}
 				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
 					dbg_puts("FTAL");
 				break;
@@ -179,6 +225,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_compile(
 		CXCursor	c_cur_root
 		) {
 	ae2f_ifezerr(h_ctx)		return ACLSPV_COMPILE_PRM_INVAL_NIL;
+	if(s_validate_model(h_ctx)) return h_ctx->m_err;
 	aclctx_err_check(h_ctx)	return h_ctx->m_err;
 
 	/** each pass drops the symbols no translation unit can vouch for any
@@ -218,6 +265,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_compile1(
 	ae2f_ifezerr(h_ctx)	return ACLSPV_COMPILE_PRM_INVAL_NIL;
 	ae2f_ifezerr(h_tu)	return ACLSPV_COMPILE_ERR_CXTU;
 
+	if(s_validate_model(h_ctx)) return h_ctx->m_err;
 	s_diagnostics(h_ctx, h_tu);
 
 	aclctx_err_check(h_ctx)
@@ -255,6 +303,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build(
 		CXCursor	c_cur_root
 		) {
 	ae2f_ifezerr(h_ctx)		return ACLSPV_COMPILE_PRM_INVAL_NIL;
+	if(s_validate_model(h_ctx)) return h_ctx->m_err;
 	aclctx_err_check(h_ctx)	return h_ctx->m_err;
 
 	if(aclspv_compile_is_reject(h_ctx->m_err)
@@ -301,6 +350,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build4(
 	aclspv_bool_t		c_null_cursor;
 
 	ae2f_ifezerr(h_ctx)		return ACLSPV_COMPILE_PRM_INVAL_NIL;
+	if(s_validate_model(h_ctx)) return h_ctx->m_err;
 	aclctx_err_check(h_ctx)	return h_ctx->m_err;
 
 	if(aclspv_compile_is_reject(h_ctx->m_err)
@@ -342,8 +392,12 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build4(
 			return s_release(h_ctx);
 		}
 
-		err_puts("a body is still deferred: no compiled source could "
-				"name its callee");
+		acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_HOST_PENDING
+				, "a body is still deferred: no compiled source could "
+				  "name its callee"
+				, (aclspv_wrd_t)(sizeof(
+						"a body is still deferred: no compiled source could "
+						"name its callee") - 1u));
 		_aclctx_err(h_ctx, ACLSPV_COMPILE_HOST_PENDING);
 		return s_release(h_ctx);
 	}
@@ -368,6 +422,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build1(
 	ae2f_ifezerr(h_ctx)	return ACLSPV_COMPILE_PRM_INVAL_NIL;
 	ae2f_ifezerr(h_tu)	return ACLSPV_COMPILE_ERR_CXTU;
 
+	if(s_validate_model(h_ctx)) return h_ctx->m_err;
 	s_diagnostics(h_ctx, h_tu);
 
 	aclctx_err_check(h_ctx)
@@ -394,6 +449,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build2(
 	ae2f_ifezerr(h_cxidx)		return ACLSPV_COMPILE_ERR_CXIDX;
 	ae2f_ifezerr(rdwr_unsaved)	return ACLSPV_COMPILE_PRM_INVAL_NIL;
 
+	if(s_validate_model(h_ctx)) return h_ctx->m_err;
 	aclctx_err_check(h_ctx)	return h_ctx->m_err;
 
 	if(aclspv_compile_is_reject(h_ctx->m_err)
@@ -438,6 +494,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build3(
 		) {
 	ae2f_ifezerr(h_ctx)		return ACLSPV_COMPILE_PRM_INVAL_NIL;
 	ae2f_ifezerr(rdwr_unsaved)	return ACLSPV_COMPILE_PRM_INVAL_NIL;
+	if(s_validate_model(h_ctx)) return h_ctx->m_err;
 
 	{
 		const CXIndex CXIDX		= clang_createIndex(0, 0);

@@ -67,7 +67,7 @@ enum ACLSYM_FN_FLAG0_ {
 	 * be a lie for it, so the two are kept apart. the bit survives a pass, so a
 	 * later source that DEFINES the function does not silently become the
 	 * definition of it: that contradiction is what the build reports
-	 * (ACLSPV_COMPILE_IMPORT_DEFINED). */
+	 * (ACLSPV_DIAG_CODE_IMPORT_DEFINED). */
 	ACLSYM_FN_FLAG0_IMPORTED,
 
 	/** the declaration is an entry point (carries aclspv_execmodel).

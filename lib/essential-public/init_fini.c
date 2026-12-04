@@ -107,36 +107,6 @@ ACLSPV_ABI_LINK void aclspv_fini_ctx(
 
 
 
-/** the addressing/memory model pair the caller asked for.
- *
- * `m_mdl_mem` has already been normalised to one of the four known models;
- * `m_mdl_addr` has only had Max folded to Logical, so an unknown value is
- * still a hard error here. */
-static aclspv_compile_t s_validate_usrcfg(const aclspv_usrcfg_t* ae2f_restrict rd_cfg) {
-	switch(rd_cfg->m_mdl_addr) {
-		case SpvAddressingModelLogical:
-			if(rd_cfg->m_mdl_mem == (aclspv_wrd_t)SpvMemoryModelOpenCL)
-				return ACLSPV_COMPILE_INVALID_MDL_COMBO;
-			break;
-
-		case SpvAddressingModelPhysical32:
-		case SpvAddressingModelPhysical64:
-			if(rd_cfg->m_mdl_mem != (aclspv_wrd_t)SpvMemoryModelOpenCL)
-				return ACLSPV_COMPILE_INVALID_MDL_COMBO;
-			break;
-
-		case SpvAddressingModelPhysicalStorageBuffer64:
-			if(rd_cfg->m_mdl_mem != (aclspv_wrd_t)SpvMemoryModelVulkan)
-				return ACLSPV_COMPILE_INVALID_MDL_COMBO;
-			break;
-
-		default:
-			return ACLSPV_COMPILE_INVALID_ADDR_MODEL;
-	}
-
-	return ACLSPV_COMPILE_OK;
-}
-
 ae2f_inline_f static x_aclspv_ctx* s_ctx_malloc(const aclspv_usrcfg_t ae2fcc_arg_sarr_restrict(rd_usrcfg, 1)) {
 	x_aclspv_ctx*	ctx;
 	void*		base;
@@ -225,7 +195,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_init_ctx(
 	i_ctx->m_id		= ACLSPV_ID_END;
 
 	{
-		const aclspv_compile_t CFGERR = s_validate_usrcfg(&i_ctx->m_usrcfg);
+		const aclspv_compile_t CFGERR = aclcfg_validate_usrcfg(&i_ctx->m_usrcfg);
 
 		if(CFGERR) {
 			_aclctx_err(i_ctx, CFGERR);

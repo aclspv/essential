@@ -140,4 +140,27 @@ ae2f_ccconst aclspv_usrcfg_t s_setup_usrcfg(aclspv_usrcfg_t c_usrcfg) {
 
 	return c_usrcfg;
 }
+aclspv_compile_t aclcfg_validate_usrcfg(const aclspv_usrcfg_t* ae2f_restrict rd_cfg) {
+	switch(rd_cfg->m_mdl_addr) {
+		case SpvAddressingModelLogical:
+			if(rd_cfg->m_mdl_mem == (aclspv_wrd_t)SpvMemoryModelOpenCL)
+				return ACLSPV_COMPILE_INVALID_MDL_COMBO;
+			break;
 
+		case SpvAddressingModelPhysical32:
+		case SpvAddressingModelPhysical64:
+			if(rd_cfg->m_mdl_mem != (aclspv_wrd_t)SpvMemoryModelOpenCL)
+				return ACLSPV_COMPILE_INVALID_MDL_COMBO;
+			break;
+
+		case SpvAddressingModelPhysicalStorageBuffer64:
+			if(rd_cfg->m_mdl_mem != (aclspv_wrd_t)SpvMemoryModelVulkan)
+				return ACLSPV_COMPILE_INVALID_MDL_COMBO;
+			break;
+
+		default:
+			return ACLSPV_COMPILE_INVALID_ADDR_MODEL;
+	}
+
+	return ACLSPV_COMPILE_OK;
+}

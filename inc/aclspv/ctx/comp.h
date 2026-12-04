@@ -78,7 +78,7 @@ ae2f_extern ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_compile1(
  *
  * a function this module already declares as an import has no body to gain:
  * a later pass that finds a definition of it reports
- * ACLSPV_COMPILE_IMPORT_DEFINED.
+ * ACLSPV_DIAG_CODE_IMPORT_DEFINED.
  *
  * this is exactly aclspv_ctx_compile followed by aclspv_ctx_build4; use
  * aclspv_ctx_build4 when the source is already compiled and must not be

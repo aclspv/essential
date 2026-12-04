@@ -405,8 +405,10 @@ static aclspv_bool_t s_settled(
 	if(p_sym->m_flag0 & aclsym_fn_flag0(ACLSYM_FN_FLAG0_IMPORTED)) {
 		/** SPIR-V gives one answer per function: a declaration that promises
 		 * `Import` and a definition in this module cannot both stand. */
-		err_puts("a function this module imports is defined by a later pass");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_IMPORT_DEFINED);
+		acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_IMPORT_DEFINED
+				, "a function this module imports is defined by a later pass"
+				, (aclspv_wrd_t)(sizeof(
+						"a function this module imports is defined by a later pass") - 1u));
 		*wr_done = 1;
 		return 1;
 	}
