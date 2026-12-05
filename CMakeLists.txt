@@ -457,7 +457,7 @@ ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/img-fail/)
 #   test/img-fail-no-<vendor>/   lane off            -> unknown builtin
 #
 # the vendor opcodes the installed validator cannot name yet stay compile-only
-# (see unvalidated.adoc).
+# (see docs/unvalidated.adoc).
 if(ACLSPV_SUPPORT_QCOM)
 	# the decorations and the weighted / box / block-match forms are
 	# validator-clean.
@@ -465,7 +465,7 @@ if(ACLSPV_SUPPORT_QCOM)
 
 	# the vector read/write opcodes (4537 / 4538) and capability 4509 are newer
 	# than the installed validator, so these stay compile-only. see
-	# unvalidated.adoc.
+	# docs/unvalidated.adoc.
 	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/comp-qcom-noval/)
 
 	# the lane exists, but a context without ACLSPV_CTX_FLAG0_VENDOR_QCOM may
@@ -505,7 +505,7 @@ if(ACLSPV_SUPPORT_INTEL)
 	aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/atomic-intel)
 
 	# bfloat16 atomics are compile-only: the installed validator does not
-	# accept them yet. see unvalidated.adoc.
+	# accept them yet. see docs/unvalidated.adoc.
 	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/atomic-intel-noval)
 
 	# the Intel image lane: bindless handles and the subgroup block / media
@@ -513,7 +513,7 @@ if(ACLSPV_SUPPORT_INTEL)
 	aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/comp-intel/)
 
 	# OpTypeVmeImageINTEL is a VENDOR type the installed validator does not
-	# accept yet, so the VME case stays compile-only. see unvalidated.adoc.
+	# accept yet, so the VME case stays compile-only. see docs/unvalidated.adoc.
 	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/comp-intel-noval/)
 
 	# the lane exists, but a context without ACLSPV_CTX_FLAG0_VENDOR_INTEL may

@@ -42,9 +42,14 @@ typedef enum {
 	ACLSCAN_MALFORMED
 } aclscan_result_t;
 
-/** match a leading tag, allowing surrounding whitespace, and require the
- * next non-space character to be `(` or the end. this separates a different
- * annotation from a malformed one with the same tag. */
+/** match a leading tag, allowing surrounding whitespace, and classify the
+ * character after the tag:
+ *
+ * - `(` / whitespace / end -> OK; the parser validates the argument shape.
+ * - letter, digit, `_` -> NOMATCH; it may be a longer tag such as
+ *   `aclspv_wrkgroup_size_id` or `aclspv_mat_coop_transpose`.
+ * - other punctuation -> MALFORMED; no tag can continue with it.
+ * */
 ae2f_inline_f static aclscan_result_t aclscan_tag_prefix(
 		const char* const	rd,
 		aclspv_wrd_t		c_num,
@@ -66,14 +71,29 @@ ae2f_inline_f static aclscan_result_t aclscan_tag_prefix(
 	if(j < (size_t)c_tag_num)
 		return ACLSCAN_NOMATCH;
 
-	if(i < (size_t)c_num && rd[i] != '('
-			&& rd[i] != ' ' && rd[i] != '\t' && rd[i] != '\r' && rd[i] != '\n')
-		return ACLSCAN_NOMATCH;
+	if(i < (size_t)c_num) {
+		const char c = rd[i];
+
+		if(c == '(' || c == ' ' || c == '\t' || c == '\r' || c == '\n')
+			return ACLSCAN_OK;
+
+		/** a letter, digit or underscore may start a longer tag:
+		 * `aclspv_wrkgroup_size` must not claim `aclspv_wrkgroup_size_id`,
+		 * and `aclspv_mat_coop` must not claim its `_transpose` sibling. */
+		if((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+				|| (c >= '0' && c <= '9') || c == '_')
+			return ACLSCAN_NOMATCH;
+
+		/** other punctuation cannot continue a tag, so this one matched
+		 * the tag and then broke its argument shape. */
+		return ACLSCAN_MALFORMED;
+	}
 
 	return ACLSCAN_OK;
 }
 
-/** report a malformed annotation at its cursor, then raise REJECT. */
+/** report a malformed annotation at its cursor, attach its removal fix, then
+ * raise REJECT. */
 ae2f_inline_f static void aclscan_malformed(
 		h_aclspv_ctx_t	h_ctx,
 		CXCursor	c_cur
@@ -110,6 +130,25 @@ ae2f_inline_f static void aclscan_malformed(
 	}
 
 	_aclctx_err(h_ctx, ACLSPV_COMPILE_REJECT);
+}
+
+/** prefix match for the `_at` entry points. a malformed boundary is reported
+ * here so every caller gets the same cursor record and removal fix. */
+ae2f_inline_f static aclscan_result_t aclscan_tag_prefix_at(
+		h_aclspv_ctx_t		h_ctx,
+		CXCursor		c_cur,
+		const char* const	rd_inp,
+		aclspv_wrd_t		c_num_inp,
+		const char* const	rd_tag,
+		aclspv_wrd_t		c_num_tag
+		) {
+	const aclscan_result_t P = aclscan_tag_prefix(
+			rd_inp, c_num_inp, rd_tag, c_num_tag);
+
+	if(P == ACLSCAN_MALFORMED)
+		aclscan_malformed(h_ctx, c_cur);
+
+	return P;
 }
 
 /** parse `tag ( %u [, %u ...] )` into `wr[0, c_num_out)`.
@@ -588,8 +627,8 @@ ae2f_inline_f static aclscan_result_t aclscan_tag_u32_at(
 		aclspv_wrd_t		c_num_tag,
 		aclspv_wrd_t* const	wr
 		) {
-	const aclscan_result_t P = aclscan_tag_prefix(
-			rd_inp, c_num_inp, rd_tag, c_num_tag);
+	const aclscan_result_t P = aclscan_tag_prefix_at(
+			h_ctx, c_cur, rd_inp, c_num_inp, rd_tag, c_num_tag);
 
 	if(P != ACLSCAN_OK)
 		return P;
@@ -611,8 +650,8 @@ ae2f_inline_f static aclscan_result_t aclscan_tag_u32x2_at(
 		aclspv_wrd_t		c_num_tag,
 		aclspv_wrd_t*		wr
 		) {
-	const aclscan_result_t P = aclscan_tag_prefix(
-			rd_inp, c_num_inp, rd_tag, c_num_tag);
+	const aclscan_result_t P = aclscan_tag_prefix_at(
+			h_ctx, c_cur, rd_inp, c_num_inp, rd_tag, c_num_tag);
 
 	if(P != ACLSCAN_OK)
 		return P;
@@ -634,8 +673,8 @@ ae2f_inline_f static aclscan_result_t aclscan_tag_u32x3_at(
 		aclspv_wrd_t		c_num_tag,
 		aclspv_wrd_t*		wr
 		) {
-	const aclscan_result_t P = aclscan_tag_prefix(
-			rd_inp, c_num_inp, rd_tag, c_num_tag);
+	const aclscan_result_t P = aclscan_tag_prefix_at(
+			h_ctx, c_cur, rd_inp, c_num_inp, rd_tag, c_num_tag);
 
 	if(P != ACLSCAN_OK)
 		return P;
@@ -657,8 +696,8 @@ ae2f_inline_f static aclscan_result_t aclscan_tag_u32x7_at(
 		aclspv_wrd_t		c_num_tag,
 		aclspv_wrd_t*		wr
 		) {
-	const aclscan_result_t P = aclscan_tag_prefix(
-			rd_inp, c_num_inp, rd_tag, c_num_tag);
+	const aclscan_result_t P = aclscan_tag_prefix_at(
+			h_ctx, c_cur, rd_inp, c_num_inp, rd_tag, c_num_tag);
 
 	if(P != ACLSCAN_OK)
 		return P;
@@ -680,8 +719,8 @@ ae2f_inline_f static aclscan_result_t aclscan_tag_u64_at(
 		aclspv_wrd_t		c_num_tag,
 		aclspv_wrd2_t* const	wr
 		) {
-	const aclscan_result_t P = aclscan_tag_prefix(
-			rd_inp, c_num_inp, rd_tag, c_num_tag);
+	const aclscan_result_t P = aclscan_tag_prefix_at(
+			h_ctx, c_cur, rd_inp, c_num_inp, rd_tag, c_num_tag);
 
 	if(P != ACLSCAN_OK)
 		return P;
@@ -705,8 +744,8 @@ ae2f_inline_f static aclscan_result_t aclscan_tag_u32_marked_n_at(
 		char*			rd_mark,
 		aclspv_wrd_t		c_num_out
 		) {
-	const aclscan_result_t P = aclscan_tag_prefix(
-			rd_inp, c_num_inp, rd_tag, c_num_tag);
+	const aclscan_result_t P = aclscan_tag_prefix_at(
+			h_ctx, c_cur, rd_inp, c_num_inp, rd_tag, c_num_tag);
 
 	if(P != ACLSCAN_OK)
 		return P;
@@ -732,8 +771,8 @@ ae2f_inline_f static aclscan_result_t aclscan_tag_u64_marked_n_at(
 		char*			rd_mark,
 		aclspv_wrd_t		c_num_out
 		) {
-	const aclscan_result_t P = aclscan_tag_prefix(
-			rd_inp, c_num_inp, rd_tag, c_num_tag);
+	const aclscan_result_t P = aclscan_tag_prefix_at(
+			h_ctx, c_cur, rd_inp, c_num_inp, rd_tag, c_num_tag);
 
 	if(P != ACLSCAN_OK)
 		return P;

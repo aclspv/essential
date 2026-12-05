@@ -1,0 +1,456 @@
+= diagnostic
+:idprefix:
+:idseparator: -
+
+[quote]
+____
+This page is the catalogue of `aclspv_diag_code_t` values. It records what
+each code means, which class the compiler gives it, where it is raised, and
+whether the diag record carries a source fix.
+____
+
+== status model
+
+`ACLSPV_COMPILE_*` is the build status. The detailed cause is a diagnostic
+record.
+
+[cols="1,3,3",options="header"]
+|===
+| class | meaning | build effect
+| `REJECT` | the source says something the backend cannot spell | recorded; the pass keeps going, and an unresolved reject becomes `UNHANDLED` when the build ends
+| `CONFIG` | the host must enable a capability, extension, vendor lane, or fix the context setup | recorded; the build cannot produce a usable module
+| `ABORT` | an internal failure | one final `ABORTED` record; `m_err` carries the detailed reason
+|===
+
+A `REJECT` record is a source diagnostic. A `CONFIG` record is a host
+diagnostic. An `ABORT` record is a compiler diagnostic and is never followed
+by another record.
+
+== record
+
+One `aclspv_diagelm_t` is one diagnostic. The element is append-only and is
+immutable once pushed.
+
+[cols="2,4",options="header"]
+|===
+| field | meaning
+| `m_msg` | `(offset, length)` into the message arena; the arena is not NUL-terminated and `m_num == 0` is the empty message
+| `m_file` | path-table index; `0xFFFFFFFF` means no source file
+| `m_begin_line`, `m_begin_col` | start of the source range; 1-based, in clang's units
+| `m_end_line`, `m_end_col` | clang's range end; the last character is inclusive
+| `m_severity` | `NONE`, `INFO`, `WARN` or `ERR`
+| `m_class` | what the compiler does with the record: `NOTE`, `WARN`, `COLLECT`, `CONFIG`, `REJECT` or `ABORT`
+| `m_parent` | for a `NOTE`, the diagnostic it explains; `0xFFFFFFFF` means none
+| `m_code` | `ACLSPV_DIAG_CODE_*`; the detailed cause
+|===
+
+The LSP adapter owns the conversion from clang coordinates to the protocol:
+line and column become 0-based, the inclusive end becomes exclusive, and the
+column becomes a UTF-16 character offset. The compiler keeps clang's
+coordinates so the two sides never disagree about the source.
+
+Paths are interned in an append-only table: two diagnostics in the same file
+carry the same path index.
+
+== storage and lifetime
+
+`x_aclspv_diag` owns the diagnostic state:
+
+[cols="2,4",options="header"]
+|===
+| storage | contents
+| `m_elm` | `aclspv_diagelm_t` table
+| `m_msgstr` | message bytes
+| `m_path` | `aclspv_diag_path_t` table
+| `m_pathstr` | path bytes
+| `m_fix` | `aclspv_diag_fix_t` table
+| `m_edit` | `aclspv_diag_edit_t` table
+| `m_fixstr` | fix replacement bytes
+|===
+
+The tables are append-only. A diagnostic element does **not** hold a fix
+index: a fix names its owner with `m_diag`, and a consumer either scans the
+fix table or builds its own lookup. This keeps the element immutable and lets
+the LSP adapter group fixes once per snapshot.
+
+`aclspv_ctx_change_diag()` attaches a diag context to a compiler context and
+to its slave context. ABORTs are recorded automatically through the context
+hook; REJECT and CONFIG sites push their detailed record first, then raise the
+status.
+
+[cols="2,3,3",options="header"]
+|===
+| operation | drops | keeps
+| `aclspv_diag_clear_elm()` | elements, fixes, edits, fix strings | messages, paths and path strings
+| `aclspv_diag_clear_elm_str()` | above, plus the message arena | paths and path strings
+| `aclspv_diag_clear_path()` | path table; requires no elements | path strings
+| `aclspv_diag_clear_path_str()` | path table and path strings | nothing path-related
+| `aclspv_diag_clear()` | everything | allocated capacity
+|===
+
+All pointers returned by the accessors are borrowed until the next push,
+clear or fini. An ABORT freezes the mutating API: no element or fix may follow
+the abort record.
+
+== fixes and edits
+
+A fix is a source suggestion attached to one diagnostic. It is not a promise:
+the compiler still validates the edited source.
+
+=== fix
+
+[cols="2,4",options="header"]
+|===
+| field | meaning
+| `m_diag` | owning diagnostic index
+| `m_kind` | semantic fix kind; the LSP adapter maps it to a localized title
+| `m_preferred` | the adapter's `isPreferred` flag
+| `m_edit_first` | first edit in the edit table
+| `m_edit_num` | number of contiguous edits
+|===
+
+Multiple fixes for one diagnostic keep their push order. Fix indices are
+stable until the next clear/fini; `ACLSPV_DIAG_FIXIDX_NONE` means invalid.
+
+[cols="2,3",options="header"]
+|===
+| kind | meaning
+| `ACLSPV_DIAG_FIX_TEXT` | generic text edit; the edits carry the meaning
+| `ACLSPV_DIAG_FIX_INSERT_ANNOTATION` | insert an annotation at the edit range
+| `ACLSPV_DIAG_FIX_REWRITE_ANNOTATION` | replace an existing annotation
+| `ACLSPV_DIAG_FIX_REMOVE_ANNOTATION` | remove an annotation
+| `ACLSPV_DIAG_FIX_INITIALIZE_VALUE` | add an initializer to a declaration
+| `ACLSPV_DIAG_FIX_REMOVE_DECL` | remove a declaration
+| `ACLSPV_DIAG_FIX_REMOVE_BODY` | remove a function body, leaving its declaration
+|===
+
+The compiler does not store a user-facing title in a fix. A title is a
+protocol/localization concern; the semantic kind and the diagnostic code carry
+the meaning.
+
+=== edit
+
+[cols="2,4",options="header"]
+|===
+| field | meaning
+| `m_begin_line`, `m_begin_col` | start of the edit; 1-based
+| `m_end_line`, `m_end_col` | end of the edit; half-open
+| `m_text` | replacement bytes `(offset, length)` in the fix-string arena
+|===
+
+Unlike a diagnostic range, an edit range is half-open:
+
+[source]
+----
+begin <= position < end
+----
+
+`begin == end` is an insertion. `m_text.m_num == 0` deletes the range. An edit
+applies to the file named by its owning diagnostic; cross-file fixes are not
+represented yet. Edits of one fix must be non-overlapping and sorted by their
+begin position.
+
+=== API
+
+[source,c]
+----
+aclspv_diag_fixidx_t aclspv_diag_pushfix(
+    h_aclspv_diag_t h,
+    aclspv_diagelm_idx_t c_diag,
+    const aclspv_diag_fix_seed_t* rd_fix,
+    const aclspv_diag_edit_seed_t* rd_edits,
+    aclspv_wrd_t c_edit_num
+);
+----
+
+The push validates that the diagnostic exists, the kind is not
+`ACLSPV_DIAG_FIX_NONE`, the edit count is non-zero, and the context is not
+frozen by an ABORT. Replacement text is copied into the fix-string arena
+before the fix becomes visible. A failed push rolls the fix/edit/string counts
+back.
+
+[cols="2,3",options="header"]
+|===
+| accessor | result
+| `aclspv_diag_getnum_fix()` | number of fixes
+| `aclspv_diag_getfix()` | borrowed fix at an index
+| `aclspv_diag_getnum_edit()` | number of edits owned by one fix
+| `aclspv_diag_getedit()` | borrowed edit at an ordinal within one fix
+| `aclspv_diag_getview_fixstr()` | borrowed replacement string
+|===
+
+=== current coverage
+
+[cols="2,3,3",options="header"]
+|===
+| diagnostic | fix kind | edit
+| `BUILTIN_BODY` | `REMOVE_BODY` | replace the function body with `;`
+| `MALFORMED_ANNOTATION` | `REMOVE_ANNOTATION` | delete the annotation extent
+| `WORKGROUP_SIZE_MISSING` | `INSERT_ANNOTATION` | insert `aclspv_wrkgroup_size(1,1,1)`
+|===
+
+No other diagnostic currently carries a fix. In particular:
+
+* `STORAGE_CLASS_UNDEFINED` needs the existing annotation rewritten; inserting
+  a second annotation would be wrong.
+* `UNASSIGNED_VALUE` needs a `VarDecl` cursor before `= {0}` can be inserted.
+* `IMPORT_DEFINED` needs source ownership information before a definition can
+  be removed.
+
+=== malformed annotation boundaries
+
+The malformed-annotation scanner is conservative about tag boundaries:
+
+[cols="2,2",options="header"]
+|===
+| text after the tag | result
+| `(` / whitespace / EOF | parser decides `OK` or `MALFORMED`
+| letter, digit, `_` | `NOMATCH`; it may be a longer tag such as `wrkgroup_size_id`
+| other punctuation | `MALFORMED`; no tag can continue with it
+|===
+
+`aclspv_execmodel)` and `aclspv_execmodel"garbage"` are malformed and get the
+removal fix. `aclspv_wrkgroup_size_id` remains available to its own parser.
+An identifier directly after the tag, such as `aclspv_specidgarbage`, is still
+`NOMATCH`; catching it would need a full tag registry and an explicit
+"unknown reserved annotation" policy.
+
+
+== reject catalogue
+
+[cols="2,3,4,3",options="header"]
+|===
+| code | trigger | source | fix
+
+| `ACLSPV_DIAG_CODE_UNASSIGNED_VALUE`
+| a function-local scalar is read before any store reaches the read, under
+  `ACLSPV_CTX_FLAG0_ERROR_UNASSIGNED_VAL_USED`
+| `lib/aclcur/load.c`
+| none yet; inserting `= {0}` needs the `VarDecl` cursor
+
+| `ACLSPV_DIAG_CODE_RECURSIVE_CALL`
+| a call graph cycle the target cannot express, or a static body that never
+  becomes emittable
+| `lib/aclemit/bodies.c`, `lib/essential-public/compile.c`
+| none; a safe rewrite is not generally available
+
+| `ACLSPV_DIAG_CODE_BUILTIN_BODY`
+| a compiler-reserved `aclspv_` or `__builtin_` function carries a user body
+| `lib/aclemit/fndecl/norm.c`, `lib/aclsym/fn.c`
+| replace the body with `;` (`ACLSPV_DIAG_FIX_REMOVE_BODY`)
+
+| `ACLSPV_DIAG_CODE_COOP_SPECID_UNKNOWN`
+| cooperative-matrix operands name unknown specialization constants
+| `lib/aclexpr/carve/cooprule.h`
+| none; the operand values cannot be inferred
+
+| `ACLSPV_DIAG_CODE_WHILE_LACK_COMPONENTS`
+| a `while` statement has no condition or body the emitter can use
+| `src/lib/body/while.cc`
+| none; structural fix only
+
+| `ACLSPV_DIAG_CODE_FOR_LACK_COMPONENTS`
+| a `for` statement has a missing component
+| `src/lib/body/for.cc`
+| none; structural fix only
+
+| `ACLSPV_DIAG_CODE_SWITCH_LACK_COMPONENTS`
+| a `switch` statement has no selector or body
+| `src/lib/body/switch.cc`
+| none; structural fix only
+
+| `ACLSPV_DIAG_CODE_SWITCH_SELECTOR_INVAL`
+| the switch selector has no usable scalar value
+| `src/lib/body/switch.cc`
+| none; structural fix only
+
+| `ACLSPV_DIAG_CODE_SWITCH_CASE_INVAL`
+| a case label is not a usable constant, or the case shape is invalid
+| `src/lib/body/switch.cc`
+| none; structural fix only
+
+| `ACLSPV_DIAG_CODE_WORKGROUP_SIZE_NO_INT`
+| a WorkgroupSize specialization constant is not an integer scalar
+| `lib/aclemit/fndecl/entp/ocl/cfg.c`, `lib/aclemit/fndecl/entp/vk/cfg.c`
+| none; the intended constant value is not recoverable
+
+| `ACLSPV_DIAG_CODE_STORAGE_CLASS_UNDEFINED`
+| an entry-point argument annotation gives no usable storage class
+| `lib/aclemit/fndecl/entp/vk/args.c`
+| none yet; the existing annotation must be rewritten, not duplicated
+
+| `ACLSPV_DIAG_CODE_IF_COND_INVAL`
+| an `if` condition produces no value
+| `src/lib/body/if.cc`
+| none; structural fix only
+
+| `ACLSPV_DIAG_CODE_IMPORT_DEFINED`
+| a later pass defines a function the module already imported
+| `lib/aclemit/bodies.c`
+| none yet; removing one definition needs source ownership information
+
+| `ACLSPV_DIAG_CODE_SUBOBJECT_DTOR_NOT_INLINE`
+| a subobject destructor is not inlinable
+| `lib/aclemit/dtor.c`
+| none yet; adding `inline` is a possible suggestion
+
+| `ACLSPV_DIAG_CODE_HOST_PENDING`
+| a deferred body remains and no compiled source can complete it
+| `lib/essential-public/compile.c`
+| none; the host must compile the missing source
+
+| `ACLSPV_DIAG_CODE_INVALID_ADDR_MODEL`
+| the context's addressing model is not a known SPIR-V model
+| `lib/essential-public/compile.c`
+| none; fix the host configuration, not the shader
+
+| `ACLSPV_DIAG_CODE_INVALID_MDL_COMBO`
+| the addressing and memory models cannot be paired
+| `lib/essential-public/compile.c`
+| none; fix the host configuration, not the shader
+
+| `ACLSPV_DIAG_CODE_MALFORMED_ANNOTATION`
+| an annotation matched its tag but not the expected argument form
+| `lib/aclscan/scan.h`
+| remove the malformed annotation (`ACLSPV_DIAG_FIX_REMOVE_ANNOTATION`)
+
+| `ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING`
+| a GLCompute/WorkgroupSize entry point states no workgroup size
+| `lib/aclemit/fndecl/entp/ocl/args.c`, `lib/aclemit/fndecl/entp/vk/cfg.c`
+| insert `aclspv_wrkgroup_size(1,1,1)` (`ACLSPV_DIAG_FIX_INSERT_ANNOTATION`)
+
+| `ACLSPV_DIAG_CODE_MET_INVAL`
+| a malformed compile input the old `MET_INVAL` status named
+| `lib/aclcur/barrier.c`, `src/lib/body/vardecl.cc`
+| none; the cause is too broad to rewrite safely
+
+| `ACLSPV_DIAG_CODE_MET_INVAL_BRK`
+| `break` outside the loop/switch that owns it
+| `lib/aclemit/body.c`
+| none; structural fix only
+
+| `ACLSPV_DIAG_CODE_MET_INVAL_CONTINUE`
+| `continue` outside the loop that owns it
+| `lib/aclemit/body.c`
+| none; structural fix only
+
+| `ACLSPV_DIAG_CODE_MET_INVAL_ENTP_ARGS`
+| an entry point argument list clang cannot describe
+| `lib/aclemit/fndecl/entp/ocl/entp.c`, `lib/aclemit/fndecl/entp/vk/entp.c`
+| none; the signature must be rewritten by hand
+
+| `ACLSPV_DIAG_CODE_MET_INVAL_BODY_NOKIND`
+| a body statement has no usable kind
+| `lib/aclemit/body.c`
+| none; structural fix only
+
+| `ACLSPV_DIAG_CODE_MET_INVAL_GOTO_NOT_LABEL`
+| a `goto` target is not a label
+| `lib/aclemit/body.c`
+| none; structural fix only
+
+| `ACLSPV_DIAG_CODE_MET_INVAL_TYPE_NOT_KNOWN`
+| a variable declaration has an unknown type
+| `src/lib/body/vardecl.cc`
+| none; the type must be supplied by hand
+
+| `ACLSPV_DIAG_CODE_MET_INVAL_BODY_VARDECL_GET_EXPR`
+| a variable initializer cannot be taken by the expression evaluator
+| `src/lib/body/vardecl.cc`
+| none; the initializer must be simplified by hand
+
+| `ACLSPV_DIAG_CODE_MET_INVAL_FN_REDECL`
+| one name is declared twice with different function types
+| `lib/aclsym/fn.c`
+| none; the intended overload/signature is ambiguous
+
+| `ACLSPV_DIAG_CODE_NOT_A_POINTER`
+| a pointer operand was required and the register/value is not one
+| `lib/aclexpr/carve/op1/deref.c`, `lib/aclexpr/carve/opn/atom.c`, `lib/aclexpr/carve/ptr.h`
+| none; the expression must be rewritten by hand
+
+| `ACLSPV_DIAG_CODE_POINTER_ARITHMETIC`
+| a pointer arithmetic/compare form the addressing model cannot spell
+| `lib/aclexpr/carve/op2/arithmetic.c`, `lib/aclexpr/carve/op2/cmp.c`, `lib/aclexpr/carve/ptr.h`
+| none; array/subscript rewriting is context-dependent
+
+| `ACLSPV_DIAG_CODE_DIAG_ERR`
+| clang emitted an error diagnostic and `KILL_ON_DIAGNOSTICS` is set
+| `lib/essential-public/compile.c`
+| none; the clang message is the diagnostic body
+
+| `ACLSPV_DIAG_CODE_DIAG_FTAL`
+| clang emitted a fatal diagnostic and `KILL_ON_DIAGNOSTICS` is set
+| `lib/essential-public/compile.c`
+| none; the clang message is the diagnostic body
+|===
+
+== config catalogue
+
+[cols="2,3,4,3",options="header"]
+|===
+| code | trigger | source | fix
+
+| `ACLSPV_DIAG_CODE_NOIMPL_V_WRKGROUP_SIZE`
+| WorkgroupSize id form needs SPIR-V 1.2 or later
+| `lib/aclemit/fndecl/entp/ocl/cfg.c`, `lib/aclemit/fndecl/entp/vk/cfg.c`
+| none; raise the target SPIR-V version
+
+| `ACLSPV_DIAG_CODE_NOIMPL_EXTINST`
+| the caller asked for explicit extinst imports and this one is absent
+| `lib/aclctx/extinst.h`
+| none; enable the import in the context
+
+| `ACLSPV_DIAG_CODE_NO_VK_EXT`
+| the image path needs a Vulkan extension the host did not enable
+| `lib/aclcfg/vk.h`
+| none; enable the extension in the context
+
+| `ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY`
+| a required capability is not enabled in this context
+| `lib/aclctx/capability.h`, `lib/aclexpr/carve/opn/atom.c`, `lib/aclexpr/carve/opn/group.c`, `lib/aclexpr/carve/opn/img.c`, `lib/aclty/img.c`
+| none; enable the capability in the context
+
+| `ACLSPV_DIAG_CODE_NOIMPL_EXTENSION`
+| a required extension is not enabled in this context
+| `lib/aclctx/extension.h`, `lib/aclctx/vendor.h`, `lib/aclexpr/carve/opn/atom.c`, `lib/aclexpr/carve/opn/group.c`, `lib/aclexpr/carve/opn/img.c`, `lib/aclty/img.c`, `lib/aclemit/fndecl/entp/vk/args.c`
+| none; enable the extension or vendor lane in the context
+
+| `ACLSPV_DIAG_CODE_PHYSICAL_PTR_ARITH_UNSUPPORTED`
+| a physical pointer step the addressing model/storage class cannot spell
+| `lib/aclcur/reg/view.c`
+| none; rewrite the access or change the addressing model
+
+|===
+
+`INVALID_ADDR_MODEL` and `INVALID_MDL_COMBO` are recorded as `REJECT`
+records during build-entry validation, even though the build then keeps the
+abort status init already raised.
+
+== abort
+
+[cols="2,3,4",options="header"]
+|===
+| code | meaning | source
+| `ACLSPV_DIAG_CODE_ABORTED` | internal failure; the detail lives in `m_err` | `lib/essential-public/diag.c`
+| `ACLSPV_DIAG_CODE_NONE` | sentinel; never emitted as a real diagnostic | `inc/aclspv/diag/code.h`
+|===
+
+== adding a diagnostic
+
+A new diagnostic should answer:
+
+. what source condition it names
+. whether the build can continue (`REJECT`) or the host must change
+  configuration (`CONFIG`)
+. which source cursor owns the record
+. whether the compiler can attach a safe fix
+. what happens when the build ends without a resolution
+
+Do not attach a fix that is merely plausible. A wrong edit is worse than no
+action, especially when the annotation already exists and only needs a typed
+rewrite.
+
+A fix is append-only: push the diagnostic first, then its fix. Never mutate an
+element or an earlier edit block. If the fix cannot be built safely, leave it
+out and let the diagnostic carry the message.
