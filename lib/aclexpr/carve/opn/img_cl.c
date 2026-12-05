@@ -61,7 +61,7 @@ aclspv_bool_t aclexpr_carve_opn_img_cl(
 		= rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_NUMOPRND];
 	const aclspv_wrd_t	N_FIXED = s_img_cl_fixed(OP);
 	const aclspv_wrd_t	MASK = rdwr_lst_extra[NUM].m_literal.m_wrd;
-	const aclty_t* ae2f_restrict	p_img;
+	const aclty_t* ae2f_restrict	p_img = aclty_find(TY0, CTX);
 	aclspv_id_t		OUT[4];
 	unsigned char		IS_VAL[4];
 	aclspv_wrd_t		n_out = 0;
@@ -69,8 +69,6 @@ aclspv_bool_t aclexpr_carve_opn_img_cl(
 	aclspv_id_t		ID;
 
 	if(OP != SpvOpImage && OP != SpvOpImageSampleExplicitLod) {
-		p_img = aclty_find(TY0, CTX);
-
 		unless(p_img && p_img->m_class == ACLTY_IMG_CL) {
 			err_puts("[carve::opn::img_cl] the first operand is not an OpenCL image");
 			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
