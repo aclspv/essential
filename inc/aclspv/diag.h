@@ -21,6 +21,7 @@
 
 #include "./diag/ctx.h"
 #include "./diag/elm.h"
+#include "./diag/fix.h"
 
 #include "./ctx.h"
 #include "./bool.h"
