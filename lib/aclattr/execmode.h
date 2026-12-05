@@ -25,6 +25,7 @@
 
 /** the LocalSize operands of one `aclspv_execmode3(17, ...)` marker. */
 struct aclattr_execmode_localsize_t {
+	h_aclspv_ctx_t	m_ctx;
 	unsigned	m_0, m_1, m_2;
 	unsigned	m_flag_specid;
 	aclspv_bool_t	m_found;
@@ -51,7 +52,7 @@ static enum CXChildVisitResult aclattr_execmode_localsize(
 	ATTR = clang_getCursorSpelling(c_cur);
 	src = clang_getCString(ATTR);
 
-	if(!src || aclscan_tag_u64_marked_n(src, (aclspv_wrd_t)strlen(src)
+	if(!src || aclscan_tag_u64_marked_n_at(R->m_ctx, c_cur, src, (aclspv_wrd_t)strlen(src)
 			, "aclspv_execmode3"
 			, (aclspv_wrd_t)(sizeof("aclspv_execmode3") - 1u)
 			, &OP, V, F, (aclspv_wrd_t)3)) {

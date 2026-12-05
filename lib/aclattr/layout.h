@@ -50,7 +50,7 @@ static enum CXChildVisitResult s_aclattr_layout(CXCursor c, ae2f_unused CXCursor
 		return CXChildVisit_Recurse;
 	}
 
-	if(aclscan_tag_u32(src, (aclspv_wrd_t)strlen(src)
+	if(aclscan_tag_u32_at(ret->m_ctx, c, src, (aclspv_wrd_t)strlen(src)
 			, "aclspv_layout"
 			, (aclspv_wrd_t)(sizeof("aclspv_layout") - 1u)
 			, (aclspv_wrd_t*)&ret_un)) {

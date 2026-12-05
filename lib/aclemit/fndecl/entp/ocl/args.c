@@ -53,9 +53,9 @@ static enum CXChildVisitResult s_attr_bltin(
 		ae2f_unused CXCursor h_parent,
 		CXClientData ae2f_restrict h_data
 		) {
+	struct aclscan_wrd* ae2f_restrict B = h_data;
 	CXString		TEXT;
 	const char*		src;
-	unsigned		BLTIN = 0;
 
 	unless(h_cur.kind == CXCursor_AnnotateAttr)
 		return CXChildVisit_Recurse;
@@ -68,15 +68,13 @@ static enum CXChildVisitResult s_attr_bltin(
 		return CXChildVisit_Recurse;
 	}
 
-	if(aclscan_tag_u32(src, (aclspv_wrd_t)strlen(src)
+	if(aclscan_tag_u32_at(B->m_ctx, h_cur, src, (aclspv_wrd_t)strlen(src)
 			, "aclspv_bltin"
 			, (aclspv_wrd_t)(sizeof("aclspv_bltin") - 1u)
-			, (aclspv_wrd_t*)&BLTIN)) {
+			, &B->m_value) != ACLSCAN_OK) {
 		clang_disposeString(TEXT);
 		return CXChildVisit_Continue;
 	}
-
-	*((aclspv_wrd_t* ae2f_restrict)h_data) = (aclspv_wrd_t)BLTIN;
 
 	clang_disposeString(TEXT);
 	return CXChildVisit_Break;
@@ -89,12 +87,20 @@ aclspv_bool_t aclemit_fndecl_entp_builtin_ocl(
 		) {
 	aclspv_wrd_t storage_class = (aclspv_wrd_t)SpvStorageClassMax;
 	aclspv_wrd_t builtin = (aclspv_wrd_t)SpvBuiltInMax;
+	struct aclattr_storage_class_t SCLASS;
+	struct aclscan_wrd BLTIN;
 
 	if(c_param.kind != CXCursor_ParmDecl)
 		return 0;
 
-	clang_visitChildren(c_param, s_attr_storage_class, &storage_class);
-	clang_visitChildren(c_param, s_attr_bltin, &builtin);
+	SCLASS.m_ctx = h_ctx;
+	SCLASS.m_storage = storage_class;
+	clang_visitChildren(c_param, s_attr_storage_class, &SCLASS);
+	storage_class = SCLASS.m_storage;
+	BLTIN.m_ctx = h_ctx;
+	BLTIN.m_value = builtin;
+	clang_visitChildren(c_param, s_attr_bltin, &BLTIN);
+	builtin = BLTIN.m_value;
 
 	if(builtin == (aclspv_wrd_t)SpvBuiltInMax)
 		return 0;
@@ -160,6 +166,7 @@ static aclspv_id_t s_workgroup_size_const_ocl(
 		fn = clang_getCursorLexicalParent(c_param);
 
 	memset(&xyz, 0, sizeof(xyz));
+	xyz.m_ctx = h_ctx;
 	clang_visitChildren(fn, aclattr_wrkgroup, &xyz);
 
 	if(!xyz.m_flag_specid && !xyz.m_0 && !xyz.m_1 && !xyz.m_2) {

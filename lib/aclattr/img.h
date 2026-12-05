@@ -41,6 +41,8 @@
 #define	ACLATTR_IMG_ACCESS_NONE	((aclspv_wrd_t)0xFFFFFFFFu)
 
 struct aclattr_img_marker_t {
+	h_aclspv_ctx_t	m_ctx;
+
 	/** an `aclspv_img(...)` marker is present. */
 	aclspv_bool_t	m_any;
 
@@ -83,7 +85,7 @@ static enum CXChildVisitResult s_aclattr_img_annot(
 		return CXChildVisit_Continue;
 	}
 
-	if(aclscan_tag_u32x7(S, (aclspv_wrd_t)strlen(S)
+	if(aclscan_tag_u32x7_at(M->m_ctx, c_cur, S, (aclspv_wrd_t)strlen(S)
 			, "aclspv_img"
 			, (aclspv_wrd_t)(sizeof("aclspv_img") - 1u)
 			, V)) {
@@ -154,12 +156,14 @@ static void s_aclattr_scan_all(
 }
 
 ae2f_unused static struct aclattr_img_marker_t aclattr_get_img_marker(
-		CXCursor	c_cur,
-		CXType		c_ty
+		CXCursor		c_cur,
+		CXType			c_ty,
+		const h_aclspv_ctx_t	h_ctx
 		) {
 	struct aclattr_img_marker_t M;
 
 	memset(&M, 0, sizeof(M));
+	M.m_ctx = h_ctx;
 
 	(void)s_aclattr_scan_all(
 			c_cur, c_ty
@@ -217,6 +221,7 @@ ae2f_unused static aclspv_bool_t aclattr_is_vme_img(
 #endif
 
 struct aclattr_untyped_ptr_marker_t {
+	h_aclspv_ctx_t	m_ctx;
 	aclspv_bool_t	m_any;
 	aclspv_bool_t	m_malformed;
 	aclspv_wrd_t	m_storage;
@@ -243,7 +248,7 @@ ae2f_unused static enum CXChildVisitResult s_aclattr_untyped_ptr_annot(
 		return CXChildVisit_Continue;
 	}
 
-	if(aclscan_tag_u32(S, (aclspv_wrd_t)strlen(S)
+	if(aclscan_tag_u32_at(M->m_ctx, c_cur, S, (aclspv_wrd_t)strlen(S)
 			, "aclspv_untyped_ptr"
 			, (aclspv_wrd_t)(sizeof("aclspv_untyped_ptr") - 1u)
 			, (aclspv_wrd_t*)&V)) {
@@ -258,10 +263,15 @@ ae2f_unused static enum CXChildVisitResult s_aclattr_untyped_ptr_annot(
 }
 
 ae2f_unused static struct aclattr_untyped_ptr_marker_t
-aclattr_get_untyped_ptr(CXCursor c_cur, CXType c_ty) {
+aclattr_get_untyped_ptr(
+		CXCursor		c_cur,
+		CXType			c_ty,
+		const h_aclspv_ctx_t	h_ctx
+		) {
 	struct aclattr_untyped_ptr_marker_t M;
 
 	memset(&M, 0, sizeof(M));
+	M.m_ctx = h_ctx;
 
 	(void)s_aclattr_scan_all(
 			c_cur, c_ty

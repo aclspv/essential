@@ -64,6 +64,7 @@ static enum CXChildVisitResult s_execmode(CXCursor c, ae2f_unused CXCursor u0, C
 	aclspv_wrd2_t	V[3];
 	char		F[3];
 	aclspv_wrd_t	k;
+	aclscan_result_t	R;
 
 	if(c.kind != CXCursor_AnnotateAttr)
 		return CXChildVisit_Continue;
@@ -74,31 +75,38 @@ static enum CXChildVisitResult s_execmode(CXCursor c, ae2f_unused CXCursor u0, C
 
 	if(!src) goto END;
 
-	if(!aclscan_tag_u64_marked_n(src, (aclspv_wrd_t)strlen(src)
+	R = aclscan_tag_u64_marked_n_at(p->m_ctx, c, src, (aclspv_wrd_t)strlen(src)
 				, "aclspv_execmode0"
 				, (aclspv_wrd_t)(sizeof("aclspv_execmode0") - 1u)
-				, &OP, V, F, (aclspv_wrd_t)0)) {
-		num_operands = 0;
-	}
-	else if(!aclscan_tag_u64_marked_n(src, (aclspv_wrd_t)strlen(src)
+				, &OP, V, F, (aclspv_wrd_t)0);
+	if(R == ACLSCAN_OK) num_operands = 0;
+
+	if(R == ACLSCAN_NOMATCH) {
+		R = aclscan_tag_u64_marked_n_at(p->m_ctx, c, src, (aclspv_wrd_t)strlen(src)
 				, "aclspv_execmode1"
 				, (aclspv_wrd_t)(sizeof("aclspv_execmode1") - 1u)
-				, &OP, V, F, (aclspv_wrd_t)1)) {
-		num_operands = 1;
+				, &OP, V, F, (aclspv_wrd_t)1);
+		if(R == ACLSCAN_OK) num_operands = 1;
 	}
-	else if(!aclscan_tag_u64_marked_n(src, (aclspv_wrd_t)strlen(src)
+
+	if(R == ACLSCAN_NOMATCH) {
+		R = aclscan_tag_u64_marked_n_at(p->m_ctx, c, src, (aclspv_wrd_t)strlen(src)
 				, "aclspv_execmode2"
 				, (aclspv_wrd_t)(sizeof("aclspv_execmode2") - 1u)
-				, &OP, V, F, (aclspv_wrd_t)2)) {
-		num_operands = 2;
+				, &OP, V, F, (aclspv_wrd_t)2);
+		if(R == ACLSCAN_OK) num_operands = 2;
 	}
-	else if(!aclscan_tag_u64_marked_n(src, (aclspv_wrd_t)strlen(src)
+
+	if(R == ACLSCAN_NOMATCH) {
+		R = aclscan_tag_u64_marked_n_at(p->m_ctx, c, src, (aclspv_wrd_t)strlen(src)
 				, "aclspv_execmode3"
 				, (aclspv_wrd_t)(sizeof("aclspv_execmode3") - 1u)
-				, &OP, V, F, (aclspv_wrd_t)3)) {
-		num_operands = 3;
+				, &OP, V, F, (aclspv_wrd_t)3);
+		if(R == ACLSCAN_OK) num_operands = 3;
 	}
-	else goto END;
+
+	if(R != ACLSCAN_OK)
+		goto END;
 
 	execmode = (aclspv_wrd_t)OP;
 
@@ -251,7 +259,8 @@ static enum CXChildVisitResult s_prepare_builtin(
 aclsym_entp_t aclemit_fndecl_entp_cfg_ocl(CXCursor h_parent, h_aclspv_ctx_t CTX) {
 	CXString		NAME;
 	struct	aclattr_wrkgroup_prm	XYZ;
-	enum SpvExecutionModel_	EXEC_MODEL = SpvExecutionModelMax;
+	enum SpvExecutionModel_	EXEC_MODEL;
+	struct aclattr_execmodel_t EMODEL;
 	aclsym_entp_t		THIS_ENTRY_POINT;
 	s_ocl_iface_t		IFACE;
 	aclspv_wrdcount_t	POS = CTX->m_count.m_entp;
@@ -280,7 +289,10 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_ocl(CXCursor h_parent, h_aclspv_ctx_t CTX)
 
 	aclctx_err_check(CTX) return THIS_ENTRY_POINT;
 
-	clang_visitChildren(h_parent, s_attr_execmodel, &EXEC_MODEL);
+	EMODEL.m_ctx = CTX;
+	EMODEL.m_model = SpvExecutionModelMax;
+	clang_visitChildren(h_parent, s_attr_execmodel, &EMODEL);
+	EXEC_MODEL = EMODEL.m_model;
 
 	if(EXEC_MODEL != SpvExecutionModelKernel) {
 		err_puts("an OpenCL entry point must use the Kernel execution model");
@@ -292,6 +304,7 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_ocl(CXCursor h_parent, h_aclspv_ctx_t CTX)
 		XYZ.m_0  = 0;
 		XYZ.m_1  = 0;
 		XYZ.m_2  = 0;
+		XYZ.m_ctx = CTX;
 		XYZ.m_flag_specid  = 0;
 		clang_visitChildren(h_parent, aclattr_wrkgroup, &XYZ);
 

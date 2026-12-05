@@ -94,6 +94,9 @@ enum ACLSPV_DIAG_CODE_ {
 	/** the addressing and memory models cannot be paired. */
 	ACLSPV_DIAG_CODE_INVALID_MDL_COMBO,
 
+	/** an annotation matched its tag but not the expected argument form. */
+	ACLSPV_DIAG_CODE_MALFORMED_ANNOTATION,
+
 	/** a GLCompute/WorkgroupSize entry point states no workgroup size. */
 	ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING,
 

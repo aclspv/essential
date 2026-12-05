@@ -158,7 +158,7 @@ static aclty_id_t s_mat(
 	unless(c_ty.kind == CXType_Record)
 		return 0;
 
-	A = aclattr_get_mat_marker(c_cur, c_ty);
+	A = aclattr_get_mat_marker(c_cur, c_ty, h_ctx);
 
 	/** a matrix marker is what makes the struct a matrix. */
 	unless(A.m_any)

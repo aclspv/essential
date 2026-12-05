@@ -68,9 +68,9 @@ static enum CXChildVisitResult s_attr_tag_u32(
 		const char* const	c_tag,
 		aclspv_wrd_t		c_tag_n
 		) {
+	struct aclscan_wrd* ae2f_restrict B = h_data;
 	CXString		TEXT;
 	const char*		src;
-	unsigned		VALUE = 0;
 
 	unless(h_cur.kind == CXCursor_AnnotateAttr)
 		return CXChildVisit_Recurse;
@@ -83,14 +83,12 @@ static enum CXChildVisitResult s_attr_tag_u32(
 		return CXChildVisit_Recurse;
 	}
 
-	if(aclscan_tag_u32(src, (aclspv_wrd_t)strlen(src)
+	if(aclscan_tag_u32_at(B->m_ctx, h_cur, src, (aclspv_wrd_t)strlen(src)
 			, c_tag, c_tag_n
-			, (aclspv_wrd_t*)&VALUE)) {
+			, &B->m_value) != ACLSCAN_OK) {
 		clang_disposeString(TEXT);
 		return CXChildVisit_Continue;
 	}
-
-	*((aclspv_wrd_t* ae2f_restrict)h_data) = (aclspv_wrd_t)VALUE;
 
 	clang_disposeString(TEXT);
 	return CXChildVisit_Break;
@@ -471,7 +469,7 @@ static aclspv_compile_t s_arg_ty(
 											id_elm
 											, a
 											, 4
-											, aclattr_find_arr_stride(h_cur, PARAM_TY)
+											, aclattr_find_arr_stride(h_cur, PARAM_TY, CTX)
 											, CTX
 											)) {
 									return ACLSPV_COMPILE_UNHANDLED;
@@ -809,6 +807,8 @@ static aclspv_compile_t s_arg_var(
 	/** for bindables only */
 	aclspv_wrd_t bind_set = 0xFFFFFFFF;
 	aclspv_wrd_t bind_idx = 0xFFFFFFFF;
+	struct aclscan_wrd BSET;
+	struct aclscan_wrd BIDX;
 
 	switch(storage_class) {
 		default:
@@ -868,15 +868,21 @@ static aclspv_compile_t s_arg_var(
 					return ACLSPV_COMPILE_UNHANDLED;
 				}
 
+				BSET.m_ctx = CTX;
+				BSET.m_value = bind_set;
 				clang_visitChildren(h_cur
 						, s_attr_set
-						, &bind_set
+						, &BSET
 						);
+				bind_set = BSET.m_value;
 
+				BIDX.m_ctx = CTX;
+				BIDX.m_value = bind_idx;
 				clang_visitChildren(h_cur
 						, s_attr_bind_idx
-						, &bind_idx
+						, &BIDX
 						);
+				bind_idx = BIDX.m_value;
 
 				ae2f_ifnezerr_strict(bind_set != 0xFFFFFFFF && bind_idx == 0xFFFFFFFF) {
 					return ACLSPV_COMPILE_UNHANDLED;
@@ -1033,8 +1039,10 @@ static aclspv_compile_t s_arg_var(
 		case SpvStorageClassInput:
 		case SpvStorageClassOutput:
 			{
-				aclspv_wrd_t location = 0xFFFFFFFF;
+				aclspv_wrd_t location;
+				struct aclattr_location_t LOC;
 				aclspv_wrd_t bltin = SpvBuiltInMax;
+				struct aclscan_wrd BLTIN;
 				aclspv_wrd_t flat = 0;
 				aclspv_wrd_t noperspective = 0;
 
@@ -1044,17 +1052,23 @@ static aclspv_compile_t s_arg_var(
 						, CTX
 						);
 
+				LOC.m_ctx = CTX;
+				LOC.m_location = 0xFFFFFFFF;
 				clang_visitChildren(
 						h_cur
 						, s_attr_location
-						, &location
+						, &LOC
 						);
+				location = LOC.m_location;
 
+				BLTIN.m_ctx = CTX;
+				BLTIN.m_value = bltin;
 				clang_visitChildren(
 						h_cur
 						, s_attr_bltin
-						, &bltin
+						, &BLTIN
 						);
+				bltin = BLTIN.m_value;
 
 				clang_visitChildren(
 						h_cur
@@ -1373,6 +1387,7 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg_vk(
 	aclspv_id_t var_id = 0;
 	aclspv_id_t var_native_type_id = 0;
 	aclspv_bool_t c_nonwritable;
+	struct aclattr_storage_class_t SCLASS;
 
 #define CTX		DAT->m_ctx
 
@@ -1388,11 +1403,14 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg_vk(
 	storage_class		= SpvStorageClassPushConstant;
 
 	/** attribute: storage class */
+	SCLASS.m_ctx = CTX;
+	SCLASS.m_storage = storage_class;
 	clang_visitChildren(
 			h_cur
 			, s_attr_storage_class
-			, &storage_class
+			, &SCLASS
 			);
+	storage_class = SCLASS.m_storage;
 
 	c_nonwritable = (aclspv_bool_t)(
 			(storage_class == SpvStorageClassStorageBuffer

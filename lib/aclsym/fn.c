@@ -311,12 +311,14 @@ static aclsym_fn_t* s_find_static(CXCursor c_fn, h_aclspv_ctx_t h_ctx) {
 }
 
 /** true when c_fn carries aclspv_execmodel. */
-static aclspv_bool_t s_is_entry(CXCursor c_fn) {
-	enum SpvExecutionModel_ MODEL = SpvExecutionModelMax;
+static aclspv_bool_t s_is_entry(CXCursor c_fn, h_aclspv_ctx_t h_ctx) {
+	struct aclattr_execmodel_t MODEL;
+	MODEL.m_ctx = h_ctx;
+	MODEL.m_model = SpvExecutionModelMax;
 
 	clang_visitChildren(c_fn, s_attr_execmodel, &MODEL);
 
-	return (aclspv_bool_t)(MODEL != SpvExecutionModelMax);
+	return (aclspv_bool_t)(MODEL.m_model != SpvExecutionModelMax);
 }
 
 /** the aclty id of c_fn's declared signature.
@@ -697,7 +699,7 @@ static enum CXChildVisitResult s_gather(
 	unless(clang_Location_isFromMainFile(clang_getCursorLocation(c_cur)))
 		return CXChildVisit_Continue;
 
-	if(s_is_entry(c_cur)) {
+	if(s_is_entry(c_cur, ctx)) {
 		/** an entry point is not a call target: neither another entry point
 		 * nor a normal function may call it. give it no type, so nothing of
 		 * its signature reaches the module, and mark it ENTRY so the symbol is

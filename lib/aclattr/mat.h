@@ -38,6 +38,8 @@
 #include <string.h>
 
 struct aclattr_mat_marker_t {
+	h_aclspv_ctx_t	m_ctx;
+
 	/** some matrix marker is present: the struct is a matrix. */
 	aclspv_bool_t	m_any;
 
@@ -92,7 +94,7 @@ static enum CXChildVisitResult s_aclattr_mat_marker_annot(
 		aclspv_wrd_t	V[2];
 		char		F[2];
 
-		if(!aclscan_tag_u32_marked_n(S, (aclspv_wrd_t)strlen(S)
+		if(!aclscan_tag_u32_marked_n_at(M->m_ctx, c_cur, S, (aclspv_wrd_t)strlen(S)
 				, "aclspv_mat_coop"
 				, (aclspv_wrd_t)(sizeof("aclspv_mat_coop") - 1u)
 				, V, F, (aclspv_wrd_t)2)) {
@@ -166,10 +168,15 @@ static struct aclattr_mat_marker_t* s_aclattr_mat_scan_ty(
 	return M;
 }
 
-static struct aclattr_mat_marker_t aclattr_get_mat_marker(CXCursor c_cur, CXType c_ty) {
+static struct aclattr_mat_marker_t aclattr_get_mat_marker(
+		CXCursor		c_cur,
+		CXType			c_ty,
+		const h_aclspv_ctx_t	h_ctx
+		) {
 	struct aclattr_mat_marker_t M;
 
 	memset(&M, 0, sizeof(M));
+	M.m_ctx = h_ctx;
 	M.m_field = clang_getNullCursor();
 
 	clang_visitChildren(c_cur, s_aclattr_mat_marker_annot, &M);

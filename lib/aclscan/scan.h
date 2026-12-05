@@ -20,6 +20,8 @@
 #define	aclscan_scan_h
 
 #include <aclspv.h>
+#include <aclctx/err.h>
+#include <acldiag/loc.h>
 #include <ae2f/cc/inline.h>
 #include <ae2f/c90/stdbool.h>
 
@@ -33,6 +35,65 @@
 #include <ae2f/xscanf/uint/flag0.h>
 
 #include <.aclspv/scan/gets.h>
+
+typedef enum {
+	ACLSCAN_OK = 0,
+	ACLSCAN_NOMATCH,
+	ACLSCAN_MALFORMED
+} aclscan_result_t;
+
+/** match a leading tag, allowing surrounding whitespace, and require the
+ * next non-space character to be `(` or the end. this separates a different
+ * annotation from a malformed one with the same tag. */
+ae2f_inline_f static aclscan_result_t aclscan_tag_prefix(
+		const char* const	rd,
+		aclspv_wrd_t		c_num,
+		const char* const	tag,
+		aclspv_wrd_t		c_tag_num
+		) {
+	size_t	i = 0;
+	size_t	j = 0;
+
+	while(i < (size_t)c_num
+			&& (rd[i] == ' ' || rd[i] == '\t' || rd[i] == '\r' || rd[i] == '\n'))
+		++i;
+
+	while(j < (size_t)c_tag_num && i < (size_t)c_num && rd[i] == tag[j]) {
+		++i;
+		++j;
+	}
+
+	if(j < (size_t)c_tag_num)
+		return ACLSCAN_NOMATCH;
+
+	if(i < (size_t)c_num && rd[i] != '('
+			&& rd[i] != ' ' && rd[i] != '\t' && rd[i] != '\r' && rd[i] != '\n')
+		return ACLSCAN_NOMATCH;
+
+	return ACLSCAN_OK;
+}
+
+/** report a malformed annotation at its cursor, then raise REJECT. */
+ae2f_inline_f static void aclscan_malformed(
+		h_aclspv_ctx_t	h_ctx,
+		CXCursor	c_cur
+		) {
+	if(!h_ctx)
+		return;
+
+	if(h_ctx->m_diag)
+		(void)acldiag_push_cursor(h_ctx->m_diag
+				, c_cur
+				, ACLSPV_DIAG_CLASS_REJECT
+				, ACLSPV_DIAG_SEVERITY_ERR
+				, ACLSPV_DIAG_CODE_MALFORMED_ANNOTATION
+				, (aclspv_diagelm_idx_t)0xFFFFFFFFu
+				, "the annotation does not match the expected form"
+				, (aclspv_wrd_t)(sizeof(
+						"the annotation does not match the expected form") - 1u));
+
+	_aclctx_err(h_ctx, ACLSPV_COMPILE_REJECT);
+}
 
 /** parse `tag ( %u [, %u ...] )` into `wr[0, c_num_out)`.
  *
@@ -129,6 +190,12 @@ ae2f_inline_f static aclspv_bool_t aclscan_tag_u32n(
 			, err, tail
 			, an, c_num_inp, an.m_off
 			, _aclscan_str_in_gets);
+	_ae2f_xscanf_match_flush(ACL, char, size_t
+			, " \t\r\n", (size_t)4
+			, err, tail
+			, an, c_num_inp, an.m_off
+			, _aclscan_str_in_gets);
+	if(tail) err = 1;
 
 	return (aclspv_bool_t)ae2f_expected_not_strict(err);
 }
@@ -212,6 +279,12 @@ ae2f_inline_f static aclspv_bool_t aclscan_tag_u64(
 			, err, tail
 			, an, c_num_inp, an.m_off
 			, _aclscan_str_in_gets);
+	_ae2f_xscanf_match_flush(ACL, char, size_t
+			, " \t\r\n", (size_t)4
+			, err, tail
+			, an, c_num_inp, an.m_off
+			, _aclscan_str_in_gets);
+	if(tail) err = 1;
 
 	return (aclspv_bool_t)ae2f_expected_not_strict(err);
 }
@@ -308,6 +381,12 @@ ae2f_inline_f static aclspv_bool_t aclscan_tag_u32_marked_n(
 			, err, tail
 			, an, c_num_inp, an.m_off
 			, _aclscan_str_in_gets);
+	_ae2f_xscanf_match_flush(ACL, char, size_t
+			, " \t\r\n", (size_t)4
+			, err, tail
+			, an, c_num_inp, an.m_off
+			, _aclscan_str_in_gets);
+	if(tail) err = 1;
 
 	return (aclspv_bool_t)ae2f_expected_not_strict(err);
 }
@@ -429,6 +508,12 @@ ae2f_inline_f static aclspv_bool_t aclscan_tag_u64_marked_n(
 			, err, tail
 			, an, c_num_inp, an.m_off
 			, _aclscan_str_in_gets);
+	_ae2f_xscanf_match_flush(ACL, char, size_t
+			, " \t\r\n", (size_t)4
+			, err, tail
+			, an, c_num_inp, an.m_off
+			, _aclscan_str_in_gets);
+	if(tail) err = 1;
 
 	return (aclspv_bool_t)ae2f_expected_not_strict(err);
 }
@@ -475,6 +560,174 @@ ae2f_inline_f static aclspv_bool_t aclscan_tag_u32x7(
 		) {
 	return aclscan_tag_u32n(
 			rd_inp, c_num_inp, rd_tag, c_num_tag, wr, (aclspv_wrd_t)7);
+}
+
+ae2f_inline_f static aclscan_result_t aclscan_tag_u32_at(
+		h_aclspv_ctx_t		h_ctx,
+		CXCursor		c_cur,
+		const char* const	rd_inp,
+		aclspv_wrd_t		c_num_inp,
+		const char* const	rd_tag,
+		aclspv_wrd_t		c_num_tag,
+		aclspv_wrd_t* const	wr
+		) {
+	const aclscan_result_t P = aclscan_tag_prefix(
+			rd_inp, c_num_inp, rd_tag, c_num_tag);
+
+	if(P != ACLSCAN_OK)
+		return P;
+
+	if(aclscan_tag_u32(rd_inp, c_num_inp, rd_tag, c_num_tag, wr)) {
+		aclscan_malformed(h_ctx, c_cur);
+		return ACLSCAN_MALFORMED;
+	}
+
+	return ACLSCAN_OK;
+}
+
+ae2f_inline_f static aclscan_result_t aclscan_tag_u32x2_at(
+		h_aclspv_ctx_t		h_ctx,
+		CXCursor		c_cur,
+		const char* const	rd_inp,
+		aclspv_wrd_t		c_num_inp,
+		const char* const	rd_tag,
+		aclspv_wrd_t		c_num_tag,
+		aclspv_wrd_t*		wr
+		) {
+	const aclscan_result_t P = aclscan_tag_prefix(
+			rd_inp, c_num_inp, rd_tag, c_num_tag);
+
+	if(P != ACLSCAN_OK)
+		return P;
+
+	if(aclscan_tag_u32x2(rd_inp, c_num_inp, rd_tag, c_num_tag, wr)) {
+		aclscan_malformed(h_ctx, c_cur);
+		return ACLSCAN_MALFORMED;
+	}
+
+	return ACLSCAN_OK;
+}
+
+ae2f_inline_f static aclscan_result_t aclscan_tag_u32x3_at(
+		h_aclspv_ctx_t		h_ctx,
+		CXCursor		c_cur,
+		const char* const	rd_inp,
+		aclspv_wrd_t		c_num_inp,
+		const char* const	rd_tag,
+		aclspv_wrd_t		c_num_tag,
+		aclspv_wrd_t*		wr
+		) {
+	const aclscan_result_t P = aclscan_tag_prefix(
+			rd_inp, c_num_inp, rd_tag, c_num_tag);
+
+	if(P != ACLSCAN_OK)
+		return P;
+
+	if(aclscan_tag_u32x3(rd_inp, c_num_inp, rd_tag, c_num_tag, wr)) {
+		aclscan_malformed(h_ctx, c_cur);
+		return ACLSCAN_MALFORMED;
+	}
+
+	return ACLSCAN_OK;
+}
+
+ae2f_inline_f static aclscan_result_t aclscan_tag_u32x7_at(
+		h_aclspv_ctx_t		h_ctx,
+		CXCursor		c_cur,
+		const char* const	rd_inp,
+		aclspv_wrd_t		c_num_inp,
+		const char* const	rd_tag,
+		aclspv_wrd_t		c_num_tag,
+		aclspv_wrd_t*		wr
+		) {
+	const aclscan_result_t P = aclscan_tag_prefix(
+			rd_inp, c_num_inp, rd_tag, c_num_tag);
+
+	if(P != ACLSCAN_OK)
+		return P;
+
+	if(aclscan_tag_u32x7(rd_inp, c_num_inp, rd_tag, c_num_tag, wr)) {
+		aclscan_malformed(h_ctx, c_cur);
+		return ACLSCAN_MALFORMED;
+	}
+
+	return ACLSCAN_OK;
+}
+
+ae2f_inline_f static aclscan_result_t aclscan_tag_u64_at(
+		h_aclspv_ctx_t		h_ctx,
+		CXCursor		c_cur,
+		const char* const	rd_inp,
+		aclspv_wrd_t		c_num_inp,
+		const char* const	rd_tag,
+		aclspv_wrd_t		c_num_tag,
+		aclspv_wrd2_t* const	wr
+		) {
+	const aclscan_result_t P = aclscan_tag_prefix(
+			rd_inp, c_num_inp, rd_tag, c_num_tag);
+
+	if(P != ACLSCAN_OK)
+		return P;
+
+	if(aclscan_tag_u64(rd_inp, c_num_inp, rd_tag, c_num_tag, wr)) {
+		aclscan_malformed(h_ctx, c_cur);
+		return ACLSCAN_MALFORMED;
+	}
+
+	return ACLSCAN_OK;
+}
+
+ae2f_inline_f static aclscan_result_t aclscan_tag_u32_marked_n_at(
+		h_aclspv_ctx_t		h_ctx,
+		CXCursor		c_cur,
+		const char* const	rd_inp,
+		aclspv_wrd_t		c_num_inp,
+		const char* const	rd_tag,
+		aclspv_wrd_t		c_num_tag,
+		aclspv_wrd_t*		wr,
+		char*			rd_mark,
+		aclspv_wrd_t		c_num_out
+		) {
+	const aclscan_result_t P = aclscan_tag_prefix(
+			rd_inp, c_num_inp, rd_tag, c_num_tag);
+
+	if(P != ACLSCAN_OK)
+		return P;
+
+	if(aclscan_tag_u32_marked_n(rd_inp, c_num_inp, rd_tag, c_num_tag
+				, wr, rd_mark, c_num_out)) {
+		aclscan_malformed(h_ctx, c_cur);
+		return ACLSCAN_MALFORMED;
+	}
+
+	return ACLSCAN_OK;
+}
+
+ae2f_inline_f static aclscan_result_t aclscan_tag_u64_marked_n_at(
+		h_aclspv_ctx_t		h_ctx,
+		CXCursor		c_cur,
+		const char* const	rd_inp,
+		aclspv_wrd_t		c_num_inp,
+		const char* const	rd_tag,
+		aclspv_wrd_t		c_num_tag,
+		aclspv_wrd2_t* const	wr_op,
+		aclspv_wrd2_t*		wr,
+		char*			rd_mark,
+		aclspv_wrd_t		c_num_out
+		) {
+	const aclscan_result_t P = aclscan_tag_prefix(
+			rd_inp, c_num_inp, rd_tag, c_num_tag);
+
+	if(P != ACLSCAN_OK)
+		return P;
+
+	if(aclscan_tag_u64_marked_n(rd_inp, c_num_inp, rd_tag, c_num_tag
+				, wr_op, wr, rd_mark, c_num_out)) {
+		aclscan_malformed(h_ctx, c_cur);
+		return ACLSCAN_MALFORMED;
+	}
+
+	return ACLSCAN_OK;
 }
 
 #endif

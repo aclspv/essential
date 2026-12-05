@@ -33,4 +33,9 @@ struct aclscan_str_in {
 	size_t		m_off;
 };
 
+struct aclscan_wrd {
+	h_aclspv_ctx_t	m_ctx;
+	aclspv_wrd_t	m_value;
+};
+
 #endif

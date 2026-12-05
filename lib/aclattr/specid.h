@@ -26,12 +26,17 @@
 #include <aclspv.h>
 #include <aclscan/scan.h>
 
-static enum CXChildVisitResult	s_attr_specid(CXCursor h_cur, ae2f_unused CXCursor h_parent, CXClientData ae2f_restrict wr_specid) {
-	CXString TEXT;
-	const char* src;
-	unsigned SPECID = *((aclspv_wrd_t* ae2f_restrict)wr_specid);
+struct aclattr_specid_t {
+	h_aclspv_ctx_t	m_ctx;
+	aclspv_wrd_t	m_specid;
+};
 
-	if(SPECID != 0xFFFFFFFF)
+static enum CXChildVisitResult	s_attr_specid(CXCursor h_cur, ae2f_unused CXCursor h_parent, CXClientData ae2f_restrict wr_specid) {
+	struct aclattr_specid_t* ae2f_restrict S = wr_specid;
+	CXString	TEXT;
+	const char*	src;
+
+	if(S->m_specid != 0xFFFFFFFF)
 		return CXChildVisit_Break;
 
 	unless(h_cur.kind == CXCursor_AnnotateAttr) return CXChildVisit_Recurse;
@@ -43,16 +48,19 @@ static enum CXChildVisitResult	s_attr_specid(CXCursor h_cur, ae2f_unused CXCurso
 		return CXChildVisit_Recurse;
 	}
 
-	SPECID = 0;
-	if(aclscan_tag_u32(src, (aclspv_wrd_t)strlen(src)
-			, "aclspv_specid"
-			, (aclspv_wrd_t)(sizeof("aclspv_specid") - 1u)
-			, (aclspv_wrd_t*)&SPECID)) {
-		clang_disposeString(TEXT);
-		return CXChildVisit_Recurse;
-	}
+	{
+		aclspv_wrd_t V = 0;
 
-	*((aclspv_wrd_t* ae2f_restrict)wr_specid) = (aclspv_wrd_t)SPECID;
+		if(aclscan_tag_u32_at(S->m_ctx, h_cur, src, (aclspv_wrd_t)strlen(src)
+				, "aclspv_specid"
+				, (aclspv_wrd_t)(sizeof("aclspv_specid") - 1u)
+				, &V) != ACLSCAN_OK) {
+			clang_disposeString(TEXT);
+			return CXChildVisit_Continue;
+		}
+
+		S->m_specid = V;
+	}
 
 	clang_disposeString(TEXT);
 	return CXChildVisit_Break;

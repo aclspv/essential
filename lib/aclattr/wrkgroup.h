@@ -20,6 +20,7 @@
 #define	aclattr_wrkgroup_h
 
 struct aclattr_wrkgroup_prm {
+	h_aclspv_ctx_t	m_ctx;
 	unsigned	m_0, m_1, m_2, m_flag_specid;
 };
 
@@ -44,7 +45,7 @@ static enum CXChildVisitResult aclattr_wrkgroup(CXCursor h_cur, ae2f_unused CXCu
 	ATTR_KIND = clang_getCursorSpelling(h_cur);
 	src = clang_getCString(ATTR_KIND);
 
-	if(src && !aclscan_tag_u32_marked_n(src, (aclspv_wrd_t)strlen(src)
+	if(src && !aclscan_tag_u32_marked_n_at(RETDATA->m_ctx, h_cur, src, (aclspv_wrd_t)strlen(src)
 				, "aclspv_wrkgroup_size_id"
 				, (aclspv_wrd_t)(sizeof("aclspv_wrkgroup_size_id") - 1u)
 				, V, F, (aclspv_wrd_t)3)) {
@@ -60,7 +61,7 @@ static enum CXChildVisitResult aclattr_wrkgroup(CXCursor h_cur, ae2f_unused CXCu
 	}
 
 	else if(src != 0
-			&& !aclscan_tag_u32x3(src, (aclspv_wrd_t)strlen(src)
+			&& !aclscan_tag_u32x3_at(RETDATA->m_ctx, h_cur, src, (aclspv_wrd_t)strlen(src)
 				, "aclspv_wrkgroup_size"
 				, (aclspv_wrd_t)(sizeof("aclspv_wrkgroup_size") - 1u)
 				, V)) {

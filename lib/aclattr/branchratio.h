@@ -25,13 +25,19 @@
 #include <util/log.h>
 #include <string.h>
 
+struct aclattr_bratio_t {
+	h_aclspv_ctx_t	m_ctx;
+	aclspv_wrd_t*	m_ratio;
+};
+
 /** 
- * @param wr_ratio : aclspv_wrd_t[2] { true_weight , false_weight }
+ * @param wr_ratio : aclattr_bratio_t { ctx, aclspv_wrd_t[2] }
  * */
 static enum CXChildVisitResult	s_aclattr_bratio(
 		CXCursor h_cur,
 		ae2f_unused CXCursor h_parent,
 		CXClientData ae2f_restrict wr_ratio) {
+	struct aclattr_bratio_t* ae2f_restrict B = wr_ratio;
 	CXString		ATTR_KIND;
 	const char*		src;
 	aclspv_wrd_t		V[2];
@@ -45,7 +51,7 @@ static enum CXChildVisitResult	s_aclattr_bratio(
 	dbg_puts("[s_aclattr_bratio]");
 	dbg_puts(ATTR_KIND.data);
 
-	if(!src || aclscan_tag_u32x2(src, (aclspv_wrd_t)strlen(src)
+	if(!src || aclscan_tag_u32x2_at(B->m_ctx, h_cur, src, (aclspv_wrd_t)strlen(src)
 			, "aclspv_bratio"
 			, (aclspv_wrd_t)(sizeof("aclspv_bratio") - 1u)
 			, V)) {
@@ -56,8 +62,8 @@ static enum CXChildVisitResult	s_aclattr_bratio(
 	dbg_puts("s_attr_bratio::detected");
 	clang_disposeString(ATTR_KIND);
 
-	((aclspv_wrd_t* ae2f_restrict)(wr_ratio))[0] = V[0];
-	((aclspv_wrd_t* ae2f_restrict)(wr_ratio))[1] = V[1];
+	B->m_ratio[0] = V[0];
+	B->m_ratio[1] = V[1];
 	return CXChildVisit_Break;
 }
 #endif

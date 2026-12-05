@@ -26,6 +26,11 @@
 #include <aclspv.h>
 #include <aclscan/scan.h>
 
+struct aclattr_storage_class_t {
+	h_aclspv_ctx_t	m_ctx;
+	aclspv_wrd_t	m_storage;
+};
+
 /** 
  * @fn	
  * static enum CXChildVisitResult	attr_storage_class(
@@ -35,9 +40,9 @@
  * )
  * */
 static enum CXChildVisitResult	s_attr_storage_class(CXCursor h_cur, ae2f_unused CXCursor h_un, CXClientData ae2f_restrict wr_storage_class) {
+	struct aclattr_storage_class_t* ae2f_restrict S = wr_storage_class;
 	CXString		TEXT;
 	const char*		src;
-	unsigned		INP = 0;
 
 	unless(h_cur.kind == CXCursor_AnnotateAttr)
 		return CXChildVisit_Recurse;
@@ -50,15 +55,13 @@ static enum CXChildVisitResult	s_attr_storage_class(CXCursor h_cur, ae2f_unused 
 		return CXChildVisit_Recurse;
 	}
 
-	if(aclscan_tag_u32(src, (aclspv_wrd_t)strlen(src)
+	if(aclscan_tag_u32_at(S->m_ctx, h_cur, src, (aclspv_wrd_t)strlen(src)
 			, "aclspv_storage_class"
 			, (aclspv_wrd_t)(sizeof("aclspv_storage_class") - 1u)
-			, (aclspv_wrd_t*)&INP)) {
+			, &S->m_storage) != ACLSCAN_OK) {
 		clang_disposeString(TEXT);
 		return CXChildVisit_Continue;
 	}
-
-	*((aclspv_wrd_t* ae2f_restrict)wr_storage_class) = (aclspv_wrd_t)INP;
 
 	clang_disposeString(TEXT);
 	return CXChildVisit_Break;
