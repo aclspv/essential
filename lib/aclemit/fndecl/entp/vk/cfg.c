@@ -359,10 +359,25 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) 
 
 		if(!c_has_wrkgroup) {
 			if(EXEC_MODEL == SpvExecutionModelGLCompute) {
-				acldiag_reject(CTX, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING
-						, "a GLCompute entry point must declare a workgroup size"
-						, (aclspv_wrd_t)(sizeof(
-								"a GLCompute entry point must declare a workgroup size") - 1u));
+				static const char MSG[] =
+					"a GLCompute entry point must declare a workgroup size";
+				static const char FIXTEXT[] =
+					"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n";
+				aclspv_diag_edit_seed_t EDIT;
+
+				if(acldiag_edit_insert_cursor(h_parent, FIXTEXT
+							, (aclspv_wrd_t)(sizeof(FIXTEXT) - 1u), &EDIT)) {
+					acldiag_reject(CTX
+							, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING
+							, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+				} else {
+					(void)acldiag_reject_cursor_fix(CTX, h_parent
+							, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING
+							, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u)
+							, ACLSPV_DIAG_FIX_INSERT_ANNOTATION
+							, &EDIT, 1);
+				}
+
 				goto LBL_ABRT;
 			}
 		} else {

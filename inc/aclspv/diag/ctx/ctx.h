@@ -29,6 +29,9 @@ struct a_aclspv_diag {
 	x_aclspv_vec	m_msgstr;
 	x_aclspv_vec	m_pathstr;
 	x_aclspv_vec	m_path;
+	x_aclspv_vec	m_fix;
+	x_aclspv_vec	m_edit;
+	x_aclspv_vec	m_fixstr;
 
 	h_aclspv_ctx_t	m_ctx;
 	aclspv_usrcfg_t	m_usrcfg;
@@ -40,6 +43,9 @@ struct a_aclspv_diag {
 	aclspv_wrd_t	m_num_msgstr;
 	aclspv_wrd_t	m_num_path;
 	aclspv_wrd_t	m_num_pathstr;
+	aclspv_wrd_t	m_num_fix;
+	aclspv_wrd_t	m_num_edit;
+	aclspv_wrd_t	m_num_fixstr;
 };
 
 #endif

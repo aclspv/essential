@@ -81,8 +81,12 @@ ae2f_inline_f static void aclscan_malformed(
 	if(!h_ctx)
 		return;
 
-	if(h_ctx->m_diag)
-		(void)acldiag_push_cursor(h_ctx->m_diag
+	if(h_ctx->m_diag) {
+		aclspv_diagelm_idx_t	idx;
+		aclspv_diag_edit_seed_t	edit;
+		aclspv_diag_fix_seed_t	fixseed;
+
+		idx = acldiag_push_cursor(h_ctx->m_diag
 				, c_cur
 				, ACLSPV_DIAG_CLASS_REJECT
 				, ACLSPV_DIAG_SEVERITY_ERR
@@ -91,6 +95,19 @@ ae2f_inline_f static void aclscan_malformed(
 				, "the annotation does not match the expected form"
 				, (aclspv_wrd_t)(sizeof(
 						"the annotation does not match the expected form") - 1u));
+
+		if(idx != (aclspv_diagelm_idx_t)0xFFFFFFFFu
+				&& !acldiag_edit_remove_cursor(c_cur, &edit)) {
+			fixseed.m_kind = ACLSPV_DIAG_FIX_REMOVE_ANNOTATION;
+			fixseed.m_preferred = 1;
+
+			(void)aclspv_diag_pushfix(h_ctx->m_diag
+					, idx
+					, &fixseed
+					, &edit
+					, 1);
+		}
+	}
 
 	_aclctx_err(h_ctx, ACLSPV_COMPILE_REJECT);
 }

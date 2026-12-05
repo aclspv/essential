@@ -179,10 +179,25 @@ static aclspv_id_t s_workgroup_size_const_ocl(
 		clang_visitChildren(fn, aclattr_execmode_localsize, &LS);
 
 		if(!LS.m_found) {
-			acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING
-					, "WorkgroupSize needs an explicit workgroup size"
-					, (aclspv_wrd_t)(sizeof(
-							"WorkgroupSize needs an explicit workgroup size") - 1u));
+			static const char MSG[] =
+				"WorkgroupSize needs an explicit workgroup size";
+			static const char FIXTEXT[] =
+				"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n";
+			aclspv_diag_edit_seed_t EDIT;
+
+			if(acldiag_edit_insert_cursor(fn, FIXTEXT
+						, (aclspv_wrd_t)(sizeof(FIXTEXT) - 1u), &EDIT)) {
+				acldiag_reject(h_ctx
+						, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING
+						, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+			} else {
+				(void)acldiag_reject_cursor_fix(h_ctx, fn
+						, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING
+						, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u)
+						, ACLSPV_DIAG_FIX_INSERT_ANNOTATION
+						, &EDIT, 1);
+			}
+
 			return 0;
 		}
 

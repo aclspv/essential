@@ -92,10 +92,23 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 		clang_disposeString(SPL);
 
 		if(IS_BUILTIN) {
-			acldiag_reject(ctx, ACLSPV_DIAG_CODE_BUILTIN_BODY
-					, "a lowered function must not have a body"
-					, (aclspv_wrd_t)(sizeof(
-							"a lowered function must not have a body") - 1u));
+			static const char MSG[] =
+				"a lowered function must not have a body";
+			CXCursor BODY = acldiag_find_child(h_parent, CXCursor_CompoundStmt);
+			aclspv_diag_edit_seed_t EDIT;
+
+			if(!clang_Cursor_isNull(BODY)
+					&& !acldiag_edit_replace_cursor(BODY, ";", 1, &EDIT)) {
+				(void)acldiag_reject_cursor_fix(ctx, h_parent
+						, ACLSPV_DIAG_CODE_BUILTIN_BODY
+						, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u)
+						, ACLSPV_DIAG_FIX_REMOVE_BODY
+						, &EDIT, 1);
+			} else {
+				acldiag_reject(ctx, ACLSPV_DIAG_CODE_BUILTIN_BODY
+						, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+			}
+
 			return CXChildVisit_Break;
 		}
 	}

@@ -103,6 +103,62 @@ void acldiag_reject(
 		aclspv_wrd_t		c_msg_num
 		);
 
+/** push a REJECT record whose position is the cursor's start location,
+ * not its whole extent. useful for a diagnostic about a declaration. */
+aclspv_diagelm_idx_t acldiag_push_cursor_point(
+		h_aclspv_diag_t	d,
+		CXCursor	c_cur,
+		aclspv_diag_class_t	c_class,
+		aclspv_diag_severity_t	c_severity,
+		aclspv_diag_code_t	c_code,
+		aclspv_diagelm_idx_t	c_parent,
+		const char*	rd_msg,
+		aclspv_wrd_t	c_msg_num
+		);
+
+/** build an insertion edit at the cursor's start location. the text is
+ * borrowed and copied by `aclspv_diag_pushfix`. 1 = failure. */
+aclspv_bool_t acldiag_edit_insert_cursor(
+		CXCursor			c_cur,
+		const char*			rd_text,
+		aclspv_wrd_t			c_text_num,
+		aclspv_diag_edit_seed_t* ae2f_restrict	wr_edit
+		);
+
+/** build a removal edit over the cursor's whole extent. the edit text is
+ * empty. the half-open end is clang's inclusive end plus one column.
+ * 1 = failure. */
+aclspv_bool_t acldiag_edit_remove_cursor(
+		CXCursor			c_cur,
+		aclspv_diag_edit_seed_t* ae2f_restrict	wr_edit
+		);
+
+/** build a replacement edit over the cursor's whole extent. the half-open
+ * end is clang's inclusive end plus one column. 1 = failure. */
+aclspv_bool_t acldiag_edit_replace_cursor(
+		CXCursor			c_cur,
+		const char*			rd_text,
+		aclspv_wrd_t			c_text_num,
+		aclspv_diag_edit_seed_t* ae2f_restrict	wr_edit
+		);
+
+/** find the first direct child of `c_cur` with `c_kind`. returns a null
+ * cursor when absent. */
+CXCursor acldiag_find_child(CXCursor c_cur, enum CXCursorKind c_kind);
+
+/** push a REJECT at the cursor start and attach one fix made of `rd_edits`.
+ * the same allocation/freeze rules as `acldiag_reject` apply. */
+aclspv_diagelm_idx_t acldiag_reject_cursor_fix(
+		h_aclspv_ctx_t		h_ctx,
+		CXCursor		c_cur,
+		aclspv_diag_code_t	c_code,
+		const char*		rd_msg,
+		aclspv_wrd_t		c_msg_num,
+		aclspv_diag_fix_kind_t	c_kind,
+		const aclspv_diag_edit_seed_t* ae2f_restrict rd_edits,
+		aclspv_wrd_t		c_edit_num
+		);
+
 #ifdef __cplusplus
 }
 #endif

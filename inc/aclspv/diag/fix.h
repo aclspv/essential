@@ -64,11 +64,17 @@ enum ACLSPV_DIAG_FIX_ {
 	/** replace an existing annotation. */
 	ACLSPV_DIAG_FIX_REWRITE_ANNOTATION,
 
+	/** remove an annotation entirely. */
+	ACLSPV_DIAG_FIX_REMOVE_ANNOTATION,
+
 	/** add an initializer to a declaration. */
 	ACLSPV_DIAG_FIX_INITIALIZE_VALUE,
 
-	/** remove the annotated declaration or its user-supplied body. */
-	ACLSPV_DIAG_FIX_REMOVE_DECL
+	/** remove the annotated declaration. */
+	ACLSPV_DIAG_FIX_REMOVE_DECL,
+
+	/** remove a function body, leaving its declaration. */
+	ACLSPV_DIAG_FIX_REMOVE_BODY
 };
 
 /** one source edit.
@@ -94,6 +100,17 @@ typedef struct {
 	aclspv_diag_str_t	m_text;
 } aclspv_diag_edit_t;
 
+/** push-time form of `aclspv_diag_edit_t`. the text is borrowed for the
+ * duration of the push and copied into the fix string arena. */
+typedef struct {
+	aclspv_diag_pos_t	m_begin_line;
+	aclspv_diag_pos_t	m_begin_col;
+	aclspv_diag_pos_t	m_end_line;
+	aclspv_diag_pos_t	m_end_col;
+
+	aclspv_diag_strview_t	m_text;
+} aclspv_diag_edit_seed_t;
+
 /** one fix candidate for a diagnostic.
  *
  * fixes are kept in an append-only table; `m_diag` names the owning
@@ -113,5 +130,11 @@ typedef struct {
 	aclspv_diag_editidx_t	m_edit_first;
 	aclspv_wrd_t		m_edit_num;
 } aclspv_diag_fix_t;
+
+/** push-time form of `aclspv_diag_fix_t`. */
+typedef struct {
+	aclspv_diag_fix_kind_t	m_kind;
+	aclspv_bool_t		m_preferred;
+} aclspv_diag_fix_seed_t;
 
 #endif
