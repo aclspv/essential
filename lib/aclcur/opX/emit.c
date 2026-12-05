@@ -70,7 +70,7 @@ aclspv_compile_t EMIT_aclcur_opx(h_aclcur_t h, h_aclspv_ctx_t h_ctx) {
 				&h_ctx->m_section.m_fnimpl
 				, h_ctx->m_count.m_fnimpl + WORDCOUNT - 1
 				, 0
-				)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+				)) return ACLSPV_COMPILE_ALLOC_FAILED;
 
 	/** the allocation above may have moved the buffer: resolve the words only
 	 * now, and walk the operand chain (which lives in the cursor buffer, not

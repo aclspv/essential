@@ -116,7 +116,7 @@ aclspv_bool_t aclexpr_carve_opn_initlist(
 			err_call((void), fprintf(stderr
 						, "[carve::opn::initlist] unsupported aggregate class (%u)\n"
 						, (unsigned)P_TY->m_class));
-			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 
 		case ACLTY_STRUCT:

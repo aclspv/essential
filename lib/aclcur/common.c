@@ -42,7 +42,7 @@ aclspv_id_t	aclcur_cfg_node2(aclspv_id_reserved_t c_newid, h_aclspv_ctx_t h_ctx,
 				&h_ctx->m_cursors
 				, ++h_ctx->m_num_cursor
 				, sizeof(aclcur_t)
-				, ACLSPV_COMPILE_ALLOC_FAILED_CURSOR
+				, ACLSPV_COMPILE_ALLOC_FAILED
 				)) return 0;
 
 	{

@@ -20,6 +20,7 @@
 #include <aclutil/wrdemit.h>
 
 #include <aclsym/fn.h>
+#include <acldiag/loc.h>
 
 #include <aclattr/fnctrl.h>
 #include <aclattr/matmgr.h>
@@ -91,7 +92,10 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 		clang_disposeString(SPL);
 
 		if(IS_BUILTIN) {
-			_aclctx_err(ctx, ACLSPV_COMPILE_BUILTIN_BODY);
+			acldiag_reject(ctx, ACLSPV_DIAG_CODE_BUILTIN_BODY
+					, "a lowered function must not have a body"
+					, (aclspv_wrd_t)(sizeof(
+							"a lowered function must not have a body") - 1u));
 			return CXChildVisit_Break;
 		}
 	}

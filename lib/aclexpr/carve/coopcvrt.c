@@ -172,13 +172,13 @@ aclspv_bool_t aclexpr_carve_coop_cvrtuse(
 
 	unless(P_S && P_S->m_class == ACLTY_MAT && P_S->m_info.m_mat.m_coop) {
 		err_puts("[carve::coopcvrt] the operand is not a cooperative matrix");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
 	unless(P_D && P_D->m_class == ACLTY_MAT && P_D->m_info.m_mat.m_coop) {
 		err_puts("[carve::coopcvrt] the declared result is not a cooperative matrix");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -195,7 +195,7 @@ aclspv_bool_t aclexpr_carve_coop_cvrtuse(
 				, c_component
 				, h_ctx)) {
 		err_puts("[carve::coopcvrt] the component types are not interchangeable");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -218,7 +218,7 @@ aclspv_bool_t aclexpr_carve_coop_cvrtuse(
 		err_puts(c_transpose
 				? "[carve::coopcvrt] a transposing conversion mirrors the shape"
 				: "[carve::coopcvrt] the shapes differ");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -240,7 +240,7 @@ aclspv_bool_t aclexpr_carve_coop_cvrtuse(
 					, h_ctx)) {
 			err_puts("[carve::coopcvrt] no conversion instruction names this "
 					"component pair");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 	}
@@ -251,7 +251,7 @@ aclspv_bool_t aclexpr_carve_coop_cvrtuse(
 		unless(!c_transpose) {
 			err_puts("[carve::coopcvrt] a signedness-only conversion cannot "
 					"transpose");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
@@ -269,7 +269,7 @@ aclspv_bool_t aclexpr_carve_coop_cvrtuse(
 				err_puts("[carve::coopcvrt] a signedness-only conversion "
 						"keeps the use: OpBitcast is not one of the "
 						"conversions the extension relaxes");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			}
 
 			return ACLEXPR_CARVE_NO;
@@ -285,13 +285,13 @@ aclspv_bool_t aclexpr_carve_coop_cvrtuse(
 			if(USE_S == S_USE_ACC) {
 				unless(USE_D == S_USE_A || USE_D == S_USE_B) {
 					err_puts("[carve::coopcvrt] an accumulator converts into A or B");
-					_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 					return ACLEXPR_CARVE_NO;
 				}
 			}
 			else unless(USE_D == S_USE_ACC) {
 				err_puts("[carve::coopcvrt] A | B converts into an accumulator");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 
@@ -299,13 +299,13 @@ aclspv_bool_t aclexpr_carve_coop_cvrtuse(
 			if(c_transpose) {
 				unless(USE_D == S_USE_A || USE_D == S_USE_B) {
 					err_puts("[carve::coopcvrt] a transposing conversion results in A or B");
-					_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 					return ACLEXPR_CARVE_NO;
 				}
 
 				unless(USE_S == S_USE_ACC) {
 					err_puts("[carve::coopcvrt] a transposing conversion takes an accumulator");
-					_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 					return ACLEXPR_CARVE_NO;
 				}
 			}

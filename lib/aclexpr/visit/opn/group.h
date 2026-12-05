@@ -443,7 +443,7 @@ static aclspv_bool_t s_group_word(
 		err_call((void), fprintf(stderr
 					, "[visit::opn::group] %s is not a constant\n"
 					, c_what));
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	}
 
@@ -453,7 +453,7 @@ static aclspv_bool_t s_group_word(
 					, "[visit::opn::group] %s is not an integer\n"
 					, c_what));
 		clang_EvalResult_dispose(EVAL);
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	}
 
@@ -465,7 +465,7 @@ static aclspv_bool_t s_group_word(
 		err_call((void), fprintf(stderr
 					, "[visit::opn::group] %s does not fit in a word\n"
 					, c_what));
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	}
 
@@ -540,7 +540,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_group(
 					, (unsigned)N_BASE
 					, (unsigned)(N_BASE + P->m_cluster)
 					, NARG));
-		_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+		_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return c_lbl_fail;
 	}
 
@@ -559,7 +559,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_group(
 
 		ae2f_ifnezerr_strict(clang_Cursor_isNull(ARG)) {
 			err_puts("[visit::opn::group] the group operation is missing");
-			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return c_lbl_fail;
 		}
 
@@ -579,7 +579,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_group(
 
 		ae2f_ifnezerr_strict(clang_Cursor_isNull(ARG)) {
 			err_puts("[visit::opn::group] the execution scope is missing");
-			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return c_lbl_fail;
 		}
 
@@ -599,7 +599,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_group(
 			&& (SHAPE & ACLEXPR_GROUP_SHAPE_GROUPOP)
 			&& GROUPOP != (aclspv_wrd_t)SpvGroupOperationClusteredReduce) {
 		err_puts("[visit::opn::group] a cluster size belongs to a clustered reduce only");
-		_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+		_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return c_lbl_fail;
 	}
 
@@ -668,7 +668,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_group(
 				&rdwr_data->m_ctx->m_body.m_cmdcountstck
 				, rdwr_data->m_num_cmdcounter + 1
 				, sizeof(aclexpr_cmdcounterstckelm)
-				, ACLSPV_COMPILE_ALLOC_FAILED_EXPR))
+				, ACLSPV_COMPILE_ALLOC_FAILED))
 		return c_lbl_fail;
 
 	(void)++rdwr_data->m_num_cmdcounter;
@@ -693,7 +693,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_group(
 
 		ae2f_ifnezerr_strict(clang_Cursor_isNull(ARG)) {
 			err_puts("[visit::opn::group] a group value operand is missing");
-			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return c_lbl_fail;
 		}
 
@@ -708,7 +708,7 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_group(
 
 		ae2f_ifnezerr_strict(clang_Cursor_isNull(ARG)) {
 			err_puts("[visit::opn::group] the cluster size is missing");
-			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return c_lbl_fail;
 		}
 

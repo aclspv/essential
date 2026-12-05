@@ -46,7 +46,7 @@ ae2f_ccpure struct aclcur* aclcur_get_lbl_last1(h_aclspv_ctx_t h_ctx) {
 		aclspv_wrd_t i_new = i + p->m_d.m_lbl.m_nop;
 
 		ae2f_ifnezerr_strict(i_new <= i) {
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_TOO_BIG_CUR_LBL);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_IDX_OVERFLOW);
 			return 0;
 		}
 
@@ -346,7 +346,7 @@ aclspv_id_t aclcur_cfg_root(aclspv_id_t c_retty, h_aclspv_ctx_t h_ctx) {
 				&h_ctx->m_cursors
 				, 1
 				, sizeof(aclcur_t)
-				, ACLSPV_COMPILE_ALLOC_FAILED_CURSOR))
+				, ACLSPV_COMPILE_ALLOC_FAILED))
 		return 0;
 	h_ctx->m_num_cursor = 1;
 

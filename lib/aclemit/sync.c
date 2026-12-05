@@ -94,14 +94,14 @@ static aclspv_bool_t s_arg_word(
 
 	if(!EVAL) {
 		err_puts("[aclemit::sync] a barrier argument is not a constant");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	}
 
 	if(clang_EvalResult_getKind(EVAL) != CXEval_Int) {
 		err_puts("[aclemit::sync] a barrier argument is not an integer");
 		clang_EvalResult_dispose(EVAL);
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	}
 
@@ -111,7 +111,7 @@ static aclspv_bool_t s_arg_word(
 	/** a scope / semantics word is one word wide. */
 	if(VAL > 0xFFFFFFFFu) {
 		err_puts("[aclemit::sync] a barrier argument does not fit in a word");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	}
 
@@ -175,7 +175,7 @@ static aclspv_bool_t s_sync_cl(
 		case (unsigned)SpvOpControlBarrier:
 			if(c_words[0] != (aclspv_wrd_t)SpvScopeWorkgroup) {
 				err_puts("[aclemit::sync] an OpenCL work-group barrier needs Workgroup execution scope");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -189,21 +189,21 @@ static aclspv_bool_t s_sync_cl(
 		case (unsigned)SpvOpMemoryNamedBarrier:
 		default:
 			err_puts("[aclemit::sync] this barrier is not available in the OpenCL lane");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 1;
 	}
 
 	if(!c_2) {
 		if(SCOPE != (aclspv_wrd_t)SpvScopeWorkgroup) {
 			err_puts("[aclemit::sync] OpenCL 1.2 needs Workgroup memory scope");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 1;
 		}
 
 		if((SEM & S_SYNC_ORDER_MASK)
 				!= (aclspv_wrd_t)SpvMemorySemanticsSequentiallyConsistentMask) {
 			err_puts("[aclemit::sync] OpenCL 1.2 needs SequentiallyConsistent order");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 1;
 		}
 
@@ -214,13 +214,13 @@ static aclspv_bool_t s_sync_cl(
 			|| (SCOPE == (aclspv_wrd_t)SpvScopeSubgroup
 				&& !aclcfg_ocl_at_least(h_ctx, 2, 1))) {
 		err_puts("[aclemit::sync] invalid OpenCL memory scope");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	}
 
 	if(!s_sync_order_ok(SEM)) {
 		err_puts("[aclemit::sync] invalid OpenCL memory order");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	}
 
@@ -240,7 +240,7 @@ aclspv_bool_t aclemit_sync_barrier(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
 	ae2f_ifezerr(h_ctx) return 1;
 
 	unless((aclspv_cxcurkind_t)clang_getCursorKind(c_cur) == CXCursor_CallExpr) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	}
 
@@ -250,7 +250,7 @@ aclspv_bool_t aclemit_sync_barrier(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
 
 	unless(p_sync) {
 		err_puts("[aclemit::sync] not a barrier call");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	}
 
@@ -277,7 +277,7 @@ aclspv_bool_t aclemit_sync_barrier(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
 					, p_sync->m_name
 					, (unsigned)p_sync->m_narg));
 
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	}
 
@@ -291,7 +291,7 @@ aclspv_bool_t aclemit_sync_barrier(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
 
 		ae2f_ifnezerr_strict(clang_Cursor_isNull(ARG)) {
 			err_puts("[aclemit::sync] a barrier argument is missing");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 1;
 		}
 
@@ -300,7 +300,7 @@ aclspv_bool_t aclemit_sync_barrier(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
 			case ACLEXPR_RET_NOT_THE_CASE:
 			case ACLEXPR_RET_FAILURE:
 				err_puts("[aclemit::sync] the named barrier operand did not evaluate");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 
 			case ACLEXPR_RET_SUCCESS:
@@ -314,14 +314,14 @@ aclspv_bool_t aclemit_sync_barrier(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
 
 			unless(P && P->m_class == ACLTY_NBAR) {
 				err_puts("[aclemit::sync] the operand is not a named barrier");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 		}
 
 		ae2f_ifnezerr_strict(!id) {
 			err_puts("[aclemit::sync] the named barrier has no value");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 1;
 		}
 
@@ -337,7 +337,7 @@ aclspv_bool_t aclemit_sync_barrier(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
 
 		ae2f_ifnezerr_strict(clang_Cursor_isNull(ARG)) {
 			err_puts("[aclemit::sync] a barrier argument is missing");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 1;
 		}
 

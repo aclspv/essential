@@ -419,7 +419,7 @@ aclspv_bool_t aclexpr_carve2_arithmetic_do(
 		/** no SPIR-V arithmetic for this scalar (bf16 without the EXT, fp8):
 		 * a hard error, not a silently dropped operation. */
 		err_puts(("[carve2::arithmetic] no SPIR-V arithmetic for this type"));
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	} else {
 		dbg_prefix(a);
@@ -557,18 +557,40 @@ static int s_ptr_arith(
 
 	/* a pointer times, divides or compares here: not arithmetic on a step. */
 	unless(IS_ADD || IS_SUB) {
-		err_puts("[carve2::arithmetic] a pointer takes `+` and `-` only, and "
-				"only with an integer or another pointer");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_POINTER_ARITHMETIC);
+		const char MSG[] =
+			"[carve2::arithmetic] a pointer takes `+` and `-` only, and "
+			"only with an integer or another pointer";
+
+		if(h_ctx->m_diag)
+			(void)acldiag_push_msg(
+					h_ctx->m_diag
+					, ACLSPV_DIAG_CLASS_REJECT
+					, ACLSPV_DIAG_SEVERITY_ERR
+					, ACLSPV_DIAG_CODE_POINTER_ARITHMETIC
+					, (aclspv_diagelm_idx_t)0xFFFFFFFFu
+					, MSG
+					, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_REJECT);
 		return -1;
 	}
 
 	/** `p - q`: the element distance between two addresses. */
 	if(A_PTR && B_PTR) {
 		unless(IS_SUB) {
-			err_puts("[carve2::arithmetic] two pointers can only be "
-					"SUBTRACTED, and the result is an integer");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_POINTER_ARITHMETIC);
+			const char MSG[] =
+				"[carve2::arithmetic] two pointers can only be "
+				"SUBTRACTED, and the result is an integer";
+
+			if(h_ctx->m_diag)
+				(void)acldiag_push_msg(
+						h_ctx->m_diag
+						, ACLSPV_DIAG_CLASS_REJECT
+						, ACLSPV_DIAG_SEVERITY_ERR
+						, ACLSPV_DIAG_CODE_POINTER_ARITHMETIC
+						, (aclspv_diagelm_idx_t)0xFFFFFFFFu
+						, MSG
+						, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_REJECT);
 			return -1;
 		}
 
@@ -596,9 +618,20 @@ static int s_ptr_arith(
 		/** `n + p` has no add on the pointer side; the step is commutative
 		 * only in c, so both are accepted and read the same way. */
 		unless(A_PTR || IS_ADD || IS_SUB) {
-			err_puts("[carve2::arithmetic] a pointer step takes an integer "
-					"on one side and a pointer on the other");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_POINTER_ARITHMETIC);
+			const char MSG[] =
+				"[carve2::arithmetic] a pointer step takes an integer "
+				"on one side and a pointer on the other";
+
+			if(h_ctx->m_diag)
+				(void)acldiag_push_msg(
+						h_ctx->m_diag
+						, ACLSPV_DIAG_CLASS_REJECT
+						, ACLSPV_DIAG_SEVERITY_ERR
+						, ACLSPV_DIAG_CODE_POINTER_ARITHMETIC
+						, (aclspv_diagelm_idx_t)0xFFFFFFFFu
+						, MSG
+						, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_REJECT);
 			return -1;
 		}
 
@@ -635,11 +668,23 @@ static int s_ptr_arith(
 
 				case ACLEXPR_RET_NOT_THE_CASE:
 				case ACLEXPR_RET_FAILURE:
-				default:
-					err_puts("[carve2::arithmetic] the step operand is not an "
-							"integer this instruction can take");
-					_aclctx_err(h_ctx, ACLSPV_COMPILE_POINTER_ARITHMETIC);
+				default: {
+					const char MSG[] =
+						"[carve2::arithmetic] the step operand is not an "
+						"integer this instruction can take";
+
+					if(h_ctx->m_diag)
+						(void)acldiag_push_msg(
+								h_ctx->m_diag
+								, ACLSPV_DIAG_CLASS_REJECT
+								, ACLSPV_DIAG_SEVERITY_ERR
+								, ACLSPV_DIAG_CODE_POINTER_ARITHMETIC
+								, (aclspv_diagelm_idx_t)0xFFFFFFFFu
+								, MSG
+								, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+					_aclctx_err(h_ctx, ACLSPV_COMPILE_REJECT);
 					return -1;
+				}
 			}
 		}
 

@@ -83,7 +83,7 @@ ae2f_inline_f static struct __ret s_ret_new(
 				&h_ctx->m_type_uniques
 				, h_ctx->m_num_type_uniques + 1
 				, sizeof(aclty_t)
-				, ACLSPV_COMPILE_ALLOC_FAILED_CXTP
+				, ACLSPV_COMPILE_ALLOC_FAILED
 				)) _return(0, 0);
 
 	(void)++h_ctx->m_num_type_uniques;

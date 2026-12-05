@@ -25,37 +25,44 @@
 #define lib_attr_location_h
 
 #include <aclspv.h>
-#include <stdio.h>
 #include <string.h>
+#include <aclscan/scan.h>
+
+struct aclattr_location_t {
+	h_aclspv_ctx_t	m_ctx;
+	aclspv_wrd_t	m_location;
+};
 
 /** 
  * @fn static enum CXChildVisitResult	attr_location(CXCursor h_cur, CXCursor h_parent, aclspv_wrd_t* ae2f_restrict wr_location)
  * */
 static enum CXChildVisitResult	s_attr_location(CXCursor h_cur, CXCursor h_parent, CXClientData ae2f_restrict wr_location) {
-	CXString TEXT;
-	enum CXChildVisitResult RES = CXChildVisit_Break;
-	const char* NEEDLE;
-	unsigned LOCATION;
+	struct aclattr_location_t* ae2f_restrict L = wr_location;
+	CXString		TEXT;
+	const char*		src;
 
-	if(*((aclspv_wrd_t* ae2f_restrict)wr_location) != 0xFFFFFFFF)
+	if(L->m_location != 0xFFFFFFFF)
 		return CXChildVisit_Break;
 
 	unless(h_cur.kind == CXCursor_AnnotateAttr) return CXChildVisit_Recurse;
 	TEXT = clang_getCursorSpelling(h_cur);
+	src = clang_getCString(TEXT);
 
-	unless(NEEDLE = strstr(TEXT.data, "aclspv_location")) {
-		RES = CXChildVisit_Continue;
-		goto LBL_FINI;
+	if(!src) {
+		clang_disposeString(TEXT);
+		return CXChildVisit_Recurse;
 	}
 
+	if(aclscan_tag_u32_at(L->m_ctx, h_cur, src, (aclspv_wrd_t)strlen(src)
+			, "aclspv_location"
+			, (aclspv_wrd_t)(sizeof("aclspv_location") - 1u)
+			, &L->m_location) != ACLSCAN_OK) {
+		clang_disposeString(TEXT);
+		return CXChildVisit_Continue;
+	}
 
-	sscanf(NEEDLE, "aclspv_location ( %u )", &LOCATION);
-
-	*((aclspv_wrd_t* ae2f_restrict)wr_location) = (aclspv_wrd_t)LOCATION;
-
-LBL_FINI:
 	clang_disposeString(TEXT);
-	return RES;
+	return CXChildVisit_Break;
 
 	(void)h_parent;
 }

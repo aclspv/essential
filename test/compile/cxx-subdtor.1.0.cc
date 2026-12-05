@@ -206,7 +206,7 @@ int main(void)
 	}
 
 	r = s_compile(s_noinline, &spv, &n, 0);
-	if(r != ACLSPV_COMPILE_SUBOBJECT_DTOR_NOT_INLINE) { fprintf(stderr,"non-inline subdtor not rejected: %d\n",(int)r); free(spv); return EXIT_FAILURE; }
+	if(!aclspv_compile_is_abort(r)) { fprintf(stderr,"non-inline subdtor not rejected: %d\n",(int)r); free(spv); return EXIT_FAILURE; }
 	printf("non-inline subdtor rejected: %d\n",(int)r);
 	free(spv);
 

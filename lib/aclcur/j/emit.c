@@ -38,7 +38,7 @@ aclspv_compile_t EMIT_aclcur_jmp(h_aclcur_t h, h_aclspv_ctx_t h_ctx) {
 				, SpvOpBranch
 				, h->m_d.m_j.m_lbl
 				))
-		return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+		return ACLSPV_COMPILE_ALLOC_FAILED;
 
 #if	__ACLSPV_CHECK_EXTRA
 	{

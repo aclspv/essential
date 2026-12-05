@@ -33,6 +33,7 @@
 #include <aclutil/emitx.h>
 #include <aclcfg/vk.h>
 #include <aclctx/extension.h>
+#include <acldiag/loc.h>
 
 #include <util/log.h>
 
@@ -405,17 +406,18 @@ static aclspv_bool_t s_img_vendor_req(
 		h_aclspv_ctx_t			h_ctx
 		) {
 	unless(aclspv_chck_extension_from_ctx(h_ctx, c_ext)) {
-		err_prefix();
-		err_call((void), fprintf(stderr
-					, "[carve::opn::img] the vendor extension %s was not declared\n"
-					, c_ext));
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_EXTENSION);
+		acldiag_configcat(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
+				, "[carve::opn::img] the vendor extension was not declared: "
+				, c_ext);
 		return 1;
 	}
 
 	unless(aclspv_chck_capability_from_ctx(h_ctx, c_cap)) {
-		err_puts("[carve::opn::img] a vendor capability was not declared");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_CAPABILITY);
+		const char MSG[] =
+			"[carve::opn::img] a vendor capability was not declared";
+
+		acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
+				, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 		return 1;
 	}
 
@@ -457,8 +459,11 @@ static aclspv_bool_t s_img_vendor_caps(
 		case (aclspv_wrd_t)SpvOpImageGatherQCOM:
 			unless(aclspv_chck_extension_from_ctx(
 						h_ctx, "SPV_QCOM_image_processing3")) {
-				err_puts("[carve::opn::img] SPV_QCOM_image_processing3 was not declared");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_EXTENSION);
+				const char MSG[] =
+					"[carve::opn::img] SPV_QCOM_image_processing3 was not declared";
+
+				acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
+						, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 				return 1;
 			}
 
@@ -466,8 +471,11 @@ static aclspv_bool_t s_img_vendor_caps(
 						h_ctx, SpvCapabilityImageGatherLinearQCOM)
 					|| aclspv_chck_capability_from_ctx(
 						h_ctx, SpvCapabilityImageGatherExtendedModesQCOM)) {
-				err_puts("[carve::opn::img] a QCOM gather capability was not declared");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_CAPABILITY);
+				const char MSG[] =
+					"[carve::opn::img] a QCOM gather capability was not declared";
+
+				acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
+						, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 				return 1;
 			}
 
@@ -516,7 +524,7 @@ static aclspv_bool_t s_img_vendor_caps(
 
 		default:
 			err_puts("[carve::opn::img] unknown vendor image instruction");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 1;
 	}
 }
@@ -698,7 +706,7 @@ static aclspv_bool_t s_img_caps(
 	p0 = aclty_find(c_ty0, h_ctx);
 	ae2f_ifezerr(p0) {
 		err_puts("[carve::opn::img] the first operand has no type");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	}
 
@@ -707,7 +715,7 @@ static aclspv_bool_t s_img_caps(
 
 		ae2f_ifezerr(pimg) {
 			err_puts("[carve::opn::img] the sampled image has no image type");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 1;
 		}
 	} else {
@@ -716,7 +724,7 @@ static aclspv_bool_t s_img_caps(
 
 	unless(pimg->m_class == ACLTY_IMG) {
 		err_puts("[carve::opn::img] the first operand is not an image or sampled image");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	}
 
@@ -746,7 +754,7 @@ static aclspv_bool_t s_img_caps(
 		case (aclspv_wrd_t)SpvOpImageSparseDrefGather:
 			unless(p0->m_class == ACLTY_SAMPLED_IMG) {
 				err_puts("[carve::opn::img] a sampling instruction needs a sampled image");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -760,13 +768,13 @@ static aclspv_bool_t s_img_caps(
 		case (aclspv_wrd_t)SpvOpImageSparseFetch:
 			unless(p0->m_class == ACLTY_IMG) {
 				err_puts("[carve::opn::img] OpImageFetch needs an image");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
 			unless(sampled == 1) {
 				err_puts("[carve::opn::img] OpImageFetch needs a sampled image type");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -776,13 +784,13 @@ static aclspv_bool_t s_img_caps(
 		case (aclspv_wrd_t)SpvOpImageSparseRead:
 			unless(p0->m_class == ACLTY_IMG) {
 				err_puts("[carve::opn::img] OpImageRead needs an image");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
 			unless(sampled == 0 || sampled == 2) {
 				err_puts("[carve::opn::img] OpImageRead needs a storage image type");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -798,13 +806,13 @@ static aclspv_bool_t s_img_caps(
 		case (aclspv_wrd_t)SpvOpImageWrite:
 			unless(p0->m_class == ACLTY_IMG) {
 				err_puts("[carve::opn::img] OpImageWrite needs an image");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
 			unless(sampled == 0 || sampled == 2) {
 				err_puts("[carve::opn::img] OpImageWrite needs a storage image type");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -820,7 +828,7 @@ static aclspv_bool_t s_img_caps(
 		case (aclspv_wrd_t)SpvOpImageQueryLod:
 			unless(p0->m_class == ACLTY_SAMPLED_IMG) {
 				err_puts("[carve::opn::img] OpImageQueryLod needs a sampled image");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -836,7 +844,7 @@ static aclspv_bool_t s_img_caps(
 		case (aclspv_wrd_t)SpvOpImageQuerySamples:
 			unless(p0->m_class == ACLTY_IMG) {
 				err_puts("[carve::opn::img] an image query needs an image");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -850,15 +858,18 @@ static aclspv_bool_t s_img_caps(
 		case (aclspv_wrd_t)SpvOpImageQueryOrder:
 			unless(p0->m_class == ACLTY_IMG) {
 				err_puts("[carve::opn::img] an image format query needs an image");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
 			unless(aclspv_chck_capability_from_ctx(
 						h_ctx, SpvCapabilityKernel)) {
-				err_puts("[carve::opn::img] OpImageQueryFormat/Order "
-						"needs the Kernel capability");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_NOIMPL_CAPABILITY);
+				const char MSG[] =
+					"[carve::opn::img] OpImageQueryFormat/Order "
+					"needs the Kernel capability";
+
+				acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
+						, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 				return 1;
 			}
 
@@ -867,13 +878,13 @@ static aclspv_bool_t s_img_caps(
 		case (aclspv_wrd_t)SpvOpColorAttachmentReadEXT:
 			unless(p0->m_class == ACLTY_IMG) {
 				err_puts("[carve::opn::img] OpColorAttachmentReadEXT needs an image");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
 			unless(p0->m_info.m_img.m_dim == 4173) {
 				err_puts("[carve::opn::img] a color attachment read needs Dim=TileImageDataEXT");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -890,7 +901,7 @@ static aclspv_bool_t s_img_caps(
 		case (aclspv_wrd_t)SpvOpSampledImage:
 			unless(p0->m_class == ACLTY_IMG) {
 				err_puts("[carve::opn::img] OpSampledImage needs an image");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -899,7 +910,7 @@ static aclspv_bool_t s_img_caps(
 		case (aclspv_wrd_t)SpvOpImage:
 			unless(p0->m_class == ACLTY_SAMPLED_IMG) {
 				err_puts("[carve::opn::img] OpImage needs a sampled image");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -908,7 +919,7 @@ static aclspv_bool_t s_img_caps(
 		case (aclspv_wrd_t)SpvOpImageTexelPointer:
 			unless(p0->m_class == ACLTY_IMG) {
 				err_puts("[carve::opn::img] OpImageTexelPointer needs an image");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
 			}
 
@@ -916,7 +927,7 @@ static aclspv_bool_t s_img_caps(
 
 		default:
 			err_puts("[carve::opn::img] unknown image instruction");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 1;
 	}
 
@@ -953,13 +964,13 @@ static aclspv_bool_t s_img_sparse_result_ok(
 
 	unless(p && p->m_class == ACLTY_STRUCT) {
 		err_puts("[carve::opn::img] a sparse result must be a struct");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	}
 
 	unless(p->m_info.m_struct.m_num_mbr == 2) {
 		err_puts("[carve::opn::img] a sparse result needs exactly two members");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	}
 
@@ -967,7 +978,7 @@ static aclspv_bool_t s_img_sparse_result_ok(
 
 	unless(m0 && m0->m_info.m_struct_mbr.m_id_mbr == ACLSPV_ID_U32) {
 		err_puts("[carve::opn::img] the sparse residency member must be u32");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
 	}
 
@@ -1008,7 +1019,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 
 	ae2f_ifnezerr_strict(N_FIXED == S_IMG_NONE) {
 		err_puts("[carve::opn::img] unknown image instruction");
-		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -1023,7 +1034,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 
 		if(CTX->m_count.m_memmodel) {
 			err_puts("[carve::opn::img] the NV addressing mode is already declared");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
@@ -1033,7 +1044,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 					, SpvOpSamplerImageAddressingModeNV
 					, WIDTH)) {
 			err_puts("[carve::opn::img] the NV addressing mode could not be emitted");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
@@ -1050,7 +1061,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 
 	unless(NUM_VAL >= N_FIXED) {
 		err_puts("[carve::opn::img] malformed operand count");
-		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -1078,7 +1089,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 
 		unless(p_base && p_base->m_class == ACLTY_UNTYPED_PTR) {
 			err_puts("[carve::opn::img] an untyped chain needs an untyped pointer base");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
@@ -1098,7 +1109,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 
 		ae2f_ifezerr(BASE_DT) {
 			err_puts("[carve::opn::img] an untyped chain base has no data type");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
@@ -1106,7 +1117,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 
 		ae2f_ifezerr(p_dt) {
 			err_puts("[carve::opn::img] an untyped chain base type is missing");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
@@ -1132,7 +1143,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 
 					unless(m) {
 						err_puts("[carve::opn::img] an untyped struct chain needs a constant member index");
-						_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+						_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 						return ACLEXPR_CARVE_NO;
 					}
 
@@ -1155,7 +1166,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 			case ACLTY_SAMPLED_IMG:
 			default:
 				err_puts("[carve::opn::img] an untyped chain base is not indexable");
-				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 		}
 
@@ -1164,7 +1175,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 
 		ae2f_ifezerr(TY_ACTUAL) {
 			err_puts("[carve::opn::img] an untyped chain result type could not be made");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
@@ -1180,13 +1191,13 @@ aclspv_bool_t aclexpr_carve_opn_img(
 					|| p_dt->m_class == ACLTY_STRUCT
 					|| p_dt->m_class == ACLTY_VEC) {
 				err_puts("[carve::opn::img] a ptr access chain bases on an aggregate");
-				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 
 			unless(!SZ.m_id && SZ.m_lit.m_wrd) {
 				err_puts("[carve::opn::img] a ptr access chain needs a literal ArrayStride");
-				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 
@@ -1196,7 +1207,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 			 * revisit when the toolchain supports the combination. */
 			if(OP == SpvOpUntypedInBoundsPtrAccessChainKHR) {
 				err_puts("[carve::opn::img] the in-bounds untyped ptr chain is not supported");
-				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 
@@ -1208,7 +1219,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 						, (aclspv_wrd_t)SpvDecorationArrayStride, &OLD)
 					&& OLD != SZ.m_lit.m_wrd) {
 				err_puts("[carve::opn::img] one untyped pointer type already has another stride");
-				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 
@@ -1220,7 +1231,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 							, TY_ACTUAL
 							, SpvDecorationArrayStride
 							, SZ.m_lit.m_wrd)) {
-					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 					return ACLEXPR_CARVE_NO;
 				}
 			}
@@ -1258,12 +1269,12 @@ aclspv_bool_t aclexpr_carve_opn_img(
 		ae2f_ifezerr(ID = aclcur_cfg_img(
 					OP, TY_ACTUAL, OUT, n, IS_VAL, CTX)) {
 			err_puts("[carve::opn::img] the untyped chain instruction failed");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
 		if(aclctx_untyped_dt_set(CTX, ID, RES_DT)) {
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
@@ -1286,7 +1297,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 		ae2f_ifnezerr_strict(EXPECT == S_IMG_NONE
 				|| EXPECT != N_OPT) {
 			err_puts("[carve::opn::img] malformed ImageOperands operand count");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 	} else if(N_OPT) {
@@ -1294,7 +1305,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 		 * of an ImageOperands mask. */
 		unless(s_img_has_opt_sample(OP) && N_OPT == 1u) {
 			err_puts("[carve::opn::img] the instruction takes no ImageOperands");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 	}
@@ -1314,13 +1325,13 @@ aclspv_bool_t aclexpr_carve_opn_img(
 	else if(OP == SpvOpImageSparseTexelsResident) {
 		unless(TY0 == ACLSPV_ID_U32) {
 			err_puts("[carve::opn::img] TexelsResident needs a u32 residency code");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
 		unless(TY_RES == ACLSPV_ID_BOOL) {
 			err_puts("[carve::opn::img] TexelsResident returns bool");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 	} else if(OP == SpvOpUntypedImageTexelPointerEXT) {
@@ -1328,7 +1339,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 
 		unless(p0 && p0->m_class == ACLTY_UNTYPED_PTR) {
 			err_puts("[carve::opn::img] the first operand is not an untyped pointer");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 	} else {
@@ -1336,20 +1347,20 @@ aclspv_bool_t aclexpr_carve_opn_img(
 
 		ae2f_ifezerr(p0) {
 			err_puts("[carve::opn::img] the first operand has no type");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
 		if(s_img_op0_sampled(OP)) {
 			unless(p0->m_class == ACLTY_SAMPLED_IMG) {
 				err_puts("[carve::opn::img] the first operand is not a sampled image");
-				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 		} else {
 			unless(p0->m_class == ACLTY_IMG) {
 				err_puts("[carve::opn::img] the first operand is not an image");
-				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 		}
@@ -1364,14 +1375,14 @@ aclspv_bool_t aclexpr_carve_opn_img(
 
 		unless(p_smp && p_smp->m_class == ACLTY_SAMPLER) {
 			err_puts("[carve::opn::img] the second operand is not a sampler");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
 		unless(p_res && p_res->m_class == ACLTY_SAMPLED_IMG
 				&& p_res->m_info.m_sampled_img.m_img == TY0) {
 			err_puts("[carve::opn::img] the sampled-image result does not wrap the image");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 	}
@@ -1381,28 +1392,28 @@ aclspv_bool_t aclexpr_carve_opn_img(
 
 		unless(p_si && p_si->m_class == ACLTY_SAMPLED_IMG) {
 			err_puts("[carve::opn::img] OpImage needs a sampled image");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
 		unless(p_res && p_res->m_class == ACLTY_IMG
 				&& p_res->m_type_id == p_si->m_info.m_sampled_img.m_img) {
 			err_puts("[carve::opn::img] the image result does not match the sampled image");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 	}
 	else if(IS_WRITE) {
 		unless(!TY_RES) {
 			err_puts("[carve::opn::img] OpImageWrite has no result type");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 	}
 	else {
 		ae2f_ifezerr(TY_RES) {
 			err_puts("[carve::opn::img] no result type");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 	}
@@ -1438,7 +1449,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 						, SpvOpDecorate
 						, P
 						, SpvDecorationWeightTextureQCOM)) {
-				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 		}
@@ -1454,7 +1465,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 
 			ae2f_ifezerr(p_texel) {
 				err_puts("[carve::opn::img] the texel pointer image has no type");
-				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 
@@ -1468,7 +1479,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 
 			ae2f_ifezerr(IMG_PTR) {
 				err_puts("[carve::opn::img] a texel pointer needs an image variable");
-				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 		} else {
@@ -1492,7 +1503,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 
 			ae2f_ifezerr(TEXEL_IMG) {
 				err_puts("[carve::opn::img] the untyped texel pointer has no image type");
-				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 
@@ -1502,7 +1513,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 
 				unless(p_img && p_img->m_class == ACLTY_IMG) {
 					err_puts("[carve::opn::img] the untyped texel pointer data type is not an image");
-					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 					return ACLEXPR_CARVE_NO;
 				}
 			}
@@ -1517,7 +1528,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 
 		ae2f_ifezerr(TY_ACTUAL) {
 			err_puts("[carve::opn::img] the texel pointer type could not be made");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 	}
@@ -1531,7 +1542,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 		unless(p_res && p_res->m_class == ACLTY_SAMPLED_IMG
 				&& p_res->m_info.m_sampled_img.m_vme) {
 			err_puts("[carve::opn::img] OpVmeImageINTEL needs a VME image result");
-			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
@@ -1589,7 +1600,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 				, IS_VAL
 				, CTX)) {
 		err_puts("[carve::opn::img] the image instruction failed");
-		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 

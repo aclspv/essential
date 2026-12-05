@@ -18,6 +18,7 @@
 
 #include "./load.h"
 #include <aclctx/err.h>
+#include <acldiag/loc.h>
 #include "./util.h"
 
 #include "./lbl.h"
@@ -868,7 +869,7 @@ static aclspv_id_t	s_load_without_phi(
 		 *   nothing else distinguishes it here — the TRACKED flag, m_val and
 		 *   the resolver's answer are bit-identical to an unassigned local's.
 		 *   args.c cannot produce a Function-storage parameter at all (it
-		 *   reaches default: -> ACLSPV_COMPILE_STORAGE_CLASS_UNDEFINED),
+		 *   reaches default: -> ACLSPV_DIAG_CODE_STORAGE_CLASS_UNDEFINED),
 		 *   while vardecl always passes Function, so this closes the class
 		 *   rather than the individual cases. That invariant is
 		 *   undocumented and load-bearing; keep it.
@@ -899,9 +900,12 @@ static aclspv_id_t	s_load_without_phi(
 				&&	!(P_TY && P_TY->m_class == ACLTY_ARR)
 				&&	!s_reg_ever_stored(c_reg, h_ctx)
 				) {
-				err_puts("[aclcur::load] a variable is read before it "
-						"is assigned, and no value reaches this branch");
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNASSIGNED_VALUE);
+				const char MSG[] =
+					"[aclcur::load] a variable is read before it "
+					"is assigned, and no value reaches this branch";
+
+				acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_UNASSIGNED_VALUE
+						, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 				return 0;
 			}
 		}

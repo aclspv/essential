@@ -55,7 +55,7 @@ ae2f_unused static aclspv_bool_t aclctx_untyped_dt_set(
 				&h_ctx->m_untyped_dt
 				, h_ctx->m_num_untyped_dt + 1
 				, sizeof(*p)
-				, ACLSPV_COMPILE_ALLOC_FAILED_VEC))
+				, ACLSPV_COMPILE_ALLOC_FAILED))
 		return 1;
 
 	p = (struct s_aclctx_untyped_dt* ae2f_restrict)

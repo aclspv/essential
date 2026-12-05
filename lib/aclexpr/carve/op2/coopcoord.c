@@ -49,14 +49,14 @@ aclspv_bool_t aclexpr_carve2_coopcoord(
 
 	unless(P_MAT && P_MAT->m_class == ACLTY_MAT && P_MAT->m_info.m_mat.m_coop) {
 		err_puts("[carve2::coopcoord] the operand is not a cooperative matrix");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
 	/** the result: a vector of TWO 32-bit integers. */
 	unless(P_RES && P_RES->m_class == ACLTY_VEC) {
 		err_puts("[carve2::coopcoord] the declared result is not a vector");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -68,7 +68,7 @@ aclspv_bool_t aclexpr_carve2_coopcoord(
 				&& aclty_is_sclr_int(V.m_ty_elm)
 				&& aclty_get_sclr_width(V.m_ty_elm) == 32) {
 			err_puts("[carve2::coopcoord] the result is not a two-component 32-bit integer vector");
-			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 	}
@@ -76,7 +76,7 @@ aclspv_bool_t aclexpr_carve2_coopcoord(
 	/** the index: one 32-bit integer. */
 	unless(aclty_is_sclr_int(TY_IDX) && aclty_get_sclr_width(TY_IDX) == 32) {
 		err_puts("[carve2::coopcoord] the index is not a 32-bit integer");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 

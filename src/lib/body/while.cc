@@ -20,6 +20,7 @@
 #define aclemit_body_while_cc
 
 #include <aclutil/emitx.h>
+#include <acldiag/loc.h>
 #include <aclctx/err.h>
 #include <util/visitfromroot.h>
 
@@ -46,6 +47,7 @@ ae2f_MAC((L, )) aclemit_body_while(CXCursor h_cur, aclemit_body_t& rdwr_body) { 
 	aclspv_wrd_t			L$$LOOPCTL	= SpvLoopControlMaskNone;
 	aclspv_wrd_t			L$$LOOPCND	= 0;
 	aclspv_wrd_t			L$$WEIGHTS[2]	= {0, 0};
+	struct aclattr_bratio_t	L$$BRATIO;
 
 	/** loop-scope frame: saved before the body, restored after it. */
 	aclspv_bool_t			L$$FNRET_BODY	= 0;
@@ -67,10 +69,12 @@ ae2f_MAC((L, )) aclemit_body_while(CXCursor h_cur, aclemit_body_t& rdwr_body) { 
 			, &L$$GETKINDER
 			);
 
+	L$$BRATIO.m_ctx = (rdwr_body).m_ctx;
+	L$$BRATIO.m_ratio = &L$$WEIGHTS[0];
 	aclutil_visitfromroot(
 			L$$GETKINDER.m_cursor[1]
 			, s_aclattr_bratio
-			, &L$$WEIGHTS[0]
+			, &L$$BRATIO
 			);
 
 	if(ae2f_expected_not_strict(((~L$$GETKINDER.m_num_grepped) >> 1) & 1)) {
@@ -78,7 +82,10 @@ ae2f_MAC((L, )) aclemit_body_while(CXCursor h_cur, aclemit_body_t& rdwr_body) { 
 		dbg_call((void), fprintf(stderr, "LACKCOMPONENTS: %u %u\n"
 					, L$$GETKINDER.m_num_grepped
 					, (((~L$$GETKINDER.m_num_grepped) >> 1) & 1)));
-		_aclctx_err((rdwr_body).m_ctx, ACLSPV_COMPILE_WHILE_LACK_COMPONENTS);
+		acldiag_reject((rdwr_body).m_ctx, ACLSPV_DIAG_CODE_WHILE_LACK_COMPONENTS
+				, "a while statement must have a condition and a body"
+				, (aclspv_wrd_t)(sizeof(
+						"a while statement must have a condition and a body") - 1u));
 		break;
 	}
 
@@ -251,7 +258,7 @@ ae2f_MAC((L, )) aclemit_body_while(CXCursor h_cur, aclemit_body_t& rdwr_body) { 
 
 	ae2f_unreachable();
 	L$$ERR:
-		_aclctx_err((rdwr_body).m_ctx, ACLSPV_COMPILE_UNHANDLED_WHILE);
+		_aclctx_err((rdwr_body).m_ctx, ACLSPV_COMPILE_UNHANDLED);
 
 	/**
 	 * while(c) { ... }

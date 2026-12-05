@@ -29,6 +29,7 @@
 #include <aclutil/emitx.h>
 #include <aclctx/id.h>
 #include <aclcfg/ptr.h>
+#include <acldiag/loc.h>
 #include <ae2f/Cxx/Constexpr.h>
 
 /** OpAccessChain index-chain depth cap (fixed-size accumulator). */
@@ -301,7 +302,7 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 							"PHYSICAL addressing model defines. this context is "
 							"LOGICAL: index a buffer whose pointee is an array "
 							"or a struct");
-					_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+					_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 					return 0;
 				}
 
@@ -312,11 +313,14 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 						= aclty_getsize(id_ptee, h_ctx);
 
 					unless(!SZ.m_id && SZ.m_lit.m_wrd) {
-						err_puts("[aclcur::regview] this pointer steps by a size "
-								"only specialization knows, so no ArrayStride "
-								"can be derived for its type");
-						_aclctx_err(h_ctx
-								, ACLSPV_COMPILE_PHYSICAL_PTR_ARITH_UNSUPPORTED);
+						const char MSG[] =
+							"[aclcur::regview] this pointer steps by a size "
+							"only specialization knows, so no ArrayStride "
+							"can be derived for its type";
+
+						acldiag_config(h_ctx
+								, ACLSPV_DIAG_CODE_PHYSICAL_PTR_ARITH_UNSUPPORTED
+								, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 						return 0;
 					}
 				}
@@ -329,11 +333,14 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 						== (aclspv_wrd_t)SpvAddressingModelPhysicalStorageBuffer64
 						&& storage
 							!= (aclspv_wrd_t)SpvStorageClassPhysicalStorageBuffer) {
-					err_puts("[aclcur::regview] under PhysicalStorageBuffer64 only "
-							"a PhysicalStorageBuffer pointer can be stepped: this "
-							"one names another storage class");
-					_aclctx_err(h_ctx
-							, ACLSPV_COMPILE_PHYSICAL_PTR_ARITH_UNSUPPORTED);
+					const char MSG[] =
+						"[aclcur::regview] under PhysicalStorageBuffer64 only "
+						"a PhysicalStorageBuffer pointer can be stepped: this "
+						"one names another storage class";
+
+					acldiag_config(h_ctx
+							, ACLSPV_DIAG_CODE_PHYSICAL_PTR_ARITH_UNSUPPORTED
+							, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 					return 0;
 				}
 
@@ -475,10 +482,10 @@ static aclspv_compile_t	s_regview_chain(
 			return ACLSPV_COMPILE_UNHANDLED;
 
 		ae2f_ifezerr(TY_ELEM)
-			return ACLSPV_COMPILE_ALLOC_FAILED_ID;
+			return ACLSPV_COMPILE_ALLOC_FAILED;
 
 		ae2f_ifezerr(id_nxt = aclctx_newid(h_ctx))
-			return ACLSPV_COMPILE_ALLOC_FAILED_ID;
+			return ACLSPV_COMPILE_ALLOC_FAILED;
 
 		ae2f_ifezerr(h_ctx->m_count.m_fnimpl = aclutil_emitx_5(
 					&h_ctx->m_section.m_fnimpl
@@ -488,7 +495,7 @@ static aclspv_compile_t	s_regview_chain(
 					, id_nxt
 					, id_base
 					, idxs[J]
-					)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+					)) return ACLSPV_COMPILE_ALLOC_FAILED;
 
 		id_base	= id_nxt;
 	}

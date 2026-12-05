@@ -52,7 +52,11 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_dump_ctx_output1(
 
 	ae2f_ifezerr(h_ctx)		return ACLSPV_COMPILE_PRM_INVAL_NIL;
 	ae2f_ifezerr(rdwr_count_ret)	return ACLSPV_COMPILE_PRM_INVAL_NIL;
-	aclctx_err_check(h_ctx) return h_ctx->m_err;
+
+	ae2f_ifnezerr_strict(h_ctx->m_err != ACLSPV_COMPILE_OK) {
+		*rdwr_count_ret = 0;
+		return h_ctx->m_err;
+	}
 
 	NUM_RET = s_dump_num_wrd(h_ctx);
 
@@ -141,9 +145,12 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_dump_ctx_output(
 	aclspv_wrd_t* ae2f_restrict	RET;
 
 	if(r_count)		*r_count = 0;
+	ae2f_ifezerr(h_ctx)	return ACLSPV_COMPILE_PRM_INVAL_NIL;
 
-	ae2f_ifezerr(h_ctx)		return ACLSPV_COMPILE_PRM_INVAL_NIL;
-	aclctx_err_check(h_ctx) return h_ctx->m_err;
+	ae2f_ifnezerr_strict(h_ctx->m_err != ACLSPV_COMPILE_OK) {
+		if(ret) *ret = 0;
+		return h_ctx->m_err;
+	}
 
 	NUM_RET = s_dump_num_wrd(h_ctx);
 
@@ -151,7 +158,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_dump_ctx_output(
 	unless(ret)		return ACLSPV_COMPILE_OK;
 
 	*ret = RET = malloc(aclutil_count_to_sz(NUM_RET));
-	ae2f_ifezerr(RET)	return ACLSPV_COMPILE_ALLOC_FAILED_ASM;
+	ae2f_ifezerr(RET)	return ACLSPV_COMPILE_ALLOC_FAILED;
 
 	return aclspv_dump_ctx_output1(h_ctx, &NUM_RET, RET);
 }

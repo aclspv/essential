@@ -27,7 +27,7 @@
  * constant can only be checked against ITSELF:
  *
  *   - two DIFFERENT constants have unknown values, so a "must be equal" rule
- *     cannot be checked → `ACLSPV_COMPILE_COOP_SPECID_UNKNOWN`, unless
+ *     cannot be checked → `ACLSPV_DIAG_CODE_COOP_SPECID_UNKNOWN`, unless
  *     `ACLSPV_CTX_FLAG0_MAT_COOP_ALLOW_SPECID_DIFFERENT` says the caller owns
  *     it.
  *   - ONE constant on both sides cannot DIFFER whatever it specializes to, so a
@@ -110,7 +110,7 @@ static aclspv_compile_t s_build(const char* const* c_kernel, unsigned c_n) {
 
 	if(aclspv_init_ctx(&CTX, &usrcfg)) {
 		fputs("[matrix-coop-specid-fail] init failed\n", stderr);
-		return ACLSPV_COMPILE_CXTP_ZERO;
+		return ACLSPV_COMPILE_PRM_INVAL_NIL;
 	}
 
 	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
@@ -131,7 +131,7 @@ int main(void) {
 	RET = s_build(K_SCOPE, (unsigned)(sizeof(K_SCOPE) / sizeof(K_SCOPE[0])));
 	printf("aclspv_compile different specids: %d\n", (int)RET);
 
-	if(RET != ACLSPV_COMPILE_COOP_SPECID_UNKNOWN) {
+	if(RET != ACLSPV_COMPILE_UNHANDLED) {
 		fputs("[matrix-coop-specid-fail] a pair of unknown scopes was not reported\n", stderr);
 		return EXIT_FAILURE;
 	}

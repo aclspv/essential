@@ -19,11 +19,14 @@
 #include "./cfg.h"
 
 #include <aclctx/err.h>
+#include <aclscan/scan.h>
 
 #include <aclattr/wrkgroup.h>
 #include <aclattr/execmodel.h>
 
 #include <aclspv.h>
+#include <aclspv/diag.h>
+#include <acldiag/loc.h>
 #include <aclmem.h>
 #include <aclval/spec.h>
 
@@ -49,104 +52,67 @@ typedef struct {
 static enum CXChildVisitResult s_execmode(CXCursor c, ae2f_unused CXCursor u0, CXClientData h) {
 	s_execmode_t* ae2f_restrict p = h;
 	CXString attr;
-	const char* ndl;
 
 	aclspv_wrd_t	execmode;
 	aclspv_wrd_t	num_operands;
 	aclspv_wrd_t	buf[3 + 3] = {0, };
 	aclspv_bool_t	is_spec[3] = {0, };
 	aclspv_bool_t	needs_id = 0;
+	const char*	src;
+	aclspv_wrd2_t	OP;
+	aclspv_wrd2_t	V[3];
+	char		F[3];
+	aclspv_wrd_t	k;
+	aclscan_result_t	R;
 
 	if(c.kind != CXCursor_AnnotateAttr)
 		return CXChildVisit_Continue;
 
 	attr = clang_getCursorSpelling(c);
 
-	if((ndl = strstr(attr.data, "aclspv_execmode0"))) {
-		unsigned long opcode;
-		sscanf(ndl
-				, "aclspv_execmode0 ( %lu ) "
-				, &opcode
-				);
+	src = clang_getCString(attr);
 
-		num_operands = 0;
-		execmode = (aclspv_wrd_t)opcode;
+	if(!src) goto END;
+
+	R = aclscan_tag_u64_marked_n_at(p->m_ctx, c, src, (aclspv_wrd_t)strlen(src)
+				, "aclspv_execmode0"
+				, (aclspv_wrd_t)(sizeof("aclspv_execmode0") - 1u)
+				, &OP, V, F, (aclspv_wrd_t)0);
+	if(R == ACLSCAN_OK) num_operands = 0;
+
+	if(R == ACLSCAN_NOMATCH) {
+		R = aclscan_tag_u64_marked_n_at(p->m_ctx, c, src, (aclspv_wrd_t)strlen(src)
+				, "aclspv_execmode1"
+				, (aclspv_wrd_t)(sizeof("aclspv_execmode1") - 1u)
+				, &OP, V, F, (aclspv_wrd_t)1);
+		if(R == ACLSCAN_OK) num_operands = 1;
 	}
 
-	else if((ndl = strstr(attr.data, "aclspv_execmode1"))) {
-		unsigned long opcode;
-		unsigned long o0;
-		char b0;
-
-		sscanf(ndl
-				, "aclspv_execmode1 ( %lu , %c%lu ) "
-				, &opcode
-				, &b0
-				, &o0
-				);
-
-		num_operands = 1;
-		execmode = (aclspv_wrd_t)opcode;
-
-		buf[3 + 0] = (aclspv_wrd_t)o0;
-		is_spec[0] = b0 == '&';
+	if(R == ACLSCAN_NOMATCH) {
+		R = aclscan_tag_u64_marked_n_at(p->m_ctx, c, src, (aclspv_wrd_t)strlen(src)
+				, "aclspv_execmode2"
+				, (aclspv_wrd_t)(sizeof("aclspv_execmode2") - 1u)
+				, &OP, V, F, (aclspv_wrd_t)2);
+		if(R == ACLSCAN_OK) num_operands = 2;
 	}
 
-	else if((ndl = strstr(attr.data, "aclspv_execmode2"))) {
-		unsigned long opcode;
-		unsigned long o0;
-		unsigned long o1;
-		char b0;
-		char b1;
-
-		sscanf(ndl
-				, "aclspv_execmode2 ( %lu , %c%lu , %c%lu ) "
-				, &opcode
-				, &b0
-				, &o0
-				, &b1
-				, &o1
-				);
-
-		num_operands = 2;
-		execmode = (aclspv_wrd_t)opcode;
-
-		buf[3 + 0] = (aclspv_wrd_t)o0;
-		buf[3 + 1] = (aclspv_wrd_t)o1;
-
-		is_spec[0] = b0 == '&';
-		is_spec[1] = b1 == '&';
+	if(R == ACLSCAN_NOMATCH) {
+		R = aclscan_tag_u64_marked_n_at(p->m_ctx, c, src, (aclspv_wrd_t)strlen(src)
+				, "aclspv_execmode3"
+				, (aclspv_wrd_t)(sizeof("aclspv_execmode3") - 1u)
+				, &OP, V, F, (aclspv_wrd_t)3);
+		if(R == ACLSCAN_OK) num_operands = 3;
 	}
 
-	else if((ndl = strstr(attr.data, "aclspv_execmode3"))) {
-		unsigned long opcode;
-		unsigned long o0;
-		unsigned long o1;
-		unsigned long o2;
-		char b0;
-		char b1;
-		char b2;
+	if(R != ACLSCAN_OK)
+		goto END;
 
-		if(sscanf(ndl
-				, "aclspv_execmode3 ( %lu , %c%lu , %c%lu , %c%lu ) "
-				, &opcode
-				, &b0, &o0
-				, &b1, &o1
-				, &b2, &o2
-				) != 7)
-			goto END;
+	execmode = (aclspv_wrd_t)OP;
 
-		num_operands = 3;
-		execmode = (aclspv_wrd_t)opcode;
-
-		buf[3 + 0] = (aclspv_wrd_t)o0;
-		buf[3 + 1] = (aclspv_wrd_t)o1;
-		buf[3 + 2] = (aclspv_wrd_t)o2;
-
-		is_spec[0] = b0 == '&';
-		is_spec[1] = b1 == '&';
-		is_spec[2] = b2 == '&';
-	} else goto END;
+	for(k = 0; k < num_operands; ++k) {
+		buf[3 + k] = (aclspv_wrd_t)V[k];
+		is_spec[k] = F[k] == '&';
+	}
 
 	dbg_puts("s_execmode\n");
 
@@ -169,10 +135,19 @@ static enum CXChildVisitResult s_execmode(CXCursor c, ae2f_unused CXCursor u0, C
 	buf[2] = execmode;
 
 	ae2f_ifnezerr(needs_id && p->m_ctx->m_usrcfg.m_ver_spv < aclspv_ver_spv(1, 2)) {
-		/** a capability diagnostic, not an invariant: report it and stop. */
-		if(!p->m_ctx->m_err)
-			_aclctx_err(p->m_ctx, ACLSPV_COMPILE_NOIMPL_V_WRKGROUP_SIZE);
-		err_puts("execution mode id is for spirv 1.2");
+		/** a configuration diagnostic: the detail goes to the record and
+		 * only the status stops this entry point. */
+		if(p->m_ctx->m_diag)
+			(void)acldiag_push_cursor(
+					p->m_ctx->m_diag
+					, c
+					, ACLSPV_DIAG_CLASS_CONFIG
+					, ACLSPV_DIAG_SEVERITY_ERR
+					, ACLSPV_DIAG_CODE_NOIMPL_V_WRKGROUP_SIZE
+					, (aclspv_diagelm_idx_t)0xFFFFFFFFu
+					, "execution mode id is for spirv 1.2"
+					, (aclspv_wrd_t)(sizeof("execution mode id is for spirv 1.2") - 1u));
+		_aclctx_err(p->m_ctx, ACLSPV_COMPILE_CONFIG);
 		goto ERR;
 	}
 
@@ -185,7 +160,7 @@ static enum CXChildVisitResult s_execmode(CXCursor c, ae2f_unused CXCursor u0, C
 				ae2f_ifezerr(nd.m_val) goto ERR;
 				if(nd.m_val) {								
 					ae2f_ifezerr_strict(aclty_is_sclr_int((aclty_default_t) nd.m_ty)) {
-						_aclctx_err(p->m_ctx, ACLSPV_COMPILE_WORKGROUP_SIZE_NO_INT);
+						acldiag_reject(p->m_ctx, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_NO_INT, "a WorkgroupSize specialization constant must be an integer scalar", (aclspv_wrd_t)(sizeof("a WorkgroupSize specialization constant must be an integer scalar") - 1u));
 						goto ERR;
 					}
 					buf[3 + i]	= nd.m_val;		
@@ -234,7 +209,8 @@ ERR:
 aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) {
 	CXString		NAME;
 	struct	aclattr_wrkgroup_prm	XYZ;
-	enum SpvExecutionModel_	EXEC_MODEL = SpvExecutionModelMax;
+	enum SpvExecutionModel_	EXEC_MODEL;
+	struct aclattr_execmodel_t EMODEL;
 	aclsym_entp_t		THIS_ENTRY_POINT;
 	aclspv_wrdcount_t	POS = CTX->m_count.m_entp;
 	aclspv_bool_t		c_localsize = 0;
@@ -262,7 +238,10 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) 
 
 	aclctx_err_check(CTX) return THIS_ENTRY_POINT;
 
-	clang_visitChildren(h_parent, s_attr_execmodel, &EXEC_MODEL);
+	EMODEL.m_ctx = CTX;
+	EMODEL.m_model = SpvExecutionModelMax;
+	clang_visitChildren(h_parent, s_attr_execmodel, &EMODEL);
+	EXEC_MODEL = EMODEL.m_model;
 
 	if(EXEC_MODEL == SpvExecutionModelMax)
 		EXEC_MODEL = SpvExecutionModelGLCompute;	/** fallback */
@@ -271,6 +250,7 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) 
 		XYZ.m_0  = 0;
 		XYZ.m_1  = 0;
 		XYZ.m_2  = 0;
+		XYZ.m_ctx = CTX;
 		XYZ.m_flag_specid  = 0;
 		clang_visitChildren(h_parent, aclattr_wrkgroup, &XYZ);
 
@@ -279,7 +259,7 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) 
 			aclval_spec_t nd = aclval_get_spec(CTX, XYZ.m_##K_idx);	\
 			if(nd.m_val) {								\
 				ae2f_ifezerr_strict(aclty_is_sclr_int(nd.m_ty)) {	\
-					_aclctx_err(CTX, ACLSPV_COMPILE_WORKGROUP_SIZE_NO_INT);	\
+					acldiag_reject(CTX, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_NO_INT, "a WorkgroupSize specialization constant must be an integer scalar", (aclspv_wrd_t)(sizeof("a WorkgroupSize specialization constant must be an integer scalar") - 1u));	\
 					goto LBL_ABRT;						\
 				}								\
 				XYZ.m_##K_idx	= nd.m_val;					\
@@ -297,8 +277,17 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) 
 
 		if(XYZ.m_flag_specid) {
 			ae2f_ifnezerr(CTX->m_usrcfg.m_ver_spv < aclspv_ver_spv(1, 2)) {
-				_aclctx_err(CTX, ACLSPV_COMPILE_NOIMPL_V_WRKGROUP_SIZE);
-				err_puts("workgroup size id is for spirv 1.2");
+				if(CTX->m_diag)
+					(void)acldiag_push_cursor(
+							CTX->m_diag
+							, h_parent
+							, ACLSPV_DIAG_CLASS_CONFIG
+							, ACLSPV_DIAG_SEVERITY_ERR
+							, ACLSPV_DIAG_CODE_NOIMPL_V_WRKGROUP_SIZE
+							, (aclspv_diagelm_idx_t)0xFFFFFFFFu
+							, "workgroup size id is for spirv 1.2"
+							, (aclspv_wrd_t)(sizeof("workgroup size id is for spirv 1.2") - 1u));
+				_aclctx_err(CTX, ACLSPV_COMPILE_CONFIG);
 				goto LBL_ABRT;
 			}
 
@@ -370,8 +359,10 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) 
 
 		if(!c_has_wrkgroup) {
 			if(EXEC_MODEL == SpvExecutionModelGLCompute) {
-				err_puts("a GLCompute entry point must declare a workgroup size");
-				_aclctx_err(CTX, ACLSPV_COMPILE_WORKGROUP_SIZE_MISSING);
+				acldiag_reject(CTX, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING
+						, "a GLCompute entry point must declare a workgroup size"
+						, (aclspv_wrd_t)(sizeof(
+								"a GLCompute entry point must declare a workgroup size") - 1u));
 				goto LBL_ABRT;
 			}
 		} else {

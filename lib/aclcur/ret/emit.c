@@ -38,13 +38,13 @@ aclspv_compile_t EMIT_aclcur_ret(h_aclcur_t h, h_aclspv_ctx_t h_ctx) {
 					, h_ctx->m_count.m_fnimpl
 					, SpvOpReturnValue
 					, h->m_val
-					)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+					)) return ACLSPV_COMPILE_ALLOC_FAILED;
 	} else {
 		ae2f_ifezerr(h_ctx->m_count.m_fnimpl = emit_opcode(
 					&h_ctx->m_section.m_fnimpl
 					, h_ctx->m_count.m_fnimpl
 					, SpvOpReturn, 0
-					)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+					)) return ACLSPV_COMPILE_ALLOC_FAILED;
 	}
 
 	return ACLSPV_COMPILE_OK;

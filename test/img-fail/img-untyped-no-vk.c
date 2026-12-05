@@ -17,6 +17,7 @@
  */
 
 #include <aclspv.h>
+#include <aclspv/diag.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -75,6 +76,10 @@ int main(void) {
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	aclspv_compile_t	RET;
+	x_aclspv_diag*		d;
+	const aclspv_diagelm_t*	e;
+	aclspv_diagelm_idx_t	k;
+	aclspv_wrd_t		ncfg;
 
 	acltestcfg();
 	acltest_concat(s_src, s_lines, (unsigned)(sizeof(s_lines) / sizeof(s_lines[0])));
@@ -100,7 +105,32 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
+	d = aclspv_diag_make(&CTX);
+
+	if(!d || aclspv_ctx_change_diag(d, &CTX)) {
+		fputs("[img-untyped-no-vk] diag setup failed\n", stderr);
+		aclspv_fini_ctx(&CTX);
+		return EXIT_FAILURE;
+	}
+
 	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
+
+	ncfg = 0;
+	for(k = 0; k < aclspv_diag_getnum_elm(d); ++k) {
+		e = aclspv_diag_getelm(d, k);
+		if(e && e->m_class == ACLSPV_DIAG_CLASS_CONFIG
+				&& e->m_code == ACLSPV_DIAG_CODE_NO_VK_EXT)
+			++ncfg;
+	}
+
+	(void)aclspv_ctx_change_diag(0, &CTX);
+	aclspv_diag_free(d);
+
+	if(ncfg != (aclspv_wrd_t)1) {
+		fputs("[img-untyped-no-vk] no NO_VK_EXT config record\n", stderr);
+		aclspv_fini_ctx(&CTX);
+		return EXIT_FAILURE;
+	}
 
 	if(!CTX.m_err)
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);
@@ -111,8 +141,8 @@ int main(void) {
 
 	printf("aclspv_compile: %d\n", (int)RET);
 
-	if(RET != ACLSPV_COMPILE_NO_VK_EXT) {
-		fputs("[img-untyped-no-vk] a failed Vulkan tryadd did not raise NO_VK_EXT\n", stderr);
+	if(!aclspv_compile_is_abort(RET)) {
+		fputs("[img-untyped-no-vk] a failed Vulkan tryadd did not end as an abort\n", stderr);
 		return EXIT_FAILURE;
 	}
 

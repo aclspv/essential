@@ -122,7 +122,7 @@ static aclspv_compile_t s_build(
 
 	if(aclspv_init_ctx(&CTX, &usrcfg)) {
 		fputs("[ptr-arith-physical] init failed\n", stderr);
-		return ACLSPV_COMPILE_CXTP_ZERO;
+		return ACLSPV_COMPILE_PRM_INVAL_NIL;
 	}
 
 	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
@@ -215,7 +215,7 @@ int main(void) {
 			, &step, &stride, &count);
 	printf("aclspv_compile physical storage buffer: %d\n", (int)RET);
 
-	if(RET != ACLSPV_COMPILE_PHYSICAL_PTR_ARITH_UNSUPPORTED) {
+	if(!aclspv_compile_is_abort(RET)) {
 		fprintf(stderr, "[ptr-arith-physical] a StorageBuffer pointer stepped "
 				"under PhysicalStorageBuffer64: %d\n", (int)RET);
 		return EXIT_FAILURE;

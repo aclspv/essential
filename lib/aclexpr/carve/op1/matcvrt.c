@@ -48,19 +48,19 @@ aclspv_bool_t aclexpr_carve1_matcvrt(
 
 	unless(P_DST && P_DST->m_class == ACLTY_MAT) {
 		err_puts("[carve1::matcvrt] the call's result is not a matrix");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
 	unless(P_SRC && P_SRC->m_class == ACLTY_MAT) {
 		err_puts("[carve1::matcvrt] the operand is not a matrix");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
 	unless(X) {
 		err_puts("[carve1::matcvrt] no operand value");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -77,7 +77,7 @@ aclspv_bool_t aclexpr_carve1_matcvrt(
 		 * surface only says how far the component may move. */
 		unless(P_SRC->m_info.m_mat.m_coop && P_DST->m_info.m_mat.m_coop) {
 			err_puts("[carve1::matcvrt] the two matrices are not the same type");
-			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 

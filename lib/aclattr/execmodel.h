@@ -22,31 +22,45 @@
 #define attr_execmodel_h
 
 #include <ae2f/cc.h>
-#include <stdio.h>
-#include <.aclspv/attr/rdattr.h>
+#include <string.h>
 #include <aclspv.h>
+#include <aclscan/scan.h>
+
+struct aclattr_execmodel_t {
+	h_aclspv_ctx_t		m_ctx;
+	enum SpvExecutionModel_	m_model;
+};
 
 /** 
  * @fn static enum CXChildVisitResult attr_execmodel(CXCursor h_cur, CXCursor h_parent, enum SpvExecutionModel_* ae2f_restrict wr_data)
  * */
 static enum CXChildVisitResult s_attr_execmodel(CXCursor h_cur, ae2f_unused CXCursor h_parent, CXClientData ae2f_restrict wr_data) {
-	enum CXChildVisitResult	R;
-	unsigned		EXECMDL;
+	struct aclattr_execmodel_t* ae2f_restrict E = wr_data;
+	CXString		TEXT;
+	const char*		src;
 
-	if(*((enum SpvExecutionModel_* ae2f_restrict)wr_data) != SpvExecutionModelMax) {
+	if(E->m_model != SpvExecutionModelMax)
 		return CXChildVisit_Break;
+
+	unless(h_cur.kind == CXCursor_AnnotateAttr) return CXChildVisit_Recurse;
+	TEXT = clang_getCursorSpelling(h_cur);
+	src = clang_getCString(TEXT);
+
+	if(!src) {
+		clang_disposeString(TEXT);
+		return CXChildVisit_Recurse;
 	}
 
-	_aclattr_rdattr(L, NDL, h_cur, "aclspv_execmodel", R
-			, CXChildVisit_Break, CXChildVisit_Recurse
-			, sscanf(NDL, "aclspv_execmodel ( %u )", &EXECMDL)
-			);
-
-	if(R == CXChildVisit_Break) {
-		*((enum SpvExecutionModel_* ae2f_restrict)wr_data) = (enum SpvExecutionModel_)EXECMDL;
+	if(aclscan_tag_u32_at(E->m_ctx, h_cur, src, (aclspv_wrd_t)strlen(src)
+			, "aclspv_execmodel"
+			, (aclspv_wrd_t)(sizeof("aclspv_execmodel") - 1u)
+			, (aclspv_wrd_t*)&E->m_model) != ACLSCAN_OK) {
+		clang_disposeString(TEXT);
+		return CXChildVisit_Continue;
 	}
 
-	return CXChildVisit_Recurse;
+	clang_disposeString(TEXT);
+	return CXChildVisit_Break;
 }
 
 #endif

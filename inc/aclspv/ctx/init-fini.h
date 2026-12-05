@@ -24,9 +24,6 @@
 #include <aclspv/link.h>
 #include <aclspv/usrcfg.h>
 #include <ae2f/Cxx/extern.h>
-
-#ifdef	aclspv_h
-
 #include <aclspv/enum/err.h>
 
 ae2f_extern ACLSPV_ABI_LINK aclspv_compile_t aclspv_init_ctx(
@@ -41,7 +38,6 @@ ae2f_extern ACLSPV_ABI_LINK void aclspv_fini_ctx(
 		const h_aclspv_ctx_t	d_ctx
 		);
 
-#endif
 
 #include <ae2f/cc/fnpretty.h>
 

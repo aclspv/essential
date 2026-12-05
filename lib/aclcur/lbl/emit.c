@@ -68,14 +68,14 @@ aclspv_compile_t EMIT_aclcur_lbl(h_aclcur_t h, h_aclspv_ctx_t h_ctx) {
 					, h_ctx->m_count.m_fndef
 					, SpvOpLabel
 					, h->m_id
-					)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+					)) return ACLSPV_COMPILE_ALLOC_FAILED;
 	} else {
 		ae2f_ifezerr(h_ctx->m_count.m_fnimpl = aclutil_emitx_2(
 					&h_ctx->m_section.m_fnimpl
 					, h_ctx->m_count.m_fnimpl
 					, SpvOpLabel
 					, h->m_id
-					)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+					)) return ACLSPV_COMPILE_ALLOC_FAILED;
 	}
 
 	return ACLSPV_COMPILE_OK;

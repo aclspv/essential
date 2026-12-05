@@ -67,7 +67,7 @@ enum ACLSYM_FN_FLAG0_ {
 	 * be a lie for it, so the two are kept apart. the bit survives a pass, so a
 	 * later source that DEFINES the function does not silently become the
 	 * definition of it: that contradiction is what the build reports
-	 * (ACLSPV_COMPILE_IMPORT_DEFINED). */
+	 * (ACLSPV_DIAG_CODE_IMPORT_DEFINED). */
 	ACLSYM_FN_FLAG0_IMPORTED,
 
 	/** the declaration is an entry point (carries aclspv_execmodel).
@@ -235,7 +235,7 @@ const char* aclsym_cursor_name(CXCursor c_cur, CXString* ae2f_restrict wr_name);
  *
  * a normal name has exactly one declared function type: a redeclaration whose
  * aclty type value differs is rejected
- * (ACLSPV_COMPILE_MET_INVAL_FN_REDECL). a redeclaration with the same type
+ * (ACLSPV_DIAG_CODE_MET_INVAL_FN_REDECL). a redeclaration with the same type
  * merges onto the existing symbol, and a definition supersedes an earlier
  * prototype (its cursor becomes the authoritative one).
  *

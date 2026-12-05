@@ -127,11 +127,11 @@ int main(void) {
 	}
 
 	/** and it must be the carve's rejection, not an unrelated failure. */
-	if(RET_BAD != ACLSPV_COMPILE_UNHANDLED_CARVE) {
+	if(RET_BAD != ACLSPV_COMPILE_UNHANDLED) {
 		fprintf(stderr
 				, "[carve-fail] rejection is %d, expected "
-				  "ACLSPV_COMPILE_UNHANDLED_CARVE (%d)\n"
-				, (int)RET_BAD, (int)ACLSPV_COMPILE_UNHANDLED_CARVE);
+				  "ACLSPV_COMPILE_UNHANDLED (%d)\n"
+				, (int)RET_BAD, (int)ACLSPV_COMPILE_UNHANDLED);
 		return EXIT_FAILURE;
 	}
 

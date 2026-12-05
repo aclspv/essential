@@ -36,12 +36,12 @@ aclty_t* aclty_cfg_struct_dcr(aclty_t* ae2f_restrict rdwr_struct, SpvDecoration 
 	aclty_t*	r = 0;
 
 	ae2fpat_assertassumeunless(rdwr_struct) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_CXTP_ZERO);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_PRM_INVAL_NIL);
 		return 0;
 	}
 
 	ae2fpat_assertassumeunless(rdwr_struct->m_class == ACLTY_STRUCT) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_CXTP_TYINVL_STRUCT_DCR);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_STUPID);
 		return 0;
 	}
 

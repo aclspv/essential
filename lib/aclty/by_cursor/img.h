@@ -100,7 +100,7 @@ static aclspv_id_t s_img(
 	unless(CANON.kind == CXType_Record)
 		return 0;
 
-	M = aclattr_get_img_marker(c_cur, c_ty);
+	M = aclattr_get_img_marker(c_cur, c_ty, h_ctx);
 
 	unless(M.m_any)
 		return 0;
@@ -199,7 +199,7 @@ ae2f_unused static aclspv_id_t s_untyped_ptr(
 	struct aclattr_untyped_ptr_marker_t U;
 	aclspv_id_t IMG;
 
-	U = aclattr_get_untyped_ptr(c_cur, c_ty);
+	U = aclattr_get_untyped_ptr(c_cur, c_ty, h_ctx);
 
 	unless(U.m_any)
 		return 0;

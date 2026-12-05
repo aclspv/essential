@@ -195,7 +195,7 @@ aclspv_compile_t aclcur_emit(h_aclspv_ctx_t h_ctx) {
 							, h_ctx->m_count.m_fnimpl
 							, SpvOpUnreachable
 							, 0))
-					return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+					return ACLSPV_COMPILE_ALLOC_FAILED;
 				break;
 
 			case ACLCUR_STORE: {
@@ -250,7 +250,7 @@ aclspv_compile_t aclcur_emit(h_aclspv_ctx_t h_ctx) {
 
 			ae2f_ifezerr(strbuf) {
 				clang_disposeString(str);
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED_CURSOR);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED);
 				return h_ctx->m_err;
 			}
 

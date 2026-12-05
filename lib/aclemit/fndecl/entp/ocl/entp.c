@@ -35,6 +35,7 @@
 #include <aclsym/entp.h>
 #include <aclutil/scale.h>
 #include <util/log.h>
+#include <acldiag/loc.h>
 
 #include <ae2f/pat/dbg.h>
 
@@ -107,17 +108,28 @@ enum CXChildVisitResult aclemit_fndecl_entp_ocl(		CXCursor h_cur,
 	DATA.m_ctx = ctx;
 
 	if(NPARAMS < 0) {
-		_aclctx_err(ctx, ACLSPV_COMPILE_MET_INVAL_ENTP_ARGS);
+		acldiag_reject(ctx, ACLSPV_DIAG_CODE_MET_INVAL_ENTP_ARGS
+				, "the OpenCL entry point has an invalid argument list"
+				, (aclspv_wrd_t)(sizeof(
+						"the OpenCL entry point has an invalid argument list") - 1u));
 		return CXChildVisit_Break;
 	}
 
 	if(clang_getResultType(FN_TY).kind != CXType_Void) {
 		err_puts("an OpenCL Kernel must return void");
-		_aclctx_err(ctx, ACLSPV_COMPILE_UNHANDLED_ARGS);
+		_aclctx_err(ctx, ACLSPV_COMPILE_UNHANDLED);
 		return CXChildVisit_Break;
 	}
 
 	entp = aclemit_fndecl_entp_cfg_ocl(h_parent, ctx);
+
+	if(!entp.m_id) {
+		/** config/reject skipped this entry: keep visiting the rest. */
+		if(aclspv_compile_is_abort(ctx->m_err))
+			return CXChildVisit_Break;
+		return CXChildVisit_Continue;
+	}
+
 	entp.m_mark = (aclspv_wrd_t)clang_hashCursor(h_parent);
 	aclctx_err_check(ctx)
 		return CXChildVisit_Break;
@@ -152,7 +164,7 @@ enum CXChildVisitResult aclemit_fndecl_entp_ocl(		CXCursor h_cur,
 				&ctx->m_fnlist.m_entp
 				, (ctx->m_fnlist.m_num_entp + 1)
 				, sizeof(entp)
-				, ACLSPV_COMPILE_ALLOC_FAILED_ENTP
+				, ACLSPV_COMPILE_ALLOC_FAILED
 				)) return CXChildVisit_Break;
 
 	((aclsym_entp_t* ae2f_restrict)ctx->m_fnlist.m_entp.m_p)

@@ -20,6 +20,7 @@
 #define aclctx_id_h
 
 #include <acldef.h>
+#include <aclctx/err.h>
 
 #if	__ACLSPV_ATOMIC_ID
 #include <c89atomic.h>
@@ -33,10 +34,10 @@ ae2f_inline_f static aclspv_id_reserved_t aclctx_newid(h_aclspv_ctx_t h) {
 	aclspv_id_t new_ = h->m_id++;
 #endif
 
-#if	1
-	ae2f_ifnezerr_strict(new_ <= new_ - 1u)
+	if(!new_) {
+		if(h) _aclctx_err(h, ACLSPV_COMPILE_IDX_OVERFLOW);
 		return 0;
-#endif
+	}
 
 	return new_;
 }

@@ -99,7 +99,7 @@ static aclspv_compile_t s_build(
 
 	if(aclspv_init_ctx(&CTX, &usrcfg)) {
 		fputs("[matrix-storage] init failed\n", stderr);
-		return ACLSPV_COMPILE_CXTP_ZERO;
+		return ACLSPV_COMPILE_PRM_INVAL_NIL;
 	}
 
 	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
@@ -112,13 +112,13 @@ static aclspv_compile_t s_build(
 
 	if(RET || !spirv) {
 		free(spirv);
-		return RET ? RET : ACLSPV_COMPILE_CXTP_ZERO;
+		return RET ? RET : ACLSPV_COMPILE_PRM_INVAL_NIL;
 	}
 
 	if(acltest_spirv_scan(spirv, count, &stats) != 0) {
 		fputs("[matrix-storage] malformed spir-v instruction stream\n", stderr);
 		free(spirv);
-		return ACLSPV_COMPILE_CXTP_ZERO;
+		return ACLSPV_COMPILE_PRM_INVAL_NIL;
 	}
 
 	printf("%s: %u words\n", c_out ? c_out : "(no dump)", count);

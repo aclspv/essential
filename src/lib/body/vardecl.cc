@@ -21,6 +21,7 @@
 
 #include <util/log.h>
 #include <aclctx/err.h>
+#include <acldiag/loc.h>
 
 #include <aclattr/specid.h>
 #include <aclattr/btcast.h>
@@ -117,7 +118,9 @@ ae2f_MAC((L, )) aclemit_body_vardecl(const CXCursor h_cur, aclemit_body_t& rdwr_
 					, (const char*)L$$NAME.data
 					);
 			);
-		_aclctx_err(L$$CTX, ACLSPV_COMPILE_MET_INVAL_TYPE_NOT_KNOWN);
+		acldiag_reject(L$$CTX, ACLSPV_DIAG_CODE_MET_INVAL_TYPE_NOT_KNOWN
+				, "the variable type is not known"
+				, (aclspv_wrd_t)(sizeof("the variable type is not known") - 1u));
 		clang_disposeString(L$$NAME);
 		goto L$$LBL_END;
 	}
@@ -147,7 +150,9 @@ ae2f_MAC((L, )) aclemit_body_vardecl(const CXCursor h_cur, aclemit_body_t& rdwr_
 	}
 
 	ae2f_ifezerr(L$$REG) {
-		_aclctx_err(L$$CTX, ACLSPV_COMPILE_MET_INVAL);
+		acldiag_reject(L$$CTX, ACLSPV_DIAG_CODE_MET_INVAL
+				, "the variable register could not be created"
+				, (aclspv_wrd_t)(sizeof("the variable register could not be created") - 1u));
 		goto L$$LBL_END;
 	}
 
@@ -204,7 +209,9 @@ ae2f_MAC((L, )) aclemit_body_vardecl(const CXCursor h_cur, aclemit_body_t& rdwr_
 				}
 
 				ae2f_ifezerr(aclcur_store_reg(L$$REG, L$$INIT, L$$CTX)) {
-					_aclctx_err(L$$CTX, ACLSPV_COMPILE_MET_INVAL);
+					acldiag_reject(L$$CTX, ACLSPV_DIAG_CODE_MET_INVAL
+							, "the variable initializer could not be stored"
+							, (aclspv_wrd_t)(sizeof("the variable initializer could not be stored") - 1u));
 					goto L$$LBL_END;
 				}
 
@@ -213,7 +220,7 @@ ae2f_MAC((L, )) aclemit_body_vardecl(const CXCursor h_cur, aclemit_body_t& rdwr_
 			else {
 				CXCursor	L$$VAR_INIT = clang_Cursor_getVarDeclInitializer(h_cur);
 				ae2f_ifnezerr(clang_Cursor_isNull(L$$VAR_INIT)) {
-					_aclctx_err((rdwr_body).m_ctx, ACLSPV_COMPILE_UNHANDLED_BODY_VARDECL);
+					_aclctx_err((rdwr_body).m_ctx, ACLSPV_COMPILE_UNHANDLED);
 					goto L$$LBL_END;
 				}
 				else {
@@ -231,7 +238,9 @@ ae2f_MAC((L, )) aclemit_body_vardecl(const CXCursor h_cur, aclemit_body_t& rdwr_
 								, L$$VAR_INIT
 								, &L$$LITERAL
 								, (rdwr_body).m_ctx)) {
-						_aclctx_err(L$$CTX, ACLSPV_COMPILE_MET_INVAL_BODY_VARDECL_GET_EXPR);
+						acldiag_reject(L$$CTX, ACLSPV_DIAG_CODE_MET_INVAL_BODY_VARDECL_GET_EXPR
+								, "the variable initializer could not be evaluated"
+								, (aclspv_wrd_t)(sizeof("the variable initializer could not be evaluated") - 1u));
 						goto L$$LBL_END;
 					}
 
@@ -239,12 +248,16 @@ ae2f_MAC((L, )) aclemit_body_vardecl(const CXCursor h_cur, aclemit_body_t& rdwr_
 								, L$$LITERAL.m_api_uintmax
 								, L$$CTX
 								, (enum ACLSPV_ID_) L$$TYPEID).m_val) {
-						_aclctx_err(L$$CTX, ACLSPV_COMPILE_MET_INVAL);
+						acldiag_reject(L$$CTX, ACLSPV_DIAG_CODE_MET_INVAL
+								, "the specialization value could not be converted"
+								, (aclspv_wrd_t)(sizeof("the specialization value could not be converted") - 1u));
 						goto L$$LBL_END;
 					}
 
 					ae2f_ifezerr(aclcur_store_reg(L$$REG, L$$INIT, L$$CTX)) {
-						_aclctx_err(L$$CTX, ACLSPV_COMPILE_MET_INVAL);
+						acldiag_reject(L$$CTX, ACLSPV_DIAG_CODE_MET_INVAL
+								, "the variable initializer could not be stored"
+								, (aclspv_wrd_t)(sizeof("the variable initializer could not be stored") - 1u));
 						goto L$$LBL_END;
 					}
 
@@ -265,7 +278,7 @@ ae2f_MAC((L, )) aclemit_body_vardecl(const CXCursor h_cur, aclemit_body_t& rdwr_
 
 			ae2f_ifnezerr(L$$HAS_INIT) {
 				err_puts("[aclemit::body::vardecl] initializer exists but is invisible to clang_Cursor_getVarDeclInitializer (compound-literal init?) — not supported");
-				_aclctx_err(L$$CTX, ACLSPV_COMPILE_UNHANDLED_BODY_VARDECL);
+				_aclctx_err(L$$CTX, ACLSPV_COMPILE_UNHANDLED);
 			}
 			goto L$$LBL_END;
 		}
@@ -299,14 +312,13 @@ ae2f_MAC((L, )) aclemit_body_vardecl(const CXCursor h_cur, aclemit_body_t& rdwr_
 						, &L$$LITERAL
 						, (rdwr_body).m_ctx))
 			{
-				case ACLEXPR_RET_NOT_THE_CASE:
-					_aclctx_err(L$$CTX, ACLSPV_COMPILE_NOIMPL);
-					break;
-
 				default:
+				case ACLEXPR_RET_NOT_THE_CASE:
 				case ACLEXPR_RET_FAILURE:
 					unless(L$$CTX->m_err)
-						_aclctx_err(L$$CTX, ACLSPV_COMPILE_MET_INVAL_BODY_VARDECL_GET_EXPR);
+						acldiag_reject(L$$CTX, ACLSPV_DIAG_CODE_MET_INVAL_BODY_VARDECL_GET_EXPR
+								, "the variable initializer could not be evaluated"
+								, (aclspv_wrd_t)(sizeof("the variable initializer could not be evaluated") - 1u));
 					break;
 
 				case ACLEXPR_RET_SUCCESS_LITERAL:
@@ -320,7 +332,9 @@ ae2f_MAC((L, )) aclemit_body_vardecl(const CXCursor h_cur, aclemit_body_t& rdwr_
 			goto L$$LBL_END;
 
 		ae2f_ifezerr(aclcur_store_reg(L$$REG, L$$INIT, L$$CTX)) {
-			_aclctx_err(L$$CTX, ACLSPV_COMPILE_MET_INVAL);
+			acldiag_reject(L$$CTX, ACLSPV_DIAG_CODE_MET_INVAL
+					, "the variable initializer could not be stored"
+					, (aclspv_wrd_t)(sizeof("the variable initializer could not be stored") - 1u));
 			goto L$$LBL_END;
 		}
 	}

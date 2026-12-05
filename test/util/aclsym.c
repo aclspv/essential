@@ -281,10 +281,9 @@ static int s_case_conflict(void) {
 	if(s_compile(files, 1, &ret, &ctx))
 		return 1;
 
-	if(ret != ACLSPV_COMPILE_MET_INVAL_FN_REDECL) {
-		fprintf(stderr, "[aclsym] conflict: got %d, expected %d\n"
-				, (int)ret
-				, (int)ACLSPV_COMPILE_MET_INVAL_FN_REDECL);
+	if(!aclspv_compile_is_abort(ret)) {
+		fprintf(stderr, "[aclsym] conflict: got %d, expected an abort\n"
+				, (int)ret);
 		aclspv_fini_ctx(&ctx);
 		return 1;
 	}

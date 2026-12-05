@@ -23,6 +23,7 @@
 #include <aclattr/pure.h>
 #include <aclattr/export.h>
 #include <aclmem.h>
+#include <acldiag/loc.h>
 
 #include <aclemit/sync.h>
 #include <aclty.h>
@@ -140,7 +141,7 @@ static aclspv_compile_t s_txt_app(
 				h_arena
 				, *h_num + (aclspv_wrd_t)c_len_term
 				, 1
-				, ACLSPV_COMPILE_ALLOC_FAILED_FUNCTION))
+				, ACLSPV_COMPILE_ALLOC_FAILED))
 		ret = h_arena->m_ctx->m_err;
 	else {
 		memcpy(
@@ -310,12 +311,14 @@ static aclsym_fn_t* s_find_static(CXCursor c_fn, h_aclspv_ctx_t h_ctx) {
 }
 
 /** true when c_fn carries aclspv_execmodel. */
-static aclspv_bool_t s_is_entry(CXCursor c_fn) {
-	enum SpvExecutionModel_ MODEL = SpvExecutionModelMax;
+static aclspv_bool_t s_is_entry(CXCursor c_fn, h_aclspv_ctx_t h_ctx) {
+	struct aclattr_execmodel_t MODEL;
+	MODEL.m_ctx = h_ctx;
+	MODEL.m_model = SpvExecutionModelMax;
 
 	clang_visitChildren(c_fn, s_attr_execmodel, &MODEL);
 
-	return (aclspv_bool_t)(MODEL != SpvExecutionModelMax);
+	return (aclspv_bool_t)(MODEL.m_model != SpvExecutionModelMax);
 }
 
 /** the aclty id of c_fn's declared signature.
@@ -455,7 +458,10 @@ static aclspv_compile_t s_add(
 		clang_disposeString(SPL);
 
 		if(IS_BUILTIN) {
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_BUILTIN_BODY);
+			acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_BUILTIN_BODY
+					, "a lowered function must not have a body"
+					, (aclspv_wrd_t)(sizeof(
+							"a lowered function must not have a body") - 1u));
 			return h_ctx->m_err;
 		}
 	}
@@ -502,7 +508,10 @@ static aclspv_compile_t s_add(
 		 * types, so comparing the ids compares the signatures. a lowered name
 		 * carries none: two declarations of one builtin need not agree. */
 		if(c_ty && p_sym->m_type_id != c_ty) {
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_MET_INVAL_FN_REDECL);
+			acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_MET_INVAL_FN_REDECL
+					, "one name is declared with different function types"
+					, (aclspv_wrd_t)(sizeof(
+							"one name is declared with different function types") - 1u));
 			return h_ctx->m_err;
 		}
 
@@ -547,7 +556,7 @@ static aclspv_compile_t s_add(
 					p_list
 					, *p_num + 1
 					, sizeof(aclsym_fn_t)
-					, ACLSPV_COMPILE_ALLOC_FAILED_FUNCTION))
+					, ACLSPV_COMPILE_ALLOC_FAILED))
 			return h_ctx->m_err;
 
 		p_sym = &((aclsym_fn_t*)p_list->m_p)[*p_num];
@@ -631,7 +640,7 @@ static aclspv_compile_t s_add_entry(CXCursor c_fn, h_aclspv_ctx_t h_ctx) {
 				&h_ctx->m_fnlist.m_fn,
 				h_ctx->m_fnlist.m_num_fn + 1,
 				sizeof(aclsym_fn_t),
-				ACLSPV_COMPILE_ALLOC_FAILED_FUNCTION))
+				ACLSPV_COMPILE_ALLOC_FAILED))
 		return h_ctx->m_err;
 
 	p_sym = &((aclsym_fn_t*)h_ctx->m_fnlist.m_fn.m_p)
@@ -690,7 +699,7 @@ static enum CXChildVisitResult s_gather(
 	unless(clang_Location_isFromMainFile(clang_getCursorLocation(c_cur)))
 		return CXChildVisit_Continue;
 
-	if(s_is_entry(c_cur)) {
+	if(s_is_entry(c_cur, ctx)) {
 		/** an entry point is not a call target: neither another entry point
 		 * nor a normal function may call it. give it no type, so nothing of
 		 * its signature reaches the module, and mark it ENTRY so the symbol is

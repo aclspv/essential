@@ -88,9 +88,9 @@ int main(void) {
 
 	printf("lowered function with a body compile: %d\n", (int)RET);
 
-	if(RET != ACLSPV_COMPILE_BUILTIN_BODY) {
+	if(RET != ACLSPV_COMPILE_UNHANDLED) {
 		fprintf(stderr, "[matrix-builtin-body] want %d, got %d\n"
-				, (int)ACLSPV_COMPILE_BUILTIN_BODY, (int)RET);
+				, (int)ACLSPV_COMPILE_UNHANDLED, (int)RET);
 		return EXIT_FAILURE;
 	}
 

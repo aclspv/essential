@@ -87,7 +87,7 @@ aclspv_bool_t aclexpr_carve_opn_coop(
 		unless(P_MAT && P_MAT->m_class == ACLTY_MAT
 				&& P_MAT->m_info.m_mat.m_coop) {
 			err_puts("[carve::coop] the operand is not a cooperative matrix");
-			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
@@ -95,7 +95,7 @@ aclspv_bool_t aclexpr_carve_opn_coop(
 		 * and a signed declaration would emit a module a validator rejects. */
 		unless(aclty_is_sclr_uint(TY_RES) && aclty_get_sclr_width(TY_RES) == 32) {
 			err_puts("[carve::coop] the length's declared result is not a 32-bit unsigned integer");
-			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 
@@ -124,7 +124,7 @@ aclspv_bool_t aclexpr_carve_opn_coop(
 
 	unless(P_MAT && P_MAT->m_class == ACLTY_MAT && P_MAT->m_info.m_mat.m_coop) {
 		err_puts("[carve::coop] the operand is not a cooperative matrix");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -202,7 +202,7 @@ aclspv_bool_t aclexpr_carve_opn_coop(
 
 			unless(P_OP && P_OP->m_class == ACLTY_MAT && P_OP->m_info.m_mat.m_coop) {
 				err_puts("[carve::coop] an fma operand is not a cooperative matrix");
-				_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 
@@ -213,7 +213,7 @@ aclspv_bool_t aclexpr_carve_opn_coop(
 							, NAME[I]
 							, (unsigned)P_OP->m_info.m_mat.m_coop_use
 							, (unsigned)USE[I]));
-				_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 
@@ -294,7 +294,7 @@ aclspv_bool_t aclexpr_carve_opn_coop(
 
 		ae2f_ifezerr(ID_ST) {
 			err_puts("[carve::coop] the cooperative store failed");
-			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 			return ACLEXPR_CARVE_NO;
 		}
 

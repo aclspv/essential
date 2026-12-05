@@ -354,7 +354,7 @@ aclspv_bool_t aclexpr_varinit(
 			return 0;
 
 		ae2f_ifezerr(id_nil = aclval_cfg_nil(c_ty, h_ctx)) {
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED_CONSTANT);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED);
 			return 1;
 		}
 
@@ -400,7 +400,7 @@ aclspv_bool_t aclexpr_varinit(
 
 		if(NARG == 0) {
 			ae2f_ifezerr(id_init = aclval_cfg_nil(c_ty, h_ctx)) {
-				_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED_CONSTANT);
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED);
 				return 1;
 			}
 		}
@@ -476,7 +476,7 @@ aclspv_bool_t aclexpr_varinit(
 				p_obj->m_ty
 				, SpvStorageClassFunction
 				, h_ctx)) {
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED_ID);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED);
 		return 1;
 	}
 

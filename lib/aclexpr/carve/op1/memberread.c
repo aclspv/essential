@@ -285,7 +285,7 @@ aclspv_bool_t aclexpr_carve1_memberread(
 			unless(clang_getCursorKind(A_BASE.m_c) == CXCursor_DeclRefExpr) {
 				err_puts("[carve1::memberread] the base is an array element of "
 						"something that is not a named array");
-				_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 				return ACLEXPR_CARVE_NO;
 			}
 
@@ -311,7 +311,7 @@ aclspv_bool_t aclexpr_carve1_memberread(
 					TY_ELM = P_ARR->m_info.m_ptr.m_type;
 				else {
 					err_puts("[carve1::memberread] the base is neither an array nor a pointer");
-					_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+					_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 					return ACLEXPR_CARVE_NO;
 				}
 			}

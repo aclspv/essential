@@ -1,0 +1,140 @@
+/*
+ * Copyright 2026 dalmurii
+ * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ * See the LICENSE file for the full text, including LLVM Exceptions.
+ */
+
+#ifndef	aclspv_diag_code_h
+#define aclspv_diag_code_h
+
+#include <aclspv/wrd.h>
+
+enum ACLSPV_DIAG_CODE_ {
+	ACLSPV_DIAG_CODE_NONE = 0,
+
+	/** every ABORT diagnostic carries this code; the abort reason lives in
+	 * `m_err` (`ACLSPV_COMPILE_ABORT_REASON_*`) instead. */
+	ACLSPV_DIAG_CODE_ABORTED,
+
+	/** a WorkgroupSize id form needs SPIR-V 1.2 or later. */
+	ACLSPV_DIAG_CODE_NOIMPL_V_WRKGROUP_SIZE,
+
+	/** the caller asked for explicit extinst imports, and this one is absent. */
+	ACLSPV_DIAG_CODE_NOIMPL_EXTINST,
+
+	/** clang emitted an error diagnostic and the context kills on diagnostics. */
+	ACLSPV_DIAG_CODE_DIAG_ERR,
+
+	/** clang emitted a fatal diagnostic and the context kills on diagnostics. */
+	ACLSPV_DIAG_CODE_DIAG_FTAL,
+
+	/** the caller could not satisfy a Vulkan extension the image path needs. */
+	ACLSPV_DIAG_CODE_NO_VK_EXT,
+
+	/** a required capability is not enabled in this context. */
+	ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY,
+
+	/** a required extension is not enabled in this context. */
+	ACLSPV_DIAG_CODE_NOIMPL_EXTENSION,
+
+	/** a function-local value is read before any store reaches the read. */
+	ACLSPV_DIAG_CODE_UNASSIGNED_VALUE,
+
+	/** a call graph cycle the target cannot express. */
+	ACLSPV_DIAG_CODE_RECURSIVE_CALL,
+
+	/** a compiler-reserved/builtin function carries a user body. */
+	ACLSPV_DIAG_CODE_BUILTIN_BODY,
+
+	/** cooperative-matrix operands are unknown specialization constants. */
+	ACLSPV_DIAG_CODE_COOP_SPECID_UNKNOWN,
+
+	/** a while/for statement is missing a component the emitter needs. */
+	ACLSPV_DIAG_CODE_WHILE_LACK_COMPONENTS,
+	ACLSPV_DIAG_CODE_FOR_LACK_COMPONENTS,
+
+	/** a switch statement is missing a selector/body or has an invalid case. */
+	ACLSPV_DIAG_CODE_SWITCH_LACK_COMPONENTS,
+	ACLSPV_DIAG_CODE_SWITCH_SELECTOR_INVAL,
+	ACLSPV_DIAG_CODE_SWITCH_CASE_INVAL,
+
+	/** a WorkgroupSize specialization constant is not an integer scalar. */
+	ACLSPV_DIAG_CODE_WORKGROUP_SIZE_NO_INT,
+
+	/** an argument annotation gives no usable storage class. */
+	ACLSPV_DIAG_CODE_STORAGE_CLASS_UNDEFINED,
+
+	/** an if condition produced no value. */
+	ACLSPV_DIAG_CODE_IF_COND_INVAL,
+
+	/** a later pass defines a function this module already imported. */
+	ACLSPV_DIAG_CODE_IMPORT_DEFINED,
+
+	/** a subobject destructor is not inlinable. */
+	ACLSPV_DIAG_CODE_SUBOBJECT_DTOR_NOT_INLINE,
+
+	/** a deferred body remains, and no compiled source can complete it. */
+	ACLSPV_DIAG_CODE_HOST_PENDING,
+
+	/** the context's addressing model is not a known SPIR-V model. */
+	ACLSPV_DIAG_CODE_INVALID_ADDR_MODEL,
+
+	/** the addressing and memory models cannot be paired. */
+	ACLSPV_DIAG_CODE_INVALID_MDL_COMBO,
+
+	/** an annotation matched its tag but not the expected argument form. */
+	ACLSPV_DIAG_CODE_MALFORMED_ANNOTATION,
+
+	/** a GLCompute/WorkgroupSize entry point states no workgroup size. */
+	ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING,
+
+	/** a physical pointer step the addressing model/storage class cannot spell. */
+	ACLSPV_DIAG_CODE_PHYSICAL_PTR_ARITH_UNSUPPORTED,
+
+	/** a malformed compile input the old MET_INVAL status named. */
+	ACLSPV_DIAG_CODE_MET_INVAL,
+
+	/** a break/continue outside the construct that owns it. */
+	ACLSPV_DIAG_CODE_MET_INVAL_BRK,
+	ACLSPV_DIAG_CODE_MET_INVAL_CONTINUE,
+
+	/** an entry point whose argument list clang cannot describe. */
+	ACLSPV_DIAG_CODE_MET_INVAL_ENTP_ARGS,
+
+	/** a body statement that has no usable kind. */
+	ACLSPV_DIAG_CODE_MET_INVAL_BODY_NOKIND,
+
+	/** a goto target that is not a label. */
+	ACLSPV_DIAG_CODE_MET_INVAL_GOTO_NOT_LABEL,
+
+	/** a variable declaration whose type is unknown. */
+	ACLSPV_DIAG_CODE_MET_INVAL_TYPE_NOT_KNOWN,
+
+	/** a variable initializer the expression evaluator could not take. */
+	ACLSPV_DIAG_CODE_MET_INVAL_BODY_VARDECL_GET_EXPR,
+
+	/** one name declared twice with different function types. */
+	ACLSPV_DIAG_CODE_MET_INVAL_FN_REDECL,
+
+	/** a pointer operand was required and the register/value is not one. */
+	ACLSPV_DIAG_CODE_NOT_A_POINTER,
+
+	/** a pointer arithmetic/compare form the addressing model cannot spell. */
+	ACLSPV_DIAG_CODE_POINTER_ARITHMETIC
+};
+
+typedef aclspv_wrd_t	aclspv_diag_code_t;
+
+#endif

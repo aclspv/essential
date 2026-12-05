@@ -33,6 +33,7 @@
 #include <aclexpr/util/unwrap.h>
 
 #include <aclctx/capability.h>
+#include <acldiag/loc.h>
 
 #include <aclattr/getkinder.h>
 
@@ -552,8 +553,20 @@ ae2f_inline_f static aclspv_bool_t aclexpr_ptr_require(
 	if(P_TY && P_TY->m_class == ACLTY_PTR)
 		return 1;
 
-	err_puts("[aclexpr] a pointer operand is required here");
-	_aclctx_err(h_ctx, ACLSPV_COMPILE_NOT_A_POINTER);
+	{
+		const char MSG[] = "[aclexpr] a pointer operand is required here";
+
+		if(h_ctx->m_diag)
+			(void)acldiag_push_msg(
+					h_ctx->m_diag
+					, ACLSPV_DIAG_CLASS_REJECT
+					, ACLSPV_DIAG_SEVERITY_ERR
+					, ACLSPV_DIAG_CODE_NOT_A_POINTER
+					, (aclspv_diagelm_idx_t)0xFFFFFFFFu
+					, MSG
+					, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+	}
+	_aclctx_err(h_ctx, ACLSPV_COMPILE_REJECT);
 	return 0;
 }
 
@@ -592,9 +605,22 @@ ae2f_inline_f static aclspv_bool_t aclexpr_ptr_arith_fatal(
 	ae2f_ifezerr(aclctx_add_capability_by_flag(h_ctx, SpvCapabilityAddresses))
 		return 0;
 
-	err_puts("[aclexpr] pointer arithmetic needs a PHYSICAL addressing model: "
-			"a LOGICAL pointer is an abstract handle with no size to offset");
-	_aclctx_err(h_ctx, ACLSPV_COMPILE_POINTER_ARITHMETIC);
+	{
+		const char MSG[] =
+			"[aclexpr] pointer arithmetic needs a PHYSICAL addressing model: "
+			"a LOGICAL pointer is an abstract handle with no size to offset";
+
+		if(h_ctx->m_diag)
+			(void)acldiag_push_msg(
+					h_ctx->m_diag
+					, ACLSPV_DIAG_CLASS_REJECT
+					, ACLSPV_DIAG_SEVERITY_ERR
+					, ACLSPV_DIAG_CODE_POINTER_ARITHMETIC
+					, (aclspv_diagelm_idx_t)0xFFFFFFFFu
+					, MSG
+					, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+	}
+	_aclctx_err(h_ctx, ACLSPV_COMPILE_REJECT);
 	return 1;
 }
 

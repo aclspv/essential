@@ -20,6 +20,7 @@
 #define aclemit_body_if_cc
 
 #include <aclattr/ifpart.h>
+#include <acldiag/loc.h>
 #include <aclctx/err.h>
 #include <aclattr/branchratio.h>
 
@@ -42,6 +43,7 @@ ae2f_MAC((L, )) aclemit_body_if(CXCursor h_cur, aclemit_body_t& rdwr_body) {
 	aclspv_wrd_t		L$$IDVAL = 0,
 				L$$WEIGHTS[2] = {0, 0},
 				L$$IFCTL = SpvSelectionControlMaskNone;
+	struct aclattr_bratio_t	L$$BRATIO;
 
 	acltrl_t		L$$LTLR;
 
@@ -123,14 +125,19 @@ ae2f_MAC((L, )) aclemit_body_if(CXCursor h_cur, aclemit_body_t& rdwr_body) {
 	}
 
 	ae2f_expected_but_else(L$$IDVAL) {
-		_aclctx_err((rdwr_body).m_ctx, ACLSPV_COMPILE_IF_COND_INVAL);
+		acldiag_reject((rdwr_body).m_ctx, ACLSPV_DIAG_CODE_IF_COND_INVAL
+				, "the if condition has no value"
+				, (aclspv_wrd_t)(sizeof(
+						"the if condition has no value") - 1u));
 		goto L$$LBL_END;
 	}
 
+	L$$BRATIO.m_ctx = (rdwr_body).m_ctx;
+	L$$BRATIO.m_ratio = &L$$WEIGHTS[0];
 	aclutil_visitfromroot(
 			L$$IFPART.m_parts[1]
 			, s_aclattr_bratio
-			, &L$$WEIGHTS[0]
+			, &L$$BRATIO
 			);
 
 	ae2f_expected_but_else(aclcur_cfg_jc(

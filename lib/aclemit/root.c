@@ -28,10 +28,12 @@
 #include <aclattr/execmodel.h>
 #include <aclutil/fn.h>
 
-ae2f_inline_f static aclspv_wrd_t s_is_kernel(const CXCursor h_fndecl) {
-	enum SpvExecutionModel_ MODEL = SpvExecutionModelMax;
+ae2f_inline_f static aclspv_wrd_t s_is_kernel(const CXCursor h_fndecl, h_aclspv_ctx_t h_ctx) {
+	struct aclattr_execmodel_t MODEL;
+	MODEL.m_ctx = h_ctx;
+	MODEL.m_model = SpvExecutionModelMax;
 	clang_visitChildren(h_fndecl, s_attr_execmodel, &MODEL);
-	return (aclspv_wrd_t)(MODEL ^ SpvExecutionModelMax);
+	return (aclspv_wrd_t)(MODEL.m_model ^ SpvExecutionModelMax);
 }
 
 ae2f_extern enum CXChildVisitResult aclemit_root(
@@ -61,7 +63,7 @@ ae2f_extern enum CXChildVisitResult aclemit_root(
 
 	return (CTX->m_work_nxt
 			= (h_parent.kind == CXCursor_FunctionDecl
-				&& s_is_kernel(h_parent))
+				&& s_is_kernel(h_parent, CTX))
 			? aclemit_fndecl_entp(CTX)
 			: aclemit_fndecl_norm
 	       )(h_cur, h_parent, CTX->m_work_data);

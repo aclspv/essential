@@ -22,6 +22,7 @@
 #include <aclspv.h>
 #include <aclctx/err.h>
 #include <util/log.h>
+#include <acldiag/loc.h>
 
 #include <stdio.h>
 
@@ -64,12 +65,13 @@ ae2f_unused static aclspv_bool_t s_aclcfg_vk_tryadd(
 /** report a failed tryadd, which is always a hard rejection. */
 ae2f_unused static aclspv_bool_t s_aclcfg_vk_tryadd_fail(
 		h_aclspv_ctx_t			h_ctx,
-		ae2f_unused const char* ae2f_restrict c_name
+		const char* ae2f_restrict c_name
 		) {
 	err_prefix();
 	err_call((void), fprintf(stderr
 				, "[vk] cannot satisfy the requirement %s\n", c_name));
-	_aclctx_err(h_ctx, ACLSPV_COMPILE_NO_VK_EXT);
+	acldiag_configcat(h_ctx, ACLSPV_DIAG_CODE_NO_VK_EXT
+			, "[vk] cannot satisfy the requirement ", c_name);
 	return 1;
 }
 

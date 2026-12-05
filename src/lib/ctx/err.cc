@@ -46,12 +46,36 @@ ae2f_MAC() aclctx_err_log(
 #define	_aclctx_err_log	aclctx_err_log
 #endif
 
-ae2f_MAC() aclctx_err(
+ae2f_MAC((L, )) aclctx_err_i(
 		const h_aclspv_ctx_t h
 		, const aclspv_compile_t c
 		) {
-	ae2fcc_unless((h)->m_err) {
-		(h)->m_err = (c);
+	/** `c` may be an emitting expression (`EMIT_aclcur_*`), so it must be
+	 * evaluated at most once, and not at all once the context is already
+	 * aborted: that is the short-circuit the old setter had. */
+	if(!aclspv_compile_is_abort((h)->m_err)) {
+		const aclspv_compile_t L$$C = (c);
+
+		/** push before m_err is raised: the abort record must be appended
+		 * while the diag context is still open. the hook may itself fail to
+		 * allocate and raise ALLOC_FAILED. */
+		/** an abort is the only status that records itself: it stops the
+		 * compile, so no site-level detail follows. reject/config sites push
+		 * their own record first, then raise the status. */
+		if(aclspv_compile_is_abort(L$$C) && (h)->m_diag_push)
+			(h)->m_diag_push((h), L$$C);
+
+		if(!aclspv_compile_is_abort((h)->m_err)) {
+			if(aclspv_compile_is_abort(L$$C))
+				(h)->m_err = L$$C;
+			else if(aclspv_compile_is_config(L$$C)
+					&& ((h)->m_err == ACLSPV_COMPILE_OK
+						|| (h)->m_err == ACLSPV_COMPILE_REJECT))
+				(h)->m_err = L$$C;
+			else if(aclspv_compile_is_reject(L$$C)
+					&& (h)->m_err == ACLSPV_COMPILE_OK)
+				(h)->m_err = L$$C;
+		}
 	}
 
 	_aclctx_err_log(h);

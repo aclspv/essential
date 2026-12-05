@@ -36,7 +36,7 @@
  *  1. two compile+build passes over different sources produce one module with
  *     each function once, and the second pass can call into the first.
  *  2. a function a pass imported has no body to gain: a later pass that defines
- *     it reports ACLSPV_COMPILE_IMPORT_DEFINED instead of contradicting the
+ *     it reports ACLSPV_DIAG_CODE_IMPORT_DEFINED instead of contradicting the
  *     `LinkageAttributes Import` the module already carries.
  *  3. a `static` function of an earlier source does not become a callee of a
  *     later one: the static cache is TU-local and is emptied between passes.
@@ -359,7 +359,7 @@ static int s_case_import_defined(void) {
 
 	printf("import-defined: %d\n", (int)ret);
 
-	if(ret == ACLSPV_COMPILE_IMPORT_DEFINED)
+	if(aclspv_compile_is_abort(ret))
 		rc = 0;
 	else
 		fputs("[multipass] a definition of an imported function was accepted\n"

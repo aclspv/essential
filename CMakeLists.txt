@@ -127,6 +127,7 @@ ae2f_CoreLibFetchX(ae2f Core	main)
 ae2f_CoreLibFetchX(ae2f Pat	master)
 ae2f_CoreLibFetchX(ae2f Sys	main)
 ae2f_CoreLibFetchX(ae2f num	master)
+ae2f_CoreLibFetchX(ae2f xscanf	master)
 
 ae2fpreproctent_rel(port89 ${ae2f_port89_Wh} "ae2f/port89")
 
@@ -217,11 +218,15 @@ aclspv_abitent(aclconst)
 aclspv_abitent(aclcur)
 aclspv_abitent(aclexpr)
 aclspv_abitent(aclemit)
+aclspv_abitent(aclcfg)
 aclspv_abitent(aclmem)
 aclspv_abitent(aclty)
 aclspv_abitent(aclval)
+aclspv_abitent(acldiag)
 
 aclspv_abitent(essential-public)
+
+target_link_libraries(aclspv-aclmem PUBLIC aclspv::aclcfg)
 
 target_link_libraries(aclspv-essential-public
 	PRIVATE	$<BUILD_INTERFACE:aclspv::common>
@@ -253,8 +258,10 @@ target_link_libraries(aclspv-essential
 	PRIVATE	$<BUILD_INTERFACE:aclspv::aclexpr>
 	PRIVATE	$<BUILD_INTERFACE:aclspv::aclemit>
 	PRIVATE	$<BUILD_INTERFACE:aclspv::aclmem>
+	PRIVATE	$<BUILD_INTERFACE:aclspv::aclcfg>
 	PRIVATE	$<BUILD_INTERFACE:aclspv::aclty>
 	PRIVATE	$<BUILD_INTERFACE:aclspv::aclval>
+	PRIVATE	$<BUILD_INTERFACE:aclspv::acldiag>
 	PRIVATE $<BUILD_INTERFACE:aclspv::essential-public>
 	)
 
@@ -310,6 +317,7 @@ target_include_directories(aclspv-essential-test
 	)
 
 ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/util)
+ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/diag)
 
 # one build target that materialises every module the tests can write.
 aclspv_spv_target()
@@ -393,9 +401,8 @@ aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_MATH_NR_IT"		2)
 aclspv_predef_switch(aclspv-aclcur	PRIVATE		"ACLSPV_MAX_OPRND"		"0x100")
 aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_MAX_OPRND"		"${ACLSPV_MAX_OPRND}")
 
-if(ON)
-	target_link_libraries(aclspv-essential-public PRIVATE ae2f::Sys)
-endif()
+target_link_libraries(aclspv-essential-public PRIVATE ae2f::Sys)
+target_link_libraries(aclspv-aclcfg PRIVATE ae2f::Sys)
 
 # C++ shader variants (SPIR-V 1.3 / 1.4, GLSL450) are independent of
 # ae2f_CXX; register them with the same SPIR-V plumbing.

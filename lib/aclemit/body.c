@@ -42,6 +42,7 @@
 #include <acltrl.h>
 
 #include <aclctx/err.h>
+#include <acldiag/loc.h>
 
 #include <aclemit/sync.h>
 #include <aclemit/dtor.h>
@@ -87,7 +88,7 @@ aclspv_id_t aclemit_body_stmtexpr(CXCursor c_stmtexpr, aclty_id_t* wr_ty, h_acls
 	ae2f_ifnezerr(clang_Cursor_isNull(COMPOUND)
 			|| COMPOUND.kind != CXCursor_CompoundStmt) {
 		err_puts("[aclemit::body::stmtexpr] statement expression has no block");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY_CURKINDER);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 
@@ -137,7 +138,7 @@ aclspv_id_t aclemit_body_stmtexpr(CXCursor c_stmtexpr, aclty_id_t* wr_ty, h_acls
 	 * by an invalid source) yields no value. */
 	ae2f_ifezerr(DAT.m_vid) {
 		err_puts("[aclemit::body::stmtexpr] statement expression has no value");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY_STMTEXPR);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 
@@ -146,7 +147,7 @@ aclspv_id_t aclemit_body_stmtexpr(CXCursor c_stmtexpr, aclty_id_t* wr_ty, h_acls
 	 * make the two differ. */
 	ae2f_ifezerr(DAT.m_ty) {
 		err_puts("[aclemit::body::stmtexpr] statement expression has no type");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_BODY_STMTEXPR);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 
@@ -159,6 +160,10 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 	register aclemit_body_t* ae2f_restrict const DAT = rdwr_data;
 	register const h_aclspv_ctx_t	CTX = DAT->m_ctx;
 #define	jmpfail(c_why)		{ _aclctx_err(CTX, (c_why)); goto LBL_BREAK; }
+#define	jmpfail_reject(c_code, c_msg)	{ \
+	acldiag_reject(CTX, (c_code), (c_msg), (aclspv_wrd_t)(sizeof(c_msg) - 1u)); \
+	goto LBL_BREAK; \
+}
 #define	jmpfail_msg(rd_why)	{ err_puts(rd_why); goto LBL_FAIL; }
 #define	ctxcheck(h)	aclctx_err_check(h) { err_puts("ctx check failed.\n"); goto LBL_FAIL; }
 
@@ -173,7 +178,8 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 
 
 	ae2f_expected_but_else(KIND)
-		jmpfail(ACLSPV_COMPILE_MET_INVAL_BODY_NOKIND);
+		jmpfail_reject(ACLSPV_DIAG_CODE_MET_INVAL_BODY_NOKIND
+			, "the body statement has no kind");
 
 	aclctx_err_check(CTX) {
 		goto LBL_BREAK;
@@ -208,7 +214,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 					clang_visitChildren(h_cur, s_aclattr_getkinder_visit, &KINDER);
 
 					ae2f_ifnezerr(clang_Cursor_isNull(CURSORCHILD))
-						jmpfail(ACLSPV_COMPILE_UNHANDLED_BODY_RET);
+						jmpfail(ACLSPV_COMPILE_UNHANDLED);
 
 					switch(aclexpr_eval(&RETVAL
 								, CTX->m_inline.m_ty_ret
@@ -218,7 +224,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 						default:
 						case ACLEXPR_RET_NOT_THE_CASE:
 						case ACLEXPR_RET_FAILURE:
-							jmpfail(ACLSPV_COMPILE_UNHANDLED_BODY_RET);
+							jmpfail(ACLSPV_COMPILE_UNHANDLED);
 
 						case ACLEXPR_RET_SUCCESS:
 						case ACLEXPR_RET_SUCCESS_CONSTANT:
@@ -228,7 +234,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 
 					ae2f_ifezerr(aclcur_store_reg(
 								CTX->m_inline.m_reg_ret, RETVAL, CTX))
-						jmpfail(ACLSPV_COMPILE_UNHANDLED_BODY_RET);
+						jmpfail(ACLSPV_COMPILE_UNHANDLED);
 				}
 
 				/** the branch below ends this block, so nothing of the
@@ -241,7 +247,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 
 				if(CTX->m_inline.m_lbl_end) {
 					ae2f_ifezerr(aclcur_cfg_jmp(CTX->m_inline.m_lbl_end, CTX))
-						jmpfail(ACLSPV_COMPILE_UNHANDLED_BODY_LBL);
+						jmpfail(ACLSPV_COMPILE_UNHANDLED);
 				}
 
 				CTX->m_inline.m_branched = 1;
@@ -262,7 +268,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 				clang_visitChildren(h_cur, s_aclattr_getkinder_visit, &KINDER);
 
 				ae2f_ifnezerr(clang_Cursor_isNull(CURSORCHILD))
-					jmpfail(ACLSPV_COMPILE_UNHANDLED_BODY_CURKINDER);
+					jmpfail(ACLSPV_COMPILE_UNHANDLED);
 
 				switch(aclexpr_eval(&RETVAL
 							, aclcur_get_retty(CTX)
@@ -272,7 +278,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 					case ACLEXPR_RET_NOT_THE_CASE:
 					case ACLEXPR_RET_FAILURE:
 					default:
-						jmpfail(ACLSPV_COMPILE_UNHANDLED_BODY_RET);
+						jmpfail(ACLSPV_COMPILE_UNHANDLED);
 
 					case ACLEXPR_RET_SUCCESS:
 					case ACLEXPR_RET_SUCCESS_CONSTANT:
@@ -281,7 +287,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 				}
 
 				ae2f_ifezerr_strict(aclcur_cfg_ret(RETVAL, CTX)) {
-					jmpfail(ACLSPV_COMPILE_UNHANDLED_BODY_RET);
+					jmpfail(ACLSPV_COMPILE_UNHANDLED);
 				}
 
 			} else ae2f_expected_but_else(aclcur_cfg_ret(0, CTX)) {
@@ -293,7 +299,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 			}
 
 			ae2f_ifezerr_strict(aclcur_cfg_lbl(CTX->m_id++, CTX)) {
-				jmpfail(ACLSPV_COMPILE_UNHANDLED_BODY_LBL);
+				jmpfail(ACLSPV_COMPILE_UNHANDLED);
 			}
 			goto LBL_DONE;
 
@@ -333,7 +339,8 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 
 					clang_disposeString(CURSORSPL);
 
-					jmpfail(ACLSPV_COMPILE_MET_INVAL_GOTO_NOT_LABEL);
+					jmpfail_reject(ACLSPV_DIAG_CODE_MET_INVAL_GOTO_NOT_LABEL
+						, "a goto target is not a label");
 				}
 
 				LBL_ID = s_body_lbl_find(LBL_STMT, CTX);
@@ -397,7 +404,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 			 * child. */
 			if(aclemit_sync_is_barrier(h_cur)) {
 				if(aclemit_sync_barrier(h_cur, CTX))
-					jmpfail(ACLSPV_COMPILE_UNHANDLED_BODY);
+					jmpfail(ACLSPV_COMPILE_UNHANDLED);
 
 				ctxcheck(CTX) else goto LBL_DONE;
 			}
@@ -442,7 +449,8 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 
 		case CXCursor_BreakStmt:
 			ae2f_ifezerr(aclcur_get_break_loop(CTX)) {
-				jmpfail(ACLSPV_COMPILE_MET_INVAL_BRK);
+				jmpfail_reject(ACLSPV_DIAG_CODE_MET_INVAL_BRK
+					, "break is not inside a loop or switch");
 			}
 
 			ae2f_expected_but_else(aclcur_cfg_jmp(aclcur_get_break_loop(CTX), CTX))
@@ -459,7 +467,8 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 
 		case CXCursor_ContinueStmt:
 			ae2f_ifezerr(aclcur_get_continue_loop(CTX))
-				jmpfail(ACLSPV_COMPILE_MET_INVAL_CONTINUE);
+				jmpfail_reject(ACLSPV_DIAG_CODE_MET_INVAL_CONTINUE
+					, "continue is not inside a loop");
 
 			ae2f_ifezerr(aclcur_cfg_jmp(aclcur_get_continue_loop(CTX), CTX))
 				jmpfail_msg("aclcur_cfg_jmp\n");
@@ -497,7 +506,12 @@ LBL_RECURSE:
 
 LBL_FAIL:
 	err_puts("LBL_FAIL\n");
-	_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_BODY);
+	/** a reject/config already recorded its detail; this is the same failed
+	 * body, not a new internal error. promoting it here would end the pass
+	 * and hide every later entry point. */
+	unless(aclspv_compile_is_reject(CTX->m_err)
+			|| aclspv_compile_is_config(CTX->m_err))
+		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 
 LBL_BREAK:
 	clang_disposeString(SPELL);

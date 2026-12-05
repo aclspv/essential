@@ -61,13 +61,13 @@ static aclspv_bool_t s_fn_ok(
 
 	unless(PT.kind == CXType_FunctionProto) {
 		err_puts("[carve::coopperelm] the function is not a function");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 
 	if(clang_getNumArgTypes(PT) != (int)(S_PERELM_NPARAM + c_num_extra)) {
 		err_puts("[carve::coopperelm] the function's parameters do not match the operands");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 
@@ -80,7 +80,7 @@ static aclspv_bool_t s_fn_ok(
 
 	if(TY_T != c_comp) {
 		err_puts("[carve::coopperelm] the function does not return the component type");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 
@@ -94,7 +94,7 @@ static aclspv_bool_t s_fn_ok(
 
 		unless(aclty_is_sclr_int(TY_T) && aclty_get_sclr_width(TY_T) == 32) {
 			err_puts("[carve::coopperelm] the first two parameters are 32-bit integers");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 0;
 		}
 	}
@@ -108,7 +108,7 @@ static aclspv_bool_t s_fn_ok(
 
 	if(TY_T != c_comp) {
 		err_puts("[carve::coopperelm] the third parameter is not the component type");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 
@@ -131,7 +131,7 @@ static aclspv_bool_t s_fn_ok(
 
 		if(TY_T != WANT) {
 			err_puts("[carve::coopperelm] a pass-through operand does not match its parameter");
-			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 			return 0;
 		}
 	}
@@ -169,7 +169,7 @@ aclspv_bool_t aclexpr_carve_opn_coopperelm(
 
 	unless(P_MAT && P_MAT->m_class == ACLTY_MAT && P_MAT->m_info.m_mat.m_coop) {
 		err_puts("[carve::coopperelm] the operand is not a cooperative matrix");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -177,7 +177,7 @@ aclspv_bool_t aclexpr_carve_opn_coopperelm(
 	 * does not reshape it. */
 	unless(TY_RES == TY_MAT) {
 		err_puts("[carve::coopperelm] the declared result is not the operand's type");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 

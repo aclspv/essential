@@ -23,7 +23,7 @@
 #include <aclctx/err.h>
 
 #include <string.h>
-#include <stdio.h>
+#include <aclscan/scan.h>
 
 
 typedef struct {
@@ -34,36 +34,41 @@ typedef struct {
 static enum CXChildVisitResult s_aclattr_layout(CXCursor c, ae2f_unused CXCursor _, CXClientData h) {
 	s_aclattr_layout_t* ae2f_restrict ret = h;
 
-	CXString TEXT;
-	enum CXChildVisitResult RES = CXChildVisit_Break;
-	const char* NEEDLE;
-	unsigned ret_un;
-	aclty_layout_t	layout;
+	CXString		TEXT;
+	const char*		src;
+	unsigned		ret_un = 0;
+	aclty_layout_t		layout;
 
 	unless(c.kind == CXCursor_AnnotateAttr)
 		return CXChildVisit_Recurse;
 
 	TEXT = clang_getCursorSpelling(c);
+	src = clang_getCString(TEXT);
 
-	unless(NEEDLE = strstr(TEXT.data, "aclspv_layout")) {
-		RES = CXChildVisit_Continue;
-		goto LBL_FINI;
+	if(!src) {
+		clang_disposeString(TEXT);
+		return CXChildVisit_Recurse;
 	}
 
-	sscanf(NEEDLE, "aclspv_layout ( %u )", &ret_un);
+	if(aclscan_tag_u32_at(ret->m_ctx, c, src, (aclspv_wrd_t)strlen(src)
+			, "aclspv_layout"
+			, (aclspv_wrd_t)(sizeof("aclspv_layout") - 1u)
+			, (aclspv_wrd_t*)&ret_un)) {
+		clang_disposeString(TEXT);
+		return CXChildVisit_Continue;
+	}
+
 	layout = (aclty_layout_t)ret_un;
 
-	ae2f_ifnezerr_strict(layout != ret->m_layout && ret->m_layout != ACLSPV_LAYOUT_MAX) {
-		RES = CXChildVisit_Break;
-		_aclctx_err( ret->m_ctx, ACLSPV_COMPILE_UNHANDLED);
-		goto LBL_FINI;
+	if(layout != ret->m_layout && ret->m_layout != ACLSPV_LAYOUT_MAX) {
+		_aclctx_err(ret->m_ctx, ACLSPV_COMPILE_UNHANDLED);
+		clang_disposeString(TEXT);
+		return CXChildVisit_Break;
 	}
 
 	ret->m_layout = layout;
-
-LBL_FINI:
 	clang_disposeString(TEXT);
-	return RES;
+	return CXChildVisit_Break;
 }
 
 /** can emit an error */

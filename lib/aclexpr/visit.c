@@ -159,12 +159,12 @@ enum CXChildVisitResult aclexpr_visit(
 
 	
 	ae2f_ifezerr(NUM_CMDCOUNTERSTCK) {
-		_aclctx_err(CTX, ACLSPV_COMPILE_TOO_BIG_EXPRVISIT);
+		_aclctx_err(CTX, ACLSPV_COMPILE_IDX_OVERFLOW);
 		return CXChildVisit_Break;
 	}
 
 	ae2f_expected_but_else(LST_SCALE_BUF) {
-		_aclctx_err(CTX, ACLSPV_COMPILE_ALLOC_FAILED_EXPR);
+		_aclctx_err(CTX, ACLSPV_COMPILE_ALLOC_FAILED);
 		return CXChildVisit_Break;
 	}
 
@@ -274,7 +274,7 @@ enum CXChildVisitResult aclexpr_visit(
 			 * success. */
 			if(!CTX->m_err) {
 				err_puts("[visit] a carve failed without a reason");
-				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED_CARVE);
+				_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 			}
 
 			return CXChildVisit_Break;
@@ -286,7 +286,7 @@ enum CXChildVisitResult aclexpr_visit(
 					&CMDCOUNTERSTCK
 					, NUM_CMDCOUNTERSTCK + 1
 					, sizeof(aclexpr_cmdcounterstckelm)
-					, ACLSPV_COMPILE_ALLOC_FAILED_EXPR
+					, ACLSPV_COMPILE_ALLOC_FAILED
 				       )) return CXChildVisit_Break;
 
 			(void)++NUM_CMDCOUNTERSTCK;
@@ -799,7 +799,7 @@ enum CXChildVisitResult aclexpr_visit(
 						&CMDCOUNTERSTCK
 						, NUM_CMDCOUNTERSTCK + 1
 						, sizeof(aclexpr_cmdcounterstckelm)
-						, ACLSPV_COMPILE_ALLOC_FAILED_EXPR
+						, ACLSPV_COMPILE_ALLOC_FAILED
 						)) return CXChildVisit_Break;
 
 			(void)++NUM_CMDCOUNTERSTCK;

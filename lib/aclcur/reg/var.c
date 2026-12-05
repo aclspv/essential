@@ -102,7 +102,7 @@ aclspv_compile_t	aclcur_regvar_emit_reg(aclcur_regid_root_t c_reg, h_aclspv_ctx_
 				p->m_ty
 				, (enum SpvStorageClass_)p->m_d.m_reg.m_storage_class
 				, h_ctx))
-		return ACLSPV_COMPILE_ALLOC_FAILED_ID;
+		return ACLSPV_COMPILE_ALLOC_FAILED;
 
 	if(p->m_d.m_reg.m_storage_class == SpvStorageClassFunction) {
 		aclspv_wrd_t j;
@@ -164,7 +164,7 @@ aclspv_compile_t	aclcur_regvar_emit_reg(aclcur_regid_root_t c_reg, h_aclspv_ctx_
 					, ty
 					, p->m_d.m_reg.m_id_addr
 					, p->m_d.m_reg.m_storage_class
-					)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+					)) return ACLSPV_COMPILE_ALLOC_FAILED;
 	} else {
 		ae2f_ifezerr(h_ctx->m_count.m_vars = aclutil_emitx_4(
 					&h_ctx->m_section.m_vars
@@ -173,7 +173,7 @@ aclspv_compile_t	aclcur_regvar_emit_reg(aclcur_regid_root_t c_reg, h_aclspv_ctx_
 					, ty
 					, p->m_d.m_reg.m_id_addr
 					, p->m_d.m_reg.m_storage_class
-					)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+					)) return ACLSPV_COMPILE_ALLOC_FAILED;
 	}
 
 	return ACLSPV_COMPILE_OK;
@@ -441,7 +441,7 @@ aclspv_compile_t	aclcur_regvar_emit_loadof(
 					&h_ctx->m_section.m_fnimpl
 					, h_ctx->m_count.m_fnimpl + 2 + 2 * nkeep
 					, 0
-					)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+					)) return ACLSPV_COMPILE_ALLOC_FAILED;
 
 		wr	= &aclutil_get_wrd_of_vec(&h_ctx->m_section.m_fnimpl)[ANCHOUR];
 		wr[0]	= aclspv_opcode_to_wrd(SpvOpPhi, 2 + 2 * nkeep);
@@ -483,7 +483,7 @@ aclspv_compile_t	aclcur_regvar_emit_loadof(
 					, (c_volatile ? (aclspv_wrd_t)SpvMemoryAccessVolatileMask : 0)
 						| (aclspv_wrd_t)SpvMemoryAccessAlignedMask
 					, algn
-					)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+					)) return ACLSPV_COMPILE_ALLOC_FAILED;
 	} else if(c_volatile) {
 		/** volatile load: OpLoad with the Volatile memory-access operand. */
 		ae2f_ifezerr(h_ctx->m_count.m_fnimpl = aclutil_emitx_5(
@@ -494,7 +494,7 @@ aclspv_compile_t	aclcur_regvar_emit_loadof(
 					, c_id
 					, id_ptr
 					, SpvMemoryAccessVolatileMask
-					)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+					)) return ACLSPV_COMPILE_ALLOC_FAILED;
 	} else {
 		ae2f_ifezerr(h_ctx->m_count.m_fnimpl = aclutil_emitx_4(
 					&h_ctx->m_section.m_fnimpl
@@ -503,7 +503,7 @@ aclspv_compile_t	aclcur_regvar_emit_loadof(
 					, aclty_type_id(p_reg->m_ty, h_ctx)
 					, c_id
 					, id_ptr
-					)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+					)) return ACLSPV_COMPILE_ALLOC_FAILED;
 	}
 
 	return ACLSPV_COMPILE_OK;
@@ -577,7 +577,7 @@ aclspv_compile_t	aclcur_regvar_emit_storeof(
 					, (c_volatile ? (aclspv_wrd_t)SpvMemoryAccessVolatileMask : 0)
 						| (aclspv_wrd_t)SpvMemoryAccessAlignedMask
 					, algn
-					)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+					)) return ACLSPV_COMPILE_ALLOC_FAILED;
 	} else {
 		ae2f_ifezerr(h_ctx->m_count.m_fnimpl = aclutil_emitx_3(
 					&h_ctx->m_section.m_fnimpl
@@ -585,7 +585,7 @@ aclspv_compile_t	aclcur_regvar_emit_storeof(
 					, SpvOpStore
 					, id_ptr
 					, p->m_val
-					)) return ACLSPV_COMPILE_ALLOC_FAILED_CURSOR;
+					)) return ACLSPV_COMPILE_ALLOC_FAILED;
 	}
 
 	return ACLSPV_COMPILE_OK;

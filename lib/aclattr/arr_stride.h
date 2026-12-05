@@ -30,12 +30,16 @@
 #define	aclattr_arr_stride_h
 
 #include <aclspv.h>
-#include <stdio.h>
+#include <aclscan/scan.h>
 #include <string.h>
 
 /** the stride the declaration names, or 0xFFFFFFFF when it names none. */
-static aclspv_wrd_t aclattr_get_arr_stride(CXCursor c_cur, ae2f_unused CXType c_ty) {
-	aclspv_wrd_t	STRIDE = 0xFFFFFFFF;
+static aclspv_wrd_t aclattr_get_arr_stride(
+		CXCursor		c_cur,
+		ae2f_unused CXType	c_ty,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	aclspv_wrd2_t	N = 0;
 	CXString	TXT;
 	const char*	S;
 
@@ -45,29 +49,36 @@ static aclspv_wrd_t aclattr_get_arr_stride(CXCursor c_cur, ae2f_unused CXType c_
 	TXT = clang_getCursorSpelling(c_cur);
 	S = clang_getCString(TXT);
 
-	if(S && strstr(S, "aclspv_arr_stride")) {
-		unsigned long N = 0;
-
-		if(sscanf(S, "aclspv_arr_stride ( %lu )", &N) == 1)
-			STRIDE = (aclspv_wrd_t)N;
+	if(!S || aclscan_tag_u64_at(h_ctx, c_cur, S, (aclspv_wrd_t)strlen(S)
+			, "aclspv_arr_stride"
+			, (aclspv_wrd_t)(sizeof("aclspv_arr_stride") - 1u)
+			, &N) != ACLSCAN_OK) {
+		clang_disposeString(TXT);
+		return 0xFFFFFFFF;
 	}
 
 	clang_disposeString(TXT);
-	return STRIDE;
+	return (aclspv_wrd_t)N;
 }
+
+struct s_aclattr_arr_stride_t {
+	h_aclspv_ctx_t	m_ctx;
+	aclspv_wrd_t	m_stride;
+};
 
 static enum CXChildVisitResult s_aclattr_arr_stride(
 		CXCursor			c_cur,
 		ae2f_unused CXCursor		c_par,
 		CXClientData			rdwr_stride
 		) {
-	aclspv_wrd_t* ae2f_restrict S = rdwr_stride;
-	const aclspv_wrd_t N = aclattr_get_arr_stride(c_cur, clang_getCursorType(c_cur));
+	struct s_aclattr_arr_stride_t* ae2f_restrict S = rdwr_stride;
 
-	unless(N != 0xFFFFFFFF)
+	S->m_stride = aclattr_get_arr_stride(
+			c_cur, clang_getCursorType(c_cur), S->m_ctx);
+
+	unless(S->m_stride != 0xFFFFFFFF)
 		return CXChildVisit_Continue;
 
-	*S = N;
 	return CXChildVisit_Break;
 }
 
@@ -76,14 +87,21 @@ static enum CXChildVisitResult s_aclattr_arr_stride(
  * the marker may sit on the declaration, on the typedef that names the type, or
  * on the type behind it — an array is usually spelled through a typedef.
  * */
-ae2f_inline_f static aclspv_wrd_t aclattr_find_arr_stride(CXCursor c_cur, CXType c_ty) {
-	aclspv_wrd_t	S = 0xFFFFFFFF;
-	CXType		INNER = c_ty;
+ae2f_inline_f static aclspv_wrd_t aclattr_find_arr_stride(
+		CXCursor		c_cur,
+		CXType			c_ty,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	struct s_aclattr_arr_stride_t	S;
+	CXType				INNER = c_ty;
+
+	S.m_ctx = h_ctx;
+	S.m_stride = 0xFFFFFFFF;
 
 	clang_visitChildren(c_cur, s_aclattr_arr_stride, &S);
 
-	if(S != 0xFFFFFFFF)
-		return S;
+	if(S.m_stride != 0xFFFFFFFF)
+		return S.m_stride;
 
 	{
 		const CXType OWN = clang_getCursorType(c_cur);
@@ -94,16 +112,16 @@ ae2f_inline_f static aclspv_wrd_t aclattr_find_arr_stride(CXCursor c_cur, CXType
 				, &S);
 	}
 
-	if(S != 0xFFFFFFFF)
-		return S;
+	if(S.m_stride != 0xFFFFFFFF)
+		return S.m_stride;
 
 	clang_visitChildren(
 			clang_getTypeDeclaration(c_ty)
 			, s_aclattr_arr_stride
 			, &S);
 
-	if(S != 0xFFFFFFFF)
-		return S;
+	if(S.m_stride != 0xFFFFFFFF)
+		return S.m_stride;
 
 	/** the typedef that carries the marker may have been canonicalised away:
 	 * look behind a pointer or array at what it names. */
@@ -117,15 +135,15 @@ ae2f_inline_f static aclspv_wrd_t aclattr_find_arr_stride(CXCursor c_cur, CXType
 			, s_aclattr_arr_stride
 			, &S);
 
-	if(S != 0xFFFFFFFF)
-		return S;
+	if(S.m_stride != 0xFFFFFFFF)
+		return S.m_stride;
 
 	clang_visitChildren(
 			clang_getTypeDeclaration(clang_getCanonicalType(INNER))
 			, s_aclattr_arr_stride
 			, &S);
 
-	return S;
+	return S.m_stride;
 }
 
 #endif

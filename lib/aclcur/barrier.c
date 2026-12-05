@@ -25,6 +25,7 @@
 #include "./load/get.h"
 
 #include <aclval.h>
+#include <acldiag/loc.h>
 
 /** build one result-less OPX node over already-resolved operand ids.
  *
@@ -140,8 +141,10 @@ aclcur_id_t aclcur_cfg_barrier(
 	if(c_op != SpvOpControlBarrier && c_op != SpvOpMemoryBarrier
 			&& c_op != SpvOpControlBarrierArriveEXT
 			&& c_op != SpvOpControlBarrierWaitEXT) {
-		err_puts("[aclcur::cfg::barrier] only a barrier has no result type");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_MET_INVAL);
+		acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_MET_INVAL
+				, "[aclcur::cfg::barrier] only a barrier has no result type"
+				, (aclspv_wrd_t)(sizeof(
+						"[aclcur::cfg::barrier] only a barrier has no result type") - 1u));
 		return 0;
 	}
 
@@ -153,7 +156,7 @@ aclcur_id_t aclcur_cfg_barrier(
 
 	if(c_num > S_MAX_WORD) {
 		err_puts("[aclcur::cfg::barrier] too many scope words");
-		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}
 

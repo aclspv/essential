@@ -78,7 +78,7 @@ static enum CXChildVisitResult s_field_visit(CXCursor c, ae2f_unused CXCursor c_
 	FIELD_PTR = aclty_find(h_visit->m_struct, h_visit->m_ctx);
 
 	ae2f_ifezerr(FIELD_PTR) {
-		_aclctx_err(h_visit->m_ctx, ACLSPV_COMPILE_CXTP_ZERO);
+		_aclctx_err(h_visit->m_ctx, ACLSPV_COMPILE_PRM_INVAL_NIL);
 		return CXChildVisit_Break;
 	}
 
@@ -115,7 +115,7 @@ static aclspv_id_t s_mk_arr(
 			c_type_elm
 			, c_num
 			, c_align
-			, aclattr_find_arr_stride(c_cursor, c_ty)
+			, aclattr_find_arr_stride(c_cursor, c_ty, h_ctx)
 			, h_ctx);
 }
 
@@ -286,11 +286,15 @@ static aclspv_id_t s_helper2(
 		case CXType_Pointer:
 			{
 				const CXType ELM	= clang_getPointeeType(c_ty);
-				enum SpvStorageClass_	SCLASS = SpvStorageClassMax;
+				enum SpvStorageClass_	SCLASS;
+				struct aclattr_storage_class_t STORAGE;
 				aclspv_id_t		ELMID;
 
-				clang_visitChildren(TYPEDEF, s_attr_storage_class, &SCLASS);
-				clang_visitChildren(c_cursor, s_attr_storage_class, &SCLASS);
+				STORAGE.m_ctx = h_ctx;
+				STORAGE.m_storage = (aclspv_wrd_t)SpvStorageClassMax;
+				clang_visitChildren(TYPEDEF, s_attr_storage_class, &STORAGE);
+				clang_visitChildren(c_cursor, s_attr_storage_class, &STORAGE);
+				SCLASS = (enum SpvStorageClass_)STORAGE.m_storage;
 
 				SCLASS = SCLASS == SpvStorageClassMax ? SpvStorageClassFunction : SCLASS;
 
@@ -315,14 +319,16 @@ static aclspv_id_t s_helper2(
 
 		case CXType_IncompleteArray:
 			{
-				aclspv_wrd_t	SPECID = 0xFFFFFFFF;
+				aclspv_wrd_t	SPECID;
+				struct aclattr_specid_t SSPECID;
 				const CXType ELM		= clang_getArrayElementType(c_ty);
 				const aclspv_id_t	ELMID = aclty_mk_by_cursor(c_cursor, ELM, h_ctx, rd_info);
 
-				clang_visitChildren(TYPEDEF, s_attr_specid, &SPECID);
-				clang_visitChildren(c_cursor, s_attr_specid, &SPECID);
-
-#define	SPECID	((aclspv_wrd_t)SPECID)
+				SSPECID.m_ctx = h_ctx;
+				SSPECID.m_specid = 0xFFFFFFFF;
+				clang_visitChildren(TYPEDEF, s_attr_specid, &SSPECID);
+				clang_visitChildren(c_cursor, s_attr_specid, &SSPECID);
+				SPECID = SSPECID.m_specid;
 
 				/** a runtime array of opaque handles is a runtime descriptor
 				 * array: UniformConstant only, and only the unsized form. */
@@ -349,7 +355,7 @@ static aclspv_id_t s_helper2(
 								SPECID, 1, h_ctx);
 
 					ae2f_expected_but_else(SPECID_WRD) {
-						_aclctx_err(h_ctx, ACLSPV_COMPILE_CXTP_ZERO);
+						_aclctx_err(h_ctx, ACLSPV_COMPILE_PRM_INVAL_NIL);
 						return 0; /** not found */
 					}
 
@@ -393,10 +399,14 @@ static aclspv_id_t s_helper2(
 							);
 
 				const aclspv_id_t	ELMID = aclty_mk_by_cursor(c_cursor, ELM, h_ctx, rd_info);
-				aclspv_wrd_t	SPECID = 0xFFFFFFFF;
+				aclspv_wrd_t	SPECID;
+				struct aclattr_specid_t SSPECID;
 
-				clang_visitChildren(TYPEDEF, s_attr_specid, &SPECID);
-				clang_visitChildren(c_cursor, s_attr_specid, &SPECID);
+				SSPECID.m_ctx = h_ctx;
+				SSPECID.m_specid = 0xFFFFFFFF;
+				clang_visitChildren(TYPEDEF, s_attr_specid, &SSPECID);
+				clang_visitChildren(c_cursor, s_attr_specid, &SSPECID);
+				SPECID = SSPECID.m_specid;
 
 				if(aclty_is_opaque_resource(ELMID, h_ctx)) {
 					unless(rd_info->m_storage == SpvStorageClassUniformConstant) {
@@ -421,7 +431,7 @@ static aclspv_id_t s_helper2(
 								SPECID, ELMCOUNT, h_ctx);
 
 					ae2f_ifezerr(SPECID_WRD) {
-						_aclctx_err(h_ctx, ACLSPV_COMPILE_CXTP_ZERO);
+						_aclctx_err(h_ctx, ACLSPV_COMPILE_PRM_INVAL_NIL);
 						return 0; /** not found */
 					}
 
@@ -503,7 +513,7 @@ aclspv_id_t aclty_mk_untyped_data_by_cursor(
 	aclty_mk_by_cursor_default_t CFG;
 	aclspv_id_t DT;
 
-	U = aclattr_get_untyped_ptr(c_cursor, c_type);
+	U = aclattr_get_untyped_ptr(c_cursor, c_type, h_ctx);
 
 	unless(U.m_any)
 		return 0;

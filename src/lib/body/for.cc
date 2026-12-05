@@ -20,6 +20,7 @@
 #define aclemit_body_for_cc
 
 #include <aclutil/emitx.h>
+#include <acldiag/loc.h>
 #include <aclctx/err.h>
 #include <util/visitfromroot.h>
 
@@ -45,6 +46,7 @@ ae2f_MAC((L, )) aclemit_body_for(CXCursor h_cur, aclemit_body_t& rdwr_body) { do
 	aclspv_wrd_t			L$$LOOPCTL	= SpvLoopControlMaskNone;
 	aclspv_wrd_t			L$$LOOPCND	= 0;
 	aclspv_wrd_t			L$$WEIGHTS[2]	= {0, 0};
+	struct aclattr_bratio_t	L$$BRATIO;
 
 	/** loop-scope frame: saved before the body, restored after it. */
 	aclspv_bool_t			L$$FNRET_BODY	= 0;
@@ -56,14 +58,19 @@ ae2f_MAC((L, )) aclemit_body_for(CXCursor h_cur, aclemit_body_t& rdwr_body) { do
 	(rdwr_body).m_vid = 0;
 
 	unless(aclattr_forpart(h_cur, &L$$PART)) {
-		_aclctx_err((rdwr_body).m_ctx, ACLSPV_COMPILE_FOR_LACK_COMPONENTS);
+		acldiag_reject((rdwr_body).m_ctx, ACLSPV_DIAG_CODE_FOR_LACK_COMPONENTS
+				, "a for statement has missing components"
+				, (aclspv_wrd_t)(sizeof(
+						"a for statement has missing components") - 1u));
 		break;
 	}
 
+	L$$BRATIO.m_ctx = (rdwr_body).m_ctx;
+	L$$BRATIO.m_ratio = &L$$WEIGHTS[0];
 	aclutil_visitfromroot(
 			L$$PART.m_body
 			, s_aclattr_bratio
-			, &L$$WEIGHTS[0]
+			, &L$$BRATIO
 			);
 
 	ae2fpat_assertassume((rdwr_body).m_ctx);
@@ -272,7 +279,7 @@ ae2f_MAC((L, )) aclemit_body_for(CXCursor h_cur, aclemit_body_t& rdwr_body) { do
 
 	ae2f_unreachable();
 	L$$ERR:
-		_aclctx_err((rdwr_body).m_ctx, ACLSPV_COMPILE_UNHANDLED_FOR);
+		_aclctx_err((rdwr_body).m_ctx, ACLSPV_COMPILE_UNHANDLED);
 
 	/**
 	 * for(init; cond; inc) { ... }

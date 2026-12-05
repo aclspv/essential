@@ -37,7 +37,7 @@
  * call path unwraps the address's OpCopyObject so an OpFunctionCall names the
  * memory object, and handing that unwrapped id to the inliner gave it a
  * storage id whose type is the pointee. the callee's own `*p` then failed to
- * carve (`ACLSPV_COMPILE_UNHANDLED_CARVE`) for a body that had nothing wrong
+ * carve (`ACLSPV_COMPILE_UNHANDLED`) for a body that had nothing wrong
  * with it.
  * */
 static const char* const s_src_lines[] = {

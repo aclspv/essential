@@ -17,6 +17,7 @@
  */
 
 #include "./aclmem.h"
+#include <aclcfg/init.h>
 
 aclspv_bool_t aclmem_calloc(x_aclspv_vec* ae2f_restrict	h,
 		aclspv_wrd_t			c_sz
@@ -32,17 +33,18 @@ aclspv_bool_t aclmem_calloc(x_aclspv_vec* ae2f_restrict	h,
 		void* ae2f_restrict	mem;
 		aclspv_wrd_t		sz_real;
 
-		ret = !(base = h->m_ctx->m_usrcfg.m_malloc(
+		ret = !(base = h->m_usrcfg.m_malloc(
 					c_sz
 					, &sz_real
 					, &mem
-					, h->m_ctx->m_usrcfg.m_usrdata
+					, h->m_usrcfg.m_usrdata
 					));
 
-		h->m_ctx->m_usrcfg.m_free(h->m_base, h->m_sz_real
-				, h->m_ctx->m_usrcfg.m_usrdata);
+		h->m_usrcfg.m_free(h->m_base, h->m_sz_real
+				, h->m_usrcfg.m_usrdata);
 
 		ae2f_ifnezerr_strict(ret) {
+			if(h->m_ctx) _aclctx_err(h->m_ctx, ACLSPV_COMPILE_ALLOC_FAILED);
 			return 1;
 		}
 
@@ -72,21 +74,22 @@ aclspv_bool_t aclmem_cgrow(x_aclspv_vec* ae2f_restrict	h,
 		void* ae2f_restrict	mem;
 		aclspv_wrd_t		sz_real;
 
-		ret = !(base = h->m_ctx->m_usrcfg.m_malloc(
+		ret = !(base = h->m_usrcfg.m_malloc(
 					c_sz
 					, &sz_real
 					, &mem
-					, h->m_ctx->m_usrcfg.m_usrdata
+					, h->m_usrcfg.m_usrdata
 					));
 
 		ae2f_ifnezerr_strict(ret) {
+			if(h->m_ctx) _aclctx_err(h->m_ctx, ACLSPV_COMPILE_ALLOC_FAILED);
 			return 1;
 		}
 
 		aclmemcpy(mem, h->m_p, h->m_sz);
 
-		h->m_ctx->m_usrcfg.m_free(h->m_base, h->m_sz_real
-				, h->m_ctx->m_usrcfg.m_usrdata);
+		h->m_usrcfg.m_free(h->m_base, h->m_sz_real
+				, h->m_usrcfg.m_usrdata);
 
 		h->m_sz		= c_sz;
 		h->m_sz_real	= sz_real;
@@ -97,23 +100,23 @@ aclspv_bool_t aclmem_cgrow(x_aclspv_vec* ae2f_restrict	h,
 	return ret;
 }
 
-void		aclmem_init(
-		x_aclspv_vec* ae2f_restrict	fini,
-		h_aclspv_ctx_t			h_ctx
-		) {
-	ae2f_ifezerr(fini)	return;
+void aclmem_init2(x_aclspv_vec* ae2f_restrict init, const aclspv_usrcfg_t* ae2f_restrict rd_opt) {
+	ae2f_ifezerr(init)	return;
 
-	unless(h_ctx) {
-		if(fini->m_base) fini->m_ctx->m_usrcfg.m_free(
-				fini->m_base
-				, fini->m_sz_real
-				, fini->m_ctx->m_usrcfg.m_usrdata
+	if(rd_opt) {
+		init->m_usrcfg	= s_setup_usrcfg(*rd_opt);
+	}
+	else {
+		if(init->m_base) init->m_usrcfg.m_free(
+				init->m_base
+				, init->m_sz_real
+				, init->m_usrcfg.m_usrdata
 				);
 	}
 
-	fini->m_base	= 0;
-	fini->m_p	= 0;
-	fini->m_sz	= 0;
-	fini->m_sz_real	= 0;
-	fini->m_ctx	= h_ctx;
+	init->m_base	= 0;
+	init->m_p	= 0;
+	init->m_sz	= 0;
+	init->m_sz_real	= 0;
+	init->m_ctx	= 0;
 }

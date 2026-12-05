@@ -283,12 +283,24 @@ aclspv_bool_t aclexpr_carve2_cmp(
 					}
 					break;
 
-				default:
-					err_puts("[carve2::cmp] a pointer compares with ==, !=, "
-							"<, <=, > and >= only");
-					_aclctx_err(CTX(rdwr_data)
-							, ACLSPV_COMPILE_POINTER_ARITHMETIC);
+				default: {
+					const char MSG[] =
+						"[carve2::cmp] a pointer compares with ==, !=, "
+						"<, <=, > and >= only";
+					h_aclspv_ctx_t h_ctx = CTX(rdwr_data);
+
+					if(h_ctx->m_diag)
+						(void)acldiag_push_msg(
+								h_ctx->m_diag
+								, ACLSPV_DIAG_CLASS_REJECT
+								, ACLSPV_DIAG_SEVERITY_ERR
+								, ACLSPV_DIAG_CODE_POINTER_ARITHMETIC
+								, (aclspv_diagelm_idx_t)0xFFFFFFFFu
+								, MSG
+								, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+					_aclctx_err(h_ctx, ACLSPV_COMPILE_REJECT);
 					return ACLEXPR_CARVE_NO;
+				}
 			}
 
 			rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_RESID]	= *rdwr_prv_idval = ID;
@@ -312,7 +324,7 @@ aclspv_bool_t aclexpr_carve2_cmp(
 		err_call((void), fprintf(stderr, "[carve2::cmp] opcode: %u %u\n"
 					, (unsigned)rdwr_lst_extra[0].m_type_original
 					, (unsigned)rdwr_lst_extra[1].m_type_original));
-		_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(rdwr_data->m_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
 
@@ -405,7 +417,7 @@ aclspv_bool_t aclexpr_carve2_cmp(
 		/** no SPIR-V comparison for this scalar (bf16 without the EXT, fp8):
 		 * hard error. */
 		err_puts("[carve2::cmp] no SPIR-V comparison for this type");
-		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED_CARVE);
+		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	} else {
 		dbg_prefix(a);
