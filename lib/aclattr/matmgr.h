@@ -32,7 +32,6 @@
 #define aclattr_matmgr_h
 
 #include <aclspv.h>
-#include <stdio.h>
 #include <string.h>
 
 static enum CXChildVisitResult s_aclattr_matmgr_annot(

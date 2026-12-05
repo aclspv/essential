@@ -22,13 +22,13 @@
 #define lib_attr_specid_h
 
 #include <ae2f/Keys.h>
-#include <stdio.h>
 #include <string.h>
 #include <aclspv.h>
+#include <aclscan/scan.h>
 
 static enum CXChildVisitResult	s_attr_specid(CXCursor h_cur, ae2f_unused CXCursor h_parent, CXClientData ae2f_restrict wr_specid) {
 	CXString TEXT;
-	const char* NEEDLE;
+	const char* src;
 	unsigned SPECID = *((aclspv_wrd_t* ae2f_restrict)wr_specid);
 
 	if(SPECID != 0xFFFFFFFF)
@@ -36,14 +36,21 @@ static enum CXChildVisitResult	s_attr_specid(CXCursor h_cur, ae2f_unused CXCurso
 
 	unless(h_cur.kind == CXCursor_AnnotateAttr) return CXChildVisit_Recurse;
 	TEXT = clang_getCursorSpelling(h_cur);
+	src = clang_getCString(TEXT);
 
-	unless(NEEDLE = strstr(TEXT.data, "aclspv_specid")) {
+	if(!src) {
 		clang_disposeString(TEXT);
 		return CXChildVisit_Recurse;
 	}
 
 	SPECID = 0;
-	sscanf(NEEDLE, "aclspv_specid ( %u )", &SPECID);
+	if(aclscan_tag_u32(src, (aclspv_wrd_t)strlen(src)
+			, "aclspv_specid"
+			, (aclspv_wrd_t)(sizeof("aclspv_specid") - 1u)
+			, (aclspv_wrd_t*)&SPECID)) {
+		clang_disposeString(TEXT);
+		return CXChildVisit_Recurse;
+	}
 
 	*((aclspv_wrd_t* ae2f_restrict)wr_specid) = (aclspv_wrd_t)SPECID;
 

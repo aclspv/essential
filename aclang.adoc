@@ -260,7 +260,7 @@ ____
 ++++
 
 [quote]
-`__attribute__((annotate("aclspv_rowmgr")))` | `__attribute__((annotate("aclspv_colmgr")))` | `__attribute__((annotate("aclspv_mat_coop(scope, use)")))`
+`__attribute__((annotate("aclspv_rowmgr")))` | `__attribute__((annotate("aclspv_colmgr")))` | `__attribute__((annotate("aclspv_mat_coop(#scope, #use)")))`
 
 [quote]
 ____
@@ -571,6 +571,9 @@ ____
 `aclspv_execmode1(mode : u32, o0 : u32 | id)` +
 `aclspv_execmode2(mode : u32, o0 : u32 | id, o1 : u32 | id)` +
 `aclspv_execmode3(mode : u32, o0 : u32 | id, o1 : u32 | id, o2 : u32 | id)`
+
+Every operand after `mode` MUST carry its marker: `&id` for a specialization
+constant id, `#v` for a literal. A bare integer is rejected. +
 ____
 
 [WARNING]
@@ -889,6 +892,9 @@ this attribute is available from spir-v version 1.2.
 [quote]
 `aclspv_wrkgroup_size_id(x : u32 | id, y: u32 | id, z: u32 | id)`
 
+Each operand MUST carry its marker: `&id` for a specialization constant id,
+`#v` for a literal. A bare integer is rejected.
+
 * specifies the entry point's workgroup size, with not only literal, but an spec constant id.
 * to specify which is literal or specid, prefix is used.
 * this attribute adds execution mode on an given entry point. to attach others, see <<aclspv_execmode,execution mode>>
@@ -1141,7 +1147,7 @@ Requirement: Vulkan lane only. cooperative matrices require the Vulkan memory mo
 ====
 
 [quote]
-`aclspv_mat_coop(scope: u32, use: u32)`
+`aclspv_mat_coop(#scope: u32 | &scope_id, #use: u32 | &use_id)`
 
 [WARNING]
 ====
@@ -1152,7 +1158,7 @@ the memory model and the version are module-wide settings, so they are the calle
 * marks a matrix type as cooperative.
 * it emits `OpTypeCooperativeMatrixKHR`, so it is NOT an `OpTypeMatrix`: a cooperative matrix is a different SPIR-V type.
 * `scope` and `use` are operands of that type: `scope` is `2` workgroup | `3` subgroup, and `use` is `0` matrix A | `1` matrix B | `2` accumulator.
-* the operands are IDS, not literals, so each may be a specialization constant: `&id` names the id, `#v` and a bare `v` are literals — the same sigils <<aclspv_execmode,aclspv_execmode>> uses.
+* each operand MUST carry its marker: `&id` names a specialization constant id, `#v` names a literal. a bare integer is rejected; the same sigils are used by <<aclspv_execmode,aclspv_execmode>>.
 * the tile shape still comes from the struct: the vector width is the row count and the column array's length is the column count.
 * a cooperative matrix is opaque: its memory size is 0, and it has no addressable element. the struct is only the tile's SHAPE — reading or writing `m.<member>[i]` on one is refused (`ACLSPV_COMPILE_UNHANDLED_CARVE`), because no such value exists in the module. the way in and out is <<aclspv_mat_coopload,`aclspv_mat_coopload`>> and <<aclspv_mat_coopstore,`aclspv_mat_coopstore`>>.
 * its component may be an INTEGER: `OpTypeCooperativeMatrixKHR` takes any numeric component, where `OpTypeMatrix` takes a f32. `aclspv_matcvrt` then converts with `OpSConvert` | `OpUConvert`, which change the bit width as they go; a signedness change alone renames the same bits, so `OpBitcast` carries it.

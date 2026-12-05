@@ -20,7 +20,7 @@
 #define	aclattr_execmode_h
 
 #include <aclspv.h>
-#include <stdio.h>
+#include <aclscan/scan.h>
 #include <string.h>
 
 /** the LocalSize operands of one `aclspv_execmode3(17, ...)` marker. */
@@ -40,30 +40,32 @@ static enum CXChildVisitResult aclattr_execmode_localsize(
 		) {
 	struct aclattr_execmode_localsize_t* ae2f_restrict R = r_data;
 	CXString	ATTR;
-	const char*	NDL;
-	unsigned long	OP;
-	char		F0 = '\0', F1 = '\0', F2 = '\0';
-	unsigned	V0 = 0, V1 = 0, V2 = 0;
+	const char*	src;
+	aclspv_wrd2_t	OP;
+	aclspv_wrd2_t	V[3];
+	char		F[3];
 
 	if(c_cur.kind != CXCursor_AnnotateAttr)
 		return CXChildVisit_Continue;
 
 	ATTR = clang_getCursorSpelling(c_cur);
+	src = clang_getCString(ATTR);
 
-	if(!(NDL = strstr(ATTR.data, "aclspv_execmode3"))) {
+	if(!src || aclscan_tag_u64_marked_n(src, (aclspv_wrd_t)strlen(src)
+			, "aclspv_execmode3"
+			, (aclspv_wrd_t)(sizeof("aclspv_execmode3") - 1u)
+			, &OP, V, F, (aclspv_wrd_t)3)) {
 		clang_disposeString(ATTR);
 		return CXChildVisit_Continue;
 	}
 
-	if(sscanf(NDL, "aclspv_execmode3 ( %lu , %c%u , %c%u , %c%u )"
-				, &OP, &F0, &V0, &F1, &V1, &F2, &V2) == 7
-			&& OP == (unsigned long)SpvExecutionModeLocalSize) {
-		R->m_0 = V0;
-		R->m_1 = V1;
-		R->m_2 = V2;
-		R->m_flag_specid = (unsigned)(F0 == '&')
-			| (unsigned)((F1 == '&') << 1)
-			| (unsigned)((F2 == '&') << 2);
+	if(OP == (aclspv_wrd2_t)SpvExecutionModeLocalSize) {
+		R->m_0 = (unsigned)V[0];
+		R->m_1 = (unsigned)V[1];
+		R->m_2 = (unsigned)V[2];
+		R->m_flag_specid = (unsigned)(F[0] == '&')
+			| (unsigned)((F[1] == '&') << 1)
+			| (unsigned)((F[2] == '&') << 2);
 		R->m_found = 1;
 	}
 

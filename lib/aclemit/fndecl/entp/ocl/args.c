@@ -46,34 +46,40 @@
 #include <aclval/spec.h>
 
 #include <util/log.h>
+#include <aclscan/scan.h>
 
 static enum CXChildVisitResult s_attr_bltin(
 		CXCursor h_cur,
 		ae2f_unused CXCursor h_parent,
 		CXClientData ae2f_restrict h_data
 		) {
-	CXString TEXT;
-	enum CXChildVisitResult RES = CXChildVisit_Break;
-	const char* NEEDLE;
-	unsigned BLTIN;
+	CXString		TEXT;
+	const char*		src;
+	unsigned		BLTIN = 0;
 
 	unless(h_cur.kind == CXCursor_AnnotateAttr)
 		return CXChildVisit_Recurse;
 
 	TEXT = clang_getCursorSpelling(h_cur);
+	src = clang_getCString(TEXT);
 
-	unless(NEEDLE = strstr(TEXT.data, "aclspv_bltin")) {
-		RES = CXChildVisit_Continue;
-		goto LBL_FINI;
+	if(!src) {
+		clang_disposeString(TEXT);
+		return CXChildVisit_Recurse;
 	}
 
-	sscanf(NEEDLE, "aclspv_bltin ( %u )", &BLTIN);
+	if(aclscan_tag_u32(src, (aclspv_wrd_t)strlen(src)
+			, "aclspv_bltin"
+			, (aclspv_wrd_t)(sizeof("aclspv_bltin") - 1u)
+			, (aclspv_wrd_t*)&BLTIN)) {
+		clang_disposeString(TEXT);
+		return CXChildVisit_Continue;
+	}
 
 	*((aclspv_wrd_t* ae2f_restrict)h_data) = (aclspv_wrd_t)BLTIN;
 
-LBL_FINI:
 	clang_disposeString(TEXT);
-	return RES;
+	return CXChildVisit_Break;
 }
 
 aclspv_bool_t aclemit_fndecl_entp_builtin_ocl(

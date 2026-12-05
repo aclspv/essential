@@ -20,6 +20,7 @@
 #include "./args.h"
 
 #include <aclctx/err.h>
+#include <aclscan/scan.h>
 
 #include <aclattr/wrkgroup.h>
 #include <aclattr/execmodel.h>
@@ -52,104 +53,59 @@ typedef struct {
 static enum CXChildVisitResult s_execmode(CXCursor c, ae2f_unused CXCursor u0, CXClientData h) {
 	s_execmode_t* ae2f_restrict p = h;
 	CXString attr;
-	const char* ndl;
 
 	aclspv_wrd_t	execmode;
 	aclspv_wrd_t	num_operands;
 	aclspv_wrd_t	buf[3 + 3] = {0, };
 	aclspv_bool_t	is_spec[3] = {0, };
 	aclspv_bool_t	needs_id = 0;
+	const char*	src;
+	aclspv_wrd2_t	OP;
+	aclspv_wrd2_t	V[3];
+	char		F[3];
+	aclspv_wrd_t	k;
 
 	if(c.kind != CXCursor_AnnotateAttr)
 		return CXChildVisit_Continue;
 
 	attr = clang_getCursorSpelling(c);
 
-	if((ndl = strstr(attr.data, "aclspv_execmode0"))) {
-		unsigned long opcode;
-		sscanf(ndl
-				, "aclspv_execmode0 ( %lu ) "
-				, &opcode
-				);
+	src = clang_getCString(attr);
 
+	if(!src) goto END;
+
+	if(!aclscan_tag_u64_marked_n(src, (aclspv_wrd_t)strlen(src)
+				, "aclspv_execmode0"
+				, (aclspv_wrd_t)(sizeof("aclspv_execmode0") - 1u)
+				, &OP, V, F, (aclspv_wrd_t)0)) {
 		num_operands = 0;
-		execmode = (aclspv_wrd_t)opcode;
 	}
-
-	else if((ndl = strstr(attr.data, "aclspv_execmode1"))) {
-		unsigned long opcode;
-		unsigned long o0;
-		char b0;
-
-		sscanf(ndl
-				, "aclspv_execmode1 ( %lu , %c%lu ) "
-				, &opcode
-				, &b0
-				, &o0
-				);
-
+	else if(!aclscan_tag_u64_marked_n(src, (aclspv_wrd_t)strlen(src)
+				, "aclspv_execmode1"
+				, (aclspv_wrd_t)(sizeof("aclspv_execmode1") - 1u)
+				, &OP, V, F, (aclspv_wrd_t)1)) {
 		num_operands = 1;
-		execmode = (aclspv_wrd_t)opcode;
-
-		buf[3 + 0] = (aclspv_wrd_t)o0;
-		is_spec[0] = b0 == '&';
 	}
-
-	else if((ndl = strstr(attr.data, "aclspv_execmode2"))) {
-		unsigned long opcode;
-		unsigned long o0;
-		unsigned long o1;
-		char b0;
-		char b1;
-
-		sscanf(ndl
-				, "aclspv_execmode2 ( %lu , %c%lu , %c%lu ) "
-				, &opcode
-				, &b0
-				, &o0
-				, &b1
-				, &o1
-				);
-
+	else if(!aclscan_tag_u64_marked_n(src, (aclspv_wrd_t)strlen(src)
+				, "aclspv_execmode2"
+				, (aclspv_wrd_t)(sizeof("aclspv_execmode2") - 1u)
+				, &OP, V, F, (aclspv_wrd_t)2)) {
 		num_operands = 2;
-		execmode = (aclspv_wrd_t)opcode;
-
-		buf[3 + 0] = (aclspv_wrd_t)o0;
-		buf[3 + 1] = (aclspv_wrd_t)o1;
-
-		is_spec[0] = b0 == '&';
-		is_spec[1] = b1 == '&';
 	}
-
-	else if((ndl = strstr(attr.data, "aclspv_execmode3"))) {
-		unsigned long opcode;
-		unsigned long o0;
-		unsigned long o1;
-		unsigned long o2;
-		char b0;
-		char b1;
-		char b2;
-
-		if(sscanf(ndl
-				, "aclspv_execmode3 ( %lu , %c%lu , %c%lu , %c%lu ) "
-				, &opcode
-				, &b0, &o0
-				, &b1, &o1
-				, &b2, &o2
-				) != 7)
-			goto END;
-
+	else if(!aclscan_tag_u64_marked_n(src, (aclspv_wrd_t)strlen(src)
+				, "aclspv_execmode3"
+				, (aclspv_wrd_t)(sizeof("aclspv_execmode3") - 1u)
+				, &OP, V, F, (aclspv_wrd_t)3)) {
 		num_operands = 3;
-		execmode = (aclspv_wrd_t)opcode;
+	}
+	else goto END;
 
-		buf[3 + 0] = (aclspv_wrd_t)o0;
-		buf[3 + 1] = (aclspv_wrd_t)o1;
-		buf[3 + 2] = (aclspv_wrd_t)o2;
+	execmode = (aclspv_wrd_t)OP;
 
-		is_spec[0] = b0 == '&';
-		is_spec[1] = b1 == '&';
-		is_spec[2] = b2 == '&';
-	} else goto END;
+	for(k = 0; k < num_operands; ++k) {
+		buf[3 + k] = (aclspv_wrd_t)V[k];
+		is_spec[k] = F[k] == '&';
+	}
 
 	dbg_puts("s_execmode\n");
 

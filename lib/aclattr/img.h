@@ -34,8 +34,8 @@
 #define	aclattr_img_h
 
 #include <aclspv.h>
-#include <stdio.h>
 #include <string.h>
+#include <aclscan/scan.h>
 
 /** the optional access qualifier is omitted by this value. */
 #define	ACLATTR_IMG_ACCESS_NONE	((aclspv_wrd_t)0xFFFFFFFFu)
@@ -61,25 +61,6 @@ struct s_aclattr_text_scan_t {
 	aclspv_bool_t	m_hit;
 };
 
-/** find `aclspv_img` followed by an opening parenthesis. this is what keeps
- * the builtin prefix `aclspv_img_*` from being read as a type marker. */
-static const char* s_aclattr_img_needle(const char* c_s) {
-	const char* P = c_s;
-
-	while((P = strstr(P, "aclspv_img"))) {
-		const char* Q = P + 10;
-
-		while(*Q == ' ' || *Q == '\t')
-			++Q;
-
-		if(*Q == '(')
-			return P;
-
-		P += 10;
-	}
-
-	return 0;
-}
 
 static enum CXChildVisitResult s_aclattr_img_annot(
 		CXCursor			c_cur,
@@ -89,9 +70,7 @@ static enum CXChildVisitResult s_aclattr_img_annot(
 	struct aclattr_img_marker_t* ae2f_restrict M = r_marker;
 	CXString	TXT;
 	const char*	S;
-	const char*	NEEDLE;
-	unsigned	V[7];
-	int		N;
+	aclspv_wrd_t	V[7];
 
 	unless(c_cur.kind == CXCursor_AnnotateAttr)
 		return CXChildVisit_Recurse;
@@ -104,33 +83,22 @@ static enum CXChildVisitResult s_aclattr_img_annot(
 		return CXChildVisit_Continue;
 	}
 
-	NEEDLE = s_aclattr_img_needle(S);
-
-	if(!NEEDLE) {
+	if(aclscan_tag_u32x7(S, (aclspv_wrd_t)strlen(S)
+			, "aclspv_img"
+			, (aclspv_wrd_t)(sizeof("aclspv_img") - 1u)
+			, V)) {
 		clang_disposeString(TXT);
 		return CXChildVisit_Continue;
 	}
 
-	N = sscanf(NEEDLE
-			, "aclspv_img ( %u , %u , %u , %u , %u , %u , %u )"
-			, &V[0], &V[1], &V[2], &V[3]
-			, &V[4], &V[5], &V[6]);
-
 	M->m_any = 1;
-
-	if(N != 7) {
-		M->m_malformed = 1;
-		clang_disposeString(TXT);
-		return CXChildVisit_Break;
-	}
-
-	M->m_dim	= (aclspv_wrd_t)V[0];
-	M->m_depth	= (aclspv_wrd_t)V[1];
-	M->m_arrayed	= (aclspv_wrd_t)V[2];
-	M->m_ms		= (aclspv_wrd_t)V[3];
-	M->m_sampled	= (aclspv_wrd_t)V[4];
-	M->m_format	= (aclspv_wrd_t)V[5];
-	M->m_access	= (aclspv_wrd_t)V[6];
+	M->m_dim = V[0];
+	M->m_depth = V[1];
+	M->m_arrayed = V[2];
+	M->m_ms = V[3];
+	M->m_sampled = V[4];
+	M->m_format = V[5];
+	M->m_access = V[6];
 
 	clang_disposeString(TXT);
 	return CXChildVisit_Break;
@@ -263,7 +231,6 @@ ae2f_unused static enum CXChildVisitResult s_aclattr_untyped_ptr_annot(
 	CXString	TXT;
 	const char*	S;
 	unsigned	V = 0;
-	int		N;
 
 	unless(c_cur.kind == CXCursor_AnnotateAttr)
 		return CXChildVisit_Recurse;
@@ -276,20 +243,15 @@ ae2f_unused static enum CXChildVisitResult s_aclattr_untyped_ptr_annot(
 		return CXChildVisit_Continue;
 	}
 
-	if(!strstr(S, "aclspv_untyped_ptr")) {
+	if(aclscan_tag_u32(S, (aclspv_wrd_t)strlen(S)
+			, "aclspv_untyped_ptr"
+			, (aclspv_wrd_t)(sizeof("aclspv_untyped_ptr") - 1u)
+			, (aclspv_wrd_t*)&V)) {
 		clang_disposeString(TXT);
 		return CXChildVisit_Continue;
 	}
 
 	M->m_any = 1;
-	N = sscanf(S, "aclspv_untyped_ptr ( %u )", &V);
-
-	if(N != 1) {
-		M->m_malformed = 1;
-		clang_disposeString(TXT);
-		return CXChildVisit_Break;
-	}
-
 	M->m_storage = (aclspv_wrd_t)V;
 	clang_disposeString(TXT);
 	return CXChildVisit_Break;

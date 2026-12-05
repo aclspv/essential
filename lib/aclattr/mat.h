@@ -21,7 +21,7 @@
  * the TYPE-LEVEL matrix markers of a declaration.
  *
  * a matrix is a struct of one array of a vector, and the marker that makes it
- * one is `aclspv_colmgr` | `aclspv_rowmgr` | `aclspv_mat_coop(scope, use)`.
+ * one is `aclspv_colmgr` | `aclspv_rowmgr` | `aclspv_mat_coop(#scope, #use)`.
  *
  * only the cooperative marker changes the SPIR-V type: it is opaque, so it is
  * an `OpTypeCooperativeMatrixKHR` and not an `OpTypeMatrix` at all, and its
@@ -34,14 +34,15 @@
 #define	aclattr_mat_h
 
 #include <aclspv.h>
-#include <stdio.h>
+#include <aclscan/scan.h>
 #include <string.h>
 
 struct aclattr_mat_marker_t {
 	/** some matrix marker is present: the struct is a matrix. */
 	aclspv_bool_t	m_any;
 
-	/** `aclspv_mat_coop(scope, use)`: an opaque cooperative matrix. */
+	/** `aclspv_mat_coop(#scope, #use)`: an opaque cooperative matrix. each
+	 * operand must carry its `#` or `&` marker; a bare integer is rejected. */
 	aclspv_bool_t	m_coop;
 
 	/** see enum SpvScope_ (2 workgroup, 3 subgroup). */
@@ -88,58 +89,21 @@ static enum CXChildVisitResult s_aclattr_mat_marker_annot(
 	}
 
 	{
-		const char* const COOP = strstr(S, "aclspv_mat_coop(");
+		aclspv_wrd_t	V[2];
+		char		F[2];
 
-		if(COOP || strstr(S, "aclspv_rowmgr") || strstr(S, "aclspv_colmgr")) {
+		if(!aclscan_tag_u32_marked_n(S, (aclspv_wrd_t)strlen(S)
+				, "aclspv_mat_coop"
+				, (aclspv_wrd_t)(sizeof("aclspv_mat_coop") - 1u)
+				, V, F, (aclspv_wrd_t)2)) {
 			M->m_any = 1;
-		}
-
-		if(COOP) {
-			const char* ARGS = strchr(S, '(');
-
 			M->m_coop = 1;
-
-			if(ARGS) {
-				const char* P = ARGS + 1;
-				aclspv_wrd_t V[2];
-				aclspv_bool_t SPEC[2];
-				unsigned I;
-
-				for(I = 0; I < 2; ++I) {
-					SPEC[I] = 0;
-
-					while(*P == ' ') ++P;
-
-					if(*P == '&') {
-						SPEC[I] = 1;
-						++P;
-					} else if(*P == '#') {
-						++P;
-					}
-
-					{
-						unsigned long N = 0;
-
-						if(sscanf(P, "%lu", &N) != 1)
-							break;
-
-						V[I] = (aclspv_wrd_t)N;
-					}
-
-					/** step over the number and the separator. */
-					while(*P >= '0' && *P <= '9') ++P;
-					while(*P == ' ') ++P;
-
-					if(*P == ',') ++P;
-				}
-
-				if(I == 2) {
-					M->m_coop_scope		= V[0];
-					M->m_coop_use		= V[1];
-					M->m_coop_scope_spec	= SPEC[0];
-					M->m_coop_use_spec	= SPEC[1];
-				}
-			}
+			M->m_coop_scope = V[0];
+			M->m_coop_use = V[1];
+			M->m_coop_scope_spec = F[0] == '&';
+			M->m_coop_use_spec = F[1] == '&';
+		} else if(strstr(S, "aclspv_rowmgr") || strstr(S, "aclspv_colmgr")) {
+			M->m_any = 1;
 		}
 	}
 

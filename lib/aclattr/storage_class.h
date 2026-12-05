@@ -22,9 +22,9 @@
 #define lib_attr_storage_class_h
 
 #include <ae2f/Keys.h>
-#include <stdio.h>
 #include <string.h>
 #include <aclspv.h>
+#include <aclscan/scan.h>
 
 /** 
  * @fn	
@@ -35,28 +35,33 @@
  * )
  * */
 static enum CXChildVisitResult	s_attr_storage_class(CXCursor h_cur, ae2f_unused CXCursor h_un, CXClientData ae2f_restrict wr_storage_class) {
-	CXString TEXT;
-	enum CXChildVisitResult RES = CXChildVisit_Break;
-	const char* NEEDLE;
-	unsigned INP = 0;
+	CXString		TEXT;
+	const char*		src;
+	unsigned		INP = 0;
 
 	unless(h_cur.kind == CXCursor_AnnotateAttr)
 		return CXChildVisit_Recurse;
 
 	TEXT = clang_getCursorSpelling(h_cur);
+	src = clang_getCString(TEXT);
 
-	unless(NEEDLE = strstr(TEXT.data, "aclspv_storage_class")) {
-		RES = CXChildVisit_Continue;
-		goto LBL_FINI;
+	if(!src) {
+		clang_disposeString(TEXT);
+		return CXChildVisit_Recurse;
 	}
 
-	sscanf(NEEDLE, "aclspv_storage_class ( %u )", &INP);
+	if(aclscan_tag_u32(src, (aclspv_wrd_t)strlen(src)
+			, "aclspv_storage_class"
+			, (aclspv_wrd_t)(sizeof("aclspv_storage_class") - 1u)
+			, (aclspv_wrd_t*)&INP)) {
+		clang_disposeString(TEXT);
+		return CXChildVisit_Continue;
+	}
+
 	*((aclspv_wrd_t* ae2f_restrict)wr_storage_class) = (aclspv_wrd_t)INP;
 
-LBL_FINI:
 	clang_disposeString(TEXT);
-	return RES;
-
+	return CXChildVisit_Break;
 }
 
 #endif

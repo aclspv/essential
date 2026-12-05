@@ -30,12 +30,12 @@
 #define	aclattr_arr_stride_h
 
 #include <aclspv.h>
-#include <stdio.h>
+#include <aclscan/scan.h>
 #include <string.h>
 
 /** the stride the declaration names, or 0xFFFFFFFF when it names none. */
 static aclspv_wrd_t aclattr_get_arr_stride(CXCursor c_cur, ae2f_unused CXType c_ty) {
-	aclspv_wrd_t	STRIDE = 0xFFFFFFFF;
+	aclspv_wrd2_t	N = 0;
 	CXString	TXT;
 	const char*	S;
 
@@ -45,15 +45,16 @@ static aclspv_wrd_t aclattr_get_arr_stride(CXCursor c_cur, ae2f_unused CXType c_
 	TXT = clang_getCursorSpelling(c_cur);
 	S = clang_getCString(TXT);
 
-	if(S && strstr(S, "aclspv_arr_stride")) {
-		unsigned long N = 0;
-
-		if(sscanf(S, "aclspv_arr_stride ( %lu )", &N) == 1)
-			STRIDE = (aclspv_wrd_t)N;
+	if(!S || aclscan_tag_u64(S, (aclspv_wrd_t)strlen(S)
+			, "aclspv_arr_stride"
+			, (aclspv_wrd_t)(sizeof("aclspv_arr_stride") - 1u)
+			, &N)) {
+		clang_disposeString(TXT);
+		return 0xFFFFFFFF;
 	}
 
 	clang_disposeString(TXT);
-	return STRIDE;
+	return (aclspv_wrd_t)N;
 }
 
 static enum CXChildVisitResult s_aclattr_arr_stride(

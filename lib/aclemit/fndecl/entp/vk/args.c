@@ -57,80 +57,70 @@
 #include <aclattr/arr_stride.h>
 #include <aclattr/location.h>
 #include <aclattr/layout.h>
+#include <aclscan/scan.h>
 
 
 
 /** aclspv_wrd_t* */
+static enum CXChildVisitResult s_attr_tag_u32(
+		CXCursor		h_cur,
+		CXClientData		h_data,
+		const char* const	c_tag,
+		aclspv_wrd_t		c_tag_n
+		) {
+	CXString		TEXT;
+	const char*		src;
+	unsigned		VALUE = 0;
+
+	unless(h_cur.kind == CXCursor_AnnotateAttr)
+		return CXChildVisit_Recurse;
+
+	TEXT = clang_getCursorSpelling(h_cur);
+	src = clang_getCString(TEXT);
+
+	if(!src) {
+		clang_disposeString(TEXT);
+		return CXChildVisit_Recurse;
+	}
+
+	if(aclscan_tag_u32(src, (aclspv_wrd_t)strlen(src)
+			, c_tag, c_tag_n
+			, (aclspv_wrd_t*)&VALUE)) {
+		clang_disposeString(TEXT);
+		return CXChildVisit_Continue;
+	}
+
+	*((aclspv_wrd_t* ae2f_restrict)h_data) = (aclspv_wrd_t)VALUE;
+
+	clang_disposeString(TEXT);
+	return CXChildVisit_Break;
+}
+
 static enum CXChildVisitResult	s_attr_bltin(
 		CXCursor h_cur,
 		ae2f_unused CXCursor h_parent,
 		CXClientData ae2f_restrict h_data) {
-	CXString TEXT;
-	enum CXChildVisitResult RES = CXChildVisit_Break;
-	const char* NEEDLE;
-	unsigned BLTIN;
-
-	unless(h_cur.kind == CXCursor_AnnotateAttr) return CXChildVisit_Recurse;
-	TEXT = clang_getCursorSpelling(h_cur);
-
-	unless(NEEDLE = strstr(TEXT.data, "aclspv_bltin")) {
-		RES = CXChildVisit_Continue;
-		goto LBL_FINI;
-	}
-
-	sscanf(NEEDLE, "aclspv_bltin ( %u )", &BLTIN);
-
-	*((aclspv_wrd_t* ae2f_restrict)h_data) = (aclspv_wrd_t)BLTIN;
-
-LBL_FINI:
-	clang_disposeString(TEXT);
-	return RES;
+	(void)h_parent;
+	return s_attr_tag_u32(h_cur, h_data, "aclspv_bltin"
+			, (aclspv_wrd_t)(sizeof("aclspv_bltin") - 1u));
 }
 
-static enum CXChildVisitResult	s_attr_set(CXCursor h_cur, ae2f_unused CXCursor h_parent, CXClientData ae2f_restrict h_data) {
-	CXString TEXT;
-	enum CXChildVisitResult RES = CXChildVisit_Break;
-	const char* NEEDLE;
-	unsigned SET;
-
-	unless(h_cur.kind == CXCursor_AnnotateAttr) return CXChildVisit_Recurse;
-	TEXT = clang_getCursorSpelling(h_cur);
-
-	unless(NEEDLE = strstr(TEXT.data, "aclspv_set")) {
-		RES = CXChildVisit_Continue;
-		goto LBL_FINI;
-	}
-
-	sscanf(NEEDLE, "aclspv_set ( %u )", &SET);
-
-	*((aclspv_wrd_t* ae2f_restrict)h_data) = (aclspv_wrd_t)SET;
-
-LBL_FINI:
-	clang_disposeString(TEXT);
-	return RES;
+static enum CXChildVisitResult	s_attr_set(
+		CXCursor h_cur,
+		ae2f_unused CXCursor h_parent,
+		CXClientData ae2f_restrict h_data) {
+	(void)h_parent;
+	return s_attr_tag_u32(h_cur, h_data, "aclspv_set"
+			, (aclspv_wrd_t)(sizeof("aclspv_set") - 1u));
 }
 
-static enum CXChildVisitResult	s_attr_bind_idx(CXCursor h_cur, ae2f_unused CXCursor h_parent, CXClientData ae2f_restrict h_data) {
-	CXString TEXT;
-	enum CXChildVisitResult RES = CXChildVisit_Break;
-	const char* NEEDLE;
-	unsigned SET;
-
-	unless(h_cur.kind == CXCursor_AnnotateAttr) return CXChildVisit_Recurse;
-	TEXT = clang_getCursorSpelling(h_cur);
-
-	unless(NEEDLE = strstr(TEXT.data, "aclspv_bind_idx")) {
-		RES = CXChildVisit_Continue;
-		goto LBL_FINI;
-	}
-
-	sscanf(NEEDLE, "aclspv_bind_idx ( %u )", &SET);
-
-	*((aclspv_wrd_t* ae2f_restrict)h_data) = (aclspv_wrd_t)SET;
-
-LBL_FINI:
-	clang_disposeString(TEXT);
-	return RES;
+static enum CXChildVisitResult	s_attr_bind_idx(
+		CXCursor h_cur,
+		ae2f_unused CXCursor h_parent,
+		CXClientData ae2f_restrict h_data) {
+	(void)h_parent;
+	return s_attr_tag_u32(h_cur, h_data, "aclspv_bind_idx"
+			, (aclspv_wrd_t)(sizeof("aclspv_bind_idx") - 1u));
 }
 
 /** the index chain an argument register's pointer value needs instead of a

@@ -25,7 +25,7 @@
 
 /** a cooperative matrix is a different SPIR-V type.
  *
- * `aclspv_mat_coop(scope, use)` marks the struct as an opaque cooperative
+ * `aclspv_mat_coop(#scope, #use)` marks the struct as an opaque cooperative
  * matrix, so the type layer must emit `OpTypeCooperativeMatrixKHR` — the
  * component, the scope, the tile shape and the use are its operands — and not
  * an `OpTypeMatrix`. the shape still comes from the struct: the vector width is

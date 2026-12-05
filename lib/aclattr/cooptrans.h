@@ -20,7 +20,6 @@
 #define aclattr_cooptrans_h
 
 #include <aclspv.h>
-#include <stdio.h>
 #include <string.h>
 
 static enum CXChildVisitResult s_aclattr_cooptrans_annot(
