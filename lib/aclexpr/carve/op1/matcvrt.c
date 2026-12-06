@@ -84,7 +84,7 @@ aclspv_bool_t aclexpr_carve1_matcvrt(
 		if(aclexpr_carve_coop_cvrtuse(
 					TY_SRC, TY_DST, X, TRANSPOSE
 					, ACLCOOP_CVRT_CONVERT, 1
-					, &ID, CTX(rdwr_data))
+					, &ID, rdwr_lst_extra[0].m_cursor, CTX(rdwr_data))
 				!= ACLEXPR_CARVE_OK)
 			return ACLEXPR_CARVE_NO;
 

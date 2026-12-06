@@ -65,12 +65,14 @@ ae2f_unused static aclspv_bool_t s_aclcfg_vk_tryadd(
 /** report a failed tryadd, which is always a hard rejection. */
 ae2f_unused static aclspv_bool_t s_aclcfg_vk_tryadd_fail(
 		h_aclspv_ctx_t			h_ctx,
-		const char* ae2f_restrict c_name
+		const char* ae2f_restrict c_name,
+		CXCursor			c_cur
 		) {
 	err_prefix();
 	err_call((void), fprintf(stderr
 				, "[vk] cannot satisfy the requirement %s\n", c_name));
-	acldiag_configcat(h_ctx, ACLSPV_DIAG_CODE_NO_VK_EXT
+	acldiag_configcat_cursor(h_ctx, c_cur
+			, ACLSPV_DIAG_CODE_NO_VK_EXT
 			, "[vk] cannot satisfy the requirement ", c_name);
 	return 1;
 }
@@ -80,12 +82,13 @@ ae2f_unused static aclspv_bool_t s_aclcfg_vk_tryadd_fail(
 ae2f_unused static aclspv_bool_t s_aclcfg_vk_need(
 		h_aclspv_ctx_t			h_ctx,
 		const char* ae2f_restrict	c_name,
-		const aclspv_bool_t		c_require_enabled
+		const aclspv_bool_t		c_require_enabled,
+		CXCursor			c_cur
 		) {
 	ae2f_ifnezerr_strict(
 			s_aclcfg_vk_check(h_ctx, c_name, c_require_enabled)
 			&& s_aclcfg_vk_tryadd(h_ctx, c_name, c_require_enabled)) {
-		return s_aclcfg_vk_tryadd_fail(h_ctx, c_name);
+		return s_aclcfg_vk_tryadd_fail(h_ctx, c_name, c_cur);
 	}
 
 	return 0;
@@ -94,14 +97,15 @@ ae2f_unused static aclspv_bool_t s_aclcfg_vk_need(
 /** require `VK_KHR_shader_untyped_pointers` support. it is a supported-only
  * requirement, so c_require_enabled is 0. */
 ae2f_unused static aclspv_bool_t aclcfg_vk_untyped_pointers(
-		h_aclspv_ctx_t h_ctx
+		h_aclspv_ctx_t h_ctx,
+		CXCursor c_cur
 		) {
 	if(h_ctx->m_vk_untyped_ready)
 		return 0;
 
 	if(s_aclcfg_vk_need(h_ctx
 				, "VK_KHR_shader_untyped_pointers"
-				, 0))
+				, 0, c_cur))
 		return 1;
 
 	h_ctx->m_vk_untyped_ready = 1;
@@ -119,14 +123,14 @@ ae2f_unused static aclspv_bool_t aclcfg_vk_untyped_pointers(
  *
  * @return 0 on success, nonzero on failure (h_ctx->m_err set).
  */
-ae2f_unused static aclspv_bool_t aclcfg_vk_descriptor_heap(h_aclspv_ctx_t h_ctx) {
+ae2f_unused static aclspv_bool_t aclcfg_vk_descriptor_heap(h_aclspv_ctx_t h_ctx, CXCursor c_cur) {
 	const aclspv_ver_vk_t VK = h_ctx->m_usrcfg.m_ver_vk;
 
 	if(h_ctx->m_vk_desc_heap_ready)
 		return 0;
 
 	/** supported is enough here; the extension does not have to be enabled. */
-	if(aclcfg_vk_untyped_pointers(h_ctx))
+	if(aclcfg_vk_untyped_pointers(h_ctx, c_cur))
 		return 1;
 
 	if(VK >= aclspv_ver_vk2(1, 4)) {
@@ -142,12 +146,12 @@ ae2f_unused static aclspv_bool_t aclcfg_vk_descriptor_heap(h_aclspv_ctx_t h_ctx)
 			&& s_aclcfg_vk_tryadd(h_ctx
 				, "VK_KHR_maintenance5", 1))
 		return s_aclcfg_vk_tryadd_fail(
-				h_ctx, "VK_KHR_maintenance5");
+				h_ctx, "VK_KHR_maintenance5", c_cur);
 
 	if(VK < aclspv_ver_vk2(1, 2)
 			&& s_aclcfg_vk_need(h_ctx
 				, "VK_KHR_buffer_device_address"
-				, 1))
+				, 1, c_cur))
 		return 1;
 
 	h_ctx->m_vk_desc_heap_ready = 1;

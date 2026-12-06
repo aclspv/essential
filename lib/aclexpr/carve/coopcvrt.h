@@ -81,6 +81,7 @@ aclspv_bool_t aclexpr_carve_coop_cvrtuse(
 		aclcoop_cvrt_comp_t	c_component,
 		aclspv_bool_t		c_component_op,
 		aclspv_id_t* ae2f_restrict	r_id,
+		CXCursor		c_cur,
 		h_aclspv_ctx_t		h_ctx
 		);
 

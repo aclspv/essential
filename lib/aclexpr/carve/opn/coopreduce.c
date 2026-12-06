@@ -159,7 +159,7 @@ aclspv_bool_t aclexpr_carve_opn_coopreduce(
 				, P_MAT->m_info.m_mat.m_coop_scope
 				, P_RES->m_info.m_mat.m_coop_scope_spec
 				, P_RES->m_info.m_mat.m_coop_scope
-				, "scopes", CTX(rdwr_data)))
+				, "scopes", rdwr_lst_extra[0].m_cursor, CTX(rdwr_data)))
 		return ACLEXPR_CARVE_NO;
 
 	/** a reduction runs over accumulators. when the use is unknown the pair
@@ -180,7 +180,7 @@ aclspv_bool_t aclexpr_carve_opn_coopreduce(
 				, P_MAT->m_info.m_mat.m_coop_use
 				, P_RES->m_info.m_mat.m_coop_use_spec
 				, P_RES->m_info.m_mat.m_coop_use
-				, "uses", CTX(rdwr_data)))
+				, "uses", rdwr_lst_extra[0].m_cursor, CTX(rdwr_data)))
 		return ACLEXPR_CARVE_NO;
 
 	/** the mask: 2x2 stands alone; row | column is the whole matrix. */

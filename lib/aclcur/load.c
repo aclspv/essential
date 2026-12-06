@@ -934,9 +934,16 @@ static aclspv_id_t	s_load_without_phi(
 							, ACLSPV_DIAG_CODE_UNASSIGNED_VALUE
 							, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 				} else {
-					acldiag_reject(h_ctx
-							, ACLSPV_DIAG_CODE_UNASSIGNED_VALUE
-							, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+					p = aclcur_get_node(c_reg, h_ctx);
+					if(p && !clang_Cursor_isNull(p->m_cur))
+						acldiag_reject_cursor_point(h_ctx
+								, p->m_cur
+								, ACLSPV_DIAG_CODE_UNASSIGNED_VALUE
+								, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+					else
+						acldiag_reject(h_ctx
+								, ACLSPV_DIAG_CODE_UNASSIGNED_VALUE
+								, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 				}
 
 				return 0;

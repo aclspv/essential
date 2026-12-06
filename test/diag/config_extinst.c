@@ -76,6 +76,9 @@ int main(void) {
 			if(e->m_code != ACLSPV_DIAG_CODE_NOIMPL_EXTINST)
 				continue;
 
+			CHECK(e->m_file != (aclspv_diag_pathidx_t)0xFFFFFFFFu);
+			CHECK(e->m_begin_line > (aclspv_diag_pos_t)0);
+
 			v = aclspv_diag_getview_msg(d, e->m_msg);
 			CHECK(v.m_p && v.m_sz >= n_prefix);
 			CHECK(!memcmp(v.m_p, PREFIX, (size_t)n_prefix));

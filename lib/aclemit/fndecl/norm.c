@@ -150,13 +150,14 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 							!= SpvStorageClassFunction)));
 
 		if(c_ptr_ret) {
-			ae2f_ifezerr(aclctx_add_extension_by_flag(
-						ctx, "SPV_KHR_variable_pointers"))
+			ae2f_ifezerr(aclctx_add_extension_by_flag_cursor(
+						ctx, "SPV_KHR_variable_pointers", h_parent))
 				return CXChildVisit_Break;
 
-			ae2f_ifezerr(aclctx_add_capability_by_flag(
+			ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
 						ctx
-						, SpvCapabilityVariablePointersStorageBuffer))
+						, SpvCapabilityVariablePointersStorageBuffer
+						, h_parent))
 				return CXChildVisit_Break;
 		}
 	}

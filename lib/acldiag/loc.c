@@ -501,8 +501,10 @@ aclspv_diagelm_idx_t acldiag_push_msg(
 	return aclspv_diag_pushelm(d, &seed, msg);
 }
 
-aclspv_diagelm_idx_t acldiag_push_msgcat(
+static aclspv_diagelm_idx_t s_pushcat(
 		h_aclspv_diag_t		d,
+		CXCursor		c_cur,
+		aclspv_bool_t		c_use_cursor,
 		aclspv_diag_class_t	c_class,
 		aclspv_diag_severity_t	c_severity,
 		aclspv_diag_code_t	c_code,
@@ -538,12 +540,81 @@ aclspv_diagelm_idx_t acldiag_push_msgcat(
 		aclmemcpy((char*)buf.m_p + prefix_n, rd_name, name_n);
 	buf.m_sz = total;
 
-	ret = acldiag_push_msg(d
-			, c_class, c_severity, c_code, c_parent
-			, (const char*)buf.m_p, total);
+	ret = c_use_cursor
+		? acldiag_push_cursor(d, c_cur
+				, c_class, c_severity, c_code, c_parent
+				, (const char*)buf.m_p, total)
+		: acldiag_push_msg(d
+				, c_class, c_severity, c_code, c_parent
+				, (const char*)buf.m_p, total);
 
 	aclmem_fini(&buf);
 	return ret;
+}
+
+aclspv_diagelm_idx_t acldiag_push_msgcat(
+		h_aclspv_diag_t		d,
+		aclspv_diag_class_t	c_class,
+		aclspv_diag_severity_t	c_severity,
+		aclspv_diag_code_t	c_code,
+		aclspv_diagelm_idx_t	c_parent,
+		const char*		rd_prefix,
+		const char*		rd_name
+		) {
+	return s_pushcat(d, clang_getNullCursor(), 0
+			, c_class, c_severity, c_code, c_parent
+			, rd_prefix, rd_name);
+}
+
+void acldiag_config_cursor(
+		h_aclspv_ctx_t		h_ctx,
+		CXCursor		c_cur,
+		aclspv_diag_code_t	c_code,
+		const char*		rd_msg,
+		aclspv_wrd_t		c_msg_num
+		) {
+	if(!h_ctx) return;
+
+	if(h_ctx->m_diag) {
+		if(clang_Cursor_isNull(c_cur))
+			(void)acldiag_push_msg(h_ctx->m_diag
+					, ACLSPV_DIAG_CLASS_CONFIG
+					, ACLSPV_DIAG_SEVERITY_ERR
+					, c_code
+					, (aclspv_diagelm_idx_t)0xFFFFFFFFu
+					, rd_msg, c_msg_num);
+		else
+			(void)acldiag_push_cursor(h_ctx->m_diag
+					, c_cur
+					, ACLSPV_DIAG_CLASS_CONFIG
+					, ACLSPV_DIAG_SEVERITY_ERR
+					, c_code
+					, (aclspv_diagelm_idx_t)0xFFFFFFFFu
+					, rd_msg, c_msg_num);
+	}
+
+	_aclctx_err(h_ctx, ACLSPV_COMPILE_CONFIG);
+}
+
+void acldiag_configcat_cursor(
+		h_aclspv_ctx_t		h_ctx,
+		CXCursor		c_cur,
+		aclspv_diag_code_t	c_code,
+		const char*		rd_prefix,
+		const char*		rd_name
+		) {
+	if(!h_ctx) return;
+
+	if(h_ctx->m_diag)
+		(void)s_pushcat(h_ctx->m_diag, c_cur
+				, (aclspv_bool_t)!clang_Cursor_isNull(c_cur)
+				, ACLSPV_DIAG_CLASS_CONFIG
+				, ACLSPV_DIAG_SEVERITY_ERR
+				, c_code
+				, (aclspv_diagelm_idx_t)0xFFFFFFFFu
+				, rd_prefix, rd_name);
+
+	_aclctx_err(h_ctx, ACLSPV_COMPILE_CONFIG);
 }
 
 void acldiag_config(

@@ -388,7 +388,7 @@ static aclspv_compile_t s_arg_ty(
 		case SpvStorageClassStorageBuffer:
 
 			/*** Extension Default **/
-			ae2f_ifezerr(aclctx_add_extension_by_flag(CTX, "SPV_KHR_storage_buffer_storage_class")) {
+			ae2f_ifezerr(aclctx_add_extension_by_flag_cursor(CTX, "SPV_KHR_storage_buffer_storage_class", h_cur)) {
 				return ACLSPV_COMPILE_UNHANDLED;
 			}
 
@@ -414,7 +414,7 @@ static aclspv_compile_t s_arg_ty(
 						return ACLSPV_COMPILE_UNHANDLED;
 					}
 
-					if(aclcfg_vk_untyped_pointers(CTX))
+					if(aclcfg_vk_untyped_pointers(CTX, h_cur))
 						return ACLSPV_COMPILE_UNHANDLED;
 
 					var_elm_type_id = var_type_id;
@@ -613,9 +613,10 @@ static aclspv_compile_t s_arg_ty(
 			switch(aclattr_get_layout(h_cur, PARAM_TY, CTX)) {
 				case ACLSPV_LAYOUT_STD430:
 					/** standard layout under vulkan 1.2 */
-					if(CTX->m_usrcfg.m_ver_vk < aclspv_ver_vk2(1, 2)) ae2f_ifezerr(aclctx_add_extension_by_flag(
+					if(CTX->m_usrcfg.m_ver_vk < aclspv_ver_vk2(1, 2)) ae2f_ifezerr(aclctx_add_extension_by_flag_cursor(
 								CTX
-								, "VK_KHR_uniform_buffer_standard_layout")) {
+								, "VK_KHR_uniform_buffer_standard_layout"
+								, h_cur)) {
 						return ACLSPV_COMPILE_UNHANDLED;
 					}
 
@@ -753,7 +754,7 @@ static aclspv_compile_t s_arg_ty(
 						return ACLSPV_COMPILE_UNHANDLED;
 					}
 
-					if(aclcfg_vk_descriptor_heap(CTX))
+					if(aclcfg_vk_descriptor_heap(CTX, h_cur))
 						return ACLSPV_COMPILE_UNHANDLED;
 
 					var_elm_type_id = var_type_id;
@@ -991,15 +992,17 @@ static aclspv_compile_t s_arg_var(
 				 * the explicit-layout capability is declared. the frontend
 				 * wraps T[] / T* in a Block struct, so declare it here. */
 				if(CTX->m_usrcfg.m_ver_spv >= aclspv_ver_spv(1, 4)) {
-					ae2f_ifezerr(aclctx_add_capability_by_flag(
+					ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
 								CTX
-								, SpvCapabilityWorkgroupMemoryExplicitLayoutKHR)) {
+								, SpvCapabilityWorkgroupMemoryExplicitLayoutKHR
+								, h_cur)) {
 						return ACLSPV_COMPILE_UNHANDLED;
 					}
 
-					ae2f_ifezerr(aclctx_add_extension_by_flag(
+					ae2f_ifezerr(aclctx_add_extension_by_flag_cursor(
 								CTX
-								, "SPV_KHR_workgroup_memory_explicit_layout")) {
+								, "SPV_KHR_workgroup_memory_explicit_layout"
+								, h_cur)) {
 						return ACLSPV_COMPILE_UNHANDLED;
 					}
 				}
@@ -1440,8 +1443,9 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg_vk(
 				h_cur, clang_getCursorType(h_cur));
 
 		if(QCOM != ACLATTR_QCOM_NONE) {
-			if(aclctx_vendor_require(DAT->m_ctx
-						, (aclspv_wrd_t)ACLSPV_CTX_FLAG0_VENDOR_QCOM)) {
+			if(aclctx_vendor_require_cursor(DAT->m_ctx
+						, (aclspv_wrd_t)ACLSPV_CTX_FLAG0_VENDOR_QCOM
+						, h_cur)) {
 				RET = ACLSPV_COMPILE_CONFIG;
 			} else {
 				const char* ae2f_restrict EXT
@@ -1450,7 +1454,7 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg_vk(
 				: "SPV_QCOM_image_processing";
 
 				unless(aclspv_chck_extension_from_ctx(DAT->m_ctx, EXT)) {
-					acldiag_configcat(DAT->m_ctx
+					acldiag_configcat_cursor(DAT->m_ctx, h_cur
 							, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
 							, "[args] the QCOM decoration needs "
 							, EXT);

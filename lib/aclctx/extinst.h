@@ -21,6 +21,7 @@
 
 #include <aclspv.h>
 #include <aclspv/diag.h>
+#include <acldiag/loc.h>
 #include <aclctx/err.h>
 #include <aclmem.h>
 #include <string.h>
@@ -35,9 +36,11 @@
  * note the underlying API's parameter order:
  * aclspv_chck_extinst(name, ctx) vs aclspv_add_extinst_from_ctx(ctx, name).
  * */
-ae2f_inline_f static aclspv_extinst_t aclctx_add_extinst_by_flag(
+ae2f_inline_f static aclspv_extinst_t aclctx_add_extinst_by_flag_cursor(
 		x_aclspv_ctx* const ae2f_restrict	h_ctx,
-		const char* ae2f_restrict const		c_name) {
+		const char* ae2f_restrict const		c_name,
+		CXCursor				c_cur
+		) {
 	aclspv_extinst_t ID = aclspv_chck_extinst(c_name, h_ctx);
 
 	if(ID) return ID;
@@ -73,7 +76,15 @@ ae2f_inline_f static aclspv_extinst_t aclctx_add_extinst_by_flag(
 					msg.m_p = (const char*)h_ctx->m_tmp.m_v0.m_p;
 					msg.m_sz = n_total;
 
-					(void)aclspv_diag_pushelm(h_ctx->m_diag, &seed, msg);
+					if(clang_Cursor_isNull(c_cur))
+						(void)aclspv_diag_pushelm(h_ctx->m_diag, &seed, msg);
+					else
+						(void)acldiag_push_cursor(h_ctx->m_diag, c_cur
+								, ACLSPV_DIAG_CLASS_CONFIG
+								, ACLSPV_DIAG_SEVERITY_ERR
+								, ACLSPV_DIAG_CODE_NOIMPL_EXTINST
+								, (aclspv_diagelm_idx_t)0xFFFFFFFFu
+								, msg.m_p, msg.m_sz);
 				}
 			}
 		}
@@ -85,5 +96,14 @@ ae2f_inline_f static aclspv_extinst_t aclctx_add_extinst_by_flag(
 	return aclspv_add_extinst_from_ctx(h_ctx, c_name);
 }
 
+
+/** cursorless compatibility wrapper. */
+ae2f_inline_f static aclspv_extinst_t aclctx_add_extinst_by_flag(
+		x_aclspv_ctx* const ae2f_restrict	h_ctx,
+		const char* ae2f_restrict const		c_name
+		) {
+	return aclctx_add_extinst_by_flag_cursor(h_ctx, c_name
+			, clang_getNullCursor());
+}
 
 #endif

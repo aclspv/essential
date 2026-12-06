@@ -94,6 +94,25 @@ void acldiag_configcat(
 		const char*		rd_name
 		);
 
+/** push a CONFIG record at `c_cur` when the cursor is non-null; a null
+ * cursor falls back to a cursorless record. */
+void acldiag_config_cursor(
+		h_aclspv_ctx_t		h_ctx,
+		CXCursor		c_cur,
+		aclspv_diag_code_t	c_code,
+		const char*		rd_msg,
+		aclspv_wrd_t		c_msg_num
+		);
+
+/** `acldiag_config_cursor` with a prefix/name message. */
+void acldiag_configcat_cursor(
+		h_aclspv_ctx_t		h_ctx,
+		CXCursor		c_cur,
+		aclspv_diag_code_t	c_code,
+		const char*		rd_prefix,
+		const char*		rd_name
+		);
+
 /** push a REJECT record (when a diag context is attached) and raise the
  * reject status. `rd_msg` is copied before return. */
 void acldiag_reject(

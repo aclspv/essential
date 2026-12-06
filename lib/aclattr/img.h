@@ -42,6 +42,7 @@
 
 struct aclattr_img_marker_t {
 	h_aclspv_ctx_t	m_ctx;
+	CXCursor	m_cur;
 
 	/** an `aclspv_img(...)` marker is present. */
 	aclspv_bool_t	m_any;
@@ -94,6 +95,7 @@ static enum CXChildVisitResult s_aclattr_img_annot(
 	}
 
 	M->m_any = 1;
+	M->m_cur = c_cur;
 	M->m_dim = V[0];
 	M->m_depth = V[1];
 	M->m_arrayed = V[2];

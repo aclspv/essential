@@ -41,6 +41,7 @@
  */
 static aclspv_bool_t s_img_format_cap(
 		const aclspv_wrd_t	c_format,
+		CXCursor		c_cur,
 		h_aclspv_ctx_t		h_ctx
 		) {
 	switch((unsigned)c_format) {
@@ -61,8 +62,8 @@ static aclspv_bool_t s_img_format_cap(
 		case 31:
 		case 32:
 		case 33:
-			ae2f_ifezerr(aclctx_add_capability_by_flag(
-						h_ctx, SpvCapabilityShader))
+			ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+						h_ctx, SpvCapabilityShader, c_cur))
 				return 1;
 
 			return 0;
@@ -94,9 +95,10 @@ static aclspv_bool_t s_img_format_cap(
 		case 37:
 		case 38:
 		case 39:
-			ae2f_ifezerr(aclctx_add_capability_by_flag(
+			ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
 						h_ctx
-						, SpvCapabilityStorageImageExtendedFormats))
+						, SpvCapabilityStorageImageExtendedFormats
+						, c_cur))
 				return 1;
 
 			return 0;
@@ -104,12 +106,12 @@ static aclspv_bool_t s_img_format_cap(
 		/** the 64-bit integer formats, defined by their extension. */
 		case 40:
 		case 41:
-			ae2f_ifezerr(aclctx_add_extension_by_flag(
-						h_ctx, "SPV_EXT_shader_image_int64"))
+			ae2f_ifezerr(aclctx_add_extension_by_flag_cursor(
+						h_ctx, "SPV_EXT_shader_image_int64", c_cur))
 				return 1;
 
-			ae2f_ifezerr(aclctx_add_capability_by_flag(
-						h_ctx, SpvCapabilityInt64ImageEXT))
+			ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+						h_ctx, SpvCapabilityInt64ImageEXT, c_cur))
 				return 1;
 
 			return 0;
@@ -184,8 +186,8 @@ static aclspv_bool_t s_img_caps(
 			break;
 
 		case 4173:	/** TileImageDataEXT */
-			ae2f_ifezerr(aclctx_add_extension_by_flag(
-						h_ctx, "SPV_EXT_shader_tile_image"))
+			ae2f_ifezerr(aclctx_add_extension_by_flag_cursor(
+						h_ctx, "SPV_EXT_shader_tile_image", c_marker->m_cur))
 				return 1;
 
 			cap = SpvCapabilityTileImageColorReadAccessEXT;
@@ -201,18 +203,20 @@ static aclspv_bool_t s_img_caps(
 	}
 
 	if(has_cap) {
-		ae2f_ifezerr(aclctx_add_capability_by_flag(h_ctx, cap))
+		ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+					h_ctx, cap, c_marker->m_cur))
 			return 1;
 	}
 
 	/** a multisampled STORAGE image needs its own capability. */
 	if(c_marker->m_sampled == 2 && c_marker->m_ms) {
-		ae2f_ifezerr(aclctx_add_capability_by_flag(
-					h_ctx, SpvCapabilityStorageImageMultisample))
+		ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+					h_ctx, SpvCapabilityStorageImageMultisample
+					, c_marker->m_cur))
 			return 1;
 	}
 
-	if(s_img_format_cap(c_marker->m_format, h_ctx))
+	if(s_img_format_cap(c_marker->m_format, c_marker->m_cur, h_ctx))
 		return 1;
 
 	/** the access qualifier is the Kernel spelling: it is not a capability
@@ -224,7 +228,8 @@ static aclspv_bool_t s_img_caps(
 				"[cxtp::img] an access qualifier needs the Kernel "
 				"capability";
 
-			acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
+			acldiag_config_cursor(h_ctx, c_marker->m_cur
+					, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
 					, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 			return 1;
 		}
@@ -328,14 +333,14 @@ static aclspv_bool_t s_img_caps_cl(
 		return 1;
 	}
 
-	ae2f_ifezerr(aclctx_add_capability_by_flag(
-				h_ctx, SpvCapabilityImageBasic))
+	ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+				h_ctx, SpvCapabilityImageBasic, c_marker->m_cur))
 		return 1;
 
 	/** 1D images need Sampled1D; 2D and 3D are covered by ImageBasic. */
 	if(c_marker->m_dim == 0) {
-		ae2f_ifezerr(aclctx_add_capability_by_flag(
-					h_ctx, SpvCapabilitySampled1D))
+		ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+					h_ctx, SpvCapabilitySampled1D, c_marker->m_cur))
 			return 1;
 	}
 
@@ -689,13 +694,15 @@ aclspv_id_t aclty_mk_sampled_img(
 #if	__ACLSPV_SUPPORT_INTEL
 aclspv_id_t aclty_mk_vme_img(
 		const aclty_id_t	c_img,
+		CXCursor		c_cur,
 		h_aclspv_ctx_t		h_ctx
 		) {
 	/** the lane has to be built in AND enabled for this context. the scratch
 	 * context carries no user declarations: skip the vendor check there and run
 	 * it again on the module context. */
-	if(aclctx_vendor_require(h_ctx
-						, (aclspv_wrd_t)ACLSPV_CTX_FLAG0_VENDOR_INTEL))
+	if(aclctx_vendor_require_cursor(h_ctx
+						, (aclspv_wrd_t)ACLSPV_CTX_FLAG0_VENDOR_INTEL
+						, c_cur))
 		return 0;
 
 	if(!h_ctx->m_usrcfg.m_is_slave) {
@@ -704,7 +711,8 @@ aclspv_id_t aclty_mk_vme_img(
 			const char MSG[] =
 				"[cxtp::img] SPV_INTEL_device_side_avc_motion_estimation was not declared";
 
-			acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
+			acldiag_config_cursor(h_ctx, c_cur
+					, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
 					, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 			return 0;
 		}
@@ -714,7 +722,8 @@ aclspv_id_t aclty_mk_vme_img(
 			const char MSG[] =
 				"[cxtp::img] SubgroupAvcMotionEstimationINTEL was not declared";
 
-			acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
+			acldiag_config_cursor(h_ctx, c_cur
+					, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
 					, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 			return 0;
 		}

@@ -62,12 +62,15 @@ A source-origin diagnostic must keep its source range:
 | `acldiag_reject_cursor()` | the cursor's extent is the offending source
 | `acldiag_reject_cursor_point()` | a declaration/function location is enough
 | `acldiag_reject_range()` | the frontend already has a `CXSourceRange`, as with a clang error
+| `acldiag_config_cursor()` | a `CONFIG` requirement comes from a source annotation or expression
+| `acldiag_configcat_cursor()` | the same, with a prefix/name message
 |===
 
-A host/context diagnostic (`CONFIG`) and an internal failure (`ABORT`) stay
-cursorless. `m_file == 0xFFFFFFFF` is the explicit "no source" state, not a
-failure; the LSP adapter turns those records into a window message or a
-configuration action instead of a source diagnostic.
+A host-wide `CONFIG` diagnostic and every internal `ABORT` stay cursorless.
+An `ABORT` is never blamed on source. `m_file == 0xFFFFFFFF` is the explicit
+"no source" state, not a failure; the LSP adapter turns a cursorless
+`CONFIG`/`ABORT` into a window message or a configuration action instead of a
+source diagnostic.
 
 == storage and lifetime
 
@@ -465,8 +468,9 @@ A new diagnostic should answer:
 . whether the build can continue (`REJECT`) or the host must change
   configuration (`CONFIG`)
 . which source cursor or range owns the record; a source-origin reject uses
-  `acldiag_reject_cursor*()` or `acldiag_reject_range()`, while a
-  context/internal record stays cursorless
+  `acldiag_reject_cursor*()` or `acldiag_reject_range()`, a use-site CONFIG
+  uses `acldiag_config*_cursor()`, and a host-wide/internal record stays
+  cursorless
 . whether the compiler can attach a safe fix
 . what happens when the build ends without a resolution
 

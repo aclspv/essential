@@ -543,12 +543,12 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg_ocl(
 		/** the physical pointer types carry ArrayStride, and the pointer
 		 * arguments are values the body may pass around: request the same
 		 * variable-pointers form the normal-function parameter path uses. */
-		ae2f_ifezerr(aclctx_add_extension_by_flag(
-					CTX, "SPV_KHR_variable_pointers"))
+		ae2f_ifezerr(aclctx_add_extension_by_flag_cursor(
+					CTX, "SPV_KHR_variable_pointers", h_cur))
 			return CXChildVisit_Break;
 
-		ae2f_ifezerr(aclctx_add_capability_by_flag(
-					CTX, SpvCapabilityVariablePointersStorageBuffer))
+		ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+					CTX, SpvCapabilityVariablePointersStorageBuffer, h_cur))
 			return CXChildVisit_Break;
 	}
 	else if(p_ty && p_ty->m_class == ACLTY_UNTYPED_PTR) {

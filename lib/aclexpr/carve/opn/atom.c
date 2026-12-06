@@ -48,6 +48,7 @@ static aclspv_bool_t s_float_cap(
 		enum SpvCapability_	c_cap64,
 		const char*		c_ext16,
 		const char*		c_ext,
+		CXCursor		c_cur,
 		h_aclspv_ctx_t		h_ctx
 		) {
 	enum SpvCapability_	cap;
@@ -75,10 +76,10 @@ static aclspv_bool_t s_float_cap(
 			return 1;
 	}
 
-	ae2f_ifezerr(aclctx_add_extension_by_flag(h_ctx, ext))
+	ae2f_ifezerr(aclctx_add_extension_by_flag_cursor(h_ctx, ext, c_cur))
 		return 1;
 
-	ae2f_ifezerr(aclctx_add_capability_by_flag(h_ctx, cap))
+	ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(h_ctx, cap, c_cur))
 		return 1;
 
 	return 0;
@@ -113,6 +114,7 @@ static aclspv_bool_t s_atom_order_ok(const aclspv_wrd_t c_sem) {
  * capability, and the arithmetic forms use Int16AtomicsINTEL. */
 static aclspv_bool_t s_intel_i16(
 		const enum ACLEXPR_ATOM_	c_op,
+		CXCursor			c_cur,
 		h_aclspv_ctx_t			h_ctx
 		) {
 	enum SpvCapability_ cap = (enum SpvCapability_)0;
@@ -154,7 +156,8 @@ static aclspv_bool_t s_intel_i16(
 			"[carve::opn::atom] the Intel 16-bit atomics extension "
 			"SPV_INTEL_16bit_atomics was not declared by the caller";
 
-		acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
+		acldiag_config_cursor(h_ctx, c_cur
+				, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
 				, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 		return 1;
 	}
@@ -165,7 +168,8 @@ static aclspv_bool_t s_intel_i16(
 			"[carve::opn::atom] the Intel 16-bit atomics capability "
 			"was not declared by the caller";
 
-		acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
+		acldiag_config_cursor(h_ctx, c_cur
+				, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
 				, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 		return 1;
 	}
@@ -181,6 +185,7 @@ static aclspv_bool_t s_intel_i16(
 static aclspv_bool_t s_intel_bf16(
 		const enum ACLEXPR_ATOM_	c_op,
 		enum SpvOp_* ae2f_restrict	r_op,
+		CXCursor			c_cur,
 		h_aclspv_ctx_t			h_ctx
 		) {
 	enum SpvCapability_	cap;
@@ -239,7 +244,8 @@ static aclspv_bool_t s_intel_bf16(
 			"[carve::opn::atom] the Intel 16-bit atomics extension "
 			"SPV_INTEL_16bit_atomics was not declared by the caller";
 
-		acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
+		acldiag_config_cursor(h_ctx, c_cur
+				, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
 				, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 		return 1;
 	}
@@ -249,7 +255,8 @@ static aclspv_bool_t s_intel_bf16(
 			"[carve::opn::atom] the Intel bfloat16 atomics capability "
 			"was not declared by the caller";
 
-		acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
+		acldiag_config_cursor(h_ctx, c_cur
+				, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
 				, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 		return 1;
 	}
@@ -257,7 +264,8 @@ static aclspv_bool_t s_intel_bf16(
 	/** add/min/max ALSO need the non-Intel float-atomic extension, which is
 	 * an ordinary one and is added as such. */
 	if(ext_opt) {
-		ae2f_ifezerr(aclctx_add_extension_by_flag(h_ctx, ext_opt))
+		ae2f_ifezerr(aclctx_add_extension_by_flag_cursor(
+					h_ctx, ext_opt, c_cur))
 			return 1;
 	}
 
@@ -273,6 +281,7 @@ static aclspv_bool_t s_atom_op(
 		const enum ACLEXPR_ATOM_	c_op,
 		const aclty_id_t		c_ty_poi,
 		enum SpvOp_* ae2f_restrict	r_op,
+		CXCursor			c_cur,
 		h_aclspv_ctx_t			h_ctx
 		) {
 	const aclspv_wrd_t	WIDTH = (aclspv_wrd_t)aclty_get_sclr_width(c_ty_poi);
@@ -299,11 +308,12 @@ static aclspv_bool_t s_atom_op(
 	if(IS_INT) {
 		if(WIDTH == 16) {
 #if	__ACLSPV_SUPPORT_INTEL
-			if(aclctx_vendor_require(h_ctx
-						, (aclspv_wrd_t)ACLSPV_CTX_FLAG0_VENDOR_INTEL))
+			if(aclctx_vendor_require_cursor(h_ctx
+						, (aclspv_wrd_t)ACLSPV_CTX_FLAG0_VENDOR_INTEL
+						, c_cur))
 			return 1;
 
-			if(s_intel_i16(c_op, h_ctx))
+			if(s_intel_i16(c_op, c_cur, h_ctx))
 				return 1;
 #else
 			err_puts("[carve::opn::atom] 16-bit integer atomics require "
@@ -317,18 +327,19 @@ static aclspv_bool_t s_atom_op(
 			return 1;
 		} else if(WIDTH == 64) {
 			/** Int64 is added when the 64-bit type is made. */
-			ae2f_ifezerr(aclctx_add_capability_by_flag(
-						h_ctx, SpvCapabilityInt64Atomics))
+			ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+						h_ctx, SpvCapabilityInt64Atomics, c_cur))
 				return 1;
 		}
 	} else {
 		if(IS_BF16) {
 #if	__ACLSPV_SUPPORT_INTEL
-			if(aclctx_vendor_require(h_ctx
-						, (aclspv_wrd_t)ACLSPV_CTX_FLAG0_VENDOR_INTEL))
+			if(aclctx_vendor_require_cursor(h_ctx
+						, (aclspv_wrd_t)ACLSPV_CTX_FLAG0_VENDOR_INTEL
+						, c_cur))
 			return 1;
 
-			return s_intel_bf16(c_op, r_op, h_ctx);
+			return s_intel_bf16(c_op, r_op, c_cur, h_ctx);
 #else
 			err_puts("[carve::opn::atom] bfloat16 atomics require "
 					"ACLSPV_SUPPORT_INTEL");
@@ -402,7 +413,7 @@ static aclspv_bool_t s_atom_op(
 					, SpvCapabilityAtomicFloat64AddEXT
 					, "SPV_EXT_shader_atomic_float16_add"
 					, "SPV_EXT_shader_atomic_float_add"
-					, h_ctx);
+					, c_cur, h_ctx);
 
 		case ACLEXPR_ATOM_SUB:
 			unless(IS_INT) {
@@ -428,7 +439,7 @@ static aclspv_bool_t s_atom_op(
 					, SpvCapabilityAtomicFloat64MinMaxEXT
 					, "SPV_EXT_shader_atomic_float_min_max"
 					, "SPV_EXT_shader_atomic_float_min_max"
-					, h_ctx);
+					, c_cur, h_ctx);
 
 		case ACLEXPR_ATOM_MAX:
 			if(IS_INT) {
@@ -444,7 +455,7 @@ static aclspv_bool_t s_atom_op(
 					, SpvCapabilityAtomicFloat64MinMaxEXT
 					, "SPV_EXT_shader_atomic_float_min_max"
 					, "SPV_EXT_shader_atomic_float_min_max"
-					, h_ctx);
+					, c_cur, h_ctx);
 
 		case ACLEXPR_ATOM_AND:
 			unless(IS_INT) {
@@ -671,7 +682,8 @@ static aclspv_bool_t s_carve_atom(
 		return ACLEXPR_CARVE_NO;
 	}
 
-	if(s_atom_op(OP, TY_POI, &SPV_OP, CTX))
+	if(s_atom_op(OP, TY_POI, &SPV_OP
+				, rdwr_lst_extra[0].m_cursor, CTX))
 		return ACLEXPR_CARVE_NO;
 
 	/** value operands are cast to the pointee, exactly as a call argument is
