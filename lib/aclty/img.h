@@ -71,6 +71,7 @@ aclspv_id_t aclty_mk_sampled_img(
 #if	__ACLSPV_SUPPORT_INTEL
 aclspv_id_t aclty_mk_vme_img(
 		const aclty_id_t	c_img,
+		CXCursor		c_cur,
 		h_aclspv_ctx_t		h_ctx);
 #endif
 

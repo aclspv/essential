@@ -160,6 +160,7 @@ aclspv_bool_t aclexpr_carve_coop_cvrtuse(
 		aclcoop_cvrt_comp_t	c_component,
 		aclspv_bool_t		c_component_op,
 		aclspv_id_t* ae2f_restrict	r_id,
+		CXCursor		c_cur,
 		h_aclspv_ctx_t		h_ctx
 		) {
 	const aclty_t* const ae2f_restrict P_S = aclty_find(c_src_ty, h_ctx);
@@ -206,7 +207,7 @@ aclspv_bool_t aclexpr_carve_coop_cvrtuse(
 				, P_D->m_info.m_mat.m_coop_scope
 				, P_S->m_info.m_mat.m_coop_scope_spec
 				, P_S->m_info.m_mat.m_coop_scope
-				, "scopes", h_ctx))
+				, "scopes", c_cur, h_ctx))
 		return ACLEXPR_CARVE_NO;
 
 	/** the SHAPE does not depend on the use: it is decided here either way. */
@@ -260,7 +261,7 @@ aclspv_bool_t aclexpr_carve_coop_cvrtuse(
 					, USE_D
 					, P_S->m_info.m_mat.m_coop_use_spec
 					, USE_S
-					, "uses", h_ctx)) {
+					, "uses", c_cur, h_ctx)) {
 			/** the rule only compares: it names nothing when the two sides
 			 * are literals, so the refusal is spelled out here. */
 			if(aclcarve_coop_both_known(
@@ -317,7 +318,7 @@ aclspv_bool_t aclexpr_carve_coop_cvrtuse(
 			unless(aclcarve_coop_ne(
 						P_D->m_info.m_mat.m_coop_use_spec, USE_D
 						, P_S->m_info.m_mat.m_coop_use_spec, USE_S
-						, "uses", h_ctx))
+						, "uses", c_cur, h_ctx))
 				return ACLEXPR_CARVE_NO;
 		}
 	}

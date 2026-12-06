@@ -21,16 +21,17 @@ summary
 * it can generate flexible forms of entry points.
 * the entry-point lane follows the memory model: `OpenCL` selects the OpenCL Kernel lane, and every other memory model selects the Vulkan/shader lane.
 * uses clang-c as frontend to generate ast.
-* list of attribute specs is written link:aclang.adoc[here]. the lane-specific requirements live there too; this README is only the project overview.
+* list of attribute specs is written link:docs/aclang.adoc[here]. the lane-specific requirements live there too; this README is only the project overview.
 
 tree
 
 * `lib` for library source to be compiled
 * `inc` for library header
 * `src` is for dsl of generated headers.
-* link:aclang.adoc[aclang] for the source annotations, the language rules, and the Vulkan / OpenCL Kernel lane split.
-* link:cmake.adoc[cmake] for what the BUILD may be told: its options, its cache variables and its preprocessor switches.
-* link:unvalidated.adoc[unvalidated] for tests that compile but are not fed to `spirv-val` yet.
+* link:docs/aclang.adoc[aclang] for the source annotations, the language rules, and the Vulkan / OpenCL Kernel lane split.
+* link:docs/cmake.adoc[cmake] for what the BUILD may be told: its options, its cache variables and its preprocessor switches.
+* link:docs/diagnostic.adoc[diagnostic] for the diagnostic model, its classes, fixes and edits.
+* link:docs/unvalidated.adoc[unvalidated] for tests that compile but are not fed to `spirv-val` yet.
 
 == how to build
 
@@ -40,7 +41,7 @@ cmake -S. -Bbuild
 cmake --build build
 ----
 
-the switches that decide which features a build carries are documented in link:cmake.adoc[cmake]; none of them changes the source surface, only what a call may reach.
+the switches that decide which features a build carries are documented in link:docs/cmake.adoc[cmake]; none of them changes the source surface, only what a call may reach.
 
 if you want to contribute, at least you are expected to manage the codebase to compile on under flag:
 

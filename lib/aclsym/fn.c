@@ -458,10 +458,24 @@ static aclspv_compile_t s_add(
 		clang_disposeString(SPL);
 
 		if(IS_BUILTIN) {
-			acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_BUILTIN_BODY
-					, "a lowered function must not have a body"
-					, (aclspv_wrd_t)(sizeof(
-							"a lowered function must not have a body") - 1u));
+			static const char MSG[] =
+				"a lowered function must not have a body";
+			CXCursor BODY = acldiag_find_child(c_fn, CXCursor_CompoundStmt);
+			aclspv_diag_edit_seed_t EDIT;
+
+			if(!clang_Cursor_isNull(BODY)
+					&& !acldiag_edit_replace_cursor(BODY, ";", 1, &EDIT)) {
+				(void)acldiag_reject_cursor_fix(h_ctx, c_fn
+						, ACLSPV_DIAG_CODE_BUILTIN_BODY
+						, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u)
+						, ACLSPV_DIAG_FIX_REMOVE_BODY
+						, &EDIT, 1);
+			} else {
+				acldiag_reject_cursor_point(h_ctx, c_fn
+						, ACLSPV_DIAG_CODE_BUILTIN_BODY
+						, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+			}
+
 			return h_ctx->m_err;
 		}
 	}
@@ -508,7 +522,8 @@ static aclspv_compile_t s_add(
 		 * types, so comparing the ids compares the signatures. a lowered name
 		 * carries none: two declarations of one builtin need not agree. */
 		if(c_ty && p_sym->m_type_id != c_ty) {
-			acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_MET_INVAL_FN_REDECL
+			acldiag_reject_cursor_point(h_ctx, c_fn
+					, ACLSPV_DIAG_CODE_MET_INVAL_FN_REDECL
 					, "one name is declared with different function types"
 					, (aclspv_wrd_t)(sizeof(
 							"one name is declared with different function types") - 1u));

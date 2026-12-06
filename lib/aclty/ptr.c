@@ -185,6 +185,7 @@ aclspv_id_t aclty_mk_ptr(
 
 aclspv_id_t aclty_mk_untyped_ptr(
 		const SpvStorageClass	c_storage_class,
+		CXCursor		c_cur,
 		const h_aclspv_ctx_t	h_ctx
 		) {
 	aclty_t		TAR;
@@ -231,18 +232,19 @@ aclspv_id_t aclty_mk_untyped_ptr(
 				, (aclspv_wrd_t)c_storage_class))
 		return 0;
 
-	ae2f_ifezerr(aclctx_add_extension_by_flag(
-				h_ctx, "SPV_KHR_untyped_pointers"))
+	ae2f_ifezerr(aclctx_add_extension_by_flag_cursor(
+				h_ctx, "SPV_KHR_untyped_pointers", c_cur))
 		return 0;
 
 	if(c_storage_class == SpvStorageClassStorageBuffer) {
-		ae2f_ifezerr(aclctx_add_extension_by_flag(
-					h_ctx, "SPV_KHR_storage_buffer_storage_class"))
+		ae2f_ifezerr(aclctx_add_extension_by_flag_cursor(
+					h_ctx, "SPV_KHR_storage_buffer_storage_class"
+					, c_cur))
 			return 0;
 	}
 
-	ae2f_ifezerr(aclctx_add_capability_by_flag(
-				h_ctx, SpvCapabilityUntypedPointersKHR))
+	ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+				h_ctx, SpvCapabilityUntypedPointersKHR, c_cur))
 		return 0;
 
 	return ID.m_id;

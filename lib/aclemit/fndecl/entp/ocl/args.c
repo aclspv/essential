@@ -179,10 +179,25 @@ static aclspv_id_t s_workgroup_size_const_ocl(
 		clang_visitChildren(fn, aclattr_execmode_localsize, &LS);
 
 		if(!LS.m_found) {
-			acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING
-					, "WorkgroupSize needs an explicit workgroup size"
-					, (aclspv_wrd_t)(sizeof(
-							"WorkgroupSize needs an explicit workgroup size") - 1u));
+			static const char MSG[] =
+				"WorkgroupSize needs an explicit workgroup size";
+			static const char FIXTEXT[] =
+				"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n";
+			aclspv_diag_edit_seed_t EDIT;
+
+			if(acldiag_edit_insert_cursor(fn, FIXTEXT
+						, (aclspv_wrd_t)(sizeof(FIXTEXT) - 1u), &EDIT)) {
+				acldiag_reject_cursor_point(h_ctx, fn
+						, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING
+						, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+			} else {
+				(void)acldiag_reject_cursor_fix(h_ctx, fn
+						, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING
+						, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u)
+						, ACLSPV_DIAG_FIX_INSERT_ANNOTATION
+						, &EDIT, 1);
+			}
+
 			return 0;
 		}
 
@@ -528,12 +543,12 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg_ocl(
 		/** the physical pointer types carry ArrayStride, and the pointer
 		 * arguments are values the body may pass around: request the same
 		 * variable-pointers form the normal-function parameter path uses. */
-		ae2f_ifezerr(aclctx_add_extension_by_flag(
-					CTX, "SPV_KHR_variable_pointers"))
+		ae2f_ifezerr(aclctx_add_extension_by_flag_cursor(
+					CTX, "SPV_KHR_variable_pointers", h_cur))
 			return CXChildVisit_Break;
 
-		ae2f_ifezerr(aclctx_add_capability_by_flag(
-					CTX, SpvCapabilityVariablePointersStorageBuffer))
+		ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+					CTX, SpvCapabilityVariablePointersStorageBuffer, h_cur))
 			return CXChildVisit_Break;
 	}
 	else if(p_ty && p_ty->m_class == ACLTY_UNTYPED_PTR) {

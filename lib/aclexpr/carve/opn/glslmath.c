@@ -29,8 +29,9 @@ aclspv_bool_t aclexpr_carve_opn_glsl_math(
 		aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_lst_extra, 3),
 		acltrl_t			ae2fcc_arg_sarr_restrict(r_ltrl, 1)
 		) {
-	const aclspv_id_t SET = aclctx_add_extinst_by_flag(
-					rdwr_data->m_ctx, "GLSL.std.450");
+	const aclspv_id_t SET = aclctx_add_extinst_by_flag_cursor(
+					rdwr_data->m_ctx, "GLSL.std.450"
+					, rdwr_lst_extra[0].m_cursor);
 
 	ae2f_ifezerr(SET) return ACLEXPR_CARVE_NO;
 

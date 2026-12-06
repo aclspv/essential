@@ -229,7 +229,7 @@ ae2f_unused static aclspv_id_t s_untyped_ptr(
 
 	return aclty_mk_untyped_ptr(
 			(enum SpvStorageClass_)U.m_storage
-			, h_ctx);
+			, c_cur, h_ctx);
 }
 
 /** an `aclspv_sampler` declaration is the void-pointer handle of the opaque
@@ -385,7 +385,7 @@ ae2f_unused static aclspv_id_t s_vme_img(
 		return 0;
 	}
 
-	return aclty_mk_vme_img(IMG, h_ctx);
+	return aclty_mk_vme_img(IMG, c_cur, h_ctx);
 }
 #endif	/* __ACLSPV_SUPPORT_INTEL */
 

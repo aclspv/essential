@@ -58,6 +58,7 @@ ae2f_inline_f static aclspv_bool_t aclcarve_coop_unknown_ok(
 		const aclspv_bool_t	c_spec_b,
 		const aclspv_wrd_t	c_id_b,
 		const char*		c_what,
+		CXCursor		c_cur,
 		const h_aclspv_ctx_t	h_ctx
 		) {
 	if(!c_spec_a && !c_spec_b)
@@ -77,7 +78,7 @@ ae2f_inline_f static aclspv_bool_t aclcarve_coop_unknown_ok(
 				  "ACLSPV_CTX_FLAG0_MAT_COOP_ALLOW_SPECID_DIFFERENT leaves it "
 				  "to the caller\n"
 				, c_what));
-	acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_COOP_SPECID_UNKNOWN
+	acldiag_reject_cursor(h_ctx, c_cur, ACLSPV_DIAG_CODE_COOP_SPECID_UNKNOWN
 			, "the cooperative matrix operands are unknown specialization "
 			  "constants, so the rule cannot be checked"
 			, (aclspv_wrd_t)(sizeof(
@@ -93,13 +94,14 @@ ae2f_inline_f static aclspv_bool_t aclcarve_coop_eq(
 		const aclspv_bool_t	c_spec_b,
 		const aclspv_wrd_t	c_id_b,
 		const char*		c_what,
+		CXCursor		c_cur,
 		const h_aclspv_ctx_t	h_ctx
 		) {
 	if(aclcarve_coop_both_known(c_spec_a, c_spec_b))
 		return (aclspv_bool_t)(c_id_a == c_id_b);
 
 	return aclcarve_coop_unknown_ok(
-			c_spec_a, c_id_a, c_spec_b, c_id_b, c_what, h_ctx);
+			c_spec_a, c_id_a, c_spec_b, c_id_b, c_what, c_cur, h_ctx);
 }
 
 /** 1 when the pair may pass a "must DIFFER" rule.
@@ -112,6 +114,7 @@ ae2f_inline_f static aclspv_bool_t aclcarve_coop_ne(
 		const aclspv_bool_t	c_spec_b,
 		const aclspv_wrd_t	c_id_b,
 		const char*		c_what,
+		CXCursor		c_cur,
 		const h_aclspv_ctx_t	h_ctx
 		) {
 	if(aclcarve_coop_both_known(c_spec_a, c_spec_b))
@@ -123,7 +126,7 @@ ae2f_inline_f static aclspv_bool_t aclcarve_coop_ne(
 					  "constant, so they cannot differ whatever it specializes "
 					  "to\n"
 					, c_what));
-		acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_COOP_SPECID_UNKNOWN
+		acldiag_reject_cursor(h_ctx, c_cur, ACLSPV_DIAG_CODE_COOP_SPECID_UNKNOWN
 				, "the cooperative matrix operands are one specialization "
 				  "constant, so they cannot differ"
 				, (aclspv_wrd_t)(sizeof(
@@ -133,7 +136,7 @@ ae2f_inline_f static aclspv_bool_t aclcarve_coop_ne(
 	}
 
 	return aclcarve_coop_unknown_ok(
-			c_spec_a, c_id_a, c_spec_b, c_id_b, c_what, h_ctx);
+			c_spec_a, c_id_a, c_spec_b, c_id_b, c_what, c_cur, h_ctx);
 }
 
 #endif

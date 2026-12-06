@@ -108,7 +108,8 @@ enum CXChildVisitResult aclemit_fndecl_entp_ocl(		CXCursor h_cur,
 	DATA.m_ctx = ctx;
 
 	if(NPARAMS < 0) {
-		acldiag_reject(ctx, ACLSPV_DIAG_CODE_MET_INVAL_ENTP_ARGS
+		acldiag_reject_cursor_point(ctx, h_parent
+				, ACLSPV_DIAG_CODE_MET_INVAL_ENTP_ARGS
 				, "the OpenCL entry point has an invalid argument list"
 				, (aclspv_wrd_t)(sizeof(
 						"the OpenCL entry point has an invalid argument list") - 1u));

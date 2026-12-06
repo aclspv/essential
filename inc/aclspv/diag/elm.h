@@ -34,6 +34,12 @@ typedef aclspv_wrd_t	aclspv_diag_pos_t;
 /** diagnostic record index. 0xFFFFFFFF is invalid; 0 is the first record. */
 typedef aclspv_wrd_t	aclspv_diagelm_idx_t;
 
+/** a diagnostic record is append-only and immutable once pushed.
+ *
+ * it deliberately carries no fix list. fixes and edits live in separate
+ * append-only tables and name this record by index; see `diag/fix.h`.
+ */
+
 typedef struct {
 	/** message, as `(offset, length)` into the message arena. the arena is
 	 * not NUL-terminated; `m_num == 0` is the empty string. */

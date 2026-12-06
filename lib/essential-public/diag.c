@@ -44,11 +44,17 @@ ACLSPV_ABI_LINK aclspv_bool_t aclspv_diag_init(
 	aclmem_init2(&init->m_msgstr, &init->m_usrcfg);
 	aclmem_init2(&init->m_pathstr, &init->m_usrcfg);
 	aclmem_init2(&init->m_path, &init->m_usrcfg);
+	aclmem_init2(&init->m_fix, &init->m_usrcfg);
+	aclmem_init2(&init->m_edit, &init->m_usrcfg);
+	aclmem_init2(&init->m_fixstr, &init->m_usrcfg);
 
 	init->m_elm.m_ctx = h;
 	init->m_msgstr.m_ctx = h;
 	init->m_pathstr.m_ctx = h;
 	init->m_path.m_ctx = h;
+	init->m_fix.m_ctx = h;
+	init->m_edit.m_ctx = h;
+	init->m_fixstr.m_ctx = h;
 
 	return 0;
 }
@@ -61,6 +67,9 @@ ACLSPV_ABI_LINK void aclspv_diag_setctx(h_aclspv_diag_t init, h_aclspv_ctx_t h_o
 	init->m_msgstr.m_ctx = h_opt;
 	init->m_pathstr.m_ctx = h_opt;
 	init->m_path.m_ctx = h_opt;
+	init->m_fix.m_ctx = h_opt;
+	init->m_edit.m_ctx = h_opt;
+	init->m_fixstr.m_ctx = h_opt;
 }
 
 static void s_ctx_diag_push(h_aclspv_ctx_t h, aclspv_compile_t c) {
@@ -146,6 +155,9 @@ ACLSPV_ABI_LINK void aclspv_diag_fini(h_aclspv_diag_t fini_opt) {
 	aclmem_fini(&fini_opt->m_msgstr);
 	aclmem_fini(&fini_opt->m_pathstr);
 	aclmem_fini(&fini_opt->m_path);
+	aclmem_fini(&fini_opt->m_fix);
+	aclmem_fini(&fini_opt->m_edit);
+	aclmem_fini(&fini_opt->m_fixstr);
 
 	aclmemzero(fini_opt, sizeof(*fini_opt));
 }
@@ -205,6 +217,9 @@ ACLSPV_ABI_LINK void aclspv_diag_clear_elm(h_aclspv_diag_t h) {
 		return;
 
 	h->m_num_elm = 0;
+	h->m_num_fix = 0;
+	h->m_num_edit = 0;
+	h->m_num_fixstr = 0;
 }
 
 ACLSPV_ABI_LINK void aclspv_diag_clear_elm_str(h_aclspv_diag_t h) {
@@ -213,6 +228,9 @@ ACLSPV_ABI_LINK void aclspv_diag_clear_elm_str(h_aclspv_diag_t h) {
 
 	h->m_num_elm = 0;
 	h->m_num_msgstr = 0;
+	h->m_num_fix = 0;
+	h->m_num_edit = 0;
+	h->m_num_fixstr = 0;
 }
 
 ACLSPV_ABI_LINK void aclspv_diag_clear_path(h_aclspv_diag_t h) {
@@ -240,6 +258,9 @@ ACLSPV_ABI_LINK void aclspv_diag_clear(h_aclspv_diag_t h) {
 	h->m_num_msgstr = 0;
 	h->m_num_path = 0;
 	h->m_num_pathstr = 0;
+	h->m_num_fix = 0;
+	h->m_num_edit = 0;
+	h->m_num_fixstr = 0;
 }
 
 ACLSPV_ABI_LINK ae2f_ccpure aclspv_diagelm_idx_t aclspv_diag_getnum_elm(
@@ -299,6 +320,84 @@ ACLSPV_ABI_LINK ae2f_ccpure aclspv_diag_strview_t aclspv_diag_getview_msg(
 		return ret;
 
 	ret.m_p = (const char*)rd->m_msgstr.m_p + c_str.m_off;
+	ret.m_sz = c_str.m_num;
+
+	return ret;
+}
+
+ACLSPV_ABI_LINK ae2f_ccpure aclspv_wrd_t aclspv_diag_getnum_fix(
+		const x_aclspv_diag* ae2f_restrict rd
+		) {
+	ae2f_ifezerr(rd)
+		return (aclspv_wrd_t)0;
+
+	return rd->m_num_fix;
+}
+
+ACLSPV_ABI_LINK ae2f_ccpure const aclspv_diag_fix_t* aclspv_diag_getfix(
+		const x_aclspv_diag* ae2f_restrict rd,
+		aclspv_diag_fixidx_t c_idx
+		) {
+	ae2f_ifnezerr_strict(!rd
+			|| c_idx == ACLSPV_DIAG_FIXIDX_NONE
+			|| c_idx >= rd->m_num_fix)
+		return 0;
+
+	return &((const aclspv_diag_fix_t*)rd->m_fix.m_p)[c_idx];
+}
+
+ACLSPV_ABI_LINK ae2f_ccpure aclspv_wrd_t aclspv_diag_getnum_edit(
+		const x_aclspv_diag* ae2f_restrict rd,
+		aclspv_diag_fixidx_t c_fix
+		) {
+	const aclspv_diag_fix_t* f;
+
+	ae2f_ifnezerr_strict(!rd
+			|| c_fix == ACLSPV_DIAG_FIXIDX_NONE
+			|| c_fix >= rd->m_num_fix)
+		return (aclspv_wrd_t)0;
+
+	f = &((const aclspv_diag_fix_t*)rd->m_fix.m_p)[c_fix];
+	return f->m_edit_num;
+}
+
+ACLSPV_ABI_LINK ae2f_ccpure const aclspv_diag_edit_t* aclspv_diag_getedit(
+		const x_aclspv_diag* ae2f_restrict rd,
+		aclspv_diag_fixidx_t c_fix,
+		aclspv_wrd_t c_edit
+		) {
+	const aclspv_diag_fix_t* f;
+
+	ae2f_ifnezerr_strict(!rd
+			|| c_fix == ACLSPV_DIAG_FIXIDX_NONE
+			|| c_fix >= rd->m_num_fix)
+		return 0;
+
+	f = &((const aclspv_diag_fix_t*)rd->m_fix.m_p)[c_fix];
+
+	ae2f_ifnezerr_strict(c_edit >= f->m_edit_num
+			|| f->m_edit_first > rd->m_num_edit
+			|| f->m_edit_num > rd->m_num_edit - f->m_edit_first)
+		return 0;
+
+	return &((const aclspv_diag_edit_t*)rd->m_edit.m_p)[f->m_edit_first + c_edit];
+}
+
+ACLSPV_ABI_LINK ae2f_ccpure aclspv_diag_strview_t aclspv_diag_getview_fixstr(
+		const x_aclspv_diag* ae2f_restrict rd,
+		aclspv_diag_str_t c_str
+		) {
+	aclspv_diag_strview_t ret;
+
+	ret.m_p = 0;
+	ret.m_sz = 0;
+
+	ae2f_ifnezerr_strict(!rd || !c_str.m_num)		return ret;
+	ae2f_ifnezerr_strict(c_str.m_off > rd->m_num_fixstr)	return ret;
+	ae2f_ifnezerr_strict(c_str.m_num > rd->m_num_fixstr - c_str.m_off)
+		return ret;
+
+	ret.m_p = (const char*)rd->m_fixstr.m_p + c_str.m_off;
 	ret.m_sz = c_str.m_num;
 
 	return ret;
@@ -372,6 +471,106 @@ ACLSPV_ABI_LINK aclspv_diagelm_idx_t aclspv_diag_pushelm(
 
 	(void)++h->m_num_elm;
 	return (aclspv_diagelm_idx_t)(h->m_num_elm - 1);
+}
+
+ACLSPV_ABI_LINK aclspv_diag_fixidx_t aclspv_diag_pushfix(
+		h_aclspv_diag_t		h,
+		aclspv_diagelm_idx_t	c_diag,
+		const aclspv_diag_fix_seed_t* ae2f_restrict	rd_fix,
+		const aclspv_diag_edit_seed_t* ae2f_restrict	rd_edits,
+		aclspv_wrd_t		c_edit_num
+		) {
+	aclspv_diag_fix_t	fix;
+	aclspv_diag_edit_t*	edits;
+	const aclspv_diag_edit_seed_t* e;
+	aclspv_diag_stroff_t	off;
+	aclspv_wrd_t		old_fix;
+	aclspv_wrd_t		old_edit;
+	aclspv_wrd_t		old_fixstr;
+	aclspv_wrd_t		i;
+	aclspv_diag_fixidx_t	ret;
+
+	ae2f_ifnezerr_strict(!h || !rd_fix || !rd_edits || !c_edit_num)
+		return ACLSPV_DIAG_FIXIDX_NONE;
+
+	if(c_diag == (aclspv_diagelm_idx_t)0xFFFFFFFFu
+			|| c_diag >= h->m_num_elm)
+		return ACLSPV_DIAG_FIXIDX_NONE;
+
+	if(rd_fix->m_kind == ACLSPV_DIAG_FIX_NONE)
+		return ACLSPV_DIAG_FIXIDX_NONE;
+
+	/** the same freeze as pushelm: a fix may not follow an ABORT. */
+	ae2f_ifnezerr_strict(h->m_ctx && aclspv_compile_is_abort(h->m_ctx->m_err))
+		return ACLSPV_DIAG_FIXIDX_NONE;
+
+	if(c_edit_num > (aclspv_wrd_t)0xFFFFFFFFu / (aclspv_wrd_t)sizeof(aclspv_diag_edit_t))
+		return ACLSPV_DIAG_FIXIDX_NONE;
+	if(h->m_num_edit > (aclspv_wrd_t)0xFFFFFFFFu - c_edit_num)
+		return ACLSPV_DIAG_FIXIDX_NONE;
+	if(h->m_num_fix == (aclspv_wrd_t)0xFFFFFFFFu)
+		return ACLSPV_DIAG_FIXIDX_NONE;
+	if((h->m_num_fix + 1) > (aclspv_wrd_t)0xFFFFFFFFu / (aclspv_wrd_t)sizeof(aclspv_diag_fix_t))
+		return ACLSPV_DIAG_FIXIDX_NONE;
+
+	old_fix = h->m_num_fix;
+	old_edit = h->m_num_edit;
+	old_fixstr = h->m_num_fixstr;
+	ret = ACLSPV_DIAG_FIXIDX_NONE;
+
+	ae2f_ifnezerr_strict(s_aclmem_cgrow2(
+				&h->m_edit
+				, h->m_num_edit + c_edit_num
+				, (aclspv_wrd_t)sizeof(aclspv_diag_edit_t)
+				, ACLSPV_COMPILE_ALLOC_FAILED))
+		goto LBL_DONE;
+
+	edits = (aclspv_diag_edit_t*)h->m_edit.m_p;
+
+	for(i = 0; i < c_edit_num; ++i) {
+		e = &rd_edits[i];
+
+		if(!e->m_text.m_p && e->m_text.m_sz)
+			goto LBL_DONE;
+
+		off = acldiag_cfgview(e->m_text, &h->m_fixstr, &h->m_num_fixstr);
+		if(off == (aclspv_diag_stroff_t)0xFFFFFFFFu)
+			goto LBL_DONE;
+
+		edits[old_edit + i].m_begin_line = e->m_begin_line;
+		edits[old_edit + i].m_begin_col = e->m_begin_col;
+		edits[old_edit + i].m_end_line = e->m_end_line;
+		edits[old_edit + i].m_end_col = e->m_end_col;
+		edits[old_edit + i].m_text.m_off = off;
+		edits[old_edit + i].m_text.m_num = e->m_text.m_sz;
+	}
+
+	ae2f_ifnezerr_strict(s_aclmem_cgrow2(
+				&h->m_fix
+				, h->m_num_fix + 1
+				, (aclspv_wrd_t)sizeof(aclspv_diag_fix_t)
+				, ACLSPV_COMPILE_ALLOC_FAILED))
+		goto LBL_DONE;
+
+	fix.m_diag = c_diag;
+	fix.m_kind = rd_fix->m_kind;
+	fix.m_preferred = rd_fix->m_preferred ? 1 : 0;
+	fix.m_edit_first = (aclspv_diag_editidx_t)old_edit;
+	fix.m_edit_num = c_edit_num;
+
+	((aclspv_diag_fix_t*)h->m_fix.m_p)[h->m_num_fix] = fix;
+	(void)++h->m_num_fix;
+	h->m_num_edit += c_edit_num;
+	ret = (aclspv_diag_fixidx_t)old_fix;
+
+LBL_DONE:
+	if(ret == ACLSPV_DIAG_FIXIDX_NONE) {
+		h->m_num_fix = old_fix;
+		h->m_num_edit = old_edit;
+		h->m_num_fixstr = old_fixstr;
+	}
+
+	return ret;
 }
 
 ACLSPV_ABI_LINK aclspv_diag_pathidx_t aclspv_diag_pushpath(

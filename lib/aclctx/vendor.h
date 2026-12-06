@@ -105,9 +105,10 @@ ae2f_inline_f static const char* aclctx_vendor_name(const aclspv_wrd_t c_flag) {
 /** @return 0 when the vendor lane `c_flag` may be used, 1 when it may not: the
  * lane is either not built into this compiler, or not enabled in the context's
  * `m_flag0`. Either way the context error is set. */
-ae2f_inline_f static aclspv_bool_t aclctx_vendor_require(
+ae2f_inline_f static aclspv_bool_t aclctx_vendor_require_cursor(
 		h_aclspv_ctx_t		h_ctx,
-		const aclspv_wrd_t		c_flag
+		const aclspv_wrd_t	c_flag,
+		CXCursor		c_cur
 		) {
 	const char*		NAME		= aclctx_vendor_name(c_flag);
 	const aclspv_wrd_t	COMPILED	= aclctx_vendor_compiled();
@@ -121,7 +122,8 @@ ae2f_inline_f static aclspv_bool_t aclctx_vendor_require(
 					, "[vendor] the %s lane is built in but not enabled for "
 					"this context: set ACLSPV_CTX_FLAG0_VENDOR_%s\n"
 					, NAME, NAME));
-		acldiag_configcat(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
+		acldiag_configcat_cursor(h_ctx, c_cur
+				, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
 				, "the vendor lane is built in but not enabled: ", NAME);
 		return 1;
 	}
@@ -131,9 +133,18 @@ ae2f_inline_f static aclspv_bool_t aclctx_vendor_require(
 				, "[vendor] the %s lane is not built into this compiler: "
 				"build with ACLSPV_SUPPORT_%s\n"
 				, NAME, NAME));
-	acldiag_configcat(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
+	acldiag_configcat_cursor(h_ctx, c_cur
+			, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
 			, "the vendor lane is not built into this compiler: ", NAME);
 	return 1;
+}
+
+ae2f_inline_f static aclspv_bool_t aclctx_vendor_require(
+		h_aclspv_ctx_t		h_ctx,
+		const aclspv_wrd_t	c_flag
+		) {
+	return aclctx_vendor_require_cursor(h_ctx, c_flag
+			, clang_getNullCursor());
 }
 
 #endif

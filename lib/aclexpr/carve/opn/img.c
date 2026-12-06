@@ -403,10 +403,12 @@ static aclspv_wrd_t s_img_vendor_flag(enum SpvOp_ c_op) {
 static aclspv_bool_t s_img_vendor_req(
 		const char* ae2f_restrict	c_ext,
 		const enum SpvCapability_	c_cap,
+		CXCursor			c_cur,
 		h_aclspv_ctx_t			h_ctx
 		) {
 	unless(aclspv_chck_extension_from_ctx(h_ctx, c_ext)) {
-		acldiag_configcat(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
+		acldiag_configcat_cursor(h_ctx, c_cur
+				, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
 				, "[carve::opn::img] the vendor extension was not declared: "
 				, c_ext);
 		return 1;
@@ -416,7 +418,8 @@ static aclspv_bool_t s_img_vendor_req(
 		const char MSG[] =
 			"[carve::opn::img] a vendor capability was not declared";
 
-		acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
+		acldiag_config_cursor(h_ctx, c_cur
+				, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
 				, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 		return 1;
 	}
@@ -427,34 +430,35 @@ static aclspv_bool_t s_img_vendor_req(
 
 static aclspv_bool_t s_img_vendor_caps(
 		const enum SpvOp_	c_op,
+		ae2f_unused CXCursor	c_cur,
 		h_aclspv_ctx_t		h_ctx
 		) {
 	switch((aclspv_wrd_t)c_op) {
 #if	__ACLSPV_SUPPORT_QCOM
 		case (aclspv_wrd_t)SpvOpImageSampleWeightedQCOM:
 			return s_img_vendor_req("SPV_QCOM_image_processing"
-					, SpvCapabilityTextureSampleWeightedQCOM, h_ctx);
+					, SpvCapabilityTextureSampleWeightedQCOM, c_cur, h_ctx);
 
 		case (aclspv_wrd_t)SpvOpImageBoxFilterQCOM:
 			return s_img_vendor_req("SPV_QCOM_image_processing"
-					, SpvCapabilityTextureBoxFilterQCOM, h_ctx);
+					, SpvCapabilityTextureBoxFilterQCOM, c_cur, h_ctx);
 
 		case (aclspv_wrd_t)SpvOpImageBlockMatchSSDQCOM:
 		case (aclspv_wrd_t)SpvOpImageBlockMatchSADQCOM:
 			return s_img_vendor_req("SPV_QCOM_image_processing"
-					, SpvCapabilityTextureBlockMatchQCOM, h_ctx);
+					, SpvCapabilityTextureBlockMatchQCOM, c_cur, h_ctx);
 
 		case (aclspv_wrd_t)SpvOpImageBlockMatchWindowSSDQCOM:
 		case (aclspv_wrd_t)SpvOpImageBlockMatchWindowSADQCOM:
 		case (aclspv_wrd_t)SpvOpImageBlockMatchGatherSSDQCOM:
 		case (aclspv_wrd_t)SpvOpImageBlockMatchGatherSADQCOM:
 			return s_img_vendor_req("SPV_QCOM_image_processing2"
-					, SpvCapabilityTextureBlockMatch2QCOM, h_ctx);
+					, SpvCapabilityTextureBlockMatch2QCOM, c_cur, h_ctx);
 
 		case (aclspv_wrd_t)SpvOpImageVectorReadQCOM:
 		case (aclspv_wrd_t)SpvOpImageVectorWriteQCOM:
 			return s_img_vendor_req("SPV_QCOM_image_vector_read_write"
-					, SpvCapabilityVectorImageOperationsQCOM, h_ctx);
+					, SpvCapabilityVectorImageOperationsQCOM, c_cur, h_ctx);
 
 		case (aclspv_wrd_t)SpvOpImageGatherQCOM:
 			unless(aclspv_chck_extension_from_ctx(
@@ -462,7 +466,8 @@ static aclspv_bool_t s_img_vendor_caps(
 				const char MSG[] =
 					"[carve::opn::img] SPV_QCOM_image_processing3 was not declared";
 
-				acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
+				acldiag_config_cursor(h_ctx, c_cur
+						, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
 						, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 				return 1;
 			}
@@ -474,7 +479,8 @@ static aclspv_bool_t s_img_vendor_caps(
 				const char MSG[] =
 					"[carve::opn::img] a QCOM gather capability was not declared";
 
-				acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
+				acldiag_config_cursor(h_ctx, c_cur
+						, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
 						, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 				return 1;
 			}
@@ -485,7 +491,7 @@ static aclspv_bool_t s_img_vendor_caps(
 #if	__ACLSPV_SUPPORT_NV
 		case (aclspv_wrd_t)SpvOpImageSampleFootprintNV:
 			return s_img_vendor_req("SPV_NV_shader_image_footprint"
-					, SpvCapabilityImageFootprintNV, h_ctx);
+					, SpvCapabilityImageFootprintNV, c_cur, h_ctx);
 #endif
 
 #if	__ACLSPV_SUPPORT_INTEL
@@ -493,7 +499,7 @@ static aclspv_bool_t s_img_vendor_caps(
 		case (aclspv_wrd_t)SpvOpConvertHandleToSamplerINTEL:
 		case (aclspv_wrd_t)SpvOpConvertHandleToSampledImageINTEL:
 			return s_img_vendor_req("SPV_INTEL_bindless_images"
-					, SpvCapabilityBindlessImagesINTEL, h_ctx);
+					, SpvCapabilityBindlessImagesINTEL, c_cur, h_ctx);
 #endif
 
 #if	__ACLSPV_SUPPORT_NV
@@ -503,23 +509,23 @@ static aclspv_bool_t s_img_vendor_caps(
 		case (aclspv_wrd_t)SpvOpConvertSampledImageToUNV:
 		case (aclspv_wrd_t)SpvOpSamplerImageAddressingModeNV:
 			return s_img_vendor_req("SPV_NV_bindless_texture"
-					, SpvCapabilityBindlessTextureNV, h_ctx);
+					, SpvCapabilityBindlessTextureNV, c_cur, h_ctx);
 #endif
 
 #if	__ACLSPV_SUPPORT_INTEL
 		case (aclspv_wrd_t)SpvOpSubgroupImageBlockReadINTEL:
 		case (aclspv_wrd_t)SpvOpSubgroupImageBlockWriteINTEL:
 			return s_img_vendor_req("SPV_INTEL_subgroups"
-					, SpvCapabilitySubgroupImageBlockIOINTEL, h_ctx);
+					, SpvCapabilitySubgroupImageBlockIOINTEL, c_cur, h_ctx);
 
 		case (aclspv_wrd_t)SpvOpSubgroupImageMediaBlockReadINTEL:
 		case (aclspv_wrd_t)SpvOpSubgroupImageMediaBlockWriteINTEL:
 			return s_img_vendor_req("SPV_INTEL_media_block_io"
-					, SpvCapabilitySubgroupImageMediaBlockIOINTEL, h_ctx);
+					, SpvCapabilitySubgroupImageMediaBlockIOINTEL, c_cur, h_ctx);
 
 		case (aclspv_wrd_t)SpvOpVmeImageINTEL:
 			return s_img_vendor_req("SPV_INTEL_device_side_avc_motion_estimation"
-					, SpvCapabilitySubgroupAvcMotionEstimationINTEL, h_ctx);
+					, SpvCapabilitySubgroupAvcMotionEstimationINTEL, c_cur, h_ctx);
 #endif
 
 		default:
@@ -616,6 +622,7 @@ static aclspv_bool_t s_img_caps(
 		const enum SpvOp_	c_op,
 		const aclty_id_t	c_ty0,
 		const aclspv_wrd_t	c_mask,
+		CXCursor		c_cur,
 		h_aclspv_ctx_t		h_ctx
 		) {
 	aclty_t* ae2f_restrict p0;
@@ -627,8 +634,8 @@ static aclspv_bool_t s_img_caps(
 	/** TexelsResident has no image operand: its operand is the residency
 	 * code. it is the only sparse instruction outside the image shapes. */
 	if(c_op == SpvOpImageSparseTexelsResident) {
-		ae2f_ifezerr(aclctx_add_capability_by_flag(
-					h_ctx, SpvCapabilitySparseResidency))
+		ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+					h_ctx, SpvCapabilitySparseResidency, c_cur))
 			return 1;
 
 		return 0;
@@ -636,32 +643,32 @@ static aclspv_bool_t s_img_caps(
 
 	/** the depth/stencil attachment reads carry no image operand at all. */
 	if(c_op == SpvOpDepthAttachmentReadEXT) {
-		ae2f_ifezerr(aclctx_add_extension_by_flag(
-					h_ctx, "SPV_EXT_shader_tile_image"))
+		ae2f_ifezerr(aclctx_add_extension_by_flag_cursor(
+					h_ctx, "SPV_EXT_shader_tile_image", c_cur))
 			return 1;
 
-		ae2f_ifezerr(aclctx_add_capability_by_flag(
-					h_ctx, SpvCapabilityTileImageDepthReadAccessEXT))
+		ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+					h_ctx, SpvCapabilityTileImageDepthReadAccessEXT, c_cur))
 			return 1;
 
 		return 0;
 	}
 
 	if(c_op == SpvOpStencilAttachmentReadEXT) {
-		ae2f_ifezerr(aclctx_add_extension_by_flag(
-					h_ctx, "SPV_EXT_shader_tile_image"))
+		ae2f_ifezerr(aclctx_add_extension_by_flag_cursor(
+					h_ctx, "SPV_EXT_shader_tile_image", c_cur))
 			return 1;
 
-		ae2f_ifezerr(aclctx_add_capability_by_flag(
-					h_ctx, SpvCapabilityTileImageStencilReadAccessEXT))
+		ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+					h_ctx, SpvCapabilityTileImageStencilReadAccessEXT, c_cur))
 			return 1;
 
 		return 0;
 	}
 
 	if(s_img_is_sparse(c_op)) {
-		ae2f_ifezerr(aclctx_add_capability_by_flag(
-					h_ctx, SpvCapabilitySparseResidency))
+		ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+					h_ctx, SpvCapabilitySparseResidency, c_cur))
 			return 1;
 	}
 
@@ -671,33 +678,33 @@ static aclspv_bool_t s_img_caps(
 	vendor = s_img_vendor_flag(c_op);
 
 	if(vendor) {
-		if(aclctx_vendor_require(h_ctx, vendor))
+		if(aclctx_vendor_require_cursor(h_ctx, vendor, c_cur))
 			return 1;
 
-		return s_img_vendor_caps(c_op, h_ctx);
+		return s_img_vendor_caps(c_op, c_cur, h_ctx);
 	}
 
 	/** the untyped texel pointer's first operand is an untyped pointer, not
 	 * an image; its caps are added here before the image-shape walk. */
 	if(c_op == SpvOpUntypedImageTexelPointerEXT) {
-		ae2f_ifezerr(aclctx_add_extension_by_flag(
-					h_ctx, "SPV_KHR_untyped_pointers"))
+		ae2f_ifezerr(aclctx_add_extension_by_flag_cursor(
+					h_ctx, "SPV_KHR_untyped_pointers", c_cur))
 			return 1;
 
-		ae2f_ifezerr(aclctx_add_extension_by_flag(
-					h_ctx, "SPV_EXT_descriptor_heap"))
+		ae2f_ifezerr(aclctx_add_extension_by_flag_cursor(
+					h_ctx, "SPV_EXT_descriptor_heap", c_cur))
 			return 1;
 
-		ae2f_ifezerr(aclctx_add_capability_by_flag(
-					h_ctx, SpvCapabilityUntypedPointersKHR))
+		ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+					h_ctx, SpvCapabilityUntypedPointersKHR, c_cur))
 			return 1;
 
-		ae2f_ifezerr(aclctx_add_capability_by_flag(
-					h_ctx, SpvCapabilityDescriptorHeapEXT))
+		ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+					h_ctx, SpvCapabilityDescriptorHeapEXT, c_cur))
 			return 1;
 
 		if(!h_ctx->m_usrcfg.m_is_slave
-				&& aclcfg_vk_descriptor_heap(h_ctx))
+				&& aclcfg_vk_descriptor_heap(h_ctx, c_cur))
 			return 1;
 
 		return 0;
@@ -758,8 +765,8 @@ static aclspv_bool_t s_img_caps(
 				return 1;
 			}
 
-			ae2f_ifezerr(aclctx_add_capability_by_flag(
-						h_ctx, SpvCapabilityShader))
+			ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+					h_ctx, SpvCapabilityShader, c_cur))
 				return 1;
 
 			break;
@@ -795,9 +802,8 @@ static aclspv_bool_t s_img_caps(
 			}
 
 			if(sampled == 2 && !format) {
-				ae2f_ifezerr(aclctx_add_capability_by_flag(
-							h_ctx
-							, SpvCapabilityStorageImageReadWithoutFormat))
+				ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+					h_ctx, SpvCapabilityStorageImageReadWithoutFormat, c_cur))
 					return 1;
 			}
 
@@ -817,9 +823,8 @@ static aclspv_bool_t s_img_caps(
 			}
 
 			if(sampled == 2 && !format) {
-				ae2f_ifezerr(aclctx_add_capability_by_flag(
-							h_ctx
-							, SpvCapabilityStorageImageWriteWithoutFormat))
+				ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+					h_ctx, SpvCapabilityStorageImageWriteWithoutFormat, c_cur))
 					return 1;
 			}
 
@@ -832,8 +837,8 @@ static aclspv_bool_t s_img_caps(
 				return 1;
 			}
 
-			ae2f_ifezerr(aclctx_add_capability_by_flag(
-						h_ctx, SpvCapabilityImageQuery))
+			ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+					h_ctx, SpvCapabilityImageQuery, c_cur))
 				return 1;
 
 			break;
@@ -848,8 +853,8 @@ static aclspv_bool_t s_img_caps(
 				return 1;
 			}
 
-			ae2f_ifezerr(aclctx_add_capability_by_flag(
-						h_ctx, SpvCapabilityImageQuery))
+			ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+					h_ctx, SpvCapabilityImageQuery, c_cur))
 				return 1;
 
 			break;
@@ -868,7 +873,8 @@ static aclspv_bool_t s_img_caps(
 					"[carve::opn::img] OpImageQueryFormat/Order "
 					"needs the Kernel capability";
 
-				acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
+				acldiag_config_cursor(h_ctx, c_cur
+						, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
 						, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 				return 1;
 			}
@@ -888,12 +894,12 @@ static aclspv_bool_t s_img_caps(
 				return 1;
 			}
 
-			ae2f_ifezerr(aclctx_add_extension_by_flag(
-						h_ctx, "SPV_EXT_shader_tile_image"))
+			ae2f_ifezerr(aclctx_add_extension_by_flag_cursor(
+					h_ctx, "SPV_EXT_shader_tile_image", c_cur))
 				return 1;
 
-			ae2f_ifezerr(aclctx_add_capability_by_flag(
-						h_ctx, SpvCapabilityTileImageColorReadAccessEXT))
+			ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+					h_ctx, SpvCapabilityTileImageColorReadAccessEXT, c_cur))
 				return 1;
 
 			break;
@@ -933,20 +939,20 @@ static aclspv_bool_t s_img_caps(
 
 	/** mask-only capabilities. */
 	if(c_mask & (0x0010u | 0x0020u)) {	/** Offset | ConstOffsets */
-		ae2f_ifezerr(aclctx_add_capability_by_flag(
-					h_ctx, SpvCapabilityImageGatherExtended))
+		ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+					h_ctx, SpvCapabilityImageGatherExtended, c_cur))
 			return 1;
 	}
 
 	if(c_mask & 0x0080u) {	/** MinLod */
-		ae2f_ifezerr(aclctx_add_capability_by_flag(
-					h_ctx, SpvCapabilityMinLod))
+		ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+					h_ctx, SpvCapabilityMinLod, c_cur))
 			return 1;
 	}
 
 	if(c_mask & 0x0001u) {	/** Bias */
-		ae2f_ifezerr(aclctx_add_capability_by_flag(
-					h_ctx, SpvCapabilityShader))
+		ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+					h_ctx, SpvCapabilityShader, c_cur))
 			return 1;
 	}
 
@@ -1029,7 +1035,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 	if(OP == SpvOpSamplerImageAddressingModeNV) {
 		const aclspv_wrd_t WIDTH = rdwr_lst_extra[NUM_VAL].m_literal.m_wrd;
 
-		if(s_img_vendor_caps(OP, CTX))
+		if(s_img_vendor_caps(OP, rdwr_lst_extra[0].m_cursor, CTX))
 			return ACLEXPR_CARVE_NO;
 
 		if(CTX->m_count.m_memmodel) {
@@ -1084,7 +1090,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 		aclspv_wrd_t n = 0;
 
 		if(!CTX->m_usrcfg.m_is_slave
-				&& aclcfg_vk_untyped_pointers(CTX))
+				&& aclcfg_vk_untyped_pointers(CTX, rdwr_lst_extra[0].m_cursor))
 			return ACLEXPR_CARVE_NO;
 
 		unless(p_base && p_base->m_class == ACLTY_UNTYPED_PTR) {
@@ -1171,7 +1177,8 @@ aclspv_bool_t aclexpr_carve_opn_img(
 		}
 
 		TY_ACTUAL = aclty_mk_untyped_ptr(
-				p_base->m_info.m_untyped_ptr.m_storage, CTX);
+				p_base->m_info.m_untyped_ptr.m_storage
+					, rdwr_lst_extra[0].m_cursor, CTX);
 
 		ae2f_ifezerr(TY_ACTUAL) {
 			err_puts("[carve::opn::img] an untyped chain result type could not be made");
@@ -1236,16 +1243,18 @@ aclspv_bool_t aclexpr_carve_opn_img(
 				}
 			}
 
-			ae2f_ifezerr(aclctx_add_extension_by_flag(
-						CTX, "SPV_KHR_variable_pointers"))
+			ae2f_ifezerr(aclctx_add_extension_by_flag_cursor(
+						CTX, "SPV_KHR_variable_pointers"
+						, rdwr_lst_extra[0].m_cursor))
 				return ACLEXPR_CARVE_NO;
 
-			ae2f_ifezerr(aclctx_add_capability_by_flag(
+			ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
 						CTX
 						, p_base->m_info.m_untyped_ptr.m_storage
 							== SpvStorageClassStorageBuffer
 						? SpvCapabilityVariablePointersStorageBuffer
-						: SpvCapabilityVariablePointers))
+						: SpvCapabilityVariablePointers
+						, rdwr_lst_extra[0].m_cursor))
 				return ACLEXPR_CARVE_NO;
 		}
 
@@ -1427,7 +1436,7 @@ aclspv_bool_t aclexpr_carve_opn_img(
 
 	TY_ACTUAL = TY_RES;
 
-	if(s_img_caps(OP, TY0, MASK, CTX))
+	if(s_img_caps(OP, TY0, MASK, rdwr_lst_extra[0].m_cursor, CTX))
 		return ACLEXPR_CARVE_NO;
 
 #if	__ACLSPV_SUPPORT_QCOM
@@ -1519,7 +1528,8 @@ aclspv_bool_t aclexpr_carve_opn_img(
 			}
 
 			TY_ACTUAL = aclty_mk_untyped_ptr(
-					SpvStorageClassImage, CTX);
+					SpvStorageClassImage
+						, rdwr_lst_extra[0].m_cursor, CTX);
 
 			OUT[n_out] = TEXEL_IMG;
 			IS_VAL[n_out] = 0;

@@ -100,6 +100,8 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 	aclspv_id_t id_cur;
 	h_aclcur_t p;
 	h_aclcur_t p_self;
+	h_aclcur_t p_src;
+	CXCursor CUR;
 	aclspv_id_t id_base;
 	aclspv_wrd_t i;
 	aclspv_wrd_t storage;
@@ -318,7 +320,10 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 							"only specialization knows, so no ArrayStride "
 							"can be derived for its type";
 
-						acldiag_config(h_ctx
+						p_src = aclcur_get_node(c_reg, h_ctx);
+						CUR = p_src ? p_src->m_cur : clang_getNullCursor();
+
+						acldiag_config_cursor(h_ctx, CUR
 								, ACLSPV_DIAG_CODE_PHYSICAL_PTR_ARITH_UNSUPPORTED
 								, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 						return 0;
@@ -338,7 +343,10 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 						"a PhysicalStorageBuffer pointer can be stepped: this "
 						"one names another storage class";
 
-					acldiag_config(h_ctx
+					p_src = aclcur_get_node(c_reg, h_ctx);
+					CUR = p_src ? p_src->m_cur : clang_getNullCursor();
+
+					acldiag_config_cursor(h_ctx, CUR
 							, ACLSPV_DIAG_CODE_PHYSICAL_PTR_ARITH_UNSUPPORTED
 							, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 					return 0;

@@ -160,7 +160,7 @@ static enum CXChildVisitResult s_execmode(CXCursor c, ae2f_unused CXCursor u0, C
 				ae2f_ifezerr(nd.m_val) goto ERR;
 				if(nd.m_val) {								
 					ae2f_ifezerr_strict(aclty_is_sclr_int((aclty_default_t) nd.m_ty)) {
-						acldiag_reject(p->m_ctx, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_NO_INT, "a WorkgroupSize specialization constant must be an integer scalar", (aclspv_wrd_t)(sizeof("a WorkgroupSize specialization constant must be an integer scalar") - 1u));
+						acldiag_reject_cursor(p->m_ctx, c, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_NO_INT, "a WorkgroupSize specialization constant must be an integer scalar", (aclspv_wrd_t)(sizeof("a WorkgroupSize specialization constant must be an integer scalar") - 1u));
 						goto ERR;
 					}
 					buf[3 + i]	= nd.m_val;		
@@ -259,7 +259,7 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) 
 			aclval_spec_t nd = aclval_get_spec(CTX, XYZ.m_##K_idx);	\
 			if(nd.m_val) {								\
 				ae2f_ifezerr_strict(aclty_is_sclr_int(nd.m_ty)) {	\
-					acldiag_reject(CTX, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_NO_INT, "a WorkgroupSize specialization constant must be an integer scalar", (aclspv_wrd_t)(sizeof("a WorkgroupSize specialization constant must be an integer scalar") - 1u));	\
+					acldiag_reject_cursor_point(CTX, h_parent, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_NO_INT, "a WorkgroupSize specialization constant must be an integer scalar", (aclspv_wrd_t)(sizeof("a WorkgroupSize specialization constant must be an integer scalar") - 1u));	\
 					goto LBL_ABRT;						\
 				}								\
 				XYZ.m_##K_idx	= nd.m_val;					\
@@ -359,10 +359,25 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) 
 
 		if(!c_has_wrkgroup) {
 			if(EXEC_MODEL == SpvExecutionModelGLCompute) {
-				acldiag_reject(CTX, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING
-						, "a GLCompute entry point must declare a workgroup size"
-						, (aclspv_wrd_t)(sizeof(
-								"a GLCompute entry point must declare a workgroup size") - 1u));
+				static const char MSG[] =
+					"a GLCompute entry point must declare a workgroup size";
+				static const char FIXTEXT[] =
+					"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n";
+				aclspv_diag_edit_seed_t EDIT;
+
+				if(acldiag_edit_insert_cursor(h_parent, FIXTEXT
+							, (aclspv_wrd_t)(sizeof(FIXTEXT) - 1u), &EDIT)) {
+					acldiag_reject_cursor_point(CTX, h_parent
+							, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING
+							, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+				} else {
+					(void)acldiag_reject_cursor_fix(CTX, h_parent
+							, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING
+							, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u)
+							, ACLSPV_DIAG_FIX_INSERT_ANNOTATION
+							, &EDIT, 1);
+				}
+
 				goto LBL_ABRT;
 			}
 		} else {

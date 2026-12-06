@@ -56,7 +56,8 @@ enum CXChildVisitResult aclemit_fndecl_entp_vk(		CXCursor h_cur,
 	DATA.m_idx_entp_buf_count = ctx->m_count.m_entp;
 
 	if(NPARAMS < 0) {
-		acldiag_reject(ctx, ACLSPV_DIAG_CODE_MET_INVAL_ENTP_ARGS
+		acldiag_reject_cursor_point(ctx, h_parent
+				, ACLSPV_DIAG_CODE_MET_INVAL_ENTP_ARGS
 				, "the Vulkan entry point has an invalid argument list"
 				, (aclspv_wrd_t)(sizeof(
 						"the Vulkan entry point has an invalid argument list") - 1u));

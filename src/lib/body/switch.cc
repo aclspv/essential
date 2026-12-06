@@ -410,7 +410,7 @@ ae2f_MAC((L, )) aclemit_body_switch(CXCursor h_cur, aclemit_body_t& rdwr_body) {
 	clang_visitChildren(h_cur, s_aclattr_getkinder_visit, &L$$KINDER);
 
 	ae2f_ifnezerr_strict(L$$KINDER.m_num_grepped != 2) {
-		acldiag_reject((rdwr_body).m_ctx, ACLSPV_DIAG_CODE_SWITCH_LACK_COMPONENTS
+		acldiag_reject_cursor((rdwr_body).m_ctx, h_cur, ACLSPV_DIAG_CODE_SWITCH_LACK_COMPONENTS
 				, "a switch statement must have a selector and a compound body"
 				, (aclspv_wrd_t)(sizeof(
 						"a switch statement must have a selector and a compound body") - 1u));
@@ -418,7 +418,7 @@ ae2f_MAC((L, )) aclemit_body_switch(CXCursor h_cur, aclemit_body_t& rdwr_body) {
 	}
 
 	ae2f_ifnezerr_strict(clang_getCursorKind(L$$CUR[1]) != CXCursor_CompoundStmt) {
-		acldiag_reject((rdwr_body).m_ctx, ACLSPV_DIAG_CODE_SWITCH_LACK_COMPONENTS
+		acldiag_reject_cursor((rdwr_body).m_ctx, h_cur, ACLSPV_DIAG_CODE_SWITCH_LACK_COMPONENTS
 				, "a switch statement must have a selector and a compound body"
 				, (aclspv_wrd_t)(sizeof(
 						"a switch statement must have a selector and a compound body") - 1u));
@@ -429,7 +429,7 @@ ae2f_MAC((L, )) aclemit_body_switch(CXCursor h_cur, aclemit_body_t& rdwr_body) {
 	L$$SELLEN = ae2f_static_cast(aclspv_swrd2_t, clang_Type_getSizeOf(L$$SELTYPE));
 
 	ae2f_ifnezerr_strict(L$$SELLEN <= 0 || L$$SELLEN > 8) {
-		acldiag_reject((rdwr_body).m_ctx, ACLSPV_DIAG_CODE_SWITCH_SELECTOR_INVAL
+		acldiag_reject_cursor((rdwr_body).m_ctx, h_cur, ACLSPV_DIAG_CODE_SWITCH_SELECTOR_INVAL
 				, "the switch selector is not an integer scalar this emitter can take"
 				, (aclspv_wrd_t)(sizeof(
 						"the switch selector is not an integer scalar this emitter can take") - 1u));
@@ -447,7 +447,7 @@ ae2f_MAC((L, )) aclemit_body_switch(CXCursor h_cur, aclemit_body_t& rdwr_body) {
 				, (rdwr_body).m_ctx))
 	{
 		default:
-			acldiag_reject((rdwr_body).m_ctx, ACLSPV_DIAG_CODE_SWITCH_SELECTOR_INVAL
+			acldiag_reject_cursor((rdwr_body).m_ctx, h_cur, ACLSPV_DIAG_CODE_SWITCH_SELECTOR_INVAL
 				, "the switch selector is not an integer scalar this emitter can take"
 				, (aclspv_wrd_t)(sizeof(
 						"the switch selector is not an integer scalar this emitter can take") - 1u));
@@ -455,7 +455,7 @@ ae2f_MAC((L, )) aclemit_body_switch(CXCursor h_cur, aclemit_body_t& rdwr_body) {
 
 		case ACLEXPR_RET_NOT_THE_CASE:
 		case ACLEXPR_RET_FAILURE:
-			acldiag_reject((rdwr_body).m_ctx, ACLSPV_DIAG_CODE_SWITCH_SELECTOR_INVAL
+			acldiag_reject_cursor((rdwr_body).m_ctx, h_cur, ACLSPV_DIAG_CODE_SWITCH_SELECTOR_INVAL
 				, "the switch selector is not an integer scalar this emitter can take"
 				, (aclspv_wrd_t)(sizeof(
 						"the switch selector is not an integer scalar this emitter can take") - 1u));
@@ -470,7 +470,7 @@ ae2f_MAC((L, )) aclemit_body_switch(CXCursor h_cur, aclemit_body_t& rdwr_body) {
 				ae2f_ifnezerr_strict(
 						L$$SELTY < ACLSPV_ID_BOOL
 						|| L$$SELTY > ACLSPV_ID_I64) {
-					acldiag_reject((rdwr_body).m_ctx, ACLSPV_DIAG_CODE_SWITCH_SELECTOR_INVAL
+					acldiag_reject_cursor((rdwr_body).m_ctx, h_cur, ACLSPV_DIAG_CODE_SWITCH_SELECTOR_INVAL
 				, "the switch selector is not an integer scalar this emitter can take"
 				, (aclspv_wrd_t)(sizeof(
 						"the switch selector is not an integer scalar this emitter can take") - 1u));
@@ -501,7 +501,7 @@ ae2f_MAC((L, )) aclemit_body_switch(CXCursor h_cur, aclemit_body_t& rdwr_body) {
 			, &L$$COL);
 
 	if(L$$COL.m_err) {
-		acldiag_reject((rdwr_body).m_ctx, ACLSPV_DIAG_CODE_SWITCH_CASE_INVAL
+		acldiag_reject_cursor((rdwr_body).m_ctx, h_cur, ACLSPV_DIAG_CODE_SWITCH_CASE_INVAL
 				, "a switch case is not a form this emitter can carve"
 				, (aclspv_wrd_t)(sizeof(
 						"a switch case is not a form this emitter can carve") - 1u));

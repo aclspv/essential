@@ -40,13 +40,14 @@
  * so declaring one without it is a module a validator rejects. */
 static aclspv_bool_t s_group_nu_cap(
 		const enum SpvCapability_	c_sub,
+		CXCursor			c_cur,
 		h_aclspv_ctx_t			h_ctx
 		) {
-	ae2f_ifezerr(aclctx_add_capability_by_flag(h_ctx, c_sub))
+	ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(h_ctx, c_sub, c_cur))
 		return 1;
 
-	ae2f_ifezerr(aclctx_add_capability_by_flag(
-				h_ctx, SpvCapabilityGroupNonUniform))
+	ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+				h_ctx, SpvCapabilityGroupNonUniform, c_cur))
 		return 1;
 
 	return 0;
@@ -64,12 +65,13 @@ static aclspv_bool_t s_group_nu_cap(
 static aclspv_bool_t s_group_khr_cap(
 		const char*			c_ext,
 		const enum SpvCapability_	c_cap,
+		CXCursor			c_cur,
 		h_aclspv_ctx_t			h_ctx
 		) {
-	ae2f_ifezerr(aclctx_add_extension_by_flag(h_ctx, c_ext))
+	ae2f_ifezerr(aclctx_add_extension_by_flag_cursor(h_ctx, c_ext, c_cur))
 		return 1;
 
-	ae2f_ifezerr(aclctx_add_capability_by_flag(h_ctx, c_cap))
+	ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(h_ctx, c_cap, c_cur))
 		return 1;
 
 	return 0;
@@ -90,7 +92,7 @@ static aclspv_bool_t s_group_khr_cap(
  * either way.
  *
  * @return 0 on success. */
-static aclspv_bool_t s_group_partitioned_ext(h_aclspv_ctx_t h_ctx) {
+static aclspv_bool_t s_group_partitioned_ext(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
 #if	__ACLSPV_SUPPORT_NV
 	/** the NV spelling counts only when the lane is built in AND this context
 	 * opted into it; otherwise the requirement is met the ordinary way. */
@@ -98,9 +100,10 @@ static aclspv_bool_t s_group_partitioned_ext(h_aclspv_ctx_t h_ctx) {
 						, (aclspv_wrd_t)ACLSPV_CTX_FLAG0_VENDOR_NV)
 			&& aclspv_chck_extension_from_ctx(
 				h_ctx, "SPV_NV_shader_subgroup_partitioned")) {
-		ae2f_ifezerr(aclctx_add_capability_by_flag(
+		ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
 					h_ctx
-					, SpvCapabilityGroupNonUniformPartitionedEXT))
+					, SpvCapabilityGroupNonUniformPartitionedEXT
+					, c_cur))
 			return 1;
 
 		return 0;
@@ -110,7 +113,7 @@ static aclspv_bool_t s_group_partitioned_ext(h_aclspv_ctx_t h_ctx) {
 	return s_group_khr_cap(
 			"SPV_EXT_shader_subgroup_partitioned"
 			, SpvCapabilityGroupNonUniformPartitionedEXT
-			, h_ctx);
+			, c_cur, h_ctx);
 }
 
 #if	__ACLSPV_SUPPORT_AMD
@@ -122,9 +125,10 @@ static aclspv_bool_t s_group_partitioned_ext(h_aclspv_ctx_t h_ctx) {
  *
  * @return 0 on success.
  * */
-static aclspv_bool_t s_group_amd_cap(h_aclspv_ctx_t h_ctx) {
-	if(aclctx_vendor_require(h_ctx
-						, (aclspv_wrd_t)ACLSPV_CTX_FLAG0_VENDOR_AMD))
+static aclspv_bool_t s_group_amd_cap(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
+	if(aclctx_vendor_require_cursor(h_ctx
+						, (aclspv_wrd_t)ACLSPV_CTX_FLAG0_VENDOR_AMD
+						, c_cur))
 		return 1;
 
 	unless(aclspv_chck_extension_from_ctx(h_ctx, "SPV_AMD_shader_ballot")) {
@@ -132,7 +136,7 @@ static aclspv_bool_t s_group_amd_cap(h_aclspv_ctx_t h_ctx) {
 			"[carve::opn::group] the AMD non-uniform group extension "
 			"SPV_AMD_shader_ballot was not declared by the caller";
 
-		acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
+		acldiag_config_cursor(h_ctx, c_cur, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
 				, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 		return 1;
 	}
@@ -142,7 +146,7 @@ static aclspv_bool_t s_group_amd_cap(h_aclspv_ctx_t h_ctx) {
 			"[carve::opn::group] the Groups capability was not "
 			"declared by the caller";
 
-		acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
+		acldiag_config_cursor(h_ctx, c_cur, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
 				, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 		return 1;
 	}
@@ -162,7 +166,7 @@ static aclspv_bool_t s_group_amd_cap(h_aclspv_ctx_t h_ctx) {
 				"operand's capability declared too: Kernel, "
 				"GroupNonUniformArithmetic or GroupNonUniformBallot";
 
-			acldiag_config(h_ctx, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
+			acldiag_config_cursor(h_ctx, c_cur, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
 					, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 		}
 		return 1;
@@ -185,6 +189,7 @@ static aclspv_bool_t s_group_caps(
 		const aclspv_wrd_t	c_grp_op,
 		const aclspv_bool_t	c_cluster,
 		aclspv_bool_t* ae2f_restrict r_needs13,
+		CXCursor		c_cur,
 		h_aclspv_ctx_t		h_ctx
 		) {
 	/** `GroupNonUniform` is introduced in spir-v 1.3, so every instruction
@@ -202,8 +207,8 @@ static aclspv_bool_t s_group_caps(
 		case (aclspv_wrd_t)SpvOpGroupBroadcast:
 			*r_needs13 = 0;
 
-			ae2f_ifezerr(aclctx_add_capability_by_flag(
-						h_ctx, SpvCapabilityGroups))
+			ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+						h_ctx, SpvCapabilityGroups, c_cur))
 				return 1;
 
 			return 0;
@@ -219,8 +224,8 @@ static aclspv_bool_t s_group_caps(
 		case (aclspv_wrd_t)SpvOpGroupFMax:
 		case (aclspv_wrd_t)SpvOpGroupUMax:
 		case (aclspv_wrd_t)SpvOpGroupSMax:
-			ae2f_ifezerr(aclctx_add_capability_by_flag(
-						h_ctx, SpvCapabilityGroups))
+			ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+						h_ctx, SpvCapabilityGroups, c_cur))
 				return 1;
 
 			/** `Kernel` is the opencl route and satisfies it on its own, and
@@ -232,7 +237,7 @@ static aclspv_bool_t s_group_caps(
 			}
 
 			return s_group_nu_cap(
-					SpvCapabilityGroupNonUniformArithmetic, h_ctx);
+					SpvCapabilityGroupNonUniformArithmetic, c_cur, h_ctx);
 
 #if	__ACLSPV_SUPPORT_AMD
 		case (aclspv_wrd_t)SpvOpGroupIAddNonUniformAMD:
@@ -251,18 +256,18 @@ static aclspv_bool_t s_group_caps(
 			*r_needs13 = (aclspv_bool_t)!aclspv_chck_capability_from_ctx(
 					h_ctx, SpvCapabilityKernel);
 
-			return s_group_amd_cap(h_ctx);
+			return s_group_amd_cap(c_cur, h_ctx);
 #endif
 
 		case (aclspv_wrd_t)SpvOpGroupNonUniformElect:
 			return s_group_nu_cap(
-					SpvCapabilityGroupNonUniform, h_ctx);
+					SpvCapabilityGroupNonUniform, c_cur, h_ctx);
 
 		case (aclspv_wrd_t)SpvOpGroupNonUniformAll:
 		case (aclspv_wrd_t)SpvOpGroupNonUniformAny:
 		case (aclspv_wrd_t)SpvOpGroupNonUniformAllEqual:
 			return s_group_nu_cap(
-					SpvCapabilityGroupNonUniformVote, h_ctx);
+					SpvCapabilityGroupNonUniformVote, c_cur, h_ctx);
 
 		case (aclspv_wrd_t)SpvOpGroupNonUniformBroadcast:
 		case (aclspv_wrd_t)SpvOpGroupNonUniformBroadcastFirst:
@@ -273,22 +278,22 @@ static aclspv_bool_t s_group_caps(
 		case (aclspv_wrd_t)SpvOpGroupNonUniformBallotFindLSB:
 		case (aclspv_wrd_t)SpvOpGroupNonUniformBallotFindMSB:
 			return s_group_nu_cap(
-					SpvCapabilityGroupNonUniformBallot, h_ctx);
+					SpvCapabilityGroupNonUniformBallot, c_cur, h_ctx);
 
 		case (aclspv_wrd_t)SpvOpGroupNonUniformShuffle:
 		case (aclspv_wrd_t)SpvOpGroupNonUniformShuffleXor:
 			return s_group_nu_cap(
-					SpvCapabilityGroupNonUniformShuffle, h_ctx);
+					SpvCapabilityGroupNonUniformShuffle, c_cur, h_ctx);
 
 		case (aclspv_wrd_t)SpvOpGroupNonUniformShuffleUp:
 		case (aclspv_wrd_t)SpvOpGroupNonUniformShuffleDown:
 			return s_group_nu_cap(
-					SpvCapabilityGroupNonUniformShuffleRelative, h_ctx);
+					SpvCapabilityGroupNonUniformShuffleRelative, c_cur, h_ctx);
 
 		case (aclspv_wrd_t)SpvOpGroupNonUniformQuadBroadcast:
 		case (aclspv_wrd_t)SpvOpGroupNonUniformQuadSwap:
 			return s_group_nu_cap(
-					SpvCapabilityGroupNonUniformQuad, h_ctx);
+					SpvCapabilityGroupNonUniformQuad, c_cur, h_ctx);
 
 		/** `SPV_KHR_quad_control`: the quad forms that carry no scope. the
 		 * capability lists no non-uniform prerequisite of its own. */
@@ -297,32 +302,33 @@ static aclspv_bool_t s_group_caps(
 			return s_group_khr_cap(
 					"SPV_KHR_quad_control"
 					, SpvCapabilityQuadControlKHR
-					, h_ctx);
+					, c_cur, h_ctx);
 
 		/** `SPV_KHR_subgroup_rotate`. */
 		case (aclspv_wrd_t)SpvOpGroupNonUniformRotateKHR:
 			if(s_group_khr_cap(
 						"SPV_KHR_subgroup_rotate"
 						, SpvCapabilityGroupNonUniformRotateKHR
-						, h_ctx))
+						, c_cur, h_ctx))
 				return 1;
 
 			/** a rotated CLUSTER is a clustered reduce's sibling. */
 			if(c_cluster) {
-				ae2f_ifezerr(aclctx_add_capability_by_flag(
+				ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
 							h_ctx
-							, SpvCapabilityGroupNonUniformClustered))
+							, SpvCapabilityGroupNonUniformClustered
+							, c_cur))
 					return 1;
 			}
 
-			ae2f_ifezerr(aclctx_add_capability_by_flag(
-						h_ctx, SpvCapabilityGroupNonUniform))
+			ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+						h_ctx, SpvCapabilityGroupNonUniform, c_cur))
 				return 1;
 
 			return 0;
 
 		case (aclspv_wrd_t)SpvOpGroupNonUniformPartitionEXT:
-			return s_group_partitioned_ext(h_ctx);
+			return s_group_partitioned_ext(c_cur, h_ctx);
 
 		/** the arithmetic, bitwise and logical families. WHICH capability
 		 * they need is decided by the operation they were given: a cluster
@@ -335,18 +341,18 @@ static aclspv_bool_t s_group_caps(
 
 	if(c_cluster) {
 		return s_group_nu_cap(
-				SpvCapabilityGroupNonUniformClustered, h_ctx);
+				SpvCapabilityGroupNonUniformClustered, c_cur, h_ctx);
 	}
 
 	switch(c_grp_op) {
 		case SpvGroupOperationPartitionedReduceEXT:
 		case SpvGroupOperationPartitionedInclusiveScanEXT:
 		case SpvGroupOperationPartitionedExclusiveScanEXT:
-			return s_group_partitioned_ext(h_ctx);
+			return s_group_partitioned_ext(c_cur, h_ctx);
 
 		default:
 			return s_group_nu_cap(
-					SpvCapabilityGroupNonUniformArithmetic, h_ctx);
+					SpvCapabilityGroupNonUniformArithmetic, c_cur, h_ctx);
 	}
 }
 
@@ -650,7 +656,8 @@ aclspv_bool_t aclexpr_carve_opn_group(
 	{
 		aclspv_bool_t NEEDS13;
 
-		if(s_group_caps(OP, GROUPOP, CLUSTER, &NEEDS13, CTX))
+		if(s_group_caps(OP, GROUPOP, CLUSTER, &NEEDS13
+					, rdwr_lst_extra[0].m_cursor, CTX))
 			return ACLEXPR_CARVE_NO;
 
 		if(NEEDS13
