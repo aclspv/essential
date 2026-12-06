@@ -405,7 +405,8 @@ static aclspv_bool_t s_settled(
 	if(p_sym->m_flag0 & aclsym_fn_flag0(ACLSYM_FN_FLAG0_IMPORTED)) {
 		/** SPIR-V gives one answer per function: a declaration that promises
 		 * `Import` and a definition in this module cannot both stand. */
-		acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_IMPORT_DEFINED
+		acldiag_reject_cursor_point(h_ctx, c_it->m_fn
+				, ACLSPV_DIAG_CODE_IMPORT_DEFINED
 				, "a function this module imports is defined by a later pass"
 				, (aclspv_wrd_t)(sizeof(
 						"a function this module imports is defined by a later pass") - 1u));
@@ -839,7 +840,8 @@ ae2f_inline_f static aclspv_compile_t s_run(
 				"([VUID-StandaloneSpirv-None-04634]); set "
 				"ACLSPV_CTX_FLAG0_ALLOW_RECURSION if the target accepts it";
 
-			acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_RECURSIVE_CALL
+			acldiag_reject_cursor_point(h_ctx, items[0].m_fn
+					, ACLSPV_DIAG_CODE_RECURSIVE_CALL
 					, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 			aclmem_fini(&buf);
 			return h_ctx->m_err;
@@ -958,7 +960,8 @@ ae2f_inline_f static aclspv_compile_t s_run(
 			unless(items[i].m_done) {
 				/** a call cycle (recursion) or a callee that never got
 				 * a body: nothing in the target can express it. */
-				acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_RECURSIVE_CALL
+				acldiag_reject_cursor_point(h_ctx, items[i].m_fn
+						, ACLSPV_DIAG_CODE_RECURSIVE_CALL
 						, "a call cycle or a callee that never got a body"
 						, (aclspv_wrd_t)(sizeof(
 							"a call cycle or a callee that never got a body") - 1u));

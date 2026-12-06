@@ -58,7 +58,7 @@ ae2f_MAC((L, )) aclemit_body_for(CXCursor h_cur, aclemit_body_t& rdwr_body) { do
 	(rdwr_body).m_vid = 0;
 
 	unless(aclattr_forpart(h_cur, &L$$PART)) {
-		acldiag_reject((rdwr_body).m_ctx, ACLSPV_DIAG_CODE_FOR_LACK_COMPONENTS
+		acldiag_reject_cursor((rdwr_body).m_ctx, h_cur, ACLSPV_DIAG_CODE_FOR_LACK_COMPONENTS
 				, "a for statement has missing components"
 				, (aclspv_wrd_t)(sizeof(
 						"a for statement has missing components") - 1u));

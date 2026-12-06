@@ -471,7 +471,8 @@ static aclspv_compile_t s_add(
 						, ACLSPV_DIAG_FIX_REMOVE_BODY
 						, &EDIT, 1);
 			} else {
-				acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_BUILTIN_BODY
+				acldiag_reject_cursor_point(h_ctx, c_fn
+						, ACLSPV_DIAG_CODE_BUILTIN_BODY
 						, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 			}
 
@@ -521,7 +522,8 @@ static aclspv_compile_t s_add(
 		 * types, so comparing the ids compares the signatures. a lowered name
 		 * carries none: two declarations of one builtin need not agree. */
 		if(c_ty && p_sym->m_type_id != c_ty) {
-			acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_MET_INVAL_FN_REDECL
+			acldiag_reject_cursor_point(h_ctx, c_fn
+					, ACLSPV_DIAG_CODE_MET_INVAL_FN_REDECL
 					, "one name is declared with different function types"
 					, (aclspv_wrd_t)(sizeof(
 							"one name is declared with different function types") - 1u));

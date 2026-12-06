@@ -52,6 +52,23 @@ coordinates so the two sides never disagree about the source.
 Paths are interned in an append-only table: two diagnostics in the same file
 carry the same path index.
 
+=== range policy
+
+A source-origin diagnostic must keep its source range:
+
+[cols="2,3",options="header"]
+|===
+| API | use
+| `acldiag_reject_cursor()` | the cursor's extent is the offending source
+| `acldiag_reject_cursor_point()` | a declaration/function location is enough
+| `acldiag_reject_range()` | the frontend already has a `CXSourceRange`, as with a clang error
+|===
+
+A host/context diagnostic (`CONFIG`) and an internal failure (`ABORT`) stay
+cursorless. `m_file == 0xFFFFFFFF` is the explicit "no source" state, not a
+failure; the LSP adapter turns those records into a window message or a
+configuration action instead of a source diagnostic.
+
 == storage and lifetime
 
 `x_aclspv_diag` owns the diagnostic state:
@@ -186,14 +203,18 @@ back.
 | diagnostic | fix kind | edit
 | `BUILTIN_BODY` | `REMOVE_BODY` | replace the function body with `;`
 | `MALFORMED_ANNOTATION` | `REMOVE_ANNOTATION` | delete the annotation extent
+| `UNASSIGNED_VALUE` | `INITIALIZE_VALUE` | insert ` = {0}` after the owning variable's declaration
 | `WORKGROUP_SIZE_MISSING` | `INSERT_ANNOTATION` | insert `aclspv_wrkgroup_size(1,1,1)`
 |===
 
-No other diagnostic currently carries a fix. In particular:
+`UNASSIGNED_VALUE` attaches a fix only when `aclcur_reg_var()` finds the root
+`VarDecl`. A pointer parameter or a pointer read back from memory names no
+root, so it keeps the diagnostic and gets no fix.
+
+The remaining source-local candidates are:
 
 * `STORAGE_CLASS_UNDEFINED` needs the existing annotation rewritten; inserting
   a second annotation would be wrong.
-* `UNASSIGNED_VALUE` needs a `VarDecl` cursor before `= {0}` can be inserted.
 * `IMPORT_DEFINED` needs source ownership information before a definition can
   be removed.
 
@@ -226,7 +247,7 @@ An identifier directly after the tag, such as `aclspv_specidgarbage`, is still
 | a function-local scalar is read before any store reaches the read, under
   `ACLSPV_CTX_FLAG0_ERROR_UNASSIGNED_VAL_USED`
 | `lib/aclcur/load.c`
-| none yet; inserting `= {0}` needs the `VarDecl` cursor
+| insert ` = {0}` after the root variable's declaration (`INITIALIZE_VALUE`); no fix when no root `VarDecl` is known
 
 | `ACLSPV_DIAG_CODE_RECURSIVE_CALL`
 | a call graph cycle the target cannot express, or a static body that never
@@ -443,7 +464,9 @@ A new diagnostic should answer:
 . what source condition it names
 . whether the build can continue (`REJECT`) or the host must change
   configuration (`CONFIG`)
-. which source cursor owns the record
+. which source cursor or range owns the record; a source-origin reject uses
+  `acldiag_reject_cursor*()` or `acldiag_reject_range()`, while a
+  context/internal record stays cursorless
 . whether the compiler can attach a safe fix
 . what happens when the build ends without a resolution
 

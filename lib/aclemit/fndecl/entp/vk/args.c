@@ -369,7 +369,8 @@ static aclspv_compile_t s_arg_ty(
 	switch(storage_class) {
 		default:
 		case SpvStorageClassMax:
-			acldiag_reject(CTX, ACLSPV_DIAG_CODE_STORAGE_CLASS_UNDEFINED
+			acldiag_reject_cursor_point(CTX, h_cur
+					, ACLSPV_DIAG_CODE_STORAGE_CLASS_UNDEFINED
 					, "the argument has no usable storage class"
 					, (aclspv_wrd_t)(sizeof(
 							"the argument has no usable storage class") - 1u));

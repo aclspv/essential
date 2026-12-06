@@ -103,6 +103,45 @@ void acldiag_reject(
 		aclspv_wrd_t		c_msg_num
 		);
 
+/** push a range-based record. a null range is a failure; the caller chooses
+ * a point range when the frontend only gives a location. */
+aclspv_diagelm_idx_t acldiag_push_range(
+		h_aclspv_diag_t	d,
+		CXSourceRange		c_range,
+		aclspv_diag_class_t	c_class,
+		aclspv_diag_severity_t	c_severity,
+		aclspv_diag_code_t	c_code,
+		aclspv_diagelm_idx_t	c_parent,
+		const char*	rd_msg,
+		aclspv_wrd_t	c_msg_num
+		);
+
+/** source-origin reject wrappers. the range variants keep the offending
+ * source; the plain `acldiag_reject` remains for context/internal records. */
+void acldiag_reject_cursor(
+		h_aclspv_ctx_t		h_ctx,
+		CXCursor		c_cur,
+		aclspv_diag_code_t	c_code,
+		const char*		rd_msg,
+		aclspv_wrd_t		c_msg_num
+		);
+
+void acldiag_reject_cursor_point(
+		h_aclspv_ctx_t		h_ctx,
+		CXCursor		c_cur,
+		aclspv_diag_code_t	c_code,
+		const char*		rd_msg,
+		aclspv_wrd_t		c_msg_num
+		);
+
+void acldiag_reject_range(
+		h_aclspv_ctx_t		h_ctx,
+		CXSourceRange		c_range,
+		aclspv_diag_code_t	c_code,
+		const char*		rd_msg,
+		aclspv_wrd_t		c_msg_num
+		);
+
 /** push a REJECT record whose position is the cursor's start location,
  * not its whole extent. useful for a diagnostic about a declaration. */
 aclspv_diagelm_idx_t acldiag_push_cursor_point(
@@ -130,6 +169,15 @@ aclspv_bool_t acldiag_edit_insert_cursor(
  * 1 = failure. */
 aclspv_bool_t acldiag_edit_remove_cursor(
 		CXCursor			c_cur,
+		aclspv_diag_edit_seed_t* ae2f_restrict	wr_edit
+		);
+
+/** build an insertion edit just after the cursor's extent. used for a
+ * declaration suffix such as ` = {0}`. 1 = failure. */
+aclspv_bool_t acldiag_edit_insert_cursor_end(
+		CXCursor			c_cur,
+		const char*			rd_text,
+		aclspv_wrd_t			c_text_num,
 		aclspv_diag_edit_seed_t* ae2f_restrict	wr_edit
 		);
 

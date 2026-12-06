@@ -82,7 +82,7 @@ ae2f_MAC((L, )) aclemit_body_while(CXCursor h_cur, aclemit_body_t& rdwr_body) { 
 		dbg_call((void), fprintf(stderr, "LACKCOMPONENTS: %u %u\n"
 					, L$$GETKINDER.m_num_grepped
 					, (((~L$$GETKINDER.m_num_grepped) >> 1) & 1)));
-		acldiag_reject((rdwr_body).m_ctx, ACLSPV_DIAG_CODE_WHILE_LACK_COMPONENTS
+		acldiag_reject_cursor((rdwr_body).m_ctx, h_cur, ACLSPV_DIAG_CODE_WHILE_LACK_COMPONENTS
 				, "a while statement must have a condition and a body"
 				, (aclspv_wrd_t)(sizeof(
 						"a while statement must have a condition and a body") - 1u));

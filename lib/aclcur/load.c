@@ -23,6 +23,7 @@
 
 #include "./lbl.h"
 #include "./common.h"
+#include "./reg.h"
 #include "./ssa.h"
 
 #include <ae2f/pat/dbg.h>
@@ -886,6 +887,10 @@ static aclspv_id_t	s_load_without_phi(
 		 * stored value and is accepted. */
 		{
 			const aclty_t* ae2f_restrict P_TY;
+			aclspv_id_t		c_var;
+			h_aclcur_t		P_VAR;
+			CXCursor		VAR;
+			aclspv_diag_edit_seed_t EDIT;
 
 			/** the failed resolution above may have grown the cursor
 			 * buffer: the register pointer fetched at entry is stale. */
@@ -904,8 +909,36 @@ static aclspv_id_t	s_load_without_phi(
 					"[aclcur::load] a variable is read before it "
 					"is assigned, and no value reaches this branch";
 
-				acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_UNASSIGNED_VALUE
-						, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+				/** a view, a pure alias and a ghost pointer all name their
+				 * storage through a root variable register. use that root's
+				 * declaration cursor, not the cursors of the view or the
+				 * read expression. */
+				c_var = aclcur_reg_var(
+						aclcur_reg_resolve(c_reg, h_ctx), h_ctx);
+				P_VAR = c_var ? aclcur_get_node(c_var, h_ctx) : 0;
+				VAR = P_VAR ? P_VAR->m_cur : clang_getNullCursor();
+
+				if(!clang_Cursor_isNull(VAR)
+						&& VAR.kind == CXCursor_VarDecl
+						&& clang_Cursor_isNull(
+							clang_Cursor_getVarDeclInitializer(VAR))
+						&& !acldiag_edit_insert_cursor_end(VAR
+							, " = {0}", 6, &EDIT)) {
+					(void)acldiag_reject_cursor_fix(h_ctx, VAR
+							, ACLSPV_DIAG_CODE_UNASSIGNED_VALUE
+							, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u)
+							, ACLSPV_DIAG_FIX_INITIALIZE_VALUE
+							, &EDIT, 1);
+				} else if(!clang_Cursor_isNull(VAR)) {
+					acldiag_reject_cursor(h_ctx, VAR
+							, ACLSPV_DIAG_CODE_UNASSIGNED_VALUE
+							, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+				} else {
+					acldiag_reject(h_ctx
+							, ACLSPV_DIAG_CODE_UNASSIGNED_VALUE
+							, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+				}
+
 				return 0;
 			}
 		}

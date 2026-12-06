@@ -187,7 +187,7 @@ static aclspv_id_t s_workgroup_size_const_ocl(
 
 			if(acldiag_edit_insert_cursor(fn, FIXTEXT
 						, (aclspv_wrd_t)(sizeof(FIXTEXT) - 1u), &EDIT)) {
-				acldiag_reject(h_ctx
+				acldiag_reject_cursor_point(h_ctx, fn
 						, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING
 						, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 			} else {

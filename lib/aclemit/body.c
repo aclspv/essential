@@ -161,7 +161,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 	register const h_aclspv_ctx_t	CTX = DAT->m_ctx;
 #define	jmpfail(c_why)		{ _aclctx_err(CTX, (c_why)); goto LBL_BREAK; }
 #define	jmpfail_reject(c_code, c_msg)	{ \
-	acldiag_reject(CTX, (c_code), (c_msg), (aclspv_wrd_t)(sizeof(c_msg) - 1u)); \
+	acldiag_reject_cursor(CTX, h_cur, (c_code), (c_msg), (aclspv_wrd_t)(sizeof(c_msg) - 1u)); \
 	goto LBL_BREAK; \
 }
 #define	jmpfail_msg(rd_why)	{ err_puts(rd_why); goto LBL_FAIL; }

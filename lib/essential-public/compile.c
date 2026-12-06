@@ -151,6 +151,19 @@ static aclspv_compile_t s_setup(h_aclspv_ctx_t h_ctx) {
 	return h_ctx->m_err;
 }
 
+/** the source range a clang diagnostic names. an explicit range wins; a
+ * diagnostic that only carries a location becomes a point range. */
+static CXSourceRange s_diag_range(CXDiagnostic c_diag) {
+	CXSourceRange range = clang_getDiagnosticRange(c_diag, 0);
+	CXSourceLocation loc;
+
+	if(!clang_Range_isNull(range))
+		return range;
+
+	loc = clang_getDiagnosticLocation(c_diag);
+	return clang_getRange(loc, loc);
+}
+
 static void s_diagnostics(h_aclspv_ctx_t h_ctx, CXTranslationUnit h_tu) {
 	unsigned CXTU_IDX_ERR;
 
@@ -180,11 +193,24 @@ static void s_diagnostics(h_aclspv_ctx_t h_ctx, CXTranslationUnit h_tu) {
 				{
 					const char* const MSG = clang_getCString(TXT);
 
-					if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_KILL_ON_DIAGNOSTICS)
-						acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_DIAG_ERR
-								, MSG ? MSG : "clang emitted an error diagnostic"
-								, MSG ? (aclspv_wrd_t)strlen(MSG) : (aclspv_wrd_t)(sizeof(
-										"clang emitted an error diagnostic") - 1u));
+					if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_KILL_ON_DIAGNOSTICS) {
+						const CXSourceRange RANGE = s_diag_range(DIAG);
+						const char* const TEXT = MSG
+							? MSG : "clang emitted an error diagnostic";
+						const aclspv_wrd_t NUM = MSG
+							? (aclspv_wrd_t)strlen(MSG)
+							: (aclspv_wrd_t)(sizeof(
+									"clang emitted an error diagnostic") - 1u);
+
+						if(clang_Range_isNull(RANGE))
+							acldiag_reject(h_ctx
+									, ACLSPV_DIAG_CODE_DIAG_ERR
+									, TEXT, NUM);
+						else
+							acldiag_reject_range(h_ctx, RANGE
+									, ACLSPV_DIAG_CODE_DIAG_ERR
+									, TEXT, NUM);
+					}
 				}
 				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
 					dbg_puts("_ERR");
@@ -203,11 +229,24 @@ static void s_diagnostics(h_aclspv_ctx_t h_ctx, CXTranslationUnit h_tu) {
 				{
 					const char* const MSG = clang_getCString(TXT);
 
-					if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_KILL_ON_DIAGNOSTICS)
-						acldiag_reject(h_ctx, ACLSPV_DIAG_CODE_DIAG_FTAL
-								, MSG ? MSG : "clang emitted a fatal diagnostic"
-								, MSG ? (aclspv_wrd_t)strlen(MSG) : (aclspv_wrd_t)(sizeof(
-										"clang emitted a fatal diagnostic") - 1u));
+					if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_KILL_ON_DIAGNOSTICS) {
+						const CXSourceRange RANGE = s_diag_range(DIAG);
+						const char* const TEXT = MSG
+							? MSG : "clang emitted a fatal diagnostic";
+						const aclspv_wrd_t NUM = MSG
+							? (aclspv_wrd_t)strlen(MSG)
+							: (aclspv_wrd_t)(sizeof(
+									"clang emitted a fatal diagnostic") - 1u);
+
+						if(clang_Range_isNull(RANGE))
+							acldiag_reject(h_ctx
+									, ACLSPV_DIAG_CODE_DIAG_FTAL
+									, TEXT, NUM);
+						else
+							acldiag_reject_range(h_ctx, RANGE
+									, ACLSPV_DIAG_CODE_DIAG_FTAL
+									, TEXT, NUM);
+					}
 				}
 				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
 					dbg_puts("FTAL");

@@ -105,7 +105,8 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 						, ACLSPV_DIAG_FIX_REMOVE_BODY
 						, &EDIT, 1);
 			} else {
-				acldiag_reject(ctx, ACLSPV_DIAG_CODE_BUILTIN_BODY
+				acldiag_reject_cursor_point(ctx, h_parent
+						, ACLSPV_DIAG_CODE_BUILTIN_BODY
 						, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
 			}
 
