@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/spirv.h>
 
 /**
@@ -36,27 +36,6 @@
  * append and the stale access is immediate. build with -fsanitize=address to
  * turn it into a hard error.
  * */
-static const char* const s_lines[] = {
-"typedef float f3 __attribute__((ext_vector_type(3)));\n",
-"typedef float f4 __attribute__((ext_vector_type(4)));\n",
-"typedef __attribute__((annotate(\"aclspv_colmgr\")))\n",
-"    struct { f3 c[3]; } m3;\n",
-"typedef __attribute__((annotate(\"aclspv_colmgr\")))\n",
-"    struct { f4 c[4]; } m4;\n",
-"struct block {\n",
-"    m3 a;\n",
-"    float pad;\n",
-"    m4 b;\n",
-"};\n",
-"union ublock {\n",
-"    m3 a;\n",
-"    f4 b;\n",
-"};\n",
-/** a DECLARATION only: building its signature is enough to build the\n
- * parameter types, so the arena work happens without emitting a body. */
-"void t(struct block* p, union ublock* u, f3* o3);\n",
-};
-static char s_src[1024];
 
 /** the exact-size allocator this test needs. the arena calls it with the bytes
  * it wants and reads back `r_sz_real` as the capacity it got: reporting the
@@ -84,25 +63,13 @@ static void s_exact_free(void* fini_mem, aclspv_wrd_t c_sz, ae2f_unused void* h_
 }
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/mat/matrix-arena.1.0.c", ACLTEST_DEV_INC};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
 	acltest_spirv_stats	stats;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	aclspv_compile_t	RET;
-
-	acltestcfg();
-	acltest_concat(s_src, s_lines, (unsigned)(sizeof(s_lines) / sizeof(s_lines[0])));
-
-	files[0].Contents	= s_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
 
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0		= ACLSPV_CTX_FLAG0_SYMBOL;
@@ -114,7 +81,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
 
 	if(!CTX.m_err) {
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);

@@ -20,7 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 #include <ae2f/Keys.h>
@@ -28,38 +28,14 @@
 #if 1
 int main(void);
 int main(void) {
-	struct CXUnsavedFile files[2];
-	const char *ARG[] = {"main.c"};
+	const char *ARG[] = {__ACLSPV_RSC_DIR "/test/compile/gl-simple.c"};
 	aclspv_compile_t RET;
 
 	aclspv_wrd_t *spirv0;
 	aclspv_wrdcount_t spirv_count;
 	acltest_spirv_stats stats;
 
-	acltestcfg();
-
-	files[0].Contents = s_src0;
-	files[0].Filename = "main.c";
-	files[0].Length = sizeof(s_src0) - 1;
-
-	puts("main.cl::::::::::::::::::");
-	puts(files[0].Contents);
-	puts("main.cl::::::::::::::::::");
-
-	files[1].Contents = s_oclbase;
-	files[1].Filename = "opencl-c-base.h";
-	files[1].Length = sizeof(s_oclbase) - 1;
-
-	puts("opencl-c-base.h::::::::::::::::::");
-	puts(files[1].Contents);
-	puts("opencl-c-base.h::::::::::::::::::");
-
-	RET = dbg_aclspv_compile(
-			files
-			, 2
-			, ARG
-			, 1
-			, &spirv_count
+	RET = dbg_aclspv_compile_src(ARG[0], &spirv_count
 			, &spirv0
 			, 0 
 			, ACLSPV_CTX_FLAG0_SYMBOL

@@ -93,4 +93,65 @@ LBL_CLEANUP:
 	return CTX.m_err;
 }
 
+/** compile a shader that lives on disk.
+ *
+ * the source is not an unsaved file: `c_path` names a real file and libclang
+ * reads it. `build3` is called with a null unsaved table, which the library
+ * now accepts (`aclspv_ctx_build3(ctx, 0, 0, ARG, 1, ...)`).
+ * */
+ae2f_unused static aclspv_compile_t  dbg_aclspv_compile_src(
+		const char* ae2f_restrict const			c_path,
+		aclspv_wrdcount_t* ae2f_restrict		rwr_output_count_opt,
+		aclspv_wrd_t* ae2f_restrict* ae2f_restrict	rwr_output,
+		enum CXErrorCode* ae2f_restrict			rwr_cxerr_opt,
+		aclspv_wrd_t					c_ctx_flag0
+		)
+{
+	const char*	ARG[] = {0, "-I", __ACLSPV_RSC_DIR "/inc"};
+	x_aclspv_ctx	CTX;
+	aclspv_usrcfg_t	usrcfg;
+
+#define	STATE_VAL	CTX.m_err
+
+	if(rwr_output_count_opt)	*rwr_output_count_opt	= 0;
+	if(rwr_output)			*rwr_output		= 0;
+
+	if(!c_path) {
+		CTX.m_err = ACLSPV_COMPILE_PRM_INVAL_NIL;
+		return CTX.m_err;
+	}
+
+	ARG[0] = c_path;
+
+	memset(&usrcfg, 0, sizeof(usrcfg));
+	usrcfg.m_flag0 = c_ctx_flag0;
+
+	ae2f_ifnezerr(aclspv_init_ctx(
+				&CTX
+				, &usrcfg
+				)) return CTX.m_err;
+
+	ae2f_ifeznrm(aclspv_ctx_build3(
+				&CTX
+				, 0
+				, 0
+				, ARG
+				, 3
+				, rwr_cxerr_opt
+				))
+		STATE_VAL = aclspv_dump_ctx_output(
+				&CTX
+				, rwr_output_count_opt
+				, rwr_output);
+
+	goto LBL_CLEANUP;
+
+
+LBL_CLEANUP:
+	aclspv_fini_ctx(&CTX);
+	return CTX.m_err;
+
+#undef	STATE_VAL
+}
+
 #endif

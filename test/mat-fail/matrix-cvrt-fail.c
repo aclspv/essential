@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 
 /** `aclspv_matcvrt` only re-types a matrix.
@@ -37,94 +37,16 @@
  * this is the negative counterpart of test/mat: it asserts the rejection, so
  * it writes no module.
  * */
-static const char* const s_ok[] = {
-"typedef float f4 __attribute__((ext_vector_type(4)));\n",
-"typedef __attribute__((annotate(\"aclspv_colmgr\")))\n",
-"    struct { f4 m_col[4]; } f32x4x4;\n",
-"typedef __attribute__((annotate(\"aclspv_colmgr\")))\n",
-"    struct { f4 col[4]; } f32x4x4_alt;\n",
-"f32x4x4_alt aclspv_matcvrt(f32x4x4) __attribute__((overloadable));\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
-"void t(\n",
-"    __attribute__((annotate(\"aclspv_storage_class(1)\"))) f4* in,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) f4* out\n",
-") {\n",
-"    f32x4x4 m;\n",
-"    f32x4x4_alt n;\n",
-"    m.m_col[0] = *in;\n",
-"    n = aclspv_matcvrt(m);\n",
-"    *out = n.col[0];\n",
-"}\n",
-};
-static const char* const s_bad_shape[] = {
-"typedef float f4 __attribute__((ext_vector_type(4)));\n",
-"typedef __attribute__((annotate(\"aclspv_colmgr\")))\n",
-"    struct { f4 m_col[4]; } f32x4x4;\n",
-"typedef __attribute__((annotate(\"aclspv_colmgr\")))\n",
-"    struct { f4 col[3]; } f32x4x3;\n",
-"f32x4x3 aclspv_matcvrt(f32x4x4) __attribute__((overloadable));\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
-"void t(\n",
-"    __attribute__((annotate(\"aclspv_storage_class(1)\"))) f4* in,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) f4* out\n",
-") {\n",
-"    f32x4x4 m;\n",
-"    f32x4x3 n;\n",
-"    m.m_col[0] = *in;\n",
-"    n = aclspv_matcvrt(m);\n",
-"    *out = n.col[0];\n",
-"}\n",
-};
-static char s_line[2048];
 
 /** concatenate one line table into `c_out`. */
-static const char* s_mk(
-		char* ae2f_restrict			c_out,
-		const char* const*	rd_lines,
-		unsigned				c_num_line
-		) {
-	unsigned	i;
-
-	ae2f_ifezerr(c_out) return 0;
-
-	c_out[0] = 0;
-
-	for(i = 0; i < c_num_line; ++i) {
-		strcat(c_out, rd_lines[i]);
-	}
-
-	return c_out;
-}
-
 static aclspv_compile_t s_compile(
-		const char*			c_src,
+		const char*			c_path,
 		aclspv_wrdcount_t* ae2f_restrict	wr_count
 		) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_compile_t	RET;
 
-	files[0].Contents	= c_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(c_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
-	RET = dbg_aclspv_compile(
-			files
-			, 2
-			, ARG
-			, 1
-			, wr_count
-			, &spirv
-			, 0
-			, 0
-			);
+	RET = dbg_aclspv_compile_src(c_path, wr_count, &spirv, 0, 0);
 
 	free(spirv);
 
@@ -138,11 +60,9 @@ int main(void) {
 	aclspv_compile_t	RET_OK;
 	aclspv_compile_t	RET_BAD;
 
-	acltestcfg();
-
 	/** the identity conversion compiles. */
 	RET_OK = s_compile(
-			s_mk(s_line, s_ok, (unsigned)(sizeof(s_ok) / sizeof(s_ok[0])))
+			__ACLSPV_RSC_DIR "/test/mat-fail/matrix-cvrt-ok.c"
 			, &count);
 
 	printf("identity compile: %d (%u words)\n", (int)RET_OK, (unsigned)count);
@@ -155,7 +75,7 @@ int main(void) {
 
 	/** a shape mismatch must be rejected loudly. */
 	RET_BAD = s_compile(
-			s_mk(s_line, s_bad_shape, (unsigned)(sizeof(s_bad_shape) / sizeof(s_bad_shape[0])))
+			__ACLSPV_RSC_DIR "/test/mat-fail/matrix-cvrt-bad-shape.c"
 			, &count);
 
 	printf("shape mismatch compile: %d\n", (int)RET_BAD);

@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
@@ -40,16 +40,6 @@
  * runs its body behind a loop header, where every parameter read resolves
  * through a carry phi; that shape is covered by inline-multiret.
  * */
-static const char* const s_src_lines[] = {
-"typedef int i32;\n",
-"__attribute__((always_inline)) i32 add3(i32 a) { return a + 3; }\n",
-"__attribute__((always_inline)) i32 twice(i32 a) { return add3(a + 1); }\n",
-"__attribute__((annotate(\"aclspv_execmodel(0)\")))\n",
-"void entry(__attribute__((annotate(\"aclspv_storage_class(3)\"))) i32* out)\n",
-"{ *out = add3(4) + 1; *out = twice(4); }\n"
-};
-
-static char s_src[1024];
 
 /** opcodes this test reads that acltest/spirv.h does not name. */
 #define	S_OP_ENTRY_POINT	15
@@ -158,8 +148,7 @@ static int s_scan_entry(
 }
 
 int main(void) {
-	struct CXUnsavedFile files[2];
-	const char* ARG[] = {"main.c"};
+	const char* ARG[] = {__ACLSPV_RSC_DIR "/test/compile/inline-literal-fold.1.0.c"};
 	aclspv_compile_t RET;
 	aclspv_wrd_t* spirv = 0;
 	aclspv_wrdcount_t count = 0;
@@ -169,19 +158,7 @@ int main(void) {
 	acltest_spirv_stats stats;
 	unsigned i;
 
-	acltestcfg();
-	acltest_concat(s_src, s_src_lines,
-			(unsigned)(sizeof(s_src_lines) / sizeof(s_src_lines[0])));
-
-	files[0].Contents = s_src;
-	files[0].Filename = "main.c";
-	files[0].Length = (unsigned)strlen(s_src);
-
-	files[1].Contents = s_oclbase;
-	files[1].Filename = "opencl-c-base.h";
-	files[1].Length = sizeof(s_oclbase) - 1;
-
-	RET = dbg_aclspv_compile(files, 2, ARG, 1, &count, &spirv, 0, 0);
+	RET = dbg_aclspv_compile_src(ARG[0], &count, &spirv, 0, 0);
 
 	printf("aclspv_compile: %d\n", (int)RET);
 	printf("output spirv: %p, %u\n", (void*)spirv, count);

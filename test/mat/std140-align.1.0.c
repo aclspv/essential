@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/spirv.h>
 
 /**
@@ -41,23 +41,6 @@
  * no 16-byte offset at all (with the old "bump the type" rule both blocks put
  * the std430 member at 16 after the std140 block had touched the vector).
  * */
-static const char* const s_lines[] = {
-"typedef float f32;\n",
-"typedef float f32x2 __attribute__((ext_vector_type(2)));\n",
-"typedef struct { f32 a; f32x2 b; } block140_t;\n",
-"typedef struct { f32 x; f32 a; f32x2 b; } block430_t;\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
-"void t(\n",
-"    __attribute__((annotate(\"aclspv_layout(1)\")))\n",
-"    __attribute__((annotate(\"aclspv_storage_class(12)\"))) block140_t* u140,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(12)\"))) block430_t* u430,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) f32x2* o\n",
-") {\n",
-"    *o = u140->b + u430->b;\n",
-"}\n",
-};
-static char s_src[1024];
 
 /** `OpMemberDecorate <id> <member> Offset <c_off>` count. */
 static unsigned s_count_offset(
@@ -88,8 +71,7 @@ static unsigned s_count_offset(
 }
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/mat/std140-align.1.0.c", ACLTEST_DEV_INC};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
 	acltest_spirv_stats	stats;
@@ -99,17 +81,6 @@ int main(void) {
 	unsigned		off8;
 	unsigned		off16;
 
-	acltestcfg();
-	acltest_concat(s_src, s_lines, (unsigned)(sizeof(s_lines) / sizeof(s_lines[0])));
-
-	files[0].Contents	= s_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0		= ACLSPV_CTX_FLAG0_SYMBOL;
 
@@ -118,7 +89,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
 
 	if(!CTX.m_err) {
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);

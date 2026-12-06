@@ -22,7 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
@@ -51,39 +51,6 @@
  *
  * the module is also handed to spirv-val by the test target.
  * */
-static const char* const S_SRC_GRP_ARITH[] = {
-"typedef unsigned int u32;\n",
-"typedef int i32;\n",
-"typedef float f32;\n",
-
-/** the declarations are the USER's: a lowered name is never defined. */
-"u32 aclspv_grp_iadd(u32 e, u32 op, u32 x);\n",
-"f32 aclspv_grp_fadd(u32 e, u32 op, f32 x);\n",
-"f32 aclspv_grp_fmin(u32 e, u32 op, f32 x);\n",
-"u32 aclspv_grp_umin(u32 e, u32 op, u32 x);\n",
-"i32 aclspv_grp_smin(u32 e, u32 op, i32 x);\n",
-"f32 aclspv_grp_fmax(u32 e, u32 op, f32 x);\n",
-"u32 aclspv_grp_umax(u32 e, u32 op, u32 x);\n",
-"i32 aclspv_grp_smax(u32 e, u32 op, i32 x);\n",
-
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"void t_grp_arith(\n",
-"    __attribute__((annotate(\"aclspv_storage_class(4)\"))) u32* w\n",
-") {\n",
-"    u32 v = *w;\n",
-"    u32 d = aclspv_grp_iadd(2, 0, v);\n",
-"    f32 e = aclspv_grp_fadd(2, 0, (f32)v);\n",
-"    f32 f = aclspv_grp_fmin(2, 0, (f32)v);\n",
-"    u32 g = aclspv_grp_umin(2, 1, v);\n",
-"    i32 h = aclspv_grp_smin(2, 1, (i32)v);\n",
-"    f32 i = aclspv_grp_fmax(2, 2, (f32)v);\n",
-"    u32 j = aclspv_grp_umax(2, 2, v);\n",
-"    i32 k = aclspv_grp_smax(2, 2, (i32)v);\n",
-"    *w = d + g + j + (u32)h + (u32)k\n",
-"        + (u32)e + (u32)f + (u32)i;\n",
-"}\n"
-};
 
 /** the words of the first instruction with opcode `c_op`, or -1 when there is
  * none or its word count is not `c_wr`. */
@@ -163,39 +130,10 @@ static int s_const_u32(
  * strict c90 only guarantees 509 characters per string literal, so the shader
  * is assembled from an array of shorter lines at run time.
  * */
-static char* s_join(
-		const char* const*	rd_part,
-		size_t			c_part
-		) {
-	size_t	total = 0;
-	size_t	off = 0;
-	size_t	i;
-	char*	buf;
-
-	for(i = 0; i < c_part; ++i)
-		total += strlen(rd_part[i]);
-
-	buf = (char*)malloc(total + 1);
-	if(!buf)
-		return 0;
-
-	for(i = 0; i < c_part; ++i) {
-		const size_t n = strlen(rd_part[i]);
-
-		memcpy(&buf[off], rd_part[i], n);
-		off += n;
-	}
-
-	buf[off] = '\0';
-	return buf;
-}
-
 int main(void);
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
-	char*			src;
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/group-uniform-arith.c", "-I", __ACLSPV_RSC_DIR "/inc"};
 	aclspv_compile_t	RET;
 	aclspv::wrd_t*		spirv0 = 0;
 	aclspv_wrdcount_t	count = 0;
@@ -220,30 +158,12 @@ int main(void) {
 		{ SpvOpGroupSMax, SpvGroupOperationExclusiveScan }
 	};
 
-	acltestcfg();
-
-	src = s_join(S_SRC_GRP_ARITH,
-			sizeof(S_SRC_GRP_ARITH) / sizeof(S_SRC_GRP_ARITH[0]));
-	if(!src) {
-		fputs("[grp-arith] cannot join the source\n", stderr);
-		return EXIT_FAILURE;
-	}
-
-	files[0].Contents	= src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
 	{
 		aclspv::ctx CTX(aclspv::usrcfg_t()
 				.flag0(ACLSPV_CTX_FLAG0_SYMBOL)
 				.spirv_ver(1, 3));
 
-		RET = CTX.build3(files, 2, ARG, 1, 0);
-		free(src);
+		RET = CTX.build3(NULL, 0, ARG, 3, 0);
 
 		printf("aclspv_compile: %d\n", (int)RET);
 

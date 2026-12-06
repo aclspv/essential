@@ -20,7 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/spirv.h>
 
 /** a cooperative matrix is a different SPIR-V type.
@@ -31,20 +31,6 @@
  * an `OpTypeMatrix`. the shape still comes from the struct: the vector width is
  * the row count and the column array's length is the column count.
  * */
-static const char* const s_lines[] = {
-"typedef float f4 __attribute__((ext_vector_type(4)));\n",
-"typedef __attribute__((annotate(\"aclspv_mat_coop(#3, #0)\")))\n",
-"    struct { f4 m_col[4]; } f32_coop4x4;\n",
-"typedef __attribute__((annotate(\"aclspv_mat_coop(&0, &1)\")))\n",
-"    struct { f4 m_col[4]; } f32_coop4x4_spec;\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
-"void t(void) {\n",
-"    f32_coop4x4 m;\n",
-"    f32_coop4x4_spec s;\n",
-"}\n",
-};
-static char s_src[2048];
 
 /** 1 when an instruction `c_op` exists. */
 static int s_has_op(const aclspv_wrd_t* rd, aclspv_wrdcount_t c, unsigned c_op) {
@@ -69,24 +55,12 @@ static int s_has_op(const aclspv_wrd_t* rd, aclspv_wrdcount_t c, unsigned c_op) 
 int main(void);
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/mat/matrix-coop.1.0.c", ACLTEST_DEV_INC};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	acltest_spirv_stats	stats;
-
-	acltestcfg();
-	acltest_concat(s_src, s_lines, (unsigned)(sizeof(s_lines) / sizeof(s_lines[0])));
-
-	files[0].Contents	= s_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
 
 	/** a cooperative matrix needs the Vulkan memory model: its load and store
 	 * carry a Memory Operand. */
@@ -100,7 +74,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
 
 	if(!CTX.m_err) {
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);

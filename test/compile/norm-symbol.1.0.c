@@ -20,7 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
@@ -31,17 +31,6 @@
  * named. without it: neither is, while the entry point keeps its name (it is
  * not a symbol, and its name is part of OpEntryPoint).
  * */
-static const char s_src_norm_symbol[] =
-"typedef int i32;\n"
-"i32 add3(i32 a) { return a + 3; }\n"
-"__attribute__((pure)) i32 ext(i32 x);\n"
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n"
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n"
-"void t_sym(\n"
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) i32* out\n"
-") {\n"
-"    *out = add3(1) + ext(2);\n"
-"}\n";
 
 /** the string operand of the OpName at word i equals c_name. */
 static int s_opname_is(
@@ -104,29 +93,13 @@ static int s_run(
 		int* ae2f_restrict	wr_ext,
 		int* ae2f_restrict	wr_entp
 		) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/norm-symbol.1.0.c"};
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	acltest_spirv_stats	stats;
 	aclspv_compile_t	RET;
 
-	acltestcfg();
-
-	files[0].Contents	= s_src_norm_symbol;
-	files[0].Filename	= "main.c";
-	files[0].Length		= sizeof(s_src_norm_symbol) - 1;
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
-	RET = dbg_aclspv_compile(
-			files
-			, 2
-			, ARG
-			, 1
-			, &count
+	RET = dbg_aclspv_compile_src(ARG[0], &count
 			, &spirv
 			, 0
 			, c_flag0

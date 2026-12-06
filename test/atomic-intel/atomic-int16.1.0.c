@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/spirv.h>
 
 /**
@@ -33,35 +33,6 @@
  * extension, so this case adds them to the context first and the carve only
  * CHECKS them.
  * */
-static const char* const s_lines[] = {
-"typedef unsigned int u32;\n",
-"typedef unsigned short u16;\n",
-"typedef short i16;\n",
-"u16 aclspv_atom_load(u16* p, u32 s, u32 m) __attribute__((overloadable));\n",
-"void aclspv_atom_store(u16* p, u32 s, u32 m, u16 v) __attribute__((overloadable));\n",
-"u16 aclspv_atom_exchange(u16* p, u32 s, u32 m, u16 v) __attribute__((overloadable));\n",
-"u16 aclspv_atom_compare_exchange(u16* p, u32 s, u32 me, u32 mu, u16 v, u16 c)\n",
-"    __attribute__((overloadable));\n",
-"u16 aclspv_atom_add(u16* p, u32 s, u32 m, u16 v) __attribute__((overloadable));\n",
-"u16 aclspv_atom_min(u16* p, u32 s, u32 m, u16 v) __attribute__((overloadable));\n",
-"i16 aclspv_atom_max(i16* p, u32 s, u32 m, i16 v) __attribute__((overloadable));\n",
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"void t(\n",
-"    __attribute__((annotate(\"aclspv_storage_class(4)\"))) u16* w,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(4)\"))) i16* wi\n",
-") {\n",
-"    u16 v = aclspv_atom_load(w, 2, 0x102);\n",
-"    aclspv_atom_store(w, 2, 0x104, v);\n",
-"    u16 x = aclspv_atom_exchange(w, 2, 0x108, v);\n",
-"    u16 c = aclspv_atom_compare_exchange(w, 2, 0x108, 0x102, v, x);\n",
-"    u16 a = aclspv_atom_add(w, 2, 0x108, v);\n",
-"    u16 mn = aclspv_atom_min(w, 2, 0x108, v);\n",
-"    i16 mx = aclspv_atom_max(wi, 2, 0x108, (i16)v);\n",
-"    *w = c + a + mn + (u16)mx;\n",
-"}\n",
-};
-static char s_src[4096];
 
 static unsigned s_count_op(
 		const aclspv_wrd_t*	rd,
@@ -144,25 +115,13 @@ static int s_has_extension(
 int main(void);
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/atomic-intel/atomic-int16.1.0.c", ACLTEST_DEV_INC};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	aclspv_compile_t	RET;
 	acltest_spirv_stats	stats;
-
-	acltestcfg();
-	acltest_concat(s_src, s_lines, (unsigned)(sizeof(s_lines) / sizeof(s_lines[0])));
-
-	files[0].Contents	= s_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
 
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0 = (ACLSPV_CTX_FLAG0_SYMBOL | ACLSPV_CTX_FLAG0_VENDOR_INTEL);
@@ -181,7 +140,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
 
 	if(!CTX.m_err)
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);

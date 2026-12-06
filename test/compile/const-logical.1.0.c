@@ -20,7 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
@@ -30,44 +30,17 @@
  * if the register value is tracked as literal/constant, the chain folds
  * without any runtime OpLogicalAnd / OpLogicalOr or branch.
  * */
-static const char s_src_const_logical[] =
-"typedef int i32;\n"
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n"
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n"
-"void t_const(\n"
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) i32* out\n"
-") {\n"
-"    _Bool a = 1 && 0;\n"
-"    _Bool b = a && a;\n"
-"    _Bool c = b || a;\n"
-"}\n";
 
 int main(void);
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/const-logical.1.0.c"};
 	aclspv_compile_t	RET;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	acltest_spirv_stats	stats;
 
-	acltestcfg();
-
-	files[0].Contents	= s_src_const_logical;
-	files[0].Filename	= "main.c";
-	files[0].Length		= sizeof(s_src_const_logical) - 1;
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
-	RET = dbg_aclspv_compile(
-			files
-			, 2
-			, ARG
-			, 1
-			, &count
+	RET = dbg_aclspv_compile_src(ARG[0], &count
 			, &spirv
 			, 0 
 			, ACLSPV_CTX_FLAG0_SYMBOL

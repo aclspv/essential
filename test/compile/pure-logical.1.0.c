@@ -20,7 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
@@ -29,50 +29,17 @@
  * observable. the before-visitor must flatten them to a single
  * OpLogicalAnd / OpLogicalOr: no selection merge, no conditional branch.
  * */
-static const char s_src_pure_logical[] =
-"typedef int i32;\n"
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n"
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n"
-"void t_pure_logical(\n"
-"    __attribute__((annotate(\"aclspv_storage_class(1)\"))) i32* a,\n"
-"    __attribute__((annotate(\"aclspv_storage_class(1)\"))) i32* b,\n"
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) i32* out\n"
-") {\n"
-"    _Bool ba = *a;\n"
-"    _Bool bb = *b;\n"
-"    i32 x = ba && bb;\n"
-"    i32 y = ba || bb;\n"
-"    i32 z = 1 && 2;\n"
-"    i32 w = 1 || 0;\n"
-"    *out = x + y + z + w;\n"
-"}\n";
 
 int main(void);
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/pure-logical.1.0.c"};
 	aclspv_compile_t	RET;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	acltest_spirv_stats	stats;
 
-	acltestcfg();
-
-	files[0].Contents	= s_src_pure_logical;
-	files[0].Filename	= "main.c";
-	files[0].Length		= sizeof(s_src_pure_logical) - 1;
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
-	RET = dbg_aclspv_compile(
-			files
-			, 2
-			, ARG
-			, 1
-			, &count
+	RET = dbg_aclspv_compile_src(ARG[0], &count
 			, &spirv
 			, 0 
 			, ACLSPV_CTX_FLAG0_SYMBOL

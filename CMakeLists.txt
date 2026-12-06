@@ -276,27 +276,6 @@ target_link_libraries(aclspv-common
 	INTERFACE	$<BUILD_INTERFACE:SPIRV-Headers::SPIRV-Headers>
 	)
 
-ae2f_FileRaw_init(1 100)
-file(MAKE_DIRECTORY ${PROJECT_BINARY_DIR}/testinc/.acltest)
-ae2f_FileRaw_Run_One2(
-	${PROJECT_SOURCE_DIR}/src/source.cl 
-	${PROJECT_BINARY_DIR}/testinc/.acltest/source.h
-	"SRC0"
-	)
-
-ae2f_FileRaw_Run_One2(
-	${PROJECT_SOURCE_DIR}/src/ocl.h
-	${PROJECT_BINARY_DIR}/testinc/.acltest/ocl.h
-	"OCLBASE"
-	)
-
-add_custom_target(aclspv-essential-test-gen ALL
-	SOURCES
-	${PROJECT_BINARY_DIR}/testinc/.acltest/source.h
-	${PROJECT_BINARY_DIR}/testinc/.acltest/ocl.h
-	./test/inc/acltest/onefile.h
-	)
-
 add_library(aclspv-essential-test INTERFACE)
 
 if(ae2f_TEST)
@@ -309,10 +288,7 @@ if(ae2f_TEST)
 		)
 endif()
 
-add_dependencies(aclspv-essential-test aclspv-essential-test-gen)
-
 target_include_directories(aclspv-essential-test
-	INTERFACE $<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/testinc/>
 	INTERFACE $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/test/inc/>
 	)
 
@@ -400,6 +376,8 @@ aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_MATH_NR_RSQRTF_MAGIC"	0x5f3
 aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_MATH_NR_IT"		2)
 aclspv_predef_switch(aclspv-aclcur	PRIVATE		"ACLSPV_MAX_OPRND"		"0x100")
 aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_MAX_OPRND"		"${ACLSPV_MAX_OPRND}")
+
+aclspv_predef_switch(aclspv-essential-test INTERFACE	"ACLSPV_RSC_DIR"	"\"${PROJECT_SOURCE_DIR}/rsc\"")
 
 target_link_libraries(aclspv-essential-public PRIVATE ae2f::Sys)
 target_link_libraries(aclspv-aclcfg PRIVATE ae2f::Sys)

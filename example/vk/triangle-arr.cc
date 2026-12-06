@@ -37,58 +37,6 @@
  *   - builtin inputs/outputs (VertexIndex, Position)
  * instead of hard-coded vertex data like triangle-mono / triangle-sep.
  */
-static const char src[] =
-"typedef float f32;\n"
-"typedef f32 __attribute__((ext_vector_type(4))) f32x4;\n"
-"typedef f32 __attribute__((ext_vector_type(3))) f32x3;\n"
-
-"__attribute__((annotate(\"aclspv_execmodel(0)\")))\n"
-"void vs_main(\n"
-"    /* push-constant parameter — its own block, its own layout */\n"
-"    __attribute__((annotate(\"aclspv_storage_class(9)\")))\n"
-"    struct { int offset; int count; }* pc,\n"
-"\n"
-"    /* storage-buffer arrays indexed by vertex index */\n"
-"    __attribute__((annotate(\"aclspv_storage_class(12)\")))\n"
-"    const f32x4 in_pos[],\n"
-"\n"
-"    __attribute__((annotate(\"aclspv_storage_class(12)\")))\n"
-"    const f32x3 in_color[],\n"
-"\n"
-"    /* builtin inputs */\n"
-"    __attribute__((annotate(\"aclspv_storage_class(1)\")))\n"
-"    __attribute__((annotate(\"aclspv_bltin(42)\")))\n"
-"    int* in_vertidx,\n"
-"\n"
-"    /* builtin outputs */\n"
-"    __attribute__((annotate(\"aclspv_storage_class(3)\")))\n"
-"    __attribute__((annotate(\"aclspv_bltin(0)\")))\n"
-"    f32x4* out_pos,\n"
-"\n"
-"    /* color output (no location — defaults to 0) */\n"
-"    __attribute__((annotate(\"aclspv_storage_class(3)\")))\n"
-"    f32x3* out_color\n"
-") {\n"
-"    int idx = *in_vertidx + pc->offset;\n"
-"    *out_pos = (in_pos[idx]);\n"
-"    *out_color = (in_color[idx]);\n"
-"}"
-
-"__attribute__((annotate(\"aclspv_execmode0(7)\")))"
-"__attribute__((annotate(\"aclspv_execmodel(4)\")))"
-"void fs_main("
-    "__attribute__((annotate(\"aclspv_storage_class(1)\")))"
-    "f32x3*" 
-    " in_color,"
-
-    "__attribute__((annotate(\"aclspv_storage_class(3)\")))"
-    "f32x4* out_color"
-") {"
-    "f32x3 clr = *in_color;"
-    "f32x4 out = { clr[0], clr[1], clr[2], 1.0f };"
-    "*out_color = out;"
-"}\n"
-;
 
 /* ── Vulkan helpers ───────────────────────────────────────────────────── */
 #define VK_CHECK(call)                                                        \
@@ -101,22 +49,17 @@ static const char src[] =
 	} while (0)
 
 /* ── compile shader source → SPIR-V blob ───────────────────────────────── */
-template<size_t len>
-ae2f_inline static void *compile_spirv(const char src[len], size_t *out_word_count, const char* envname_to_dump) {
+ae2f_inline static void *compile_spirv(const char *src_path, size_t *out_word_count, const char* envname_to_dump) {
 	aclspv::ctx ctx(aclspv::usrcfg_t()
 			.flag0(ACLSPV_CTX_FLAG0_SYMBOL | ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
 			.mdl_addr(SpvAddressingModelLogical)
 			.mdl_mem(SpvMemoryModelGLSL450)
 			.spirv_ver(1, 3));
 
-	struct CXUnsavedFile files[1];
-	const char *argv[] = {"shader.c"};
+		const char *argv[] = {src_path, "-I", __ACLSPV_RSC_DIR "/inc"};
 
-	files[0].Contents  = src;
-	files[0].Filename  = "shader.c";
-	files[0].Length    = len - 1;
-
-	aclspv_compile_t ret = ctx.build3(files, 1, argv, 1, 0);
+	/* no unsaved files: libclang reads src_path from disk. */
+	aclspv_compile_t ret = ctx.build3(NULL, 0, argv, 3, 0);
 	if (ret != ACLSPV_COMPILE_OK) {
 		fprintf(stderr, "compile failed: %d\n", (int)ret);
 		return NULL;
@@ -148,8 +91,8 @@ ae2f_inline static void *compile_spirv(const char src[len], size_t *out_word_cou
 int main(void) {
 	/* ── compile shader ───────────────────────────────────────────────── */
 	size_t shader_words = 0;
-	aclspv_wrd_t *spirv = (aclspv_wrd_t *)compile_spirv<sizeof(src)>(
-			src, &shader_words, "PATH_SHADER");
+	aclspv_wrd_t *spirv = (aclspv_wrd_t *)compile_spirv(
+			__ACLSPV_RSC_DIR "/example/vk/triangle-arr.c", &shader_words, "PATH_SHADER");
 	if (!shader_words) return EXIT_FAILURE;
 	fputs("compile is done\n", stderr);
 

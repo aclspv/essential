@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
@@ -46,49 +46,19 @@
  * every one of those reads must come from memory, so the module holds three
  * OpLoads; the stale version folded them into one.
  * */
-static const char* const s_src_lines[] = {
-"typedef int i32;\n",
-"__attribute__((annotate(\"aclspv_execmodel(0)\")))\n",
-"void entry(__attribute__((annotate(\"aclspv_storage_class(3)\"))) i32* out)\n",
-"{\n",
-"    i32 t = 0;\n",
-"    i32* p = &t;\n",
-"    i32 first = *p;\n",
-"    *p = 3;\n",
-"    i32 second = *p;\n",
-"    t = 7;\n",
-"    i32 third = *p;\n",
-"    *out = first + second + third;\n",
-"}\n"
-};
-
-static char s_src[1024];
 
 /** OpLoad. acltest/spirv.h does not name it. */
 #define	S_OP_LOAD	61
 
 int main(void) {
-	struct CXUnsavedFile files[2];
-	const char* ARG[] = {"main.c"};
+	const char* ARG[] = {__ACLSPV_RSC_DIR "/test/compile/alias-invalidate.1.0.c"};
 	aclspv_compile_t RET;
 	aclspv_wrd_t* spirv = 0;
 	aclspv_wrdcount_t count = 0;
 	unsigned loads, iadds;
 	acltest_spirv_stats stats;
 
-	acltestcfg();
-	acltest_concat(s_src, s_src_lines,
-			(unsigned)(sizeof(s_src_lines) / sizeof(s_src_lines[0])));
-
-	files[0].Contents = s_src;
-	files[0].Filename = "main.c";
-	files[0].Length = (unsigned)strlen(s_src);
-
-	files[1].Contents = s_oclbase;
-	files[1].Filename = "opencl-c-base.h";
-	files[1].Length = sizeof(s_oclbase) - 1;
-
-	RET = dbg_aclspv_compile(files, 2, ARG, 1, &count, &spirv, 0, 0);
+	RET = dbg_aclspv_compile_src(ARG[0], &count, &spirv, 0, 0);
 
 	printf("aclspv_compile: %d\n", (int)RET);
 	printf("output spirv: %p, %u\n", (void*)spirv, count);

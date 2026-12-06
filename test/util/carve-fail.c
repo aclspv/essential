@@ -75,13 +75,10 @@ static aclspv_compile_t s_compile(
 	files[0].Filename	= "main.c";
 	files[0].Length		= (unsigned long)strlen(c_src);
 
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
 
 	RET = dbg_aclspv_compile(
 			files
-			, 2
+			, 1
 			, ARG
 			, 1
 			, wr_count
@@ -102,7 +99,6 @@ int main(void) {
 	aclspv_compile_t	RET_OK;
 	aclspv_compile_t	RET_BAD;
 
-	acltestcfg();
 
 	/** the scaffolding compiles: one store through a pointer. */
 	RET_OK = s_compile(s_src_ok, &count);

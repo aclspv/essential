@@ -20,58 +20,23 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
 /** `__builtin_floorf` -> GLSL.std.450 Floor on f32. */
-static const char s_src_builtin_floorf[] =
-"typedef int i32;\n"
-"typedef float f32;\n"
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n"
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n"
-"void t(\n"
-"    __attribute__((annotate(\"aclspv_storage_class(1)\"))) i32* in,\n"
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) f32* out\n"
-") {\n"
-"    *out = __builtin_floorf((f32)(*in));\n"
-"}\n";
 
 /** `__builtin_elementwise_floor` -> GLSL.std.450 Floor on a vector. */
-static const char s_src_builtin_elementwise_floor[] =
-"typedef int i32;\n"
-"typedef float f32;\n"
-"typedef f32 __attribute__((ext_vector_type(4))) f32x4;\n"
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n"
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n"
-"void t(\n"
-"    __attribute__((annotate(\"aclspv_storage_class(1)\"))) f32x4* in,\n"
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) f32x4* out\n"
-") {\n"
-"    *out = __builtin_elementwise_floor(*in);\n"
-"}\n";
 
 int main(void);
 
-static int s_run(const char* c_src, const char* c_tag) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+static int s_run(const char* c_path, const char* c_tag) {
 	aclspv_compile_t	RET;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	acltest_spirv_stats	stats;
 
-	acltestcfg();
-
-	files[0].Contents	= c_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned)strlen(c_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
-	RET = dbg_aclspv_compile(files, 2, ARG, 1, &count, &spirv, 0,
+	RET = dbg_aclspv_compile_src(c_path, &count, &spirv, 0,
 			ACLSPV_CTX_FLAG0_SYMBOL);
 
 	printf("%s: aclspv_compile: %d\n", c_tag, (int)RET);
@@ -115,7 +80,7 @@ static int s_run(const char* c_src, const char* c_tag) {
 }
 
 int main(void) {
-	if(s_run(s_src_builtin_floorf, "floorf")) return EXIT_FAILURE;
-	if(s_run(s_src_builtin_elementwise_floor, "elementwise_floor")) return EXIT_FAILURE;
+	if(s_run(__ACLSPV_RSC_DIR "/test/compile/builtin-floorf.c", "floorf")) return EXIT_FAILURE;
+	if(s_run(__ACLSPV_RSC_DIR "/test/compile/builtin-floor-vec.c", "elementwise_floor")) return EXIT_FAILURE;
 	return EXIT_SUCCESS;
 }

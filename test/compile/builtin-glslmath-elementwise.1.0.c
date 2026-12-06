@@ -21,56 +21,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
 /** the f32 vector `__builtin_elementwise_*` family. */
-static const char* const s_lines[] = {
-	"typedef int i32;\n",
-	"typedef float f32;\n",
-	"typedef f32 __attribute__((ext_vector_type(4))) f32x4;\n",
-	"typedef i32 __attribute__((ext_vector_type(4))) i32x4;\n",
-	"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-	"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
-	"void t(\n",
-	"    __attribute__((annotate(\"aclspv_storage_class(1)\"))) f32x4* in,\n",
-	"    __attribute__((annotate(\"aclspv_storage_class(1)\"))) i32x4* e,\n",
-	"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) f32x4* out\n",
-	") {\n",
-	"    *out = __builtin_elementwise_abs(*in);\n",
-	"    *out = __builtin_elementwise_acos(*in);\n",
-	"    *out = __builtin_elementwise_asin(*in);\n",
-	"    *out = __builtin_elementwise_atan(*in);\n",
-	"    *out = __builtin_elementwise_atan2(*in, *in);\n",
-	"    *out = __builtin_elementwise_ceil(*in);\n",
-	"    *out = __builtin_elementwise_cos(*in);\n",
-	"    *out = __builtin_elementwise_cosh(*in);\n",
-	"    *out = __builtin_elementwise_exp(*in);\n",
-	"    *out = __builtin_elementwise_exp2(*in);\n",
-	"    *out = __builtin_elementwise_floor(*in);\n",
-	"    *out = __builtin_elementwise_fma(*in, *in, *in);\n",
-	"    *out = __builtin_elementwise_ldexp(*in, *e);\n",
-	"    *out = __builtin_elementwise_log(*in);\n",
-	"    *out = __builtin_elementwise_log2(*in);\n",
-	"    *out = __builtin_elementwise_max(*in, *in);\n",
-	"    *out = __builtin_elementwise_maximumnum(*in, *in);\n",
-	"    *out = __builtin_elementwise_maxnum(*in, *in);\n",
-	"    *out = __builtin_elementwise_min(*in, *in);\n",
-	"    *out = __builtin_elementwise_minimumnum(*in, *in);\n",
-	"    *out = __builtin_elementwise_minnum(*in, *in);\n",
-	"    *out = __builtin_elementwise_pow(*in, *in);\n",
-	"    *out = __builtin_elementwise_round(*in);\n",
-	"    *out = __builtin_elementwise_roundeven(*in);\n",
-	"    *out = __builtin_elementwise_sin(*in);\n",
-	"    *out = __builtin_elementwise_sinh(*in);\n",
-	"    *out = __builtin_elementwise_sqrt(*in);\n",
-	"    *out = __builtin_elementwise_tan(*in);\n",
-	"    *out = __builtin_elementwise_tanh(*in);\n",
-	"    *out = __builtin_elementwise_trunc(*in);\n",
-	"}\n",
-};
-static char s_src[4096];
 
 struct s_expect {
 	unsigned	m_inst;
@@ -112,26 +67,14 @@ int main(void) {
 		{ ACLTEST_GLSL_LDEXP,		1, "Ldexp" }
 	};
 
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/builtin-glslmath-elementwise.1.0.c"};
 	aclspv_compile_t	RET;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	acltest_spirv_stats	stats;
 	size_t			i;
 
-	acltestcfg();
-	acltest_concat(s_src, s_lines, (unsigned)(sizeof(s_lines) / sizeof(s_lines[0])));
-
-	files[0].Contents	= s_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
-	RET = dbg_aclspv_compile(files, 2, ARG, 1, &count, &spirv, 0,
+	RET = dbg_aclspv_compile_src(ARG[0], &count, &spirv, 0,
 			ACLSPV_CTX_FLAG0_SYMBOL);
 
 	printf("aclspv_compile: %d\n", (int)RET);

@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/spirv.h>
 
 /** `++i` and `i++` are DIFFERENT values, and both are integer-scalar only.
@@ -35,23 +35,6 @@
  *
  * one `OpIAdd` | `OpISub` per operator, and one store of the incremented value.
  * */
-static const char* const s_lines[] = {
-"typedef int i32;\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
-"void t(\n",
-"    __attribute__((annotate(\"aclspv_storage_class(1)\"))) i32* in,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) i32* out\n",
-") {\n",
-"    i32 i = *in;\n",
-"    i32 a = i++;\n",
-"    i32 b = ++i;\n",
-"    i32 c = i--;\n",
-"    i32 d = --i;\n",
-"    *out = a + b + c + d;\n",
-"}\n",
-};
-static char s_src[2048];
 
 /** the number of instructions with opcode `c_op`. */
 static unsigned s_count_op(const aclspv_wrd_t* rd, aclspv_wrdcount_t c, unsigned c_op) {
@@ -75,25 +58,13 @@ static unsigned s_count_op(const aclspv_wrd_t* rd, aclspv_wrdcount_t c, unsigned
 }
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/incr-pre-post.1.0.c", ACLTEST_DEV_INC};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	aclspv_compile_t	RET;
 	acltest_spirv_stats	stats;
-
-	acltestcfg();
-	acltest_concat(s_src, s_lines, (unsigned)(sizeof(s_lines) / sizeof(s_lines[0])));
-
-	files[0].Contents	= s_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
 
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0 = ACLSPV_CTX_FLAG0_SYMBOL;
@@ -103,7 +74,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
 
 	if(!CTX.m_err) {
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);

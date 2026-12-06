@@ -27,7 +27,7 @@ foreach(file ${files})
 	target_link_libraries(
 		aclspv-example-vk-${tar}
 		PRIVATE Vulkan::Vulkan
-		PRIVATE aclspv::essential
+		PRIVATE aclspv-essential-test
 		PRIVATE SDL3::SDL3
 		)
 

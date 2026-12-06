@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 
 /** POINTER ARITHMETIC, and the addressing model that decides it.
  *
@@ -37,13 +37,6 @@
  * `PhysicalStorageBuffer64` reserves the step to `PhysicalStorageBuffer`
  * pointers, so a buffer argument of another class is a hard error there.
  * */
-static const char* const s_head[] = {
-"typedef float f4 __attribute__((ext_vector_type(4)));\n",
-"f4 second(f4* p __attribute__((annotate(\"aclspv_storage_class(12)\")))) {\n",
-"    return p[1];\n",
-"}\n",
-};
-static char s_src[2048];
 
 /** the words of the FIRST `OpDecorate <c_target> ArrayStride <n>`, or 0. */
 static aclspv_wrd_t s_arr_stride(const aclspv_wrd_t* rd, aclspv_wrdcount_t c) {
@@ -93,24 +86,12 @@ static aclspv_compile_t s_build(
 		aclspv_wrd_t* ae2f_restrict	r_stride,
 		aclspv_wrdcount_t* ae2f_restrict	r_count
 		) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/ptr-arith-physical.1.0.c", ACLTEST_DEV_INC};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
 	aclspv_compile_t	RET;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
-
-	acltestcfg();
-	acltest_concat(s_src, s_head, (unsigned)(sizeof(s_head) / sizeof(s_head[0])));
-
-	files[0].Contents	= s_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
 
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0		= ACLSPV_CTX_FLAG0_SYMBOL;
@@ -125,7 +106,7 @@ static aclspv_compile_t s_build(
 		return ACLSPV_COMPILE_PRM_INVAL_NIL;
 	}
 
-	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
 
 	if(!CTX.m_err) {
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);

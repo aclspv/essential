@@ -20,7 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
@@ -43,26 +43,6 @@
  * the base need not be a named variable: `aclspv_matmul(a, b).m_col[0]` reads
  * a column out of the product value directly.
  * */
-static const char* const s_lines[] = {
-"typedef float f4 __attribute__((ext_vector_type(4)));\n",
-"typedef __attribute__((annotate(\"aclspv_colmgr\")))\n",
-"    struct { f4 m_col[4]; } f32x4x4;\n",
-"f32x4x4 aclspv_matmul(f32x4x4, f32x4x4) __attribute__((overloadable));\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
-"void t(\n",
-"    __attribute__((annotate(\"aclspv_storage_class(1)\"))) f4* in,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) f4* out\n",
-") {\n",
-"    f32x4x4 a;\n",
-"    f32x4x4 b;\n",
-"    f4 c;\n",
-"    c = a.m_col[0];\n",
-"    c = c + aclspv_matmul(a, b).m_col[1];\n",
-"    *out = c;\n",
-"}\n",
-};
-static char s_src[2048];
 
 /** 1 when an OpCompositeExtract exists. */
 static int s_has_extract(const aclspv_wrd_t* rd, aclspv_wrdcount_t c) {
@@ -125,30 +105,13 @@ static int s_extract_from(const aclspv_wrd_t* rd, aclspv_wrdcount_t c, aclspv_wr
 }
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/mat/matrix-subscript.1.0.c"};
 	aclspv_compile_t	RET;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	acltest_spirv_stats	stats;
 
-	acltestcfg();
-	acltest_concat(s_src, s_lines, (unsigned)(sizeof(s_lines) / sizeof(s_lines[0])));
-
-	files[0].Contents	= s_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
-	RET = dbg_aclspv_compile(
-			files
-			, 2
-			, ARG
-			, 1
-			, &count
+	RET = dbg_aclspv_compile_src(ARG[0], &count
 			, &spirv
 			, 0
 			, ACLSPV_CTX_FLAG0_SYMBOL

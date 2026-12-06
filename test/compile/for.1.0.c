@@ -20,7 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
@@ -43,82 +43,17 @@
  * note: the test targets are compiled with -DNDEBUG, so assert() is a
  * no-op here. every check must be an explicit branch returning failure.
  * */
-static const char* const s_src_for_lines[] = {
-"typedef int i32;\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
-"void t_for(\n",
-"    __attribute__((annotate(\"aclspv_storage_class(1)\"))) i32* in_n,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) i32* out_sum\n",
-") {\n",
-"    i32 sum = 0;\n",
-"    i32 k = 0;\n",
-"\n",
-"    for (i32 i = 0; i < *in_n; i = i + 1) {\n",
-"        if (i == 3) { continue; }\n",
-"        if (i == 7) { break; }\n",
-"        sum = sum + i;\n",
-"    }\n",
-"\n",
-"    for (k = 0; ; ) {\n",
-"        if (k > 0) { break; }\n",
-"        k = k + 1;\n",
-"    }\n",
-"\n",
-"    for (; k < 2; ) { k = k + 1; }\n",
-"\n",
-"    for (; ; k = k + 1) {\n",
-"        if (k > 3) { break; }\n",
-"    }\n",
-"\n",
-"    for (;;) {\n",
-"        if (k == 0) { break; }\n",
-"        k = k - 1;\n",
-"    }\n",
-"\n",
-"    for (i32 a = 0; a < 2; a = a + 1) {\n",
-"        for (i32 b = 0; b < 2; b = b + 1) {\n",
-"            sum = sum + a + b;\n",
-"        }\n",
-"    }\n",
-"\n",
-"    for (i32 d = 0; d < 2; d = d + 1) { break; }\n",
-"\n",
-"    *out_sum = sum + k;\n",
-"}\n"
-};
-
-static char s_src_for[2048];
 
 int main(void);
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/for.1.0.c"};
 	aclspv_compile_t	RET;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	acltest_spirv_stats	stats;
 
-	acltestcfg();
-
-	acltest_concat(s_src_for, s_src_for_lines,
-			(unsigned)(sizeof(s_src_for_lines) / sizeof(s_src_for_lines[0])));
-
-	files[0].Contents	= s_src_for;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src_for);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
-	RET = dbg_aclspv_compile(
-			files
-			, 2
-			, ARG
-			, 1
-			, &count
+	RET = dbg_aclspv_compile_src(ARG[0], &count
 			, &spirv
 			, 0
 			, ACLSPV_CTX_FLAG0_SYMBOL

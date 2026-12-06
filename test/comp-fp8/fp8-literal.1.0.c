@@ -20,7 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
@@ -31,20 +31,6 @@
  *   E4M3 0.5 = 0x30, 1.0 = 0x38, 3.0 = 0x44
  *   E5M2 0.5 = 0x38, 1.0 = 0x3C
  * */
-static const char s_src_fp8_literal[] =
-"typedef __attribute__((annotate(\"aclspv_fltalias(__fp8_e4m3)\"))) __float128 f8a;\n"
-"typedef __attribute__((annotate(\"aclspv_fltalias(__fp8_e5m2)\"))) __float128 f8b;\n"
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n"
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n"
-"void t(\n"
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) f8a* outa,\n"
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) f8b* outb\n"
-") {\n"
-"    *outa = (f8a)0.5f;\n"
-"    *outb = (f8b)1.0f;\n"
-"    *outa = (f8a)3;\n"
-"    *outb = (f8b)0.5f;\n"
-"}\n";
 
 enum {
 	OP_TYPE_FLOAT	= 22,
@@ -109,8 +95,7 @@ static int s_has_const(
 int main(void);
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/comp-fp8/fp8-literal.1.0.c"};
 	aclspv_compile_t	RET;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
@@ -118,22 +103,7 @@ int main(void) {
 	aclspv_wrd_t		TY4;
 	aclspv_wrd_t		TY5;
 
-	acltestcfg();
-
-	files[0].Contents	= s_src_fp8_literal;
-	files[0].Filename	= "main.c";
-	files[0].Length		= sizeof(s_src_fp8_literal) - 1;
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
-	RET = dbg_aclspv_compile(
-			files
-			, 2
-			, ARG
-			, 1
-			, &count
+	RET = dbg_aclspv_compile_src(ARG[0], &count
 			, &spirv
 			, 0 
 			, ACLSPV_CTX_FLAG0_SYMBOL

@@ -21,39 +21,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
-
 /** join the source fragments into one NUL-terminated buffer. */
-static char* s_join(
-		const char* const*	rd_part,
-		size_t			c_part
-		) {
-	size_t	total = 0;
-	size_t	off = 0;
-	size_t	i;
-	char*	buf;
-
-	for(i = 0; i < c_part; ++i)
-		total += strlen(rd_part[i]);
-
-	buf = (char*)malloc(total + 1);
-	if(!buf)
-		return 0;
-
-	for(i = 0; i < c_part; ++i) {
-		const size_t n = strlen(rd_part[i]);
-
-		memcpy(&buf[off], rd_part[i], n);
-		off += n;
-	}
-
-	buf[off] = '\0';
-	return buf;
-}
-
 /**
  * the atomic instructions at SPIR-V 1.5.
  *
@@ -63,23 +35,6 @@ static char* s_join(
  * the one the caller asked for, that the extension/capability set is the same,
  * and that the module still validates.
  * */
-static const char* const S_SRC_ATOM_VER[] = {
-"typedef unsigned int u32;\n",
-"typedef float f32;\n",
-"u32 aclspv_atom_add(u32* p, u32 s, u32 m, u32 v) __attribute__((overloadable));\n",
-"f32 aclspv_atom_add(f32* p, u32 s, u32 m, f32 v) __attribute__((overloadable));\n",
-"f32 aclspv_atom_min(f32* p, u32 s, u32 m, f32 v) __attribute__((overloadable));\n",
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"void t_atom_ver(\n",
-"    __attribute__((annotate(\"aclspv_storage_class(4)\"))) u32* w,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(4)\"))) f32* f\n",
-") {\n",
-"    *w = aclspv_atom_add(w, 2, 0x108, *w);\n",
-"    *f = aclspv_atom_add(f, 2, 0x108, *f);\n",
-"    *f = aclspv_atom_min(f, 2, 0x108, *f);\n",
-"}\n"
-};
 
 static unsigned s_count_op(
 		const aclspv_wrd_t*	rd,
@@ -162,17 +117,13 @@ static int s_has_extension(
 int main(void);
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/atomic-version.1.5.c", ACLTEST_DEV_INC};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
-	char*			src;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	aclspv_compile_t	RET;
 	acltest_spirv_stats	stats;
-
-	acltestcfg();
 
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_ver_spv = aclspv_ver_spv(1, 5);
@@ -183,23 +134,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	src = s_join(S_SRC_ATOM_VER, sizeof(S_SRC_ATOM_VER) / sizeof(S_SRC_ATOM_VER[0]));
-	if(!src) {
-		fputs("[atom-ver] cannot join the source\n", stderr);
-		return EXIT_FAILURE;
-	}
-
-	files[0].Contents	= src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
-	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
-
-	free(src);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
 
 	if(!CTX.m_err)
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);

@@ -20,7 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
@@ -30,28 +30,7 @@
  * `visibility("default")` exports; `visibility("hidden")` never does; a
  * plain declaration follows ACLSPV_CTX_FLAG0_EXPORT_BY_DEFAULT.
  * */
-static const char* const s_src_lines[] = {
-	"typedef int i32;\n",
-	"__attribute__((visibility(\"default\")))\n",
-	"i32 exported(i32 x) { return x + 1; }\n",
-	"__attribute__((visibility(\"hidden\")))\n",
-	"i32 hidden_fn(i32 x) { return x + 2; }\n",
-	"i32 plain(i32 x) { return x + 3; }\n",
-	/** declared only: this module imports it, so it must never be exported,
-	 * whatever its visibility says. */
-	"__attribute__((visibility(\"default\")))\n",
-	"i32 imported_only(i32 x);\n",
-	"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-	"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
-	"void t_export(\n",
-	"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) i32* out\n",
-	") {\n",
-	"    *out = exported(1) + hidden_fn(2) + plain(3)\n",
-	"        + imported_only(4);\n",
-	"}\n",
-};
 /** C90 caps a concatenated string literal at 509 characters. */
-static char s_src[1024];
 
 /** count LinkageAttributes decorations. */
 static unsigned s_count_linkage(
@@ -80,30 +59,12 @@ static unsigned s_count_linkage(
 }
 
 static int s_run(aclspv_wrd_t c_flag0, unsigned c_expected, aclspv_wrd_t** r_spv, aclspv_wrdcount_t* r_count) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/norm-export.1.0.c"};
 	aclspv_compile_t	RET;
 	acltest_spirv_stats	stats;
 	unsigned		c_link;
 
-	acltestcfg();
-	acltest_concat(s_src, s_src_lines,
-			(unsigned)(sizeof(s_src_lines) / sizeof(s_src_lines[0])));
-
-	files[0].Contents	= s_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
-	RET = dbg_aclspv_compile(
-			files
-			, 2
-			, ARG
-			, 1
-			, r_count
+	RET = dbg_aclspv_compile_src(ARG[0], r_count
 			, r_spv
 			, 0
 			, c_flag0

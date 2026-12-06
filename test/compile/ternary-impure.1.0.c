@@ -20,7 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
@@ -32,52 +32,17 @@
  * wrapper cursor re-enters at the same operand index), a pure literal arm
  * against an impure one, and a nested ternary in the true arm.
  * */
-static const char* const s_src_ternary_impure_lines[] = {
-"typedef int i32;\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
-"void t(\n",
-"    __attribute__((annotate(\"aclspv_storage_class(1)\"))) i32* in,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) i32* x,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) i32* y,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) i32* z,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) i32* out\n",
-") {\n",
-"    *out = *in ? ((*x = 1)) : ((*y = 2));\n",
-"    *out = *in ? 3 : (*y = 2);\n",
-"    *out = *in ? (*in ? (*x = 1) : (*y = 2)) : (*z = 3);\n",
-"}\n",
-};
-static char s_src_ternary_impure[4096];
 
 int main(void);
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/ternary-impure.1.0.c"};
 	aclspv_compile_t	RET;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	acltest_spirv_stats	stats;
 
-	acltestcfg();
-	acltest_concat(s_src_ternary_impure, s_src_ternary_impure_lines,
-			(unsigned)(sizeof(s_src_ternary_impure_lines) / sizeof(s_src_ternary_impure_lines[0])));
-
-	files[0].Contents	= s_src_ternary_impure;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src_ternary_impure);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
-	RET = dbg_aclspv_compile(
-			files
-			, 2
-			, ARG
-			, 1
-			, &count
+	RET = dbg_aclspv_compile_src(ARG[0], &count
 			, &spirv
 			, 0 
 			, ACLSPV_CTX_FLAG0_SYMBOL

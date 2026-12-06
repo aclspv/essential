@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/spirv.h>
 
 /** OpImageTexelPointer:
@@ -31,46 +31,15 @@
  * the result is a pointer in the Image storage class to the image's sampled
  * type. it is the pointer the image atomics consume.
  * */
-static const char* const s_lines[] = {
-"typedef unsigned int u32;\n",
-"typedef int i32;\n",
-"typedef i32 __attribute__((ext_vector_type(2))) i32x2;\n",
-"typedef __attribute__((annotate(\"aclspv_img(1, 0, 0, 0, 2, 0, -1)\")))\n",
-"struct { u32 m_sampled[1][1]; } aclspv_img2d_storage;\n",
-"u32* aclspv_img_texel_pointer(aclspv_img2d_storage, i32x2, u32);\n",
-"u32 aclspv_atom_add(u32*, u32, u32, u32) __attribute__((overloadable));\n",
-"__attribute__((annotate(\"aclspv_execmode0(7)\")))\n",
-"__attribute__((annotate(\"aclspv_execmodel(4)\")))\n",
-"void main_texel(\n",
-"    __attribute__((annotate(\"aclspv_storage_class(0)\"))) aclspv_img2d_storage img,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) u32* out\n",
-") {\n",
-"    i32x2 t = { 0, 0 };\n",
-"    *out = aclspv_atom_add(aclspv_img_texel_pointer(img, t, 0), 2, 0x108, 1);\n",
-"}\n",
-};
-static char s_src[4096];
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/img-texel-pointer.1.0.c", ACLTEST_DEV_INC};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	acltest_spirv_stats	stats;
 	aclspv_compile_t	RET;
-
-	acltestcfg();
-	acltest_concat(s_src, s_lines, (unsigned)(sizeof(s_lines) / sizeof(s_lines[0])));
-
-	files[0].Contents	= s_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
 
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0 = ACLSPV_CTX_FLAG0_SYMBOL;
@@ -81,7 +50,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
 
 	if(!CTX.m_err)
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);

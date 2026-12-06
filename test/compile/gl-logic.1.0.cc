@@ -26,7 +26,7 @@
 #include <ae2f/cc/branches/naive.h>
 #include <ae2f/Keys.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 
 #if	0
 #include <acltest/compile.h>
@@ -35,8 +35,7 @@
 #if 1
 int main(void);
 int main(void) {
-	struct CXUnsavedFile files[2];
-	const char *ARG[] = {"main.c"};
+	const char *ARG[] = {__ACLSPV_RSC_DIR "/test/compile/gl-simple.c"};
 	aclspv_compile_t RET;
 
 	aclspv::ctx CTX(aclspv::usrcfg_t()
@@ -52,27 +51,9 @@ int main(void) {
 	aclspv_wrd_t *spirv0;
 	aclspv_wrdcount_t spirv_count;
 
-	acltestcfg();
-
 	printf("flag0: %u\n", static_cast<unsigned>(CTX.me().m_usrcfg.m_flag0));
 
-	files[0].Contents = s_src0;
-	files[0].Filename = "main.c";
-	files[0].Length = sizeof(s_src0) - 1;
-
-	puts("main.cl::::::::::::::::::");
-	puts(files[0].Contents);
-	puts("main.cl::::::::::::::::::");
-
-	files[1].Contents = s_oclbase;
-	files[1].Filename = "opencl-c-base.h";
-	files[1].Length = sizeof(s_oclbase) - 1;
-
-	puts("opencl-c-base.h::::::::::::::::::");
-	puts(files[1].Contents);
-	puts("opencl-c-base.h::::::::::::::::::");
-
-	RET = CTX.build3(files, 2, ARG, 1, 0);
+	RET = CTX.build3(NULL, 0, ARG, 1, 0);
 	ae2f_ifnezerr(RET) {
 		printf("[err] aclspv_compile:	%d\n", static_cast<int>(RET));
 		return static_cast<int>(RET);
@@ -102,7 +83,6 @@ FPOPEN_FAILED:;
 
 	puts("freeing spirv");
 	free(spirv0);
-
 
 	return static_cast<int>(CTX.me().m_err);
 }

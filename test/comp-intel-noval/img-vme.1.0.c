@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/spirv.h>
 
 /** untyped pointer access chain + atomic:
@@ -31,22 +31,6 @@
  * the base carries a single-member carrier type; the access chain records the
  * selected data type, and the atomic lane recovers the pointee from it.
  * */
-static const char* const s_lines[] = {
-"typedef unsigned int u32;\n",
-"typedef float f32;\n",
-"typedef __attribute__((annotate(\"aclspv_img(1, 0, 0, 0, 1, 0, -1)\")))\n",
-"struct { f32 m_sampled[1][1]; } aclspv_img2d;\n",
-"typedef __attribute__((annotate(\"aclspv_sampler\")))\n",
-"void* aclspv_sampler;\n",
-"struct s_vme_img { aclspv_img2d m_img; }\n",
-"    __attribute__((annotate(\"aclspv_vme_img\")));\n",
-"struct s_vme_img aclspv_vme_img(aclspv_sampler);\n",
-"void t_take_vme(struct s_vme_img v) {}\n",
-"void t_vme(aclspv_sampler smp) {\n",
-"    t_take_vme(aclspv_vme_img(smp));\n",
-"}\n",
-};
-static char s_src[4096];
 
 static aclspv_bool_t s_vk_check(
 		const char* ae2f_restrict c_name,
@@ -71,25 +55,13 @@ static aclspv_bool_t s_vk_tryadd(
 }
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/comp-intel-noval/img-vme.1.0.c", ACLTEST_DEV_INC};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	acltest_spirv_stats	stats;
 	aclspv_compile_t	RET;
-
-	acltestcfg();
-	acltest_concat(s_src, s_lines, (unsigned)(sizeof(s_lines) / sizeof(s_lines[0])));
-
-	files[0].Contents	= s_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
 
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0 = (ACLSPV_CTX_FLAG0_SYMBOL | ACLSPV_CTX_FLAG0_VENDOR_INTEL);
@@ -111,7 +83,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
 
 	if(!CTX.m_err)
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);

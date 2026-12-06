@@ -20,7 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
@@ -31,19 +31,6 @@
  * OpExtInst may appear. the expected constants below are the truncated
  * binary16 images of sin/cos/tan(0.5f).
  * */
-static const char s_src_f16_math_literal[] =
-"typedef _Float16 f16;\n"
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n"
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n"
-"void t(\n"
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) f16* out\n"
-") {\n"
-"    const f16 half = 1.0f;\n"
-"    *out = __builtin_sinf16(0.5f);\n"
-"    *out = __builtin_cosf16(0.5f);\n"
-"    *out = __builtin_tanf16(0.5f);\n"
-"    *out = __builtin_sinf16(half);\n"
-"}\n";
 
 enum {
 	OP_TYPE_FLOAT	= 22,
@@ -101,30 +88,14 @@ static int s_has_f16_const(
 int main(void);
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/comp-f16/builtin-math-f16-literal.1.0.c"};
 	aclspv_compile_t	RET;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	acltest_spirv_stats	stats;
 	aclspv_wrd_t		TY;
 
-	acltestcfg();
-
-	files[0].Contents	= s_src_f16_math_literal;
-	files[0].Filename	= "main.c";
-	files[0].Length		= sizeof(s_src_f16_math_literal) - 1;
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
-	RET = dbg_aclspv_compile(
-			files
-			, 2
-			, ARG
-			, 1
-			, &count
+	RET = dbg_aclspv_compile_src(ARG[0], &count
 			, &spirv
 			, 0 
 			, ACLSPV_CTX_FLAG0_SYMBOL

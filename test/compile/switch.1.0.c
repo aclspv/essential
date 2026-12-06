@@ -20,7 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
@@ -38,89 +38,17 @@
  * the test targets are compiled with -DNDEBUG, so every check is an inline
  * branch returning failure.
  * */
-static const char* const s_src_switch_lines[] = {
-"typedef int i32;\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
-"void t_switch(\n",
-"    __attribute__((annotate(\"aclspv_storage_class(1)\"))) i32* in_n,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(1)\"))) i32* in_k,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) i32* out_r\n",
-") {\n",
-"    i32 n = *in_n;\n",
-"    i32 k = *in_k;\n",
-"    i32 r = 0;\n",
-"    i32 j = 0;\n",
-"    switch (k) {\n",
-"    case 0:\n",
-"        r = n;\n",
-"        break;\n",
-"    case 1:\n",
-"    case 2:\n",
-"        r = n + 1;\n",
-"        break;\n",
-"    case 3:\n",
-"        r = n + 2;\n",
-"    case 4:\n",
-"        r = r + 3;\n",
-"        break;\n",
-"    default:\n",
-"        r = 0 - 1;\n",
-"        break;\n",
-"    }\n",
-"    switch (n) {\n",
-"    case 5:\n",
-"        r = r + 5;\n",
-"    }\n",
-"    while (j < n) {\n",
-"        switch (j) {\n",
-"        case 6:\n",
-"            j = j + 1;\n",
-"            continue;\n",
-"        case 7:\n",
-"            break;\n",
-"        default:\n",
-"            j = j + 1;\n",
-"            break;\n",
-"        }\n",
-"        j = j + 1;\n",
-"    }\n",
-"    r = r + j;\n",
-"    *out_r = r;\n",
-"}\n"
-};
-
-static char s_src_switch[2048];
 
 int main(void);
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/switch.1.0.c"};
 	aclspv_compile_t	RET;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	acltest_spirv_stats	stats;
 
-	acltestcfg();
-
-	acltest_concat(s_src_switch, s_src_switch_lines,
-			(unsigned)(sizeof(s_src_switch_lines) / sizeof(s_src_switch_lines[0])));
-
-	files[0].Contents	= s_src_switch;
-	files[0].Filename	= "main.c";
-	files[0].Length		= sizeof(s_src_switch) - 1;
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
-	RET = dbg_aclspv_compile(
-			files
-			, 2
-			, ARG
-			, 1
-			, &count
+	RET = dbg_aclspv_compile_src(ARG[0], &count
 			, &spirv
 			, 0
 			, ACLSPV_CTX_FLAG0_SYMBOL

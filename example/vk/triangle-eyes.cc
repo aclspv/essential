@@ -27,150 +27,6 @@
 #include <string.h>
 #include <vector>
 
-static const char src[] =
-"typedef float f32;\n"
-"typedef f32 __attribute__((ext_vector_type(4))) f32x4;\n"
-"typedef f32 __attribute__((ext_vector_type(3))) f32x3;\n"
-"typedef f32 __attribute__((ext_vector_type(2))) f32x2;\n"
-"\n"
-"struct PushData {\n"
-"    f32 mx;\n"
-"    f32 my;\n"
-"    f32 aspect;\n"
-"    f32 pad;\n"
-"};\n"
-"\n"
-"__attribute__((annotate(\"aclspv_execmodel(0)\")))\n"
-"void vs_main(\n"
-"    __attribute__((annotate(\"aclspv_storage_class(9)\")))\n"
-"    struct PushData* pc,\n"
-"\n"
-"    __attribute__((annotate(\"aclspv_storage_class(1)\")))\n"
-"    __attribute__((annotate(\"aclspv_bltin(42)\")))\n"
-"    int* in_vertidx,\n"
-"\n"
-"    __attribute__((annotate(\"aclspv_storage_class(1)\")))\n"
-"    __attribute__((annotate(\"aclspv_bltin(43)\")))\n"
-"    int* in_instidx,\n"
-"\n"
-"    __attribute__((annotate(\"aclspv_storage_class(3)\")))\n"
-"    __attribute__((annotate(\"aclspv_bltin(0)\")))\n"
-"    f32x4* out_pos,\n"
-"\n"
-"    __attribute__((annotate(\"aclspv_location(0)\")))\n"
-"    __attribute__((annotate(\"aclspv_storage_class(3)\")))\n"
-"    f32x3* out_color,\n"
-"\n"
-"    __attribute__((annotate(\"aclspv_location(1)\")))\n"
-"    __attribute__((annotate(\"aclspv_storage_class(3)\")))\n"
-"    f32x2* out_uv,\n"
-"\n"
-"    __attribute__((annotate(\"aclspv_location(2)\")))\n"
-"    __attribute__((annotate(\"aclspv_storage_class(3)\")))\n"
-"    __attribute__((annotate(\"aclspv_flat\")))\n"
-"    int* out_inst\n"
-") {\n"
-"    int vid = *in_vertidx;\n"
-"    int iid = *in_instidx;\n"
-"    *out_inst = iid;\n"
-"\n"
-"    if (iid == 0) {\n"
-"        f32x3 body_clr = { 0.98f, 0.78f, 0.20f };\n"
-"        *out_color = body_clr;\n"
-"        f32x2 uv0 = { 0.0f, 0.0f };\n"
-"        *out_uv = uv0;\n"
-"        if (vid == 0) {\n"
-"            f32x4 p = { 0.0f, -0.55f, 0.0f, 1.0f };\n"
-"            *out_pos = p;\n"
-"        } else if (vid == 1) {\n"
-"            f32x4 p = { 0.55f, 0.45f, 0.0f, 1.0f };\n"
-"            *out_pos = p;\n"
-"        } else {\n"
-"            f32x4 p = { -0.55f, 0.45f, 0.0f, 1.0f };\n"
-"            *out_pos = p;\n"
-"        }\n"
-"        return;\n"
-"    }\n"
-"\n"
-"    f32 cx = -0.14f;\n"
-"    if (iid == 2 || iid == 4) {\n"
-"        cx = 0.14f;\n"
-"    }\n"
-"    f32 cy = 0.05f;\n"
-"    f32 radius = 0.11f;\n"
-"\n"
-"    if (iid >= 3) {\n"
-"        radius = 0.05f;\n"
-"        f32 dx = pc->mx - cx;\n"
-"        f32 dy = pc->my - cy;\n"
-"        f32 ax = dx < 0.0f ? -dx : dx;\n"
-"        f32 ay = dy < 0.0f ? -dy : dy;\n"
-"        f32 m = ax > ay ? ax : ay;\n"
-"        if (m > 0.045f) {\n"
-"            f32 scale = 0.045f / m;\n"
-"            dx = dx * scale;\n"
-"            dy = dy * scale;\n"
-"        }\n"
-"        cx = cx + dx;\n"
-"        cy = cy + dy;\n"
-"        f32x3 pupil_clr = { 0.12f, 0.12f, 0.15f };\n"
-"        *out_color = pupil_clr;\n"
-"    } else {\n"
-"        f32x3 sclera_clr = { 1.0f, 1.0f, 1.0f };\n"
-"        *out_color = sclera_clr;\n"
-"    }\n"
-"\n"
-"    f32 lx = 0.0f;\n"
-"    f32 ly = 0.0f;\n"
-"    if (vid == 0) {\n"
-"        lx = 0.0f; ly = -2.0f;\n"
-"    } else if (vid == 1) {\n"
-"        lx = 1.732f; ly = 1.0f;\n"
-"    } else {\n"
-"        lx = -1.732f; ly = 1.0f;\n"
-"    }\n"
-"\n"
-"    f32x2 uv = { lx, ly };\n"
-"    *out_uv = uv;\n"
-"\n"
-"    f32x4 eye_pos = { cx + (lx * radius) / pc->aspect, cy + (ly * radius), 0.0f, 1.0f };\n"
-"    *out_pos = eye_pos;\n"
-"}\n"
-"\n"
-"__attribute__((annotate(\"aclspv_execmode0(7)\")))\n"
-"__attribute__((annotate(\"aclspv_execmodel(4)\")))\n"
-"void fs_main(\n"
-"    __attribute__((annotate(\"aclspv_location(0)\")))\n"
-"    __attribute__((annotate(\"aclspv_storage_class(1)\")))\n"
-"    f32x3* in_color,\n"
-"\n"
-"    __attribute__((annotate(\"aclspv_location(1)\")))\n"
-"    __attribute__((annotate(\"aclspv_storage_class(1)\")))\n"
-"    f32x2* in_uv,\n"
-"\n"
-"    __attribute__((annotate(\"aclspv_location(2)\")))\n"
-"    __attribute__((annotate(\"aclspv_storage_class(1)\")))\n"
-"    __attribute__((annotate(\"aclspv_flat\")))\n"
-"    int* in_inst,\n"
-"\n"
-"    __attribute__((annotate(\"aclspv_location(0)\")))\n"
-"    __attribute__((annotate(\"aclspv_storage_class(3)\")))\n"
-"    f32x4* out_color\n"
-") {\n"
-"    f32x3 clr = *in_color;\n"
-"    f32 alpha = 1.0f;\n"
-"\n"
-"    if (*in_inst > 0) {\n"
-"        f32x2 uv = *in_uv;\n"
-"        f32 d2 = uv[0] * uv[0] + uv[1] * uv[1];\n"
-"        if (d2 > 1.0f) {\n"
-"            alpha = 0.0f;\n"
-"        }\n"
-"    }\n"
-"\n"
-"    f32x4 out = { clr[0], clr[1], clr[2], alpha };\n"
-"    *out_color = out;\n"
-"}\n";
 
 /* ── Vulkan helpers ───────────────────────────────────────────────────── */
 #define VK_CHECK(call)                                                        \
@@ -182,22 +38,17 @@ static const char src[] =
 		}                                                                     \
 	} while (0)
 
-template<size_t len>
-ae2f_inline static void *compile_spirv(const char src[len], size_t *out_word_count) {
+ae2f_inline static void *compile_spirv(const char *src_path, size_t *out_word_count) {
 	aclspv::ctx ctx(aclspv::usrcfg_t()
 			.flag0(ACLSPV_CTX_FLAG0_SYMBOL | ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
 			.mdl_addr(SpvAddressingModelLogical)
 			.mdl_mem(SpvMemoryModelGLSL450)
 			.spirv_ver(1, 3));
 
-	struct CXUnsavedFile files[1];
-	const char *argv[] = {"shader.c"};
+		const char *argv[] = {src_path, "-I", __ACLSPV_RSC_DIR "/inc"};
 
-	files[0].Contents = src;
-	files[0].Filename = "shader.c";
-	files[0].Length   = len - 1;
-
-	aclspv_compile_t ret = ctx.build3(files, 1, argv, 1, 0);
+	/* no unsaved files: libclang reads src_path from disk. */
+	aclspv_compile_t ret = ctx.build3(NULL, 0, argv, 3, 0);
 	if (ret != ACLSPV_COMPILE_OK) {
 		fprintf(stderr, "compile failed: %d\n", (int)ret);
 		return NULL;
@@ -224,10 +75,9 @@ struct PushData {
 
 int main(void) {
 	size_t shader_words = 0;
-	aclspv_wrd_t *spirv = (aclspv_wrd_t *)compile_spirv<sizeof(src)>(src, &shader_words);
+	aclspv_wrd_t *spirv = (aclspv_wrd_t *)compile_spirv(__ACLSPV_RSC_DIR "/example/vk/triangle-eyes.c", &shader_words);
 	if (!shader_words) return EXIT_FAILURE;
 
-	puts(src);
 
 	if (!SDL_Init(SDL_INIT_VIDEO)) {
 		fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());

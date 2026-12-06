@@ -22,7 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
@@ -51,143 +51,8 @@
  *
  * the module is also handed to spirv-val by the test target.
  * */
-static const char* const S_SRC_SUBGRP[] = {
-"typedef unsigned int u32;\n",
-"typedef int i32;\n",
-"typedef float f32;\n",
-"typedef _Bool b32;\n",
-"typedef u32 __attribute__((ext_vector_type(4))) u32x4;\n",
-
-/** ---- vote and elect ---- */
-"b32 aclspv_subgrp_elect(u32 e);\n",
-"b32 aclspv_subgrp_all(u32 e, b32 p);\n",
-"b32 aclspv_subgrp_any(u32 e, b32 p);\n",
-"b32 aclspv_subgrp_all_equal(u32 e, u32 v);\n",
-
-/** ---- ballot ---- */
-"u32x4 aclspv_subgrp_ballot(u32 e, b32 p);\n",
-"b32 aclspv_subgrp_inverse_ballot(u32 e, u32x4 m);\n",
-"b32 aclspv_subgrp_ballot_bit_extract(u32 e, u32x4 m, u32 i);\n",
-"u32 aclspv_subgrp_ballot_bit_count(u32 e, u32 op, u32x4 m);\n",
-"u32 aclspv_subgrp_ballot_find_lsb(u32 e, u32x4 m);\n",
-"u32 aclspv_subgrp_ballot_find_msb(u32 e, u32x4 m);\n",
-
-/** ---- broadcast and shuffle ---- */
-"u32 aclspv_subgrp_broadcast(u32 e, u32 v, u32 i);\n",
-"u32 aclspv_subgrp_broadcast_first(u32 e, u32 v);\n",
-"u32 aclspv_subgrp_shuffle(u32 e, u32 v, u32 i);\n",
-"u32 aclspv_subgrp_shuffle_xor(u32 e, u32 v, u32 m);\n",
-"u32 aclspv_subgrp_shuffle_up(u32 e, u32 v, u32 d);\n",
-"u32 aclspv_subgrp_shuffle_down(u32 e, u32 v, u32 d);\n",
-
-/** ---- arithmetic, bitwise and logical ---- */
-"u32 aclspv_subgrp_iadd(u32 e, u32 op, u32 v);\n",
-"f32 aclspv_subgrp_fadd(u32 e, u32 op, f32 v);\n",
-"u32 aclspv_subgrp_imul(u32 e, u32 op, u32 v);\n",
-"f32 aclspv_subgrp_fmul(u32 e, u32 op, f32 v);\n",
-"i32 aclspv_subgrp_smin(u32 e, u32 op, i32 v);\n",
-"u32 aclspv_subgrp_umin(u32 e, u32 op, u32 v);\n",
-"f32 aclspv_subgrp_fmin(u32 e, u32 op, f32 v);\n",
-"i32 aclspv_subgrp_smax(u32 e, u32 op, i32 v);\n",
-"u32 aclspv_subgrp_umax(u32 e, u32 op, u32 v);\n",
-"f32 aclspv_subgrp_fmax(u32 e, u32 op, f32 v);\n",
-"u32 aclspv_subgrp_bitwise_and(u32 e, u32 op, u32 v);\n",
-"u32 aclspv_subgrp_bitwise_or(u32 e, u32 op, u32 v);\n",
-"u32 aclspv_subgrp_bitwise_xor(u32 e, u32 op, u32 v);\n",
-"b32 aclspv_subgrp_logical_and(u32 e, u32 op, b32 v);\n",
-"b32 aclspv_subgrp_logical_or(u32 e, u32 op, b32 v);\n",
-"b32 aclspv_subgrp_logical_xor(u32 e, u32 op, b32 v);\n",
-
-/** ---- quad ---- */
-"u32 aclspv_subgrp_quad_broadcast(u32 e, u32 v, u32 i);\n",
-"u32 aclspv_subgrp_quad_swap(u32 e, u32 v, u32 d);\n",
-"b32 aclspv_subgrp_quad_all(b32 p);\n",
-"b32 aclspv_subgrp_quad_any(b32 p);\n",
-
-/** ---- KHR / EXT ---- */
-"u32 aclspv_subgrp_rotate(u32 e, u32 v, u32 d);\n",
-"u32 aclspv_subgrp_rotate_cl(u32 e, u32 v, u32 d, u32 n);\n",
-"u32 aclspv_subgrp_partition(u32 v);\n",
-
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"void t_subgrp(\n",
-"    __attribute__((annotate(\"aclspv_storage_class(4)\"))) u32* w\n",
-") {\n",
-"    u32 v = *w;\n",
-"    b32 p = v != 0;\n",
-"    u32x4 m = aclspv_subgrp_ballot(3, p);\n",
-"    u32 acc = 0;\n",
-"    acc += (u32)aclspv_subgrp_elect(3);\n",
-"    acc += (u32)aclspv_subgrp_all(3, p);\n",
-"    acc += (u32)aclspv_subgrp_any(3, p);\n",
-"    acc += (u32)aclspv_subgrp_all_equal(3, v);\n",
-"    acc += (u32)aclspv_subgrp_inverse_ballot(3, m);\n",
-"    acc += (u32)aclspv_subgrp_ballot_bit_extract(3, m, v);\n",
-"    acc += aclspv_subgrp_ballot_bit_count(3, 0, m);\n",
-"    acc += aclspv_subgrp_ballot_find_lsb(3, m);\n",
-"    acc += aclspv_subgrp_ballot_find_msb(3, m);\n",
-"    acc += aclspv_subgrp_broadcast(3, v, 0);\n",
-"    acc += aclspv_subgrp_broadcast_first(3, v);\n",
-"    acc += aclspv_subgrp_shuffle(3, v, 0);\n",
-"    acc += aclspv_subgrp_shuffle_xor(3, v, 1);\n",
-"    acc += aclspv_subgrp_shuffle_up(3, v, 1);\n",
-"    acc += aclspv_subgrp_shuffle_down(3, v, 1);\n",
-"    acc += aclspv_subgrp_iadd(3, 0, v);\n",
-"    acc += (u32)aclspv_subgrp_fadd(3, 0, (f32)v);\n",
-"    acc += aclspv_subgrp_imul(3, 0, v);\n",
-"    acc += (u32)aclspv_subgrp_fmul(3, 0, (f32)v);\n",
-"    acc += (u32)aclspv_subgrp_smin(3, 0, (i32)v);\n",
-"    acc += aclspv_subgrp_umin(3, 0, v);\n",
-"    acc += (u32)aclspv_subgrp_fmin(3, 0, (f32)v);\n",
-"    acc += (u32)aclspv_subgrp_smax(3, 0, (i32)v);\n",
-"    acc += aclspv_subgrp_umax(3, 0, v);\n",
-"    acc += (u32)aclspv_subgrp_fmax(3, 0, (f32)v);\n",
-"    acc += aclspv_subgrp_bitwise_and(3, 0, v);\n",
-"    acc += aclspv_subgrp_bitwise_or(3, 0, v);\n",
-"    acc += aclspv_subgrp_bitwise_xor(3, 0, v);\n",
-"    acc += (u32)aclspv_subgrp_logical_and(3, 0, p);\n",
-"    acc += (u32)aclspv_subgrp_logical_or(3, 0, p);\n",
-"    acc += (u32)aclspv_subgrp_logical_xor(3, 0, p);\n",
-"    acc += aclspv_subgrp_quad_broadcast(3, v, 0);\n",
-"    acc += aclspv_subgrp_quad_swap(3, v, 0);\n",
-"    acc += (u32)aclspv_subgrp_quad_all(p);\n",
-"    acc += (u32)aclspv_subgrp_quad_any(p);\n",
-"    acc += aclspv_subgrp_rotate(3, v, 1);\n",
-"    acc += aclspv_subgrp_rotate_cl(3, v, 1, 2);\n",
-"    acc += aclspv_subgrp_partition(v);\n",
-"    *w = acc + m[0] + m[1] + m[2] + m[3];\n",
-"}\n"
-};
 
 /** join the source lines into one buffer. */
-static char* s_join(
-		const char* const*	rd_part,
-		size_t			c_part
-		) {
-	size_t	total = 0;
-	size_t	off = 0;
-	size_t	i;
-	char*	buf;
-
-	for(i = 0; i < c_part; ++i)
-		total += strlen(rd_part[i]);
-
-	buf = (char*)malloc(total + 1);
-	if(!buf)
-		return 0;
-
-	for(i = 0; i < c_part; ++i) {
-		const size_t n = strlen(rd_part[i]);
-
-		memcpy(&buf[off], rd_part[i], n);
-		off += n;
-	}
-
-	buf[off] = '\0';
-	return buf;
-}
-
 /** true when the module declares `c_cap`. */
 static int s_has_capability(
 		const aclspv::wrd_t*	rd,
@@ -294,9 +159,7 @@ static unsigned s_first_wc(
 int main(void);
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
-	char*			src;
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/group-subgroup.c", "-I", __ACLSPV_RSC_DIR "/inc"};
 	aclspv_compile_t	RET;
 	aclspv::wrd_t*		spirv0 = 0;
 	aclspv_wrdcount_t	count = 0;
@@ -356,30 +219,12 @@ int main(void) {
 		{ SpvOpGroupNonUniformPartitionEXT, 4 }
 	};
 
-	acltestcfg();
-
-	src = s_join(S_SRC_SUBGRP,
-			sizeof(S_SRC_SUBGRP) / sizeof(S_SRC_SUBGRP[0]));
-	if(!src) {
-		fputs("[subgrp] cannot join the source\n", stderr);
-		return EXIT_FAILURE;
-	}
-
-	files[0].Contents	= src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
 	{
 		aclspv::ctx CTX(aclspv::usrcfg_t()
 				.flag0(ACLSPV_CTX_FLAG0_SYMBOL)
 				.spirv_ver(1, 3));
 
-		RET = CTX.build3(files, 2, ARG, 1, 0);
-		free(src);
+		RET = CTX.build3(NULL, 0, ARG, 3, 0);
 
 		printf("aclspv_compile: %d\n", (int)RET);
 

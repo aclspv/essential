@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 
 /** indexing an ENTRY POINT's buffer argument.
  *
@@ -36,48 +36,12 @@
  * `p[1]` is pointer arithmetic and stays refused (see the module written
  * here, and the restriction list in the language document).
  * */
-static const char* const s_head[] = {
-"typedef float f4 __attribute__((ext_vector_type(4)));\n",
-};
 
 /** the entry point's OWN arguments: the block descent is part of the chain,
  * so indexing them works — constant and runtime indices alike. */
-static const char* const K_BLOCK[] = {
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
-"void t(\n",
-"    __attribute__((annotate(\"aclspv_storage_class(12)\"))) f4* in,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(12)\"))) f4* out\n",
-") {\n",
-"    int k;\n",
-"    f4 a;\n",
-"    a = in[0];\n",
-"    *out = a;\n",
-"    a = in[1];\n",
-"    *out = a;\n",
-"    for(k = 0; k < 2; ++k) {\n",
-"        a = in[k];\n",
-"        *out = a;\n",
-"    }\n",
-"}\n",
-};
 
 /** a plain FUNCTION parameter: there `p` IS the element, so `p[1]` is
  * pointer arithmetic, and a LOGICAL pointer has no size to step by. */
-static const char* const K_PLAIN[] = {
-"f4 only(f4* p __attribute__((annotate(\"aclspv_storage_class(12)\")))) {\n",
-"    return p[1];\n",
-"}\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
-"void t(\n",
-"    __attribute__((annotate(\"aclspv_storage_class(12)\"))) f4* in,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(12)\"))) f4* out\n",
-") {\n",
-"    *out = only(in);\n",
-"}\n",
-};
-static char s_src[2048];
 
 /** the number of instructions with opcode `c_op`. */
 static unsigned s_count_op(const aclspv_wrd_t* rd, aclspv_wrdcount_t c, unsigned c_op) {
@@ -103,34 +67,21 @@ static unsigned s_count_op(const aclspv_wrd_t* rd, aclspv_wrdcount_t c, unsigned
 /** compile `s_head + c_kernel`, writing the module to `c_out` when one is
  * named, and count the `OpAccessChain` steps in it. */
 static aclspv_compile_t s_build(
-		const char* const*		c_kernel,
-		const unsigned			c_n,
+		const char* c_path,
 		const char* const		c_out,
 		unsigned* ae2f_restrict	r_chain,
 		aclspv_wrdcount_t* ae2f_restrict	r_count
 		) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
 	aclspv_compile_t	RET;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
-	unsigned		i;
+	const char*		ARG[3];
 
-	acltestcfg();
-	acltest_concat(s_src, s_head, (unsigned)(sizeof(s_head) / sizeof(s_head[0])));
-
-	for(i = 0; i < c_n; ++i)
-		strcat(s_src, c_kernel[i]);
-
-	files[0].Contents	= s_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
+	ARG[0] = c_path;
+	ARG[1] = "-I";
+	ARG[2] = __ACLSPV_RSC_DIR "/inc";
 
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0		= ACLSPV_CTX_FLAG0_SYMBOL
@@ -143,7 +94,7 @@ static aclspv_compile_t s_build(
 		return ACLSPV_COMPILE_PRM_INVAL_NIL;
 	}
 
-	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
 
 	if(!CTX.m_err) {
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);
@@ -185,7 +136,7 @@ int main(void) {
 
 	/** a plain FUNCTION parameter: `p` IS the element, so `p[1]` is pointer
 	 * arithmetic, which a LOGICAL pointer has no size for. */
-	RET = s_build(K_PLAIN, (unsigned)(sizeof(K_PLAIN) / sizeof(K_PLAIN[0]))
+	RET = s_build(__ACLSPV_RSC_DIR "/test/compile/ptr-block-plain.c"
 			, 0, &chain, &count);
 	printf("aclspv_compile plain pointer step: %d\n", (int)RET);
 
@@ -196,7 +147,7 @@ int main(void) {
 	}
 
 	/** the entry point's own argument: the block descent is in the chain. */
-	RET = s_build(K_BLOCK, (unsigned)(sizeof(K_BLOCK) / sizeof(K_BLOCK[0]))
+	RET = s_build(__ACLSPV_RSC_DIR "/test/compile/ptr-block.c"
 			, ACLTEST_OUT, &chain, &count);
 	printf("aclspv_compile block index: %d\n", (int)RET);
 	printf("output spirv: %u words\n", (unsigned)count);

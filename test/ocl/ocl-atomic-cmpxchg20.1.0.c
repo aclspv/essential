@@ -21,26 +21,13 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/spirv.h>
 
 /** OpenCL 1.2 compare-exchange uses Device scope and Relaxed semantics. */
-static const char* const s_lines[] = {
-"#define AC(a) __attribute__((annotate(a)))\n",
-"typedef unsigned int u32;\n",
-"u32 aclspv_atom_compare_exchange(u32*, u32, u32, u32, u32, u32) __attribute__((overloadable));\n",
-"AC(\"aclspv_execmodel(6)\")\n",
-"AC(\"aclspv_wrkgroup_size(1,1,1)\")\n",
-"void k(AC(\"aclspv_storage_class(5)\") u32 *g, AC(\"aclspv_storage_class(4)\") u32 *l) {\n",
-"    *g = aclspv_atom_compare_exchange(g, 2, 264, 258, *g, 1);\n",
-"    *l = aclspv_atom_compare_exchange(l, 2, 264, 258, 1, 0);\n",
-"}\n",
-};
-static char s_src[2048];
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/ocl/ocl-atomic-cmpxchg20.1.0.c", ACLTEST_DEV_INC};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
 	aclspv_wrd_t*		spirv = 0;
@@ -48,17 +35,6 @@ int main(void) {
 	aclspv_compile_t	RET;
 	unsigned		c_add;
 	acltest_spirv_stats	stats;
-
-	acltestcfg();
-	acltest_concat(s_src, s_lines, (unsigned)(sizeof(s_lines) / sizeof(s_lines[0])));
-
-	files[0].Contents	= s_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
 
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0 = ACLSPV_CTX_FLAG0_SYMBOL;
@@ -71,7 +47,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
 
 	if(!CTX.m_err)
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);

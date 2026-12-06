@@ -152,7 +152,6 @@ int main(void) {
 	struct s_counts		c_build;
 	int			rc = EXIT_FAILURE;
 
-	acltestcfg();
 	acltest_concat(s_src, s_src_lines,
 			(unsigned)(sizeof(s_src_lines) / sizeof(s_src_lines[0])));
 	memset(&cfg, 0, sizeof(cfg));

@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 
 /** a POINTER-typed local variable: `i32* q; q = &a[1];`.
  *
@@ -36,23 +36,6 @@
  * reads that VALUE, so no storage is involved and the step is an
  * `OpPtrAccessChain` like any other.
  * */
-static const char* const s_head[] = {
-"typedef int i32;\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
-"void t(__attribute__((annotate(\"aclspv_storage_class(12)\"))) i32* io) {\n",
-"    i32 a[4];\n",
-"    i32* q;\n",
-"    int i;\n",
-"    i = io[0];\n",
-"    a[0] = 1; a[1] = 2; a[2] = 3;\n",
-"    q = &a[1];\n",
-"    io[1] = q[0];\n",
-"    q[0] = 9;\n",
-"    io[2] = q[0];\n",
-"    io[3] = a[1];\n",
-};
-static char s_src[4096];
 
 /** the number of `OpVariable`s whose type points at a POINTER: the module must
  * not carry one. */
@@ -97,34 +80,21 @@ static int s_ptr_var_count(const aclspv_wrd_t* rd, aclspv_wrdcount_t c) {
 
 static aclspv_compile_t s_build(
 		const aclspv_wrd_t	c_mdl_addr,
-		const char* const*	c_kernel,
-		const unsigned		c_n,
+		const char* const	c_path,
 		const char* const	c_out,
 		int* ae2f_restrict	r_ptr_var,
 		aclspv_wrdcount_t* ae2f_restrict	r_count
 		) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[3];
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
 	aclspv_compile_t	RET;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
-	unsigned		i;
 
-	acltestcfg();
-	acltest_concat(s_src, s_head, (unsigned)(sizeof(s_head) / sizeof(s_head[0])));
-
-	for(i = 0; i < c_n; ++i)
-		strcat(s_src, c_kernel[i]);
-
-	files[0].Contents	= s_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
+	ARG[0] = c_path;
+	ARG[1] = "-I";
+	ARG[2] = __ACLSPV_RSC_DIR "/inc";
 
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0		= ACLSPV_CTX_FLAG0_SYMBOL
@@ -140,7 +110,7 @@ static aclspv_compile_t s_build(
 		return ACLSPV_COMPILE_PRM_INVAL_NIL;
 	}
 
-	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
 
 	if(!CTX.m_err) {
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);
@@ -182,10 +152,8 @@ int main(void) {
 
 	/** LOGICAL: `q = &a[1]` and `q[0]`, read and written. */
 	{
-		static const char* const K_END[] = { "}\n", "" };
-
-		RET = s_build((aclspv_wrd_t)SpvAddressingModelLogical, K_END
-				, (unsigned)(sizeof(K_END) / sizeof(K_END[0]))
+		RET = s_build((aclspv_wrd_t)SpvAddressingModelLogical
+				, __ACLSPV_RSC_DIR "/test/compile/ptr-var.c"
 				, ACLTEST_OUT, &ptr_var, &count);
 		printf("aclspv_compile logical: %d\n", (int)RET);
 		printf("output spirv: %u words\n", (unsigned)count);

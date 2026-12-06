@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/spirv.h>
 
 /**
@@ -42,49 +42,8 @@
  * the caller's back. the module is also handed to spirv-val by the test target,
  * which settles that the NV spelling really does describe this instruction.
  * */
-static const char* const S_SRC_PARTITION_NV[] = {
-"typedef unsigned int u32;\n",
-
-/** the declaration is the USER's: a lowered name is never defined. */
-"u32 aclspv_subgrp_partition(u32 v);\n",
-
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"void t_partition(\n",
-"    __attribute__((annotate(\"aclspv_storage_class(4)\"))) u32* w\n",
-") {\n",
-"    *w = aclspv_subgrp_partition(*w);\n",
-"}\n"
-};
 
 /** join the source lines into one buffer. */
-static char* s_join(
-		const char* const*	rd_part,
-		size_t			c_part
-		) {
-	size_t	total = 0;
-	size_t	off = 0;
-	size_t	i;
-	char*	buf;
-
-	for(i = 0; i < c_part; ++i)
-		total += strlen(rd_part[i]);
-
-	buf = (char*)malloc(total + 1);
-	if(!buf)
-		return 0;
-
-	for(i = 0; i < c_part; ++i) {
-		const size_t n = strlen(rd_part[i]);
-
-		memcpy(&buf[off], rd_part[i], n);
-		off += n;
-	}
-
-	buf[off] = '\0';
-	return buf;
-}
-
 /** true when the module declares `c_cap`. */
 static int s_has_capability(
 		const aclspv_wrd_t*	rd,
@@ -146,9 +105,7 @@ static int s_ext(
 int main(void);
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
-	char*			src;
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/comp-nv/group-partition-nv.1.3.c", ACLTEST_DEV_INC};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
 	aclspv_wrd_t*		spirv = 0;
@@ -161,23 +118,6 @@ int main(void) {
 	static const char* const NV_EXT
 		= "SPV_NV_shader_subgroup_partitioned";
 
-	acltestcfg();
-
-	src = s_join(S_SRC_PARTITION_NV,
-			sizeof(S_SRC_PARTITION_NV) / sizeof(S_SRC_PARTITION_NV[0]));
-	if(!src) {
-		fputs("[partition-nv] cannot join the source\n", stderr);
-		return EXIT_FAILURE;
-	}
-
-	files[0].Contents	= src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0		= (ACLSPV_CTX_FLAG0_SYMBOL | ACLSPV_CTX_FLAG0_VENDOR_NV)
 		| ACLSPV_CTX_FLAG0_EXPLICIT_EXTENSION;
@@ -185,7 +125,6 @@ int main(void) {
 
 	if(aclspv_init_ctx(&CTX, &usrcfg)) {
 		fputs("[partition-nv] init failed\n", stderr);
-		free(src);
 		return EXIT_FAILURE;
 	}
 
@@ -193,12 +132,10 @@ int main(void) {
 	if(!aclspv_add_extension_from_ctx(&CTX, NV_EXT)) {
 		fputs("[partition-nv] cannot declare the extension\n", stderr);
 		aclspv_fini_ctx(&CTX);
-		free(src);
 		return EXIT_FAILURE;
 	}
 
-	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
-	free(src);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
 
 	if(!CTX.m_err) {
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);

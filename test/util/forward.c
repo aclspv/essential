@@ -108,14 +108,11 @@ static int s_parse(
 	files[0].Filename	= "main.c";
 	files[0].Length		= (unsigned long)strlen(s_src);
 
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
 
 	if(clang_parseTranslationUnit2(
 				h_idx, "main.c"
 				, 0, 0
-				, files, 2
+				, files, 1
 				, CXTranslationUnit_None, wr_tu) != CXError_Success
 			|| !*wr_tu) {
 		fputs("[forward] parse failed\n", stderr);
@@ -303,7 +300,6 @@ LBL_IDX:
 }
 
 int main(void) {
-	acltestcfg();
 
 	if(s_forward())
 		return EXIT_FAILURE;

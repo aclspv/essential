@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/spirv.h>
 
 /** the image types and their entry-point surface:
@@ -34,26 +34,6 @@
  * a fixed array of handles is a descriptor array. the carrier structs never
  * become OpTypeStruct, and a descriptor array never carries ArrayStride.
  * */
-static const char* const s_lines[] = {
-"typedef unsigned int u32;\n",
-"typedef float f32;\n",
-"typedef __attribute__((annotate(\"aclspv_img(1, 0, 0, 0, 1, 0, -1)\")))\n",
-"struct { f32 m_sampled[1][1]; } aclspv_img2d;\n",
-"typedef __attribute__((annotate(\"aclspv_sampler\")))\n",
-"void* aclspv_sampler;\n",
-"typedef __attribute__((annotate(\"aclspv_sampled_img\")))\n",
-"struct { aclspv_img2d m_img; } aclspv_sampled_img2d;\n",
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"void main_img(\n",
-"    __attribute__((annotate(\"aclspv_storage_class(0)\"))) aclspv_img2d tex,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(0)\"))) aclspv_sampler smp,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(0)\"))) aclspv_sampled_img2d comb,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(0)\"))) aclspv_img2d texs[4]\n",
-") {\n",
-"}\n",
-};
-static char s_src[4096];
 
 /** number of OpDecorate instructions carrying `c_decor`. */
 static unsigned s_count_decor(
@@ -82,25 +62,13 @@ static unsigned s_count_decor(
 }
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/img-type.1.0.c", ACLTEST_DEV_INC};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	acltest_spirv_stats	stats;
 	aclspv_compile_t	RET;
-
-	acltestcfg();
-	acltest_concat(s_src, s_lines, (unsigned)(sizeof(s_lines) / sizeof(s_lines[0])));
-
-	files[0].Contents	= s_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
 
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0 = ACLSPV_CTX_FLAG0_SYMBOL;
@@ -111,7 +79,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
 
 	if(!CTX.m_err)
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);

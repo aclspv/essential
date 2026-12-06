@@ -50,13 +50,11 @@ int main(void) {
 	aclspv_compile_t R;
 	FILE* fp;
 
-	acltestcfg();
 	acltest_concat(s_src, L, (unsigned)(sizeof(L)/sizeof(L[0])));
 
 	f[0].Contents = s_src; f[0].Filename = "main.c"; f[0].Length = (unsigned long)strlen(s_src);
-	f[1].Contents = s_oclbase; f[1].Filename = "opencl-c-base.h"; f[1].Length = sizeof(s_oclbase)-1;
 
-	R = dbg_aclspv_compile(f, 2, A, 1, &n, &spv, 0, ACLSPV_CTX_FLAG0_SYMBOL);
+	R = dbg_aclspv_compile(f, 1, A, 1, &n, &spv, 0, ACLSPV_CTX_FLAG0_SYMBOL);
 	printf("ret=%d n=%u\n", (int)R, (unsigned)n);
 	if(!R && spv) {
 		fp = fopen("/tmp/opencode/fwdaddr.spv", "wb");

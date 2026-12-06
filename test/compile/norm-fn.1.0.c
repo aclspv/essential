@@ -20,7 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
@@ -32,22 +32,11 @@
  * produce OpFunction + OpFunctionParameter + OpReturnValue for them, and the
  * module must still validate next to the entry point.
  * */
-static const char s_src_norm_fn[] =
-"typedef int i32;\n"
-"int add3(i32 a, i32 b, i32 c) { return a + b + c; }\n"
-"int pick(i32 x) {\n"
-"    if (x) { return 1; }\n"
-"    return 0;\n"
-"}\n"
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n"
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n"
-"void t_norm(void) { }\n";
 
 int main(void);
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/norm-fn.1.0.c"};
 	aclspv_compile_t	RET;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
@@ -56,22 +45,7 @@ int main(void) {
 	unsigned		c_arg;
 	unsigned		c_retval;
 
-	acltestcfg();
-
-	files[0].Contents	= s_src_norm_fn;
-	files[0].Filename	= "main.c";
-	files[0].Length		= sizeof(s_src_norm_fn) - 1;
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
-	RET = dbg_aclspv_compile(
-			files
-			, 2
-			, ARG
-			, 1
-			, &count
+	RET = dbg_aclspv_compile_src(ARG[0], &count
 			, &spirv
 			, 0
 			, 0

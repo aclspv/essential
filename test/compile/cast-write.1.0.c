@@ -20,7 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
@@ -30,51 +30,17 @@
  *   p->c = r;   (memberwrite, pointer/view lane)
  *   s.c  = r;   (memberwrite, composite-insert lane)
  * */
-static const char s_src_cast_write[] =
-"typedef int i32;\n"
-"struct S { i32 c; };\n"
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n"
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n"
-"void t_cast_write(\n"
-"    __attribute__((annotate(\"aclspv_storage_class(1)\"))) i32* in,\n"
-"    __attribute__((annotate(\"aclspv_storage_class(12)\"))) struct S* p,\n"
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) i32* out\n"
-") {\n"
-"    _Bool r = *in != 0;\n"
-"    i32 a[2];\n"
-"    a[0] = r;\n"
-"    p->c = r;\n"
-"    struct S s;\n"
-"    s.c = r;\n"
-"    *out = a[0] + p->c + s.c;\n"
-"}\n";
 
 int main(void);
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/cast-write.1.0.c"};
 	aclspv_compile_t	RET;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	acltest_spirv_stats	stats;
 
-	acltestcfg();
-
-	files[0].Contents	= s_src_cast_write;
-	files[0].Filename	= "main.c";
-	files[0].Length		= sizeof(s_src_cast_write) - 1;
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
-	RET = dbg_aclspv_compile(
-			files
-			, 2
-			, ARG
-			, 1
-			, &count
+	RET = dbg_aclspv_compile_src(ARG[0], &count
 			, &spirv
 			, 0 
 			, ACLSPV_CTX_FLAG0_SYMBOL

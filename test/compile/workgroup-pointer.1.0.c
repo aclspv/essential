@@ -20,7 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
@@ -53,14 +53,6 @@
  * unsigned; the spirv-val fixture attached to this target validates the
  * written file as well.
  * */
-static const char s_src_wgptr[] =
-"typedef unsigned int u32;\n"
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n"
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n"
-"void t_wg(u32* w __attribute__((annotate(\"aclspv_storage_class(4)\")))) {\n"
-"    *w = 7;\n"
-"    *w = *w + 1;\n"
-"}\n";
 
 /** the opcode that defines `c_id`, or (unsigned)-1 when nothing does.
  *
@@ -214,8 +206,7 @@ static aclspv_wrd_t s_first_store_obj(
 int main(void);
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/workgroup-pointer.1.0.c"};
 	aclspv_compile_t	RET;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
@@ -230,22 +221,7 @@ int main(void) {
 	aclspv_wrd_t		id_u7;
 	aclspv_wrd_t		id_obj;
 
-	acltestcfg();
-
-	files[0].Contents	= s_src_wgptr;
-	files[0].Filename	= "main.c";
-	files[0].Length		= sizeof(s_src_wgptr) - 1;
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
-	RET = dbg_aclspv_compile(
-			files
-			, 2
-			, ARG
-			, 1
-			, &count
+	RET = dbg_aclspv_compile_src(ARG[0], &count
 			, &spirv
 			, 0
 			, 0

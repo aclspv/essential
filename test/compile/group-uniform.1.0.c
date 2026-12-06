@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
@@ -49,29 +49,6 @@
  *
  * the module is also handed to spirv-val by the test target.
  * */
-static const char* const S_SRC_GRP_UNIFORM[] = {
-"typedef unsigned int u32;\n",
-"typedef int i32;\n",
-"typedef float f32;\n",
-"typedef _Bool b32;\n",
-
-/** the declarations are the USER's: a lowered name is never defined. */
-"b32 aclspv_grp_all(u32 e, b32 p);\n",
-"b32 aclspv_grp_any(u32 e, b32 p);\n",
-"u32 aclspv_grp_broadcast(u32 e, u32 v, u32 l);\n",
-
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"void t_grp_uniform(\n",
-"    __attribute__((annotate(\"aclspv_storage_class(4)\"))) u32* w\n",
-") {\n",
-"    u32 v = *w;\n",
-"    b32 a = aclspv_grp_all(2, v != 0);\n",
-"    b32 b = aclspv_grp_any(2, v == 0);\n",
-"    u32 c = aclspv_grp_broadcast(2, v, 0);\n",
-"    *w = c + (u32)a + (u32)b;\n",
-"}\n"
-};
 
 /** the words of the first instruction with opcode `c_op`, or -1 when there is
  * none or its word count is not `c_wr`. */
@@ -176,39 +153,10 @@ static int s_has_capability(
  *
  * strict c90 only guarantees 509 characters per string literal, so the shader
  * is assembled from an array of shorter lines at run time. */
-static char* s_join(
-		const char* const*	rd_part,
-		size_t			c_part
-		) {
-	size_t	total = 0;
-	size_t	off = 0;
-	size_t	i;
-	char*	buf;
-
-	for(i = 0; i < c_part; ++i)
-		total += strlen(rd_part[i]);
-
-	buf = (char*)malloc(total + 1);
-	if(!buf)
-		return 0;
-
-	for(i = 0; i < c_part; ++i) {
-		const size_t n = strlen(rd_part[i]);
-
-		memcpy(&buf[off], rd_part[i], n);
-		off += n;
-	}
-
-	buf[off] = '\0';
-	return buf;
-}
-
 int main(void);
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
-	char*			src;
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/group-uniform.1.0.c"};
 	aclspv_compile_t	RET;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
@@ -222,35 +170,11 @@ int main(void) {
 		SpvOpGroupAll, SpvOpGroupAny, SpvOpGroupBroadcast
 	};
 
-	acltestcfg();
-
-	src = s_join(S_SRC_GRP_UNIFORM,
-			sizeof(S_SRC_GRP_UNIFORM) / sizeof(S_SRC_GRP_UNIFORM[0]));
-	if(!src) {
-		fputs("[grp] cannot join the source\n", stderr);
-		return EXIT_FAILURE;
-	}
-
-	files[0].Contents	= src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
-	RET = dbg_aclspv_compile(
-			files
-			, 2
-			, ARG
-			, 1
-			, &count
+	RET = dbg_aclspv_compile_src(ARG[0], &count
 			, &spirv
 			, 0
 			, 0
 			);
-
-	free(src);
 
 	printf("aclspv_compile: %d\n", (int)RET);
 	printf("output spirv: %p, %u\n", (void*)spirv, count);

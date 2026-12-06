@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
@@ -33,23 +33,8 @@
  * vertexPipelineStoresAndAtomics. in_b is not: it stays writable. exactly
  * one NonWritable decoration is emitted.
  * */
-static const char* const s_src_lines[] = {
-	"typedef int i32;\n",
-	"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-	"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
-	"void t_nw(\n",
-	"    __attribute__((annotate(\"aclspv_storage_class(12)\")))\n",
-	"    const i32 in_a[],\n",
-	"    __attribute__((annotate(\"aclspv_storage_class(12)\")))\n",
-	"    i32 in_b[],\n",
-	"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) i32* out\n",
-	") {\n",
-	"    *out = in_a[0] + in_b[0];\n",
-	"}\n",
-};
 
 /** C90 caps a concatenated string literal at 509 characters. */
-static char s_src[1024];
 
 static unsigned s_count_nonwritable(
 		const aclspv_wrd_t*	rd,
@@ -77,32 +62,14 @@ static unsigned s_count_nonwritable(
 }
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/nonwritable.1.0.c"};
 	aclspv_compile_t	RET;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	acltest_spirv_stats	stats;
 	unsigned		num_nw;
 
-	acltestcfg();
-	acltest_concat(s_src, s_src_lines,
-			(unsigned)(sizeof(s_src_lines) / sizeof(s_src_lines[0])));
-
-	files[0].Contents	= s_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
-	RET = dbg_aclspv_compile(
-			files
-			, 2
-			, ARG
-			, 1
-			, &count
+	RET = dbg_aclspv_compile_src(ARG[0], &count
 			, &spirv
 			, 0
 			, ACLSPV_CTX_FLAG0_SYMBOL

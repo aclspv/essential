@@ -475,7 +475,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build1(
 
 ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build2(
 		h_aclspv_ctx_t	h_ctx,
-		struct CXUnsavedFile* ae2f_restrict const 	rdwr_unsaved,
+		struct CXUnsavedFile* ae2f_restrict const 	rdwr_unsaved_opt,
 		const unsigned					c_unsaved_count,
 		const char* ae2f_restrict const * ae2f_restrict const	rd_argv_opt,
 		const int						c_argc,
@@ -486,7 +486,8 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build2(
 
 	ae2f_ifezerr(h_ctx)		return ACLSPV_COMPILE_PRM_INVAL_NIL;
 	ae2f_ifezerr(h_cxidx)		return ACLSPV_COMPILE_ERR_CXIDX;
-	ae2f_ifezerr(rdwr_unsaved)	return ACLSPV_COMPILE_PRM_INVAL_NIL;
+	ae2f_ifnezerr_strict(!rdwr_unsaved_opt && c_unsaved_count)
+		return ACLSPV_COMPILE_PRM_INVAL_NIL;
 
 	if(s_validate_model(h_ctx)) return h_ctx->m_err;
 	aclctx_err_check(h_ctx)	return h_ctx->m_err;
@@ -502,7 +503,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build2(
 				h_cxidx, 0
 				, (const char**)rd_argv_opt
 				, c_argc
-				, rdwr_unsaved, c_unsaved_count
+				, rdwr_unsaved_opt, c_unsaved_count
 				, CXTranslationUnit_None, &CXTU
 				);
 
@@ -525,14 +526,13 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build2(
 
 ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build3(
 		h_aclspv_ctx_t	h_ctx,
-		struct CXUnsavedFile* ae2f_restrict const 	rdwr_unsaved,
+		struct CXUnsavedFile* ae2f_restrict const 	rdwr_unsaved_opt,
 		const unsigned					c_unsaved_count,
 		const char* ae2f_restrict const * ae2f_restrict const	rd_argv_opt,
 		const int						c_argc,
 		enum CXErrorCode* ae2f_restrict				rwr_cxerr_opt
 		) {
 	ae2f_ifezerr(h_ctx)		return ACLSPV_COMPILE_PRM_INVAL_NIL;
-	ae2f_ifezerr(rdwr_unsaved)	return ACLSPV_COMPILE_PRM_INVAL_NIL;
 	if(s_validate_model(h_ctx)) return h_ctx->m_err;
 
 	{
@@ -542,7 +542,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build3(
 			_aclctx_err(h_ctx, ACLSPV_COMPILE_ERR_CXIDX);
 			return h_ctx->m_err;
 		}
-		_aclctx_err(h_ctx, aclspv_ctx_build2(h_ctx, rdwr_unsaved, c_unsaved_count, rd_argv_opt, c_argc, rwr_cxerr_opt, CXIDX));
+		_aclctx_err(h_ctx, aclspv_ctx_build2(h_ctx, rdwr_unsaved_opt, c_unsaved_count, rd_argv_opt, c_argc, rwr_cxerr_opt, CXIDX));
 		clang_disposeIndex(CXIDX);
 	}
 

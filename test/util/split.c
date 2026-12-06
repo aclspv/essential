@@ -125,7 +125,6 @@ int main(void) {
 	int			c_linkcap;
 	acltest_spirv_stats	stats;
 
-	acltestcfg();
 	acltest_concat(s_src, s_src_lines,
 			(unsigned)(sizeof(s_src_lines) / sizeof(s_src_lines[0])));
 

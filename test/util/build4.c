@@ -758,7 +758,6 @@ LBL_DONE:
 }
 
 int main(void) {
-	acltestcfg();
 	acltest_concat(s_src, s_src_lines,
 			(unsigned)(sizeof(s_src_lines) / sizeof(s_src_lines[0])));
 	acltest_concat(s_entp, s_entp_lines,

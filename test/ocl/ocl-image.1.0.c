@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 
 /** an OpenCL image type is not the Vulkan one.
  *
@@ -29,23 +29,6 @@
  * Unknown, and requires an access qualifier.  The image is a Kernel argument
  * by value, not a descriptor binding.
  * */
-static const char* const s_lines[] = {
-"#define AC(a) __attribute__((annotate(a)))\n",
-"typedef unsigned int u32;\n",
-"typedef float f32;\n",
-"typedef AC(\"aclspv_img(1, 0, 0, 0, 0, 0, 0)\")\n",
-"struct { f32 m_sampled[1][1]; } aclspv_img2d;\n",
-"typedef AC(\"aclspv_sampler\") void* aclspv_sampler_t;\n",
-"u32 aclspv_img_query_format(aclspv_img2d);\n",
-"u32 aclspv_img_query_order(aclspv_img2d);\n",
-"AC(\"aclspv_execmodel(6)\")\n",
-"AC(\"aclspv_wrkgroup_size(1,1,1)\")\n",
-"void k(aclspv_img2d img, aclspv_sampler_t smp,\n",
-"    AC(\"aclspv_storage_class(5)\") u32 *out) {\n",
-"    out[0] = aclspv_img_query_format(img) + aclspv_img_query_order(img);\n",
-"}\n",
-};
-static char s_src[4096];
 
 static unsigned s_count_cap(
 		const aclspv_wrd_t*	rd,
@@ -94,8 +77,7 @@ static aclspv_wrd_t s_type_id(
 }
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/ocl/ocl-image.1.0.c", ACLTEST_DEV_INC};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
 	aclspv_wrd_t*		spirv = 0;
@@ -104,17 +86,6 @@ int main(void) {
 	aclspv_wrd_t		id_void;
 	aclspv_wrdcount_t	i;
 	int			found = 0;
-
-	acltestcfg();
-	acltest_concat(s_src, s_lines, (unsigned)(sizeof(s_lines) / sizeof(s_lines[0])));
-
-	files[0].Contents	= s_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
 
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0 = ACLSPV_CTX_FLAG0_SYMBOL;
@@ -126,7 +97,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
 
 	if(!CTX.m_err)
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);

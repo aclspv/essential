@@ -24,7 +24,7 @@ foreach(file ${files})
 	add_executable(aclspv-example-plain-${tar} ${file})
 	target_link_libraries(
 		aclspv-example-plain-${tar}
-		PRIVATE aclspv::essential
+		PRIVATE aclspv-essential-test
 		)
 
 	set_target_properties(aclspv-example-plain-${tar} PROPERTIES OUTPUT_NAME ${tar})

@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
@@ -49,24 +49,6 @@
  *     being the value OpNamedBarrierInitialize produced.
  *   - the declared prototypes did not become imports: one OpFunction.
  * */
-static const char* const s_lines_nbar[] = {
-"typedef unsigned int u32;\n",
-"typedef __attribute__((annotate(\"aclspv_nbar\"))) void* aclspv_nbar;\n",
-"aclspv_nbar aclspv_nbar_init(u32 n);\n",
-"void aclspv_nmembar(aclspv_nbar bar, u32 m, u32 s);\n",
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"void t_nbar(\n",
-"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) u32* out\n",
-") {\n",
-"    u32 n = *out;\n",
-"    aclspv_nbar b = aclspv_nbar_init(n);\n",
-"    aclspv_nmembar(b, 2, 264);\n",
-"    aclspv_nmembar(aclspv_nbar_init(n), 2, 264);\n",
-"    *out = n;\n",
-"}\n",
-};
-static char s_src_nbar[2048];
 
 /** the words of the first instruction with opcode `c_op`, or -1 when there is
  * none or its word count is not `c_wr`. */
@@ -157,8 +139,7 @@ static int s_has_capability(
 int main(void);
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/sync-named-barrier.1.0.c", ACLTEST_DEV_INC};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
 	aclspv_wrd_t*		spirv = 0;
@@ -167,17 +148,6 @@ int main(void) {
 	aclspv_wrd_t		WR_INIT[4];
 	aclspv_wrd_t		WR_MEM[4];
 	aclspv_wrd_t		TY_NBAR;
-
-	acltestcfg();
-	acltest_concat(s_src_nbar, s_lines_nbar, (unsigned)(sizeof(s_lines_nbar) / sizeof(s_lines_nbar[0])));
-
-	files[0].Contents	= s_src_nbar;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src_nbar);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
 
 	memset(&usrcfg, 0, sizeof(usrcfg));
 
@@ -192,7 +162,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
 
 	if(!CTX.m_err)
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);

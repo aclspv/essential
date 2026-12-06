@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 
 /** amd-no-flag
  *
@@ -29,36 +29,14 @@
  * `ACLSPV_CTX_FLAG0_VENDOR_AMD`. `SPV_AMD_shader_ballot` and `Groups` are
  * declared here, so the refusal can only come from the bit.
  * */
-static const char* const s_lines[] = {
-"typedef unsigned int u32;\n",
-"u32 aclspv_grp_umax_nonuniform(u32 e, u32 op, u32 x);\n",
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1, 1, 1)\")))\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"void t_grp_amd(__attribute__((annotate(\"aclspv_storage_class(4)\"))) u32* w) {\n",
-"    *w = aclspv_grp_umax_nonuniform(2, 0, *w);\n",
-"}\n",
-};
-static char s_src[4096];
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/comp-amd-noflag/amd-no-flag.1.3.c", ACLTEST_DEV_INC};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	aclspv_compile_t	RET;
-
-	acltestcfg();
-	acltest_concat(s_src, s_lines, (unsigned)(sizeof(s_lines) / sizeof(s_lines[0])));
-
-	files[0].Contents	= s_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
 
 	/** deliberately NO `ACLSPV_CTX_FLAG0_VENDOR_AMD`: the lane is built into
 	 * this compiler, and this context still may not use it. */
@@ -78,7 +56,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
 
 	if(!CTX.m_err)
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);

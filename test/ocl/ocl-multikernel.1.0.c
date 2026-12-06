@@ -21,31 +21,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/spirv.h>
 
 /** several Kernels share the module, and a built-in may sit between the real
  * kernel arguments.  The built-in is an Input variable, never a parameter. */
-static const char* const s_lines[] = {
-"#define AC(a) __attribute__((annotate(a)))\n",
-"typedef unsigned int u32;\n",
-"typedef unsigned long u64;\n",
-"typedef u64 u64x3 __attribute__((ext_vector_type(3)));\n",
-"AC(\"aclspv_execmodel(6)\")\n",
-"AC(\"aclspv_wrkgroup_size(1,1,1)\")\n",
-"void k0(AC(\"aclspv_storage_class(5)\") u32 *a,\n",
-"    AC(\"aclspv_storage_class(1)\") AC(\"aclspv_bltin(28)\") u64x3 *gid,\n",
-"    AC(\"aclspv_storage_class(5)\") u32 *b) {\n",
-"    a[0] = b[0] + (u32)(*gid)[0];\n",
-"}\n",
-"AC(\"aclspv_execmodel(6)\")\n",
-"AC(\"aclspv_wrkgroup_size(2,1,1)\")\n",
-"void k1(AC(\"aclspv_storage_class(1)\") AC(\"aclspv_bltin(27)\") u64x3 *lid,\n",
-"    AC(\"aclspv_storage_class(5)\") u32 *a) {\n",
-"    a[0] = (u32)(*lid)[0];\n",
-"}\n",
-};
-static char s_src[4096];
 
 static unsigned s_count_kernel_entry(
 		const aclspv_wrd_t*	rd,
@@ -95,8 +75,7 @@ static unsigned s_count_op(
 }
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/ocl/ocl-multikernel.1.0.c", ACLTEST_DEV_INC};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
 	aclspv_wrd_t*		spirv = 0;
@@ -108,17 +87,6 @@ int main(void) {
 	unsigned		c_input;
 	unsigned		c_bind;
 
-	acltestcfg();
-	acltest_concat(s_src, s_lines, (unsigned)(sizeof(s_lines) / sizeof(s_lines[0])));
-
-	files[0].Contents	= s_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0 = ACLSPV_CTX_FLAG0_SYMBOL;
 	usrcfg.m_mdl_mem = SpvMemoryModelOpenCL;
@@ -129,7 +97,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
 
 	if(!CTX.m_err)
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);

@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 
 /** OpenCL float math uses OpenCL.std, not GLSL.std.450.
  *
@@ -29,13 +29,6 @@
  * and the extinst set are the OpenCL ones.  The module must import
  * OpenCL.std and name its Sin/Cos, never the GLSL equivalents.
  * */
-static const char* const s_lines[] = {
-"typedef float f32;\n",
-"f32 k_math(__attribute__((annotate(\"aclspv_storage_class(5)\"))) f32 *p) {\n",
-"    return __builtin_sinf(*p) + __builtin_cosf(*p);\n",
-"}\n",
-};
-static char s_src[2048];
 
 static aclspv_wrd_t s_extinst_id(
 		const aclspv_wrd_t*	rd,
@@ -91,25 +84,13 @@ static unsigned s_count_set_inst(
 }
 
 int main(void) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/ocl/ocl-math.1.0.c", ACLTEST_DEV_INC};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	aclspv_compile_t	RET;
 	aclspv_wrd_t		set_ocl;
-
-	acltestcfg();
-	acltest_concat(s_src, s_lines, (unsigned)(sizeof(s_lines) / sizeof(s_lines[0])));
-
-	files[0].Contents	= s_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
 
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0 = ACLSPV_CTX_FLAG0_SYMBOL;
@@ -121,7 +102,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
 
 	if(!CTX.m_err)
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);

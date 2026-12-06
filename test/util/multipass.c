@@ -448,7 +448,6 @@ LBL_CTX:
 }
 
 int main(void) {
-	acltestcfg();
 
 	if(s_case_twice())		return EXIT_FAILURE;
 	if(s_case_import_defined())	return EXIT_FAILURE;

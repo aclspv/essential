@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 
 /** the shapes `OpCooperativeMatrixGetCoordinateEXT` and
  * `OpCooperativeMatrixLengthKHR` name are fixed by the specification:
@@ -34,20 +34,6 @@
  * a declaration that says otherwise would emit a module a validator rejects, so
  * it is refused here instead.
  * */
-
-static const char* const s_head[] = {
-"typedef float f32;\n",
-"typedef float f32x2 __attribute__((ext_vector_type(2)));\n",
-"typedef int i32;\n",
-"typedef int i32x2 __attribute__((ext_vector_type(2)));\n",
-"typedef f32 f32x4 __attribute__((ext_vector_type(4)));\n",
-"typedef __attribute__((annotate(\"aclspv_mat_coop(#3, #2)\")))\n",
-"    struct { f32x4 c[4]; } coop_acc;\n",
-"typedef __attribute__((annotate(\"aclspv_colmgr\")))\n",
-"    struct { f32x4 c[4]; } mat4;\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
-};
 
 /** a declaration the compiler must refuse to honour, and a body that uses it. */
 #define	S_CASE(c_decl, c_body)						\
@@ -72,61 +58,22 @@ static const char* const s_head[] = {
 		c_body							\
 	}
 
-static const char* const K_RES[] = S_CASE(
-"f32x2 aclspv_mat_coop_get_coord(coop_acc m, i32 i) __attribute__((overloadable));\n",
-"    cf = aclspv_mat_coop_get_coord(m, i);\n"
-"    *out = cf[0];\n"
-"}\n");
-
-static const char* const K_MAT[] = S_CASE(
-"i32x2 aclspv_mat_coop_get_coord(coop_acc m, i32 i) __attribute__((overloadable));\n",
-"    ci = aclspv_mat_coop_get_coord(p, i);\n"
-"    *out = ci[0];\n"
-"}\n");
-
-static const char* const K_IDX[] = S_CASE(
-"i32x2 aclspv_mat_coop_get_coord(coop_acc m, i32 i) __attribute__((overloadable));\n",
-"    ci = aclspv_mat_coop_get_coord(m, *in);\n"
-"    *out = ci[0];\n"
-"}\n");
-
-static const char* const K_LEN[] = S_CASE(
-"i32 aclspv_mat_coop_len(coop_acc m) __attribute__((overloadable));\n",
-"    i = aclspv_mat_coop_len(m);\n"
-"    *out = i;\n"
-"}\n");
-
-static char s_src[4096];
-
 /** compile `s_head + c_kernel` (declarations come after the body) and report
  * the result. */
 static aclspv_compile_t s_build(
-		const char* const*	c_kernel
-		, unsigned		c_n
+		const char* c_path
 		, const aclspv_bool_t	c_kill
 		) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
+	const char*		ARG[3];
 	aclspv_compile_t	RET;
-	unsigned		i;
 
-	acltestcfg();
-	acltest_concat(s_src, s_head, (unsigned)(sizeof(s_head) / sizeof(s_head[0])));
-
-	for(i = 0; i < c_n; ++i)
-		strcat(s_src, c_kernel[i]);
-
-	files[0].Contents	= s_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
+	ARG[0] = c_path;
+	ARG[1] = "-I";
+	ARG[2] = __ACLSPV_RSC_DIR "/inc";
 
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	/** a mismatched ARGUMENT is the frontend's catch, a mismatched
@@ -141,7 +88,7 @@ static aclspv_compile_t s_build(
 		return ACLSPV_COMPILE_PRM_INVAL_NIL;
 	}
 
-	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
 
 	if(!CTX.m_err)
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);
@@ -156,7 +103,7 @@ static aclspv_compile_t s_build(
 int main(void) {
 	aclspv_compile_t RET;
 
-	RET = s_build(K_RES, (unsigned)(sizeof(K_RES) / sizeof(K_RES[0])), 0);
+	RET = s_build(__ACLSPV_RSC_DIR "/test/mat-fail/matrix-coop-coord-res.c", 0);
 	printf("aclspv_compile result type: %d\n", (int)RET);
 
 	if(!RET) {
@@ -164,7 +111,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	RET = s_build(K_MAT, (unsigned)(sizeof(K_MAT) / sizeof(K_MAT[0])), 1);
+	RET = s_build(__ACLSPV_RSC_DIR "/test/mat-fail/matrix-coop-coord-mat.c", 1);
 	printf("aclspv_compile matrix operand: %d\n", (int)RET);
 
 	if(!RET) {
@@ -172,7 +119,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	RET = s_build(K_IDX, (unsigned)(sizeof(K_IDX) / sizeof(K_IDX[0])), 1);
+	RET = s_build(__ACLSPV_RSC_DIR "/test/mat-fail/matrix-coop-coord-idx.c", 1);
 	printf("aclspv_compile index type: %d\n", (int)RET);
 
 	if(!RET) {
@@ -180,7 +127,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	RET = s_build(K_LEN, (unsigned)(sizeof(K_LEN) / sizeof(K_LEN[0])), 0);
+	RET = s_build(__ACLSPV_RSC_DIR "/test/mat-fail/matrix-coop-coord-len.c", 0);
 	printf("aclspv_compile length type: %d\n", (int)RET);
 
 	if(!RET) {

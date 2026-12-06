@@ -100,7 +100,7 @@ ae2f_extern ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build1(
 /** parse + build; the TU is owned and disposed here. */
 ae2f_extern ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build2(
 		const h_aclspv_ctx_t	h_ctx,
-		struct CXUnsavedFile* ae2f_restrict const 	rdwr_unsaved,
+		struct CXUnsavedFile* ae2f_restrict const 	rdwr_unsaved_opt,
 		const unsigned					c_unsaved_count,
 		const char* ae2f_restrict const * ae2f_restrict const	rd_argv_opt,
 		const int						c_argc,
@@ -111,7 +111,7 @@ ae2f_extern ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build2(
 /** create the index + parse + build; everything is owned here. */
 ae2f_extern ACLSPV_ABI_LINK aclspv_compile_t aclspv_ctx_build3(
 		const h_aclspv_ctx_t	h_ctx,
-		struct CXUnsavedFile* ae2f_restrict const 	rdwr_unsaved,
+		struct CXUnsavedFile* ae2f_restrict const 	rdwr_unsaved_opt,
 		const unsigned					c_unsaved_count,
 		const char* ae2f_restrict const * ae2f_restrict const	rd_argv_opt,
 		const int						c_argc,

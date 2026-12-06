@@ -51,16 +51,13 @@ static int s_check(
 	files[0].Filename	= "main.c";
 	files[0].Length		= (unsigned long)strlen(c_src);
 
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
 
 	if(aclspv_init_ctx(&ctx, &cfg)) {
 		fputs("[fnpure] init failed\n", stderr);
 		return 1;
 	}
 
-	ret = aclspv_ctx_build3(&ctx, files, 2, ARG, 1, 0);
+	ret = aclspv_ctx_build3(&ctx, files, 1, ARG, 1, 0);
 	if(ret != ACLSPV_COMPILE_OK) {
 		fprintf(stderr, "[fnpure] compile failed: %d\n", (int)ret);
 		aclspv_fini_ctx(&ctx);
@@ -127,7 +124,6 @@ static const char s_src_in[] =
 "}\n";
 
 int main(void) {
-	acltestcfg();
 
 	if(s_check(s_src_out, 1, 0))
 		return 1;

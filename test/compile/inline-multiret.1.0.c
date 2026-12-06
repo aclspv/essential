@@ -19,7 +19,7 @@
 #include <aclspv.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
@@ -34,24 +34,6 @@
  * also covers the inline policy: a plain `i32 f()` must still emit
  * `Inline` function control (only `noinline` opts out).
  * */
-static const char* const s_src_lines[] = {
-"typedef int i32;\n",
-"__attribute__((always_inline)) i32 pick(i32 x)\n",
-"{ if(x > 0) return 10; return 20; }\n",
-"__attribute__((always_inline)) i32 both(i32 x)\n",
-"{ if(x > 0) return 30; else return 40; }\n",
-"__attribute__((always_inline)) i32 sw(i32 x)\n",
-"{ switch(x){ case 1: return 50; default: return 60; } }\n",
-"__attribute__((noinline)) i32 loopret(i32 x)\n",
-"{ for(i32 i = 0; i < 3; i++){ if(i == x) return i; } return 70; }\n",
-"__attribute__((noinline)) i32 ni(i32 x) { return x + 2; }\n",
-"i32 plain(i32 x) { return x + 3; }\n",
-"__attribute__((annotate(\"aclspv_execmodel(0)\")))\n",
-"void entry(__attribute__((annotate(\"aclspv_storage_class(3)\"))) i32* out)\n",
-"{ *out = pick(1) + both(2) + sw(3) + loopret(4) + ni(5) + plain(6); }\n"
-};
-
-static char s_src[1024];
 
 /** walk OpFunction control words: [op][ret ty][id][control][fn ty]. */
 static int s_count_fnctrl(const aclspv_wrd_t* rd, aclspv_wrdcount_t c) {
@@ -87,27 +69,14 @@ static int s_count_fnctrl(const aclspv_wrd_t* rd, aclspv_wrdcount_t c) {
 }
 
 int main(void) {
-	struct CXUnsavedFile files[2];
-	const char* ARG[] = {"main.c"};
+	const char* ARG[] = {__ACLSPV_RSC_DIR "/test/compile/inline-multiret.1.0.c"};
 	aclspv_compile_t RET;
 	aclspv_wrd_t* spirv = 0;
 	aclspv_wrdcount_t count = 0;
 	unsigned calls;
 	acltest_spirv_stats stats;
 
-	acltestcfg();
-	acltest_concat(s_src, s_src_lines,
-			(unsigned)(sizeof(s_src_lines) / sizeof(s_src_lines[0])));
-
-	files[0].Contents = s_src;
-	files[0].Filename = "main.c";
-	files[0].Length = (unsigned)strlen(s_src);
-
-	files[1].Contents = s_oclbase;
-	files[1].Filename = "opencl-c-base.h";
-	files[1].Length = sizeof(s_oclbase) - 1;
-
-	RET = dbg_aclspv_compile(files, 2, ARG, 1, &count, &spirv, 0, 0);
+	RET = dbg_aclspv_compile_src(ARG[0], &count, &spirv, 0, 0);
 
 	printf("aclspv_compile: %d\n", (int)RET);
 	printf("output spirv: %p, %u\n", (void*)spirv, count);

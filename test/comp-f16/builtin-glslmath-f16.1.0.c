@@ -21,59 +21,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 #include <acltest/compile.h>
 #include <acltest/spirv.h>
 
 /** every f16 scalar GLSL.std.450 builtin clang offers, plus three vector
  * elementwise spellings that must keep the f16 component type. */
-static const char* const s_lines[] = {
-	"typedef _Float16 f16;\n",
-	"typedef f16 __attribute__((ext_vector_type(4))) f16x4;\n",
-	"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-	"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
-	"void t(\n",
-	"    __attribute__((annotate(\"aclspv_storage_class(1)\"))) f16* in,\n",
-	"    __attribute__((annotate(\"aclspv_storage_class(1)\"))) f16x4* vin,\n",
-	"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) f16* out,\n",
-	"    __attribute__((annotate(\"aclspv_storage_class(3)\"))) f16x4* vout\n",
-	") {\n",
-	"    int e;\n",
-	"    *out = __builtin_roundf16(*in);\n",
-	"    *out = __builtin_roundevenf16(*in);\n",
-	"    *out = __builtin_truncf16(*in);\n",
-	"    *out = __builtin_fabsf16(*in);\n",
-	"    *out = __builtin_floorf16(*in);\n",
-	"    *out = __builtin_ceilf16(*in);\n",
-	"    *out = __builtin_sinf16(*in);\n",
-	"    *out = __builtin_cosf16(*in);\n",
-	"    *out = __builtin_tanf16(*in);\n",
-	"    *out = __builtin_asinf16(*in);\n",
-	"    *out = __builtin_acosf16(*in);\n",
-	"    *out = __builtin_atanf16(*in);\n",
-	"    *out = __builtin_sinhf16(*in);\n",
-	"    *out = __builtin_coshf16(*in);\n",
-	"    *out = __builtin_tanhf16(*in);\n",
-	"    *out = __builtin_atan2f16(*in, *in);\n",
-	"    *out = __builtin_powf16(*in, *in);\n",
-	"    *out = __builtin_expf16(*in);\n",
-	"    *out = __builtin_logf16(*in);\n",
-	"    *out = __builtin_exp2f16(*in);\n",
-	"    *out = __builtin_log2f16(*in);\n",
-	"    *out = __builtin_sqrtf16(*in);\n",
-	"    *out = __builtin_fminf16(*in, *in);\n",
-	"    *out = __builtin_fmaxf16(*in, *in);\n",
-	"    *out = __builtin_fminimum_numf16(*in, *in);\n",
-	"    *out = __builtin_fmaximum_numf16(*in, *in);\n",
-	"    *out = __builtin_fmaf16(*in, *in, *in);\n",
-	"    *out = __builtin_ldexpf16(*in, 2);\n",
-	"    *out = __builtin_frexpf16(*in, &e);\n",
-	"    *vout = __builtin_elementwise_sin(*vin);\n",
-	"    *vout = __builtin_elementwise_sqrt(*vin);\n",
-	"    *vout = __builtin_elementwise_fma(*vin, *vin, *vin);\n",
-	"}\n",
-};
-static char s_src[4096];
 
 struct s_expect {
 	unsigned	m_inst;
@@ -116,26 +69,14 @@ int main(void) {
 		{ ACLTEST_GLSL_FREXP,		1, "Frexp" }
 	};
 
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/comp-f16/builtin-glslmath-f16.1.0.c"};
 	aclspv_compile_t	RET;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	acltest_spirv_stats	stats;
 	size_t			i;
 
-	acltestcfg();
-	acltest_concat(s_src, s_lines, (unsigned)(sizeof(s_lines) / sizeof(s_lines[0])));
-
-	files[0].Contents	= s_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
-
-	RET = dbg_aclspv_compile(files, 2, ARG, 1, &count, &spirv, 0,
+	RET = dbg_aclspv_compile_src(ARG[0], &count, &spirv, 0,
 			ACLSPV_CTX_FLAG0_SYMBOL);
 
 	printf("aclspv_compile: %d\n", (int)RET);

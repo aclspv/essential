@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <acltest/onefile.h>
+#include <acltest/srcdir.h>
 
 /** the shape `OpCooperativeMatrixPerElementOpEXT` fixes:
  *
@@ -32,98 +32,26 @@
  *   - pass-through operands are not supported yet, so a function with extra
  *     parameters is refused rather than called with nothing bound
  * */
-static const char* const s_head[] = {
-"typedef float f32;\n",
-"typedef int i32;\n",
-"typedef f32 f32x4 __attribute__((ext_vector_type(4)));\n",
-"typedef i32 i32x2 __attribute__((ext_vector_type(2)));\n",
-"typedef __attribute__((annotate(\"aclspv_mat_coop(#3, #2)\")))\n",
-"    struct { f32x4 c[4]; } coop_acc;\n",
-"typedef float f32x3 __attribute__((ext_vector_type(3)));\n",
-"typedef __attribute__((annotate(\"aclspv_mat_coop(#3, #2)\")))\n",
-"    struct { f32x3 c[4]; } coop_acc3;\n",
-"f32 ok(i32 r, i32 c, f32 v) { return v; }\n",
-"f32 bad_ret(i32 r, i32 c, f32 v) { return v; }\n",
-"f32 bad_row(f32 r, i32 c, f32 v) { return v; }\n",
-"f32 bad_elem(i32 r, i32 c, i32 v) { return 0.0f; }\n",
-"f32 extra(i32 r, i32 c, f32 v, f32 w) { return v + w; }\n",
-"__attribute__((annotate(\"aclspv_execmodel(5)\")))\n",
-"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n",
-"void t(\n",
-"    __attribute__((annotate(\"aclspv_storage_class(12)\"))) f32* in,\n",
-"    __attribute__((annotate(\"aclspv_storage_class(12)\"))) f32* out\n",
-") {\n",
-"    coop_acc m;\n",
-"    coop_acc r;\n",
-"    coop_acc3 r3;\n",
-"    *in = 0.0f;\n",
-"    *out = 0.0f;\n",
-"    m = m;\n",
-"    r = r;\n",
-"    r3 = r3;\n",
-};
-
-static const char* const K_RES[] = {
-"coop_acc3 aclspv_mat_coop_perelm(coop_acc m, f32 (*f)(i32, i32, f32)) __attribute__((overloadable));\n",
-"    r3 = aclspv_mat_coop_perelm(m, ok);\n",
-"    r3 = r3;\n",
-"}\n",
-};
-
-static const char* const K_ROW[] = {
-"coop_acc aclspv_mat_coop_perelm(coop_acc m, f32 (*f)(i32, i32, f32)) __attribute__((overloadable));\n",
-"    r = aclspv_mat_coop_perelm(m, bad_row);\n",
-"    r = r;\n",
-"}\n",
-};
-
-static const char* const K_ELEM[] = {
-"coop_acc aclspv_mat_coop_perelm(coop_acc m, f32 (*f)(i32, i32, f32)) __attribute__((overloadable));\n",
-"    r = aclspv_mat_coop_perelm(m, bad_elem);\n",
-"    r = r;\n",
-"}\n",
-};
 
 /** the function takes four parameters but the call passes nothing through:
  * its parameters do not match the operands. */
-static const char* const K_EXTRA[] = {
-"coop_acc aclspv_mat_coop_perelm(coop_acc m, f32 (*f)(i32, i32, f32, f32)) __attribute__((overloadable));\n",
-"    r = aclspv_mat_coop_perelm(m, extra);\n",
-"    r = r;\n",
-"}\n",
-};
-
-static char s_src[4096];
 
 /** compile `s_head + c_kernel`; the flag decides whether the frontend or the
  * compiler is the one asked. */
 static aclspv_compile_t s_build(
-		const char* const*	c_kernel
-		, unsigned		c_n
+		const char* c_path
 		, const aclspv_bool_t	c_kill
 		) {
-	struct CXUnsavedFile	files[2];
-	const char*		ARG[] = {"main.c"};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
+	const char*		ARG[3];
 	aclspv_compile_t	RET;
-	unsigned		i;
 
-	acltestcfg();
-	acltest_concat(s_src, s_head, (unsigned)(sizeof(s_head) / sizeof(s_head[0])));
-
-	for(i = 0; i < c_n; ++i)
-		strcat(s_src, c_kernel[i]);
-
-	files[0].Contents	= s_src;
-	files[0].Filename	= "main.c";
-	files[0].Length		= (unsigned long)strlen(s_src);
-
-	files[1].Contents	= s_oclbase;
-	files[1].Filename	= "opencl-c-base.h";
-	files[1].Length		= sizeof(s_oclbase) - 1;
+	ARG[0] = c_path;
+	ARG[1] = "-I";
+	ARG[2] = __ACLSPV_RSC_DIR "/inc";
 
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0		= ACLSPV_CTX_FLAG0_SYMBOL
@@ -136,7 +64,7 @@ static aclspv_compile_t s_build(
 		return ACLSPV_COMPILE_PRM_INVAL_NIL;
 	}
 
-	CTX.m_err = aclspv_ctx_build3(&CTX, files, 2, ARG, 1, 0);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
 
 	if(!CTX.m_err)
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);
@@ -151,7 +79,7 @@ static aclspv_compile_t s_build(
 int main(void) {
 	aclspv_compile_t RET;
 
-	RET = s_build(K_RES, (unsigned)(sizeof(K_RES) / sizeof(K_RES[0])), 0);
+	RET = s_build(__ACLSPV_RSC_DIR "/test/mat-fail/matrix-coop-perelm-res.c", 0);
 	printf("aclspv_compile result type: %d\n", (int)RET);
 
 	if(!RET) {
@@ -159,7 +87,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	RET = s_build(K_ROW, (unsigned)(sizeof(K_ROW) / sizeof(K_ROW[0])), 1);
+	RET = s_build(__ACLSPV_RSC_DIR "/test/mat-fail/matrix-coop-perelm-row.c", 1);
 	printf("aclspv_compile row parameter: %d\n", (int)RET);
 
 	if(!RET) {
@@ -167,7 +95,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	RET = s_build(K_ELEM, (unsigned)(sizeof(K_ELEM) / sizeof(K_ELEM[0])), 1);
+	RET = s_build(__ACLSPV_RSC_DIR "/test/mat-fail/matrix-coop-perelm-elem.c", 1);
 	printf("aclspv_compile element parameter: %d\n", (int)RET);
 
 	if(!RET) {
@@ -175,7 +103,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	RET = s_build(K_EXTRA, (unsigned)(sizeof(K_EXTRA) / sizeof(K_EXTRA[0])), 0);
+	RET = s_build(__ACLSPV_RSC_DIR "/test/mat-fail/matrix-coop-perelm-extra.c", 0);
 	printf("aclspv_compile pass-through: %d\n", (int)RET);
 
 	if(!RET) {
