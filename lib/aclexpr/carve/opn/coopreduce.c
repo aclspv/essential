@@ -116,15 +116,12 @@ aclspv_bool_t aclexpr_carve_opn_coopreduce(
 		aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_lst_extra, 2),
 		ae2f_unused acltrl_t		ae2fcc_arg_sarr_restrict(r_ltrl, 1)
 		) {
-	aclexpr_opbincfg_extra* ae2f_restrict XTRA
-		= (aclexpr_opbincfg_extra*)(void*)
-		&rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + 1];
 	const aclspv_id_t			TY_RES = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_RESTYID];
 	const aclspv_id_t			TY_MAT = rdwr_lst_extra[0].m_type_original;
 	const aclspv_id_t			MAT = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END];
-	const aclspv_wrd_t			MODE = XTRA[1].m_literal.m_wrd;
+	const aclspv_wrd_t			MODE = rdwr_lst_extra[1].m_literal.m_wrd;
 	const aclspv_id_t			TY_ID_FN = aclutil_fnref_id(
-			XTRA[1].m_cursor, CTX(rdwr_data));
+			rdwr_lst_extra[1].m_cursor, CTX(rdwr_data));
 	const aclty_t* const ae2f_restrict	P_RES = aclty_find(TY_RES, CTX(rdwr_data));
 	const aclty_t* const ae2f_restrict	P_MAT = aclty_find(TY_MAT, CTX(rdwr_data));
 	aclspv_wrd_t				OPS[4];
@@ -221,7 +218,7 @@ aclspv_bool_t aclexpr_carve_opn_coopreduce(
 	}
 
 	unless(s_combine_ok(
-				XTRA[1].m_cursor
+				rdwr_lst_extra[1].m_cursor
 				, P_MAT->m_info.m_mat.m_type
 				, CTX(rdwr_data)))
 		return ACLEXPR_CARVE_NO;

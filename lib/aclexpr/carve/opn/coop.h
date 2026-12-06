@@ -36,8 +36,8 @@ aclspv_bool_t aclexpr_carve_opn_coop(
 		struct aclexpr_visit_data	ae2fcc_arg_sarr_restrict(rdwr_data, 1),
 		aclspv_wrd_t			ae2fcc_arg_sarr_restrict(rdwr_prv_idval, 1),
 		aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_prv_extra, 1),
-		aclspv_wrd_t			ae2fcc_arg_sarr_restrict(rdwr_lst_scale_buf, ACLEXPR_OPBINCFG_END + 2),
-		aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_lst_extra, 2),
+		aclspv_wrd_t* ae2f_restrict		rdwr_lst_scale_buf,
+		aclexpr_opbincfg_extra* ae2f_restrict	rdwr_lst_extra,
 		ae2f_unused acltrl_t		ae2fcc_arg_sarr_restrict(r_ltrl, 1)
 		);
 
