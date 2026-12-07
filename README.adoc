@@ -53,10 +53,14 @@ cmake --build build
 
 == dependency
 
+* git
 * cmake >= 3.10
 * c compiler which compiles iso c90 or later which supports compile definition (`-D`)
 * libclang >= 17
-* BFloat16ArithmeticEXT from spir-v headers
+* the latest spir-v headers as possible
+
+* when entirely built from source on linux with custom allocation
+* -> c compiler which compiles gnu extensions (likely gcc | clang)
 
 == license
 
