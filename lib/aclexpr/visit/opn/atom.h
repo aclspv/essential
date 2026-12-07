@@ -30,6 +30,7 @@
 #include <aclty.h>
 #include <aclmem.h>
 #include <aclctx/err.h>
+#include <acldiag/loc.h>
 #include <util/log.h>
 
 /** one `aclspv_atom_*` builtin's argument shape. */
@@ -131,6 +132,94 @@ static aclspv_bool_t s_atom_word(
 	return 0;
 }
 
+/* the Memory Semantics order bits (SPIR-V 3.2.24). at most one of the four
+ * may be set; requesting both Acquire and Release is `AcquireRelease`, not two
+ * bits. */
+enum {
+	S_ATOM_SEM_ACQUIRE		= 0x2,
+	S_ATOM_SEM_RELEASE		= 0x4,
+	S_ATOM_SEM_ACQUIRE_RELEASE	= 0x8,
+	S_ATOM_SEM_SEQUENTIALLY_CONSISTENT	= 0x10
+};
+
+/** the Memory Semantics storage-class bits that follow the order bits:
+ * WorkgroupMemory onward. a non-Relaxed order in a Vulkan module must name at
+ * least one of them. */
+#define	S_ATOM_SEM_STORAGE_CLASS	((aclspv_wrd_t)0xFFFFFF00u)
+
+/** true when `c_op` stores without returning a value.
+ *
+ * `aclspv_atom_store` is the only such shape this compiler supports. it is a
+ * plain store: an Acquire side would have no load to order against, and the
+ * Vulkan validation rules refuse `Acquire` / `AcquireRelease` on it. */
+static aclspv_bool_t s_atom_is_store(const enum ACLEXPR_ATOM_ c_op) {
+	return (aclspv_bool_t)(c_op == ACLEXPR_ATOM_STORE);
+}
+
+/** the atomic memory-semantics rule.
+ *
+ * the two words are INTEGER CONSTANTS, so the order they ask for is known
+ * here, before the instruction is emitted. refuses:
+ *
+ *  - `Acquire` or `AcquireRelease` on a store-only shape, whatever the lane;
+ *  - a non-Relaxed order that names no storage-class bit outside the OpenCL
+ *    lane.
+ *
+ * returns 0 when the words pass or the rule does not apply.
+ * */
+static aclspv_bool_t s_atom_semantics(
+		const struct s_atom*	c_atom,
+		const aclspv_wrd_t	c_sem,
+		const CXCursor		c_cur,
+		const h_aclspv_ctx_t	h_ctx
+		) {
+	const aclspv_wrd_t	ORDER = c_sem & (S_ATOM_SEM_ACQUIRE
+			| S_ATOM_SEM_RELEASE
+			| S_ATOM_SEM_ACQUIRE_RELEASE
+			| S_ATOM_SEM_SEQUENTIALLY_CONSISTENT);
+
+	if(s_atom_is_store(c_atom->m_op)
+			&& (ORDER & (S_ATOM_SEM_ACQUIRE | S_ATOM_SEM_ACQUIRE_RELEASE))) {
+		const char MSG[] =
+			"[visit::opn::atom] an atomically stored value has no load to "
+			"order against: Acquire and AcquireRelease are not valid memory "
+			"semantics for a pure store. use Release, Relaxed, or "
+			"SequentiallyConsistent";
+
+		err_call((void), fprintf(stderr, "%s"
+					, "[visit::opn::atom] Acquire/AcquireRelease on a store\n"));
+		acldiag_reject_cursor(h_ctx, c_cur, ACLSPV_DIAG_CODE_ATOM_SEMANTICS
+				, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_REJECT);
+		return 1;
+	}
+
+	/** the OpenCL lane has no such rule; every other lane is the Vulkan
+	 * shader lane (see aclemit_fndecl_entp). a shader module needs a
+	 * storage-class bit on a non-Relaxed order to know which memory the
+	 * access is synchronised in. */
+	if(h_ctx->m_usrcfg.m_mdl_mem == (aclspv_wrd_t)SpvMemoryModelOpenCL)
+		return 0;
+
+	if(!ORDER || (c_sem & S_ATOM_SEM_STORAGE_CLASS))
+		return 0;
+
+	{
+		const char MSG[] =
+			"[visit::opn::atom] a non-Relaxed memory order in a Vulkan module "
+			"must also name the memory it applies to (WorkgroupMemory, "
+			"CrossWorkgroupMemory, AtomicCounterMemory, ImageMemory, "
+			"or UniformMemory)";
+
+		err_call((void), fprintf(stderr, "%s"
+					, "[visit::opn::atom] semantics names no storage class\n"));
+		acldiag_reject_cursor(h_ctx, c_cur, ACLSPV_DIAG_CODE_ATOM_SEMANTICS
+				, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+	}
+	_aclctx_err(h_ctx, ACLSPV_COMPILE_REJECT);
+	return 1;
+}
+
 /** the argument index of value operand `c_i`.
  *
  * operand 0 is the pointer; the constant words follow it, then the remaining
@@ -209,6 +298,13 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_atom(
 		if(s_atom_word(ARG, &WORDS[i], rdwr_data->m_ctx))
 			return c_lbl_fail;
 	}
+
+	/** the semantics word is a constant, so the order it asks for is known
+	 * before anything is emitted: refuse one this instruction cannot carry.
+	 * WORDS[1] is the (equal) semantics word in every shape. */
+	if(P->m_nconst > 1u
+			&& s_atom_semantics(P, WORDS[1], c_cur, rdwr_data->m_ctx))
+		return c_lbl_fail;
 
 	NEW_SCALE = mk_scale_from_vec(
 			&rdwr_data->m_ctx->m_body.m_bootscale

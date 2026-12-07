@@ -16,8 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
+#include <aclspv/decor.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
 
 #if	1
 
@@ -138,7 +139,7 @@ void t4_entry_point_vertex(
     _Uniform int* ubo_int,
 
     /** bind number 3 **/
-    __attribute__((annotate("aclspv_layout(1)")))
+    _Layout("1")
     _Uniform
     struct { int c; }* ubo_struct,
 
@@ -210,7 +211,7 @@ void t8_entry_point_vertex(
     /**
      * location: 1
      **/
-    __attribute__((annotate("aclspv_location(1)")))
+    _Location1
     _Output int* out_int
 ) { *out_int = *in_int; }
 
@@ -256,7 +257,7 @@ void t10_foo_read_32(
 
 #if	1
 
-__attribute__((annotate("aclspv_layout(1)")))
+_Layout("1")
 typedef struct { unsigned m_uint; } std140_uint_t;
 
 #endif
@@ -283,7 +284,7 @@ void t12_entry_point_vertex(
      * SPIR-V BuiltIn: Position (0)
      * */
     _Output
-    __attribute__((annotate("aclspv_bltin(0)")))
+    _Position
     f32x4* out_pos,
 
     /***
@@ -291,7 +292,7 @@ void t12_entry_point_vertex(
      * SPIR-V BuiltIn: VertexIndex (42)
      * */
     _Input
-    __attribute__((annotate("aclspv_bltin(42)")))
+    _VertexIndex
     int* in_vertidx
 ) { *out_pos = ((f32x4)(float)*in_vertidx) * 12.f; return; }
 
@@ -300,7 +301,7 @@ _Fragment
 void t13_fragment_main(
     _PushConstant
     struct { f32 r; }* pc,
-    __attribute__((annotate("aclspv_location(0)")))
+    _Location0
     _Output
     f32* out_color
 ) {
@@ -324,12 +325,12 @@ void t14_vs_main(
 
     /* builtin inputs */
     _Input
-    __attribute__((annotate("aclspv_bltin(42)")))
+    _VertexIndex
     int* in_vertidx,
 
     /* builtin outputs */
     _Output
-    __attribute__((annotate("aclspv_bltin(0)")))
+    _Position
     f32x4* out_pos,
 
     /* color output (no location — defaults to 0) */
@@ -367,14 +368,14 @@ typedef f32 __attribute__((ext_vector_type(2))) f32x2;
 _Vertex
 void t16_vs_main(
     _Input
-    __attribute__((annotate("aclspv_bltin(42)")))
+    _VertexIndex
     int* in_vertidx,
 
     _Output
-    __attribute__((annotate("aclspv_bltin(0)")))
+    _Position
     f32x4* out_pos,
 
-    __attribute__((annotate("aclspv_location(0)")))
+    _Location0
     _Output
     f32x3* out_color
 ) {
@@ -399,11 +400,11 @@ void t16_vs_main(
 __attribute__((annotate("aclspv_execmode0(7)")))
 _Fragment
 void t17_fs_main(
-    __attribute__((annotate("aclspv_location(0)")))
+    _Location0
     _Input
     f32x3* in_color,
 
-    __attribute__((annotate("aclspv_location(0)")))
+    _Location0
     _Output
     f32x4* out_color
 ) {

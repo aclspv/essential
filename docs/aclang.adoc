@@ -23,44 +23,24 @@ is 1, 2, 4, 8 and 8 bytes.
 
 with unsigned is also possible.
 
-a shader that needs a FIXED width includes `aclspv/int.h`: its aliases are
-spelled with the compiler's own width macros (`__INT8_TYPE__`, ...), so
-`u8`/`i8` through `u64`/`i64` keep that width even on a target whose `long`
-is 32 bits. the type layer takes the width from the target's `sizeof`, so the
-emitted `OpTypeInt` always matches the alias.
+a FIXED width is a fixed width on every target: the type layer takes an
+integer's width from the target's `sizeof`, so the emitted `OpTypeInt` always
+matches the type the source named. where those fixed-width names come from is
+a header matter, see link:headers.adoc[device headers].
 
-[[reserved-macros]]
-== reserved macros
-
-[quote]
-____
-the numbers in an annotation are the SPIR-V enumerants, and a shader should
-not have to spell them. `<aclspv/entrypoint.h>` and
-`<aclspv/storage_class.h>` reserve one name per enumerant a shader may write,
-spelled as the enumerant's POSTFIX: the `SpvExecutionModel` / `SpvStorageClass`
-prefix dropped and nothing else changed, so `SpvExecutionModel_GLCompute` is
-`_GLCompute` and `SpvStorageClass_UniformConstant` is `_UniformConstant`. the
-vendor suffix an extension enumerant carries is part of the postfix, so
-`SpvExecutionModel_TaskEXT` is `_TaskEXT`. +
-each name expands to the same attribute the numbered form does, so the two are
-interchangeable — `__entrypoint("5")` and `_GLCompute` are one attribute.
-____
-
-[cols="1,2,1",options="header"]
-|===
-| header | reserved names | expands to
-| `aclspv/entrypoint.h` | `_Vertex`, `_TessellationControl`, `_TessellationEvaluation`, `_Geometry`, `_Fragment`, `_GLCompute`, `_Kernel` | `aclspv_execmodel(0..6)`
-| | `_TaskEXT`, `_MeshEXT`, `_RayGenerationKHR`, `_IntersectionKHR`, `_AnyHitKHR`, `_ClosestHitKHR`, `_MissKHR`, `_CallableKHR` | the extension numbers
-| `aclspv/storage_class.h` | `_UniformConstant`, `_Input`, `_Uniform`, `_Output`, `_Workgroup`, `_CrossWorkgroup`, `_Private`, `_Function`, `_Generic`, `_PushConstant`, `_AtomicCounter`, `_Image`, `_StorageBuffer` | `aclspv_storage_class(0..12)`
-| | `_TileImageEXT`, `_TileAttachmentQCOM`, `_NodePayloadAMDX`, `_CallableDataKHR`, `_IncomingCallableDataKHR`, `_RayPayloadKHR`, `_HitAttributeKHR`, `_IncomingRayPayloadKHR`, `_ShaderRecordBufferKHR`, `_PhysicalStorageBuffer`, `_TaskPayloadWorkgroupEXT` | the extension numbers
-|===
-
-the named form is preferred in a shader; the numbered form stays for a model or
-class this header has no name for yet.
+[[device-headers]]
+== device headers
 
 [quote]
 ____
-the snippets spell a type by its WIDTH — `i8` | `i16` | `i32` | `i64` for an integer, `u8` | `u16` | `u32` | `u64` for an unsigned one, `f16` | `f32` | `f64` for a float — each of them the `typedef` a shader writes (`typedef int i32;`) or the matching alias in `<aclspv/int.h>` / `<aclspv/flt.h>`. +
+this page specifies the annotations. how a shader SPELLS one — which header
+declares it, and the reserved names that stand in for a bare SPIR-V number —
+is link:headers.adoc[device headers], and is not repeated here.
+____
+
+[quote]
+____
+the snippets spell a type by its WIDTH — `i8` | `i16` | `i32` | `i64` for an integer, `u8` | `u16` | `u32` | `u64` for an unsigned one, `f16` | `f32` | `f64` for a float — each of them the `typedef` a shader writes (`typedef int i32;`). +
 A VECTOR appends the count to the scalar: `i32x4`, `f32x2`. +
 A MATRIX appends the COLUMN count to the vector: `i32x4x3` is four rows by three columns. +
 `bool` is spir-v's own name, so a vector of it is `boolx4`.
@@ -664,7 +644,6 @@ for local size might be resolved specifically. see below:
 * possible inputs are defined as enum `SpvExecutionModel_` on spirv-header.
 * Requirement: in the OpenCL Kernel lane, `model` must be `Kernel(6)`.
 * Requirement: in the Vulkan lane, the shader execution models are valid.
-* the shader-side spelling is `__entrypoint("model")` from `<aclspv/entrypoint.h>`, which expands to this attribute.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">

@@ -16,6 +16,7 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/decor.h>
 #include <aclspv/entrypoint.h>
 #include <aclspv/flt.h>
 #include <aclspv/storage_class.h>
@@ -39,12 +40,12 @@ void vs_main(
 
 		/* builtin inputs */
 		_Input
-		__attribute__((annotate("aclspv_bltin(42)")))
+		_VertexIndex
 		int* in_vertidx,
 
 		/* builtin outputs */
 		_Output
-		__attribute__((annotate("aclspv_bltin(0)")))
+		_Position
 		f32x4* out_pos,
 
 		/* color output (no location — defaults to 0) */

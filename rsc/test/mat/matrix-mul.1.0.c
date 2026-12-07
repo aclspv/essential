@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/mat.h>
+#include <aclspv/storage_class.h>
 
 typedef float f4 __attribute__((ext_vector_type(4)));
-typedef __attribute__((annotate("aclspv_colmgr")))
-    struct { f4 m_col[4]; } f32x4x4;
+typedef __col_major struct { f4 m_col[4]; } f32x4x4;
 f32x4x4 aclspv_matmul(f32x4x4, f32x4x4) __attribute__((overloadable));
 f4 aclspv_matmul(f32x4x4, f4) __attribute__((overloadable));
 f4 aclspv_matmul(f4, f32x4x4) __attribute__((overloadable));

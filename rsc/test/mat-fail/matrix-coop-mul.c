@@ -17,10 +17,10 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/mat.h>
 
 typedef float f4 __attribute__((ext_vector_type(4)));
-typedef __attribute__((annotate("aclspv_mat_coop(#3, #0)")))
-    struct { f4 m_col[4]; } f32_coop4x4;
+typedef __mat_coop_a struct { f4 m_col[4]; } f32_coop4x4;
 f32_coop4x4 aclspv_matmul(f32_coop4x4, f32_coop4x4) __attribute__((overloadable));
 _GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))

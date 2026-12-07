@@ -16,8 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
+#include <aclspv/decor.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
 
 typedef float f32;
 typedef float f32x2 __attribute__((ext_vector_type(2)));
@@ -26,7 +27,7 @@ typedef struct { f32 x; f32 a; f32x2 b; } block430_t;
 _GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
 void t(
-    __attribute__((annotate("aclspv_layout(1)")))
+    _Layout("1")
     _StorageBuffer block140_t* u140,
     _StorageBuffer block430_t* u430,
     _Output f32x2* o

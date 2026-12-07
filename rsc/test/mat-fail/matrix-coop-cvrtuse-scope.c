@@ -16,23 +16,19 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/mat.h>
+#include <aclspv/storage_class.h>
 
 typedef float f32;
 typedef f32 f32x4 __attribute__((ext_vector_type(4)));
-typedef __attribute__((annotate("aclspv_mat_coop(#3, #2)")))
-    struct { f32x4 c[4]; } acc_sg;
-typedef __attribute__((annotate("aclspv_mat_coop(#2, #2)")))
-    struct { f32x4 c[4]; } acc_wg;
-typedef __attribute__((annotate("aclspv_mat_coop(#3, #0)")))
-    struct { f32x4 c[4]; } a_sg;
-typedef __attribute__((annotate("aclspv_mat_coop(#3, #0)")))
-    struct { f32x4 c[3]; } a_sg_wide;
+typedef __mat_coop_acc struct { f32x4 c[4]; } acc_sg;
+typedef __mat_coop("#2", "#2") struct { f32x4 c[4]; } acc_wg;
+typedef __mat_coop_a struct { f32x4 c[4]; } a_sg;
+typedef __mat_coop_a struct { f32x4 c[3]; } a_sg_wide;
 typedef _Float16 f16;
 typedef f16 f16x4 __attribute__((ext_vector_type(4)));
-typedef __attribute__((annotate("aclspv_mat_coop(#3, #0)")))
-    struct { f16x4 c[4]; } a_sg_f16;
+typedef __mat_coop_a struct { f16x4 c[4]; } a_sg_f16;
 a_sg aclspv_mat_coop_cvrtuse(acc_wg m) __attribute__((overloadable));
 _GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))

@@ -132,7 +132,13 @@ enum ACLSPV_DIAG_CODE_ {
 	ACLSPV_DIAG_CODE_NOT_A_POINTER,
 
 	/** a pointer arithmetic/compare form the addressing model cannot spell. */
-	ACLSPV_DIAG_CODE_POINTER_ARITHMETIC
+	ACLSPV_DIAG_CODE_POINTER_ARITHMETIC,
+
+	/** an atomic's memory-semantics word asks for an order the instruction
+	 * cannot carry: `Acquire` / `AcquireRelease` on a store-only shape
+	 * (`aclspv_atom_store` is the whole set), or a non-Relaxed order that
+	 * names no storage-class bit while the context is the Vulkan lane. */
+	ACLSPV_DIAG_CODE_ATOM_SEMANTICS
 };
 
 typedef aclspv_wrd_t	aclspv_diag_code_t;

@@ -16,6 +16,7 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/decor.h>
 #include <aclspv/entrypoint.h>
 #include <aclspv/flt.h>
 #include <aclspv/storage_class.h>
@@ -141,12 +142,12 @@ void vs_main(
     _PushConstant
     struct PushData* pc,
     _Input
-    __attribute__((annotate("aclspv_bltin(42)")))
+    _VertexIndex
     int* in_vertidx,
     _Output
-    __attribute__((annotate("aclspv_bltin(0)")))
+    _Position
     f32x4* out_pos,
-    __attribute__((annotate("aclspv_location(1)")))
+    _Location1
     _Output
     f32x2* out_uv
 ) {
@@ -174,10 +175,10 @@ _Fragment
 void fs_main(
     _PushConstant
     struct PushData* pc,
-    __attribute__((annotate("aclspv_location(1)")))
+    _Location1
     _Input
     f32x2* in_uv,
-    __attribute__((annotate("aclspv_location(0)")))
+    _Location0
     _Output
     f32x4* out_color
 ) {

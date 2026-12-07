@@ -16,13 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/mat.h>
+#include <aclspv/storage_class.h>
 
 typedef float f4 __attribute__((ext_vector_type(4)));
-typedef __attribute__((annotate("aclspv_mat_coop(#3, #0)")))
-    __attribute__((annotate("aclspv_colmgr")))
-    struct { f4 m_col[4]; } coop_col;
+typedef __mat_coop_a __col_major struct { f4 m_col[4]; } coop_col;
 struct wrapped { coop_col m; };
 _GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))

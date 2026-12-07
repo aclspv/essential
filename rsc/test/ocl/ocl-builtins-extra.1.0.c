@@ -16,22 +16,23 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/decor.h>
 #include <aclspv/entrypoint.h>
-#include <aclspv/storage_class.h>
+#include <aclspv/int.h>
 
 #define AC(a) __attribute__((annotate(a)))
-#include <aclspv/int.h>
+#include <aclspv/storage_class.h>
 typedef u64 u64x3 __attribute__((ext_vector_type(3)));
 _Kernel
 AC("aclspv_wrkgroup_size(1,1,1)")
 void k(
-    _Input AC("aclspv_bltin(32)") u64x3 *ews,
-    _Input AC("aclspv_bltin(36)") u32 *sgs,
-    _Input AC("aclspv_bltin(37)") u32 *sgm,
-    _Input AC("aclspv_bltin(38)") u32 *nsg,
-    _Input AC("aclspv_bltin(39)") u32 *nes,
-    _Input AC("aclspv_bltin(40)") u32 *sgid,
-    _Input AC("aclspv_bltin(41)") u32 *slid,
+    _Input _EnqueuedWorkgroupSize u64x3 *ews,
+    _Input _SubgroupSize u32 *sgs,
+    _Input _SubgroupMaxSize u32 *sgm,
+    _Input _NumSubgroups u32 *nsg,
+    _Input _NumEnqueuedSubgroups u32 *nes,
+    _Input _SubgroupId u32 *sgid,
+    _Input _SubgroupLocalInvocationId u32 *slid,
     _CrossWorkgroup u32 *out) {
     out[0] = (u32)(*ews)[0] + *sgs + *sgm + *nsg + *nes + *sgid + *slid;
 }

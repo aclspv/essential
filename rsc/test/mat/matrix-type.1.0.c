@@ -17,9 +17,10 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/mat.h>
 
 typedef float f4 __attribute__((ext_vector_type(4)));
-typedef __attribute__((annotate("aclspv_colmgr"))) struct { f4 m_col[4]; } f32x4x4;
+typedef __col_major struct { f4 m_col[4]; } f32x4x4;
 _GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
 void t(void) {

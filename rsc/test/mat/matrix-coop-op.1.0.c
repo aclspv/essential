@@ -16,21 +16,16 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/mat.h>
+#include <aclspv/storage_class.h>
 
 typedef float f32;
 typedef unsigned int u32;
 typedef f32 f32x4 __attribute__((ext_vector_type(4)));
-typedef __attribute__((annotate("aclspv_mat_coop(#3, #0)")))
-    __attribute__((annotate("aclspv_rowmgr")))
-    struct { f32x4 c[4]; } coop_a;
-typedef __attribute__((annotate("aclspv_mat_coop(#3, #1)")))
-    __attribute__((annotate("aclspv_rowmgr")))
-    struct { f32x4 c[4]; } coop_b;
-typedef __attribute__((annotate("aclspv_mat_coop(#3, #2)")))
-    __attribute__((annotate("aclspv_rowmgr")))
-    struct { f32x4 c[4]; } coop_acc;
+typedef __mat_coop_a __row_major struct { f32x4 c[4]; } coop_a;
+typedef __mat_coop_b __row_major struct { f32x4 c[4]; } coop_b;
+typedef __mat_coop_acc __row_major struct { f32x4 c[4]; } coop_acc;
 coop_a aclspv_mat_coopload_a(const f32* p) __attribute__((overloadable));
 coop_b aclspv_mat_coopload_b(f32* p) __attribute__((overloadable));
 void aclspv_mat_coopstore(f32* p, coop_acc m) __attribute__((overloadable));

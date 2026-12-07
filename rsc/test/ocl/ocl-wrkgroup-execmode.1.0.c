@@ -16,16 +16,17 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/decor.h>
 #include <aclspv/entrypoint.h>
-#include <aclspv/storage_class.h>
+#include <aclspv/int.h>
 
 #define AC(a) __attribute__((annotate(a)))
-#include <aclspv/int.h>
+#include <aclspv/storage_class.h>
 typedef u64 u64x3 __attribute__((ext_vector_type(3)));
 _Kernel
 AC("aclspv_execmode3(17, #2, #1, #1)")
 void k(
-    _Input AC("aclspv_bltin(25)") u64x3 lsize,
+    _Input _WorkgroupSize u64x3 lsize,
     _CrossWorkgroup u64 *out) {
     out[0] = lsize[0];
 }

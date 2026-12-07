@@ -16,6 +16,7 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/decor.h>
 #include <aclspv/entrypoint.h>
 #include <aclspv/flt.h>
 #include <aclspv/storage_class.h>
@@ -38,28 +39,28 @@ void vs_main(
     struct PushData* pc,
 
     _Input
-    __attribute__((annotate("aclspv_bltin(42)")))
+    _VertexIndex
     int* in_vertidx,
 
     _Input
-    __attribute__((annotate("aclspv_bltin(43)")))
+    _InstanceIndex
     int* in_instidx,
 
     _Output
-    __attribute__((annotate("aclspv_bltin(0)")))
+    _Position
     f32x4* out_pos,
 
-    __attribute__((annotate("aclspv_location(0)")))
+    _Location0
     _Output
     f32x3* out_color,
 
-    __attribute__((annotate("aclspv_location(1)")))
+    _Location1
     _Output
     f32x2* out_uv,
 
-    __attribute__((annotate("aclspv_location(2)")))
+    _Location2
     _Output
-    __attribute__((annotate("aclspv_flat")))
+    _Flat
     int* out_inst
 ) {
     int vid = *in_vertidx;
@@ -132,20 +133,20 @@ void vs_main(
 __attribute__((annotate("aclspv_execmode0(7)")))
 _Fragment
 void fs_main(
-    __attribute__((annotate("aclspv_location(0)")))
+    _Location0
     _Input
     f32x3* in_color,
 
-    __attribute__((annotate("aclspv_location(1)")))
+    _Location1
     _Input
     f32x2* in_uv,
 
-    __attribute__((annotate("aclspv_location(2)")))
+    _Location2
     _Input
-    __attribute__((annotate("aclspv_flat")))
+    _Flat
     int* in_inst,
 
-    __attribute__((annotate("aclspv_location(0)")))
+    _Location0
     _Output
     f32x4* out_color
 ) {

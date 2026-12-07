@@ -16,26 +16,27 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/decor.h>
 #include <aclspv/entrypoint.h>
-#include <aclspv/storage_class.h>
-
 #include <aclspv/int.h>
+
+#include <aclspv/storage_class.h>
 typedef u64 u64x3 __attribute__((ext_vector_type(3)));
 #define AC(a) __attribute__((annotate(a)))
 struct S { u32 a; };
 _Kernel
 AC("aclspv_wrkgroup_size(2,1,1)")
 void k(
-    _Input AC("aclspv_bltin(28)") u64x3 *gid,
-    _Input AC("aclspv_bltin(27)") u64x3 *lid,
-    _Input AC("aclspv_bltin(31)") u64x3 *gsize,
-    _Input AC("aclspv_bltin(24)") u64x3 *nwg,
-    _Input AC("aclspv_bltin(26)") u64x3 *wgid,
-    _Input AC("aclspv_bltin(33)") u64x3 *goff,
-    _Input AC("aclspv_bltin(30)") u32 *wd,
-    _Input AC("aclspv_bltin(34)") u64 *glin,
-    _Input AC("aclspv_bltin(29)") u64 *lidx,
-    _Input AC("aclspv_bltin(25)") u64x3 lsize,
+    _Input _GlobalInvocationId u64x3 *gid,
+    _Input _LocalInvocationId u64x3 *lid,
+    _Input _GlobalSize u64x3 *gsize,
+    _Input _NumWorkgroups u64x3 *nwg,
+    _Input _WorkgroupId u64x3 *wgid,
+    _Input _GlobalOffset u64x3 *goff,
+    _Input _WorkDim u32 *wd,
+    _Input _GlobalLinearId u64 *glin,
+    _Input _LocalInvocationIndex u64 *lidx,
+    _Input _WorkgroupSize u64x3 lsize,
     _CrossWorkgroup u32 *out,
     _CrossWorkgroup u32 *in,
     _UniformConstant u32 *cst,

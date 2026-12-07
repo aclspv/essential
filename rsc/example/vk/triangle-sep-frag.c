@@ -16,6 +16,7 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/decor.h>
 #include <aclspv/entrypoint.h>
 #include <aclspv/flt.h>
 #include <aclspv/storage_class.h>
@@ -27,11 +28,11 @@
 __attribute__((annotate("aclspv_execmode0(7)")))
 _Fragment
 void fs_main(
-    __attribute__((annotate("aclspv_location(0)")))
+    _Location0
     _Input
     f32x3* in_color,
 
-    __attribute__((annotate("aclspv_location(0)")))
+    _Location0
     _Output
     f32x4* out_color
 ) {

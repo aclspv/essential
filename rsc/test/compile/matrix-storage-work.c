@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/mat.h>
+#include <aclspv/storage_class.h>
 
 typedef float f3 __attribute__((ext_vector_type(3)));
-typedef __attribute__((annotate("aclspv_colmgr")))
-    struct { f3 c[3]; } m3;
+typedef __col_major struct { f3 c[3]; } m3;
 struct h3 { m3 m; };
 _GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))

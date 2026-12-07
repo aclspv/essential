@@ -1,0 +1,391 @@
+= device headers
+:idprefix:
+:idseparator: -
+
+[quote]
+____
+shaders written for this compiler include headers the compiler provides, from
+`rsc/inc`. this page is the catalogue of those headers: what each one declares,
+and the reserved names it lets a shader use instead of a bare SPIR-V number. +
+the annotation specification — what `aclspv_execmodel`, `aclspv_storage_class`,
+`aclspv_img` and the rest mean, and what each refuses — lives in
+link:aclang.adoc[aclang]. this page only says how to spell them.
+____
+
+== where they come from
+
+[cols="1,3",options="header"]
+|===
+| directory | contents
+| `rsc/inc` | the shader-visible headers; the tests and examples put it on the libclang include path as `-I rsc/inc`
+| `rsc/inc/aclspv` | one header per annotation family
+| `rsc/inc/stdint.h` | the standard-width integer names over `aclspv/int.h`
+| `rsc/inc/opencl-c-base.h` | the OpenCL-C base surface: storage-class words, barriers, and the atomic call shapes
+|===
+
+[cols="1,2",options="header"]
+|===
+| header | declares
+| `aclspv/int.h` | the fixed-width aliases `u8` … `u64`, `i8` … `i64`
+| `aclspv/flt.h` | `f16`, `f32`, `f64`, and the encoded narrow floats `bf16`, `fp8_e4m3`, `fp8_e5m2`
+| `aclspv/vec.h` | `__vec(ty, n)`
+| `aclspv/entrypoint.h` | `__entrypoint(model)` and the reserved execution models
+| `aclspv/storage_class.h` | `__storage_class(c)` and the reserved storage classes
+| `aclspv/decor.h` | locations, built-ins, interpolation, descriptor set/binding, block layout
+| `aclspv/mat.h` | the matrix markers; see <<mat>> below
+| `aclspv/specid.h` | `__specid(id)`
+| `aclspv/bitcast.h` | `__bitcast`
+| `aclspv/atom.h` | the atomic builtins' declarations; the rule is <<aclang.adoc#aclspv_atom,`aclspv_atom`>> in aclang
+| `aclspv/scope/mem.h` | the scope and memory-semantics word types the atomics take
+|===
+
+== how a named form relates to the numbered one
+
+[quote]
+____
+every annotation carries its arguments as TEXT, because they are pasted into
+the annotation's spelling: `__entrypoint("5")`, `__storage_class("12")`. a
+reserved name pastes the same text, so the two spellings are the same
+attribute and a shader may mix them. +
+the named form is preferred; the numbered form stays for a model, class or
+built-in this header has no name for yet.
+____
+
+== naming rule
+
+[quote]
+____
+a reserved name is the SPIR-V enumerant's postfix: the `SpvExecutionModel` /
+`SpvStorageClass` / `SpvBuiltIn` prefix dropped and nothing else changed.
+`SpvExecutionModel_GLCompute` is `_GLCompute`, `SpvStorageClass_UniformConstant`
+is `_UniformConstant`, `SpvBuiltIn_GlobalInvocationId` is
+`_GlobalInvocationId`. +
+the vendor suffix an extension enumerant carries is part of the postfix, so
+`SpvExecutionModel_TaskEXT` is `_TaskEXT` and `SpvStorageClass_TileAttachmentQCOM`
+is `_TileAttachmentQCOM`.
+____
+
+a BUILTIN is not a reserved name: `aclspv_atom_*`, `aclspv_ctlbar`, the
+`__builtin_*` math the frontend provides, and the rest are lowered from the
+CALL SPELLING, so they have no implementation anywhere and no reserved name is
+defined for them. what each accepts, and what it refuses, is a rule in
+link:aclang.adoc[aclang]. a header only declares a shape so the C frontend
+accepts the call; `aclspv/atom.h` is the one it does that for.
+
+names that are not an enumerant postfix follow the header that owns them: the
+type aliases stay lower-case (`u32`, `f32`), a declaration macro is
+`__`-prefixed and lower-case (`__entrypoint`, `__vec`, `__bitcast`).
+
+[[entrypoint]]
+== `aclspv/entrypoint.h`
+
+`__entrypoint(model)` makes a function an entry point. `model` is text: the
+`SpvExecutionModel_` number.
+
+[cols="2,1",options="header"]
+|===
+| reserved name | expands to
+| `_Vertex` | `__entrypoint("0")`
+| `_TessellationControl` | `__entrypoint("1")`
+| `_TessellationEvaluation` | `__entrypoint("2")`
+| `_Geometry` | `__entrypoint("3")`
+| `_Fragment` | `__entrypoint("4")`
+| `_GLCompute` | `__entrypoint("5")`
+| `_Kernel` | `__entrypoint("6")`
+| `_TaskEXT` | `__entrypoint("5364")`
+| `_MeshEXT` | `__entrypoint("5365")`
+| `_RayGenerationKHR` | `__entrypoint("5313")`
+| `_IntersectionKHR` | `__entrypoint("5314")`
+| `_AnyHitKHR` | `__entrypoint("5315")`
+| `_ClosestHitKHR` | `__entrypoint("5316")`
+| `_MissKHR` | `__entrypoint("5317")`
+| `_CallableKHR` | `__entrypoint("5318")`
+|===
+
+[source,c]
+----
+#include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
+#include <aclspv/int.h>
+#include <aclspv/storage_class.h>
+
+_Vertex
+void vs_main(_Output f32* pos, _Input i32* idx) { *pos = (f32)*idx; }
+
+_Fragment
+void fs_main(_Output f32* color) { *color = 1.0f; }
+----
+
+[[storage_class]]
+== `aclspv/storage_class.h`
+
+`__storage_class(c)` names the storage class of an entry-point argument or a
+global. `c` is text: the `SpvStorageClass_` number.
+
+[cols="2,1",options="header"]
+|===
+| reserved name | expands to
+| `_UniformConstant` | `__storage_class("0")`
+| `_Input` | `__storage_class("1")`
+| `_Uniform` | `__storage_class("2")`
+| `_Output` | `__storage_class("3")`
+| `_Workgroup` | `__storage_class("4")`
+| `_CrossWorkgroup` | `__storage_class("5")`
+| `_Private` | `__storage_class("6")`
+| `_Function` | `__storage_class("7")`
+| `_Generic` | `__storage_class("8")`
+| `_PushConstant` | `__storage_class("9")`
+| `_AtomicCounter` | `__storage_class("10")`
+| `_Image` | `__storage_class("11")`
+| `_StorageBuffer` | `__storage_class("12")`
+| `_TileImageEXT` | `__storage_class("4172")`
+| `_TileAttachmentQCOM` | `__storage_class("4491")`
+| `_NodePayloadAMDX` | `__storage_class("5068")`
+| `_CallableDataKHR` | `__storage_class("5328")`
+| `_IncomingCallableDataKHR` | `__storage_class("5329")`
+| `_RayPayloadKHR` | `__storage_class("5338")`
+| `_HitAttributeKHR` | `__storage_class("5339")`
+| `_IncomingRayPayloadKHR` | `__storage_class("5342")`
+| `_ShaderRecordBufferKHR` | `__storage_class("5343")`
+| `_PhysicalStorageBuffer` | `__storage_class("5349")`
+| `_TaskPayloadWorkgroupEXT` | `__storage_class("5402")`
+|===
+
+[source,c]
+----
+#include <aclspv/flt.h>
+#include <aclspv/int.h>
+#include <aclspv/storage_class.h>
+
+void t(
+    _UniformConstant f32* sampler_handle,   /* an opaque handle */
+    _Uniform i32* ubo,                      /* a uniform buffer   */
+    _StorageBuffer f32* ssbo,               /* a storage buffer   */
+    _PushConstant i32* pc,                  /* the push constant  */
+    _Output f32* color                      /* what this stage writes */
+);
+----
+
+[[decor]]
+== `aclspv/decor.h`
+
+the interface decorations. `aclspv/storage_class.h` says where an interface
+variable lives; `decor.h` says how the API and the next stage see it.
+
+=== location
+
+`_Location(location)` takes text; the three common ones have a name. a shader
+with more hand-numbered locations than that should name its own constant.
+
+[cols="2,1",options="header"]
+|===
+| reserved name | expands to
+| `_Location(l)` | `aclspv_location(l)`
+| `_Location0` | `_Location("0")`
+| `_Location1` | `_Location("1")`
+| `_Location2` | `_Location("2")`
+|===
+
+=== built-ins
+
+`_BuiltIn(n)` takes text: the `SpvBuiltIn_` number.
+
+[cols="2,1",options="header"]
+|===
+| reserved name | expands to
+| `_BuiltIn(n)` | `aclspv_bltin(n)`
+| `_Position` | `_BuiltIn("0")`
+| `_PointSize` | `_BuiltIn("1")`
+| `_ClipDistance` | `_BuiltIn("3")`
+| `_CullDistance` | `_BuiltIn("4")`
+| `_Layer` | `_BuiltIn("9")`
+| `_ViewportIndex` | `_BuiltIn("10")`
+| `_VertexIndex` | `_BuiltIn("42")`
+| `_InstanceIndex` | `_BuiltIn("43")`
+| `_TessLevelOuter` | `_BuiltIn("11")`
+| `_TessLevelInner` | `_BuiltIn("12")`
+| `_TessCoord` | `_BuiltIn("13")`
+| `_PatchVertices` | `_BuiltIn("14")`
+| `_FragCoord` | `_BuiltIn("15")`
+| `_PointCoord` | `_BuiltIn("16")`
+| `_FrontFacing` | `_BuiltIn("17")`
+| `_SampleId` | `_BuiltIn("18")`
+| `_SamplePosition` | `_BuiltIn("19")`
+| `_SampleMask` | `_BuiltIn("20")`
+| `_FragDepth` | `_BuiltIn("22")`
+| `_HelperInvocation` | `_BuiltIn("23")`
+| `_NumWorkgroups` | `_BuiltIn("24")`
+| `_WorkgroupSize` | `_BuiltIn("25")`
+| `_WorkgroupId` | `_BuiltIn("26")`
+| `_LocalInvocationId` | `_BuiltIn("27")`
+| `_GlobalInvocationId` | `_BuiltIn("28")`
+| `_LocalInvocationIndex` | `_BuiltIn("29")`
+| `_WorkDim` | `_BuiltIn("30")`
+| `_GlobalSize` | `_BuiltIn("31")`
+| `_EnqueuedWorkgroupSize` | `_BuiltIn("32")`
+| `_GlobalOffset` | `_BuiltIn("33")`
+| `_GlobalLinearId` | `_BuiltIn("34")`
+| `_SubgroupSize` | `_BuiltIn("36")`
+| `_SubgroupMaxSize` | `_BuiltIn("37")`
+| `_NumSubgroups` | `_BuiltIn("38")`
+| `_NumEnqueuedSubgroups` | `_BuiltIn("39")`
+| `_SubgroupId` | `_BuiltIn("40")`
+| `_SubgroupLocalInvocationId` | `_BuiltIn("41")`
+|===
+
+which of them an entry point may use, and under which lane, is the
+<<aclang.adoc#aclspv_bltin,`aclspv_bltin`>>. this table only maps a name
+to a number.
+
+=== interpolation
+
+[cols="1,1",options="header"]
+|===
+| reserved name | expands to
+| `_Flat` | `aclspv_flat`
+| `_NoPerspective` | `aclspv_noperspective`
+|===
+
+=== descriptor set and binding
+
+`_Set(set)` and `_Binding(idx)` take text; the three common sets have a name.
+
+[cols="2,1",options="header"]
+|===
+| reserved name | expands to
+| `_Set(s)` | `aclspv_set(s)`
+| `_Set0` | `_Set("0")`
+| `_Set1` | `_Set("1")`
+| `_Set2` | `_Set("2")`
+| `_Binding(i)` | `aclspv_bind_idx(i)`
+|===
+
+=== block layout and stride
+
+[cols="2,1",options="header"]
+|===
+| reserved name | expands to
+| `_Layout(l)` | `aclspv_layout(l)`
+| `_ArrayStride(bytes)` | `aclspv_arr_stride(bytes)`
+|===
+
+[source,c]
+----
+#include <aclspv/decor.h>
+#include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
+#include <aclspv/int.h>
+#include <aclspv/storage_class.h>
+
+_Vertex
+void vs(
+    _Input _VertexIndex i32* idx,        /* a built-in */
+    _Output _Position f32* pos,          /* a built-in */
+    _Location0 _Output _Flat i32* flat,  /* location 0, flat  */
+    _Location1 _Output f32* uv           /* location 1        */
+);
+----
+
+[[mat]]
+== `aclspv/mat.h`
+
+C has no matrix type. a matrix is a struct of one array of column vectors — the
+wrapper is what lets a matrix be passed and returned by value, where a bare
+array would decay to a pointer — and a marker is what makes the struct a
+matrix.
+
+=== ordinary matrix
+
+[cols="2,1",options="header"]
+|===
+| reserved name | expands to
+| `__col_major` | `aclspv_colmgr`
+| `__row_major` | `aclspv_rowmgr`
+|===
+
+[source,c]
+----
+#include <aclspv/flt.h>
+#include <aclspv/mat.h>
+#include <aclspv/vec.h>
+
+typedef __vec(f32, 4) f4;
+
+typedef __col_major struct { f4 m_col[4]; } m4x4;
+typedef __row_major struct { f4 m_row[4]; } m4x4r;
+----
+
+=== cooperative matrix
+
+`__mat_coop(scope, use)` makes the struct an `OpTypeCooperativeMatrixKHR` — a
+DIFFERENT SPIR-V type from `OpTypeMatrix`. each operand keeps its own marker,
+because the compiler compares VALUES: `#` is a literal, `&` is a
+specialization-constant id. a bare integer is refused, so the two arguments stay
+separate text.
+
+[cols="2,1",options="header"]
+|===
+| reserved name | expands to
+| `__mat_coop(scope, use)` | `aclspv_mat_coop(scope, use)`
+| `__mat_coop_a` | `__mat_coop("#3", "#0")`
+| `__mat_coop_b` | `__mat_coop("#3", "#1")`
+| `__mat_coop_acc` | `__mat_coop("#3", "#2")`
+| `__mat_coop_transpose` | `aclspv_mat_coop_transpose`
+|===
+
+`__mat_coop_transpose` is cooperative only: it decorates the CONVERSION, not the
+storage. the ordinary transpose is the `aclspv_mat_transpose` BUILTIN — a call,
+not an annotation — so it has no reserved name here.
+
+[source,c]
+----
+#include <aclspv/flt.h>
+#include <aclspv/mat.h>
+#include <aclspv/vec.h>
+
+typedef __vec(f32, 4) f4;
+
+typedef __mat_coop_acc struct { f4 m[4]; } coop_acc;
+typedef __mat_coop_a   struct { f4 m[4]; } coop_a;
+
+coop_acc aclspv_coopload_acc(const f4* p) __attribute__((overloadable));
+void     aclspv_coopstore_a(f4* p, coop_a m) __attribute__((overloadable));
+
+coop_a aclspv_mat_coop_cvrtuse_t(coop_acc m)
+    __attribute__((overloadable))
+    __mat_coop_transpose;
+----
+
+a cooperative matrix is opaque: it has no addressable column, so `m.c[i]` on one
+is refused. it travels whole, through a conversion or a load/store.
+
+== `aclspv/specid.h` and `aclspv/bitcast.h`
+
+[cols="1,2",options="header"]
+|===
+| reserved name | expands to
+| `__specid(id)` | `aclspv_specid(id)`
+| `__bitcast` | `aclspv_btcast`
+|===
+
+== `aclspv/scope/mem.h`
+
+the word types an atomic's scope and memory-semantics arguments take:
+
+[cols="1,2",options="header"]
+|===
+| name | type
+| `_Scope_t` | `u32`
+| `_MemorySementicsMask_t` | `u32`
+|===
+
+the values that go in them are `SpvScope_` / `SpvMemorySemanticsMask_`, which
+this header does not name; the rules about which of them an instruction may
+carry are in aclang.
+
+[[opencl-c-base]]
+== `opencl-c-base.h`
+
+the OpenCL-C base surface over the headers above: the storage-class words
+`__global` / `__constant` / `__local` / `__kernel`, the barrier and atomic
+call shapes, and `__specid` / `__bitcast` under their OpenCL-C names.

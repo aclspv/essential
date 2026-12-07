@@ -16,15 +16,16 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
+#include <aclspv/decor.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
 
 typedef float f32;
 _GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
 void t(
     _StorageBuffer
-    __attribute__((annotate("aclspv_arr_stride(32)")))
+    _ArrayStride("32")
     f32* in,
     _Output f32* out
 ) {
