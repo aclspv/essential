@@ -104,7 +104,7 @@ void aclmem_init2(x_aclspv_vec* ae2f_restrict init, const aclspv_usrcfg_t* ae2f_
 	ae2f_ifezerr(init)	return;
 
 	if(rd_opt) {
-		init->m_usrcfg	= s_setup_usrcfg(*rd_opt);
+		init->m_usrcfg	= aclcfg_setup_usrcfg(*rd_opt);
 	}
 	else {
 		if(init->m_base) init->m_usrcfg.m_free(

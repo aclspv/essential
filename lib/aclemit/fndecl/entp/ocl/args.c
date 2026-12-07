@@ -527,7 +527,7 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg_ocl(
 		c_opaque_value = 1;
 
 	if(p_ty && p_ty->m_class == ACLTY_PTR) {
-		storage_class = p_ty->m_info.m_ptr.m_storage;
+		storage_class = (aclspv_wrd_t)p_ty->m_info.m_ptr.m_storage;
 
 		if(storage_class != SpvStorageClassCrossWorkgroup
 				&& storage_class != SpvStorageClassWorkgroup

@@ -36,7 +36,7 @@ ACLSPV_ABI_LINK aclspv_bool_t aclspv_diag_init(
 
 	aclmemzero(init, sizeof(*init));
 	init->m_ctx = h;
-	init->m_usrcfg = s_setup_usrcfg(h->m_usrcfg);
+	init->m_usrcfg = aclcfg_setup_usrcfg(h->m_usrcfg);
 
 	/** the vectors allocate from the copied usrcfg. the ctx is kept only as
 	 * an optional fatal-flag sink. */

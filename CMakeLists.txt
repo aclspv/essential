@@ -81,14 +81,17 @@ endif()
 if(aclspv_llvm_from_source)
 	set(Clang_FOUND "")
 else()
-	find_package(Clang)
+	find_package(Clang QUIET)
+
 	if(Clang_FOUND)
 		unset(Clang_FOUND)
 		set(Clang_FOUND libclang)
 	else()
+		unset(Clang_FOUND)
 		find_library(Clang_FOUND
-			NAMES clang libclang clang.lib libclang.lib
+			clang clang.lib libclang libclang.lib
 			PATH_SUFFIXES lib
+			HINTS "C:\\Program Files\\LLVM\\lib"
 			)
 	endif()
 endif()
@@ -316,6 +319,8 @@ if(ae2f_TEST)
 			PRIVATE	$<BUILD_INTERFACE:aclspv::aclmem>
 			PRIVATE	$<BUILD_INTERFACE:aclspv::aclty>
 			PRIVATE	$<BUILD_INTERFACE:aclspv::aclval>
+			PRIVATE	$<BUILD_INTERFACE:aclspv::aclcfg>
+			PRIVATE	$<BUILD_INTERFACE:aclspv::acldiag>
 			PRIVATE $<BUILD_INTERFACE:aclspv::common-essential>
 			)
 	endforeach()

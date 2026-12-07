@@ -94,7 +94,7 @@ ae2f_unused static aclspv_bool_t s_vk_ext_tryadd_none(
 	return 1;
 }
 
-ae2f_ccconst aclspv_usrcfg_t s_setup_usrcfg(aclspv_usrcfg_t c_usrcfg) {
+ae2f_ccconst aclspv_usrcfg_t aclcfg_setup_usrcfg(aclspv_usrcfg_t c_usrcfg) {
 	unless(c_usrcfg.m_max_push_size_limit)
 		c_usrcfg.m_max_push_size_limit = 0x1000;
 

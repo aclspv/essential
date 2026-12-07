@@ -191,7 +191,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_init_ctx(
 	}
 
 	rd_usrcfg ? (void)(i_ctx->m_usrcfg = *rd_usrcfg) : (void)0;
-	i_ctx->m_usrcfg		= s_setup_usrcfg(i_ctx->m_usrcfg);
+	i_ctx->m_usrcfg		= aclcfg_setup_usrcfg(i_ctx->m_usrcfg);
 	i_ctx->m_id		= ACLSPV_ID_END;
 
 	{
@@ -240,7 +240,7 @@ ACLSPV_ABI_LINK ae2f_retnew1(aclspv_ctx_free) x_aclspv_ctx* aclspv_ctx_make(cons
 	aclspv_usrcfg_t usrcfg;
 	aclmemzero(&usrcfg, sizeof(aclspv_usrcfg_t));
 	if(rd_usrcfg) usrcfg = *rd_usrcfg;
-	usrcfg = s_setup_usrcfg(usrcfg);
+	usrcfg = aclcfg_setup_usrcfg(usrcfg);
 
 	{
 		x_aclspv_ctx* const ctx = s_ctx_malloc(&usrcfg);
