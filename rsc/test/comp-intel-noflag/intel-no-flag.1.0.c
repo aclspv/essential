@@ -17,10 +17,10 @@
  */
 
 #include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
 #include <aclspv/flt.h>
-typedef __attribute__((annotate("aclspv_img(1, 0, 0, 0, 2, 0, -1)")))
-struct { f32 m_sampled[1][1]; } aclspv_img2d_storage;
+#include <aclspv/img.h>
+#include <aclspv/int.h>
+typedef __img2d_storage struct { f32 m_sampled[1][1]; } aclspv_img2d_storage;
 aclspv_img2d_storage aclspv_img_from_handle(u64);
 u32 aclspv_img_subgrp_blk_read_intel(aclspv_img2d_storage, u32);
 void aclspv_img_subgrp_media_blk_write_intel(aclspv_img2d_storage, u32, u32, u32, u32);

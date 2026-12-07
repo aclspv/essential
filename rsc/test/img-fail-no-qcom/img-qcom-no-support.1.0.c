@@ -17,14 +17,14 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/img.h>
 
 typedef unsigned int u32;
 typedef int i32;
 typedef float f32;
 typedef f32 __attribute__((ext_vector_type(2))) f32x2;
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
-typedef __attribute__((annotate("aclspv_img(1, 0, 0, 0, 1, 0, -1)")))
-struct { f32 m_sampled[1][1]; } aclspv_img2d;
+typedef __img2d struct { f32 m_sampled[1][1]; } aclspv_img2d;
 typedef __attribute__((annotate("aclspv_sampled_img")))
 struct { aclspv_img2d m_img; } aclspv_sampled_img2d;
 __attribute__((annotate("aclspv_qcom_weight_texture")))

@@ -28,7 +28,7 @@ tree
 * `lib` for library source to be compiled
 * `inc` for library header
 * `src` is for dsl of generated headers.
-* `rsc/inc` for the device-side headers a shader may include: `aclspv/int.h`, `aclspv/flt.h`, `aclspv/vec.h`, `aclspv/entrypoint.h`, `aclspv/specid.h`, `aclspv/storage_class.h`, `aclspv/decor.h`, `aclspv/bitcast.h`, `aclspv/atom.h`, and the `stdint.h` / `opencl-c-base.h` shims over them. several of them also reserve the named forms (`_Vertex`, `_StorageBuffer`, `_Position`, ...) for the numbers a shader would otherwise spell out.
+* `rsc/inc` for the device-side headers a shader may include: `aclspv/int.h`, `aclspv/flt.h`, `aclspv/vec.h`, `aclspv/entrypoint.h`, `aclspv/specid.h`, `aclspv/storage_class.h`, `aclspv/decor.h`, `aclspv/bitcast.h`, `aclspv/img.h`, `aclspv/mat.h`, `aclspv/atom.h`, and the `stdint.h` / `opencl-c-base.h` shims over them. several of them also reserve the named forms (`_Vertex`, `_StorageBuffer`, `_Position`, ...) for the numbers a shader would otherwise spell out.
 * link:docs/headers.adoc[device headers] for what the headers under `rsc/inc` declare and the reserved names they provide.
 * link:docs/aclang.adoc[aclang] for the source annotations, the language rules, and the Vulkan / OpenCL Kernel lane split.
 * link:docs/cmake.adoc[cmake] for what the BUILD may be told: its options, its cache variables and its preprocessor switches.

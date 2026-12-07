@@ -16,8 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/img.h>
+#include <aclspv/storage_class.h>
 
 typedef unsigned int u32;
 typedef int i32;
@@ -27,10 +28,8 @@ typedef f32 __attribute__((ext_vector_type(4))) f32x4;
 typedef i32 __attribute__((ext_vector_type(2))) i32x2;
 typedef u32 __attribute__((ext_vector_type(2))) u32x2;
 
-typedef __attribute__((annotate("aclspv_img(1, 0, 0, 0, 1, 0, -1)")))
-struct { f32 m_sampled[1][1]; } aclspv_img2d;
-typedef __attribute__((annotate("aclspv_img(1, 0, 0, 0, 2, 0, -1)")))
-struct { f32 m_sampled[1][1]; } aclspv_img2d_u;
+typedef __img2d struct { f32 m_sampled[1][1]; } aclspv_img2d;
+typedef __img2d_storage struct { f32 m_sampled[1][1]; } aclspv_img2d_u;
 typedef __attribute__((annotate("aclspv_sampler")))
 void* aclspv_sampler;
 typedef __attribute__((annotate("aclspv_sampled_img")))

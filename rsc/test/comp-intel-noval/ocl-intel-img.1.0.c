@@ -17,11 +17,11 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/img.h>
 
 #define AC(a) __attribute__((annotate(a)))
 typedef unsigned int u32;
-typedef AC("aclspv_img(1, 0, 0, 0, 0, 0, 2)")
-struct { u32 m_sampled[1][1]; } aclspv_img2d;
+typedef __kimg2d_rw struct { u32 m_sampled[1][1]; } aclspv_img2d;
 u32 aclspv_img_subgrp_blk_read_intel(aclspv_img2d, u32);
 void aclspv_img_subgrp_blk_write_intel(aclspv_img2d, u32, u32);
 _Kernel

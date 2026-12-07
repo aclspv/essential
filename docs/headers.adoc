@@ -32,6 +32,7 @@ ____
 | `aclspv/entrypoint.h` | `__entrypoint(model)` and the reserved execution models
 | `aclspv/storage_class.h` | `__storage_class(c)` and the reserved storage classes
 | `aclspv/decor.h` | locations, built-ins, interpolation, descriptor set/binding, block layout
+| `aclspv/img.h` | the image, sampler and sampled-image markers; see <<img>> below
 | `aclspv/mat.h` | the matrix markers; see <<mat>> below
 | `aclspv/specid.h` | `__specid(id)`
 | `aclspv/bitcast.h` | `__bitcast`
@@ -285,6 +286,118 @@ void vs(
     _Location1 _Output f32* uv           /* location 1        */
 );
 ----
+
+[[img]]
+== `aclspv/img.h`
+
+the image family. an image is neither a pointer nor a buffer element: it is an
+opaque handle. the C carrier is a struct whose only member is a
+multidimensional array of the sampled type, and the array's RANK is the
+coordinate arity — `2D` is rank 2, `Cube` rank 3, `1D` rank 1, plus one when
+arrayed. the extents are IGNORED, so `[1][1]` and `[4][4]` are the same 2D
+image, and a carrier written with the wrong rank is refused.
+
+`__img(dim, depth, arrayed, ms, sampled, format, access)` is the raw form;
+every operand is text pasted into the annotation. the names below cover the
+shapes a shader actually writes.
+
+=== Vulkan lane
+
+[cols="2,1",options="header"]
+|===
+| reserved name | expands to
+| `__img1d` | `__img("0", "0", "0", "0", "1", "0", "-1")`
+| `__img2d` | `__img("1", "0", "0", "0", "1", "0", "-1")`
+| `__img3d` | `__img("2", "0", "0", "0", "1", "0", "-1")`
+| `__img_cube` | `__img("3", "0", "0", "0", "1", "0", "-1")`
+| `__img1d_array` | `__img("0", "0", "1", "0", "1", "0", "-1")`
+| `__img2d_array` | `__img("1", "0", "1", "0", "1", "0", "-1")`
+| `__img1d_storage` | `__img("0", "0", "0", "0", "2", "0", "-1")`
+| `__img2d_storage` | `__img("1", "0", "0", "0", "2", "0", "-1")`
+| `__img2d_msaa` | `__img("1", "0", "0", "1", "2", "0", "-1")`
+| `__tile_image` | `__img("4173", "0", "0", "0", "2", "0", "-1")`
+|===
+
+a *sampled* image (`sampled = 1`) is read through a sampler or a fetch; a
+*storage* image (`sampled = 2`) is written through. the Vulkan lane requires
+the access qualifier to be OMITTED, which is what `-1` spells.
+
+=== OpenCL Kernel lane
+
+the Kernel lane takes DIFFERENT operands for the same C spelling: the sampled
+type is fixed to `void`, `ms`, `sampled` and `format` are fixed to 0, and the
+ACCESS qualifier is REQUIRED. so the names are prefixed, and one used in the
+wrong lane is refused.
+
+[cols="2,1",options="header"]
+|===
+| reserved name | expands to
+| `__kimg1d` | `__img("0", "0", "0", "0", "0", "0", "0")`
+| `__kimg1d_array` | `__img("0", "0", "1", "0", "0", "0", "0")`
+| `__kimg2d` | `__img("1", "0", "0", "0", "0", "0", "0")`
+| `__kimg2d_array` | `__img("1", "0", "1", "0", "0", "0", "0")`
+| `__kimg3d` | `__img("2", "0", "0", "0", "0", "0", "0")`
+| `__kimg2d_wo` | `__img("1", "0", "0", "0", "0", "0", "1")`
+| `__kimg2d_rw` | `__img("1", "0", "0", "0", "0", "0", "2")`
+| `__kimg2d_array_rw` | `__img("1", "0", "1", "0", "0", "0", "2")`
+|===
+
+`_wo` is write-only (`access` 1) and `_rw` read-write (`access` 2); the
+unprefixed shapes are read-only (`access` 0). `dim` is 1D/2D/3D here, and
+`arrayed` is allowed only for 1D/2D.
+
+=== sampler, sampled image, descriptor heap
+
+[cols="2,1",options="header"]
+|===
+| reserved name | expands to
+| `__sampler` | `aclspv_sampler`
+| `__sampled_image` | `aclspv_sampled_img`
+| `__untyped_ptr(storage_class)` | `aclspv_untyped_ptr(storage_class)`
+|===
+
+`__sampler` marks a `void*` handle: the marker, not the pointer shape, is what
+makes the type. `__sampled_image` marks a struct of ONE image type — the pair a
+sampling instruction takes. `__untyped_ptr` marks the untyped-pointer
+descriptor heap, which emits `OpUntypedVariableKHR` instead of
+`OpVariable` + `OpLoad`.
+
+[source,c]
+----
+#include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
+#include <aclspv/img.h>
+#include <aclspv/int.h>
+#include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
+
+typedef __vec(f32, 2) f32x2;
+typedef __vec(f32, 4) f32x4;
+
+typedef __img2d       struct { f32 m_sampled[1][1]; } img2d;
+typedef __sampler       void* sampler_t;
+typedef __sampled_image struct { img2d m_img; } sampled2d;
+
+sampled2d aclspv_img_sampled(img2d, sampler_t);
+f32x4 aclspv_img_sample_explicit_lod(sampled2d, f32x2, u32, ...);
+
+_GLCompute
+__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+void t(
+    _UniformConstant img2d in,
+    _UniformConstant sampler_t smp,
+    _StorageBuffer f32* out
+) {
+    f32x2 coord = { 0.0f, 0.0f };
+    f32x4 c = aclspv_img_sample_explicit_lod(
+        aclspv_img_sampled(in, smp), coord, 2, 0.0f);
+
+    *out = c[0];
+}
+----
+
+a sampled image's IMPLICIT-lod instruction needs a `DerivativeGroup` execution
+mode, which `GLCompute` does not carry; use the explicit-lod form there.
 
 [[mat]]
 == `aclspv/mat.h`

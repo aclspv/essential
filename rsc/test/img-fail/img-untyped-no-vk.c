@@ -16,16 +16,15 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/img.h>
+#include <aclspv/storage_class.h>
 
 typedef unsigned int u32;
 typedef float f32;
 typedef int i32;
 typedef i32 __attribute__((ext_vector_type(2))) i32x2;
-struct s_uimg { f32 m_sampled[1][1]; }
-    __attribute__((annotate("aclspv_img(1, 0, 0, 0, 2, 0, -1)")))
-    __attribute__((annotate("aclspv_untyped_ptr(0)")));
+struct s_uimg { f32 m_sampled[1][1]; } __attribute__((annotate("aclspv_untyped_ptr(0)"))) __img2d_storage;
 f32* aclspv_img_untyped_texel_pointer_ext(struct s_uimg, i32x2, u32);
 __attribute__((annotate("aclspv_execmode0(7)")))
 _Fragment

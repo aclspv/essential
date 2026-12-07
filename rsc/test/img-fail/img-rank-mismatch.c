@@ -17,10 +17,10 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/img.h>
 
 typedef float f32;
-typedef __attribute__((annotate("aclspv_img(1, 0, 0, 0, 1, 0, -1)")))
-struct { f32 m_sampled[1][1][1]; } aclspv_img2d;
+typedef __img2d struct { f32 m_sampled[1][1][1]; } aclspv_img2d;
 void t_use(aclspv_img2d tex) {}
 __attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
 _GLCompute

@@ -16,14 +16,14 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/img.h>
+#include <aclspv/storage_class.h>
 
 typedef unsigned int u32;
 typedef float f32;
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
-typedef __attribute__((annotate("aclspv_img(4173, 0, 0, 0, 2, 0, -1)")))
-struct { f32 m_sampled[1][1]; } aclspv_img_tile;
+typedef __tile_image struct { f32 m_sampled[1][1]; } aclspv_img_tile;
 f32x4 aclspv_img_color_attachment_read(aclspv_img_tile);
 f32x4 aclspv_img_color_attachment_read_sample(aclspv_img_tile, u32);
 f32 aclspv_img_depth_attachment_read(void);

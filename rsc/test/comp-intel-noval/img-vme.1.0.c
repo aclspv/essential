@@ -16,10 +16,11 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/img.h>
+
 typedef unsigned int u32;
 typedef float f32;
-typedef __attribute__((annotate("aclspv_img(1, 0, 0, 0, 1, 0, -1)")))
-struct { f32 m_sampled[1][1]; } aclspv_img2d;
+typedef __img2d struct { f32 m_sampled[1][1]; } aclspv_img2d;
 typedef __attribute__((annotate("aclspv_sampler")))
 void* aclspv_sampler;
 struct s_vme_img { aclspv_img2d m_img; }

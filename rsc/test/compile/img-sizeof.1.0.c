@@ -17,11 +17,11 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/img.h>
 
 typedef int i32;
 typedef float f32;
-typedef __attribute__((annotate("aclspv_img(1, 0, 0, 0, 1, 0, -1)")))
-struct { f32 m_sampled[1][1]; } aclspv_img2d;
+typedef __img2d struct { f32 m_sampled[1][1]; } aclspv_img2d;
 i32 t_size(void) {
     return (i32)sizeof(aclspv_img2d);
 }

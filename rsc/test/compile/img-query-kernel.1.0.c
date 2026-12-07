@@ -16,10 +16,11 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/img.h>
+
 typedef unsigned int u32;
 typedef float f32;
-typedef __attribute__((annotate("aclspv_img(1, 0, 0, 0, 0, 0, 0)")))
-struct { f32 m_sampled[1][1]; } aclspv_img2d;
+typedef __kimg2d struct { f32 m_sampled[1][1]; } aclspv_img2d;
 u32 aclspv_img_query_format(aclspv_img2d);
 u32 aclspv_img_query_order(aclspv_img2d);
 u32 t_query(aclspv_img2d img) {
