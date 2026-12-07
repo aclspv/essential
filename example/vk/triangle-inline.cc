@@ -84,10 +84,14 @@ static aclspv_wrd_t *compile_spirv(const char *src_path, size_t *out_words) {
 			.mdl_mem(SpvMemoryModelGLSL450)
 			.spirv_ver(1, 3));
 
-		const char *argv[] = {src_path, "-I", __ACLSPV_RSC_DIR "/inc"};
+		const char *argv[] = {
+		src_path,
+		"-I", __ACLSPV_RSC_DIR "/inc",
+		"-I", __ACLSPV_BUILD_DIR "/3rdinc"
+	};
 
 	/* no unsaved files: libclang reads src_path from disk. */
-	aclspv_compile_t ret = ctx.build3(NULL, 0, argv, 3, 0);
+	aclspv_compile_t ret = ctx.build3(NULL, 0, argv, 5, 0);
 	if (ret != ACLSPV_COMPILE_OK) {
 		fprintf(stderr, "compile failed: %d\n", (int)ret);
 		return NULL;

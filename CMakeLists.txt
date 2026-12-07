@@ -383,6 +383,9 @@ aclspv_predef_switch(aclspv-aclcur	PRIVATE		"ACLSPV_MAX_OPRND"		"0x100")
 aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_MAX_OPRND"		"${ACLSPV_MAX_OPRND}")
 
 aclspv_predef_switch(aclspv-essential-test INTERFACE	"ACLSPV_RSC_DIR"	"\"${PROJECT_SOURCE_DIR}/rsc\"")
+# the build's generated includes: the SPIR-V headers a shader may include as
+# <spirv/unified1/spirv.h>, and anything else copied into 3rdinc.
+aclspv_predef_switch(aclspv-essential-test INTERFACE	"ACLSPV_BUILD_DIR"	"\"${PROJECT_BINARY_DIR}\"")
 
 target_link_libraries(aclspv-essential-public PRIVATE ae2f::Sys)
 target_link_libraries(aclspv-aclcfg PRIVATE ae2f::Sys)

@@ -133,7 +133,7 @@ static int s_const_u32(
 int main(void);
 
 int main(void) {
-	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/group-uniform-arith.c", "-I", __ACLSPV_RSC_DIR "/inc"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/group-uniform-arith.c", "-I", __ACLSPV_RSC_DIR "/inc", "-I", __ACLSPV_BUILD_DIR "/3rdinc"};
 	aclspv_compile_t	RET;
 	aclspv::wrd_t*		spirv0 = 0;
 	aclspv_wrdcount_t	count = 0;

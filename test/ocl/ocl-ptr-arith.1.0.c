@@ -87,7 +87,7 @@ static unsigned s_count_signed_int(
 int main(void) {
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
-	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/ocl/ocl-ptr-arith.1.0.c", ACLTEST_DEV_INC};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/ocl/ocl-ptr-arith.1.0.c", ACLTEST_DEV_INC, ACLTEST_BUILD_INC};
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
 	aclspv_compile_t	RET;
@@ -104,7 +104,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 5, 0);
 
 	if(!CTX.m_err)
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);

@@ -97,7 +97,11 @@ LBL_CLEANUP:
  *
  * the source is not an unsaved file: `c_path` names a real file and libclang
  * reads it. `build3` is called with a null unsaved table, which the library
- * now accepts (`aclspv_ctx_build3(ctx, 0, 0, ARG, 1, ...)`).
+ * now accepts.
+ *
+ * the include path carries TWO directories: `rsc/inc` for the device headers,
+ * and `3rdinc` for what the build generated — the SPIR-V headers a shader may
+ * include as `<spirv/unified1/spirv.h>`.
  * */
 ae2f_unused static aclspv_compile_t  dbg_aclspv_compile_src(
 		const char* ae2f_restrict const			c_path,
@@ -107,7 +111,13 @@ ae2f_unused static aclspv_compile_t  dbg_aclspv_compile_src(
 		aclspv_wrd_t					c_ctx_flag0
 		)
 {
-	const char*	ARG[] = {0, "-I", __ACLSPV_RSC_DIR "/inc"};
+	/** the shader source, then the device headers and the build's generated
+	 * includes (the SPIR-V enumerants). */
+	const char*	ARG[] = {
+		0
+		, "-I", __ACLSPV_RSC_DIR "/inc"
+		, "-I", __ACLSPV_BUILD_DIR "/3rdinc"
+		};
 	x_aclspv_ctx	CTX;
 	aclspv_usrcfg_t	usrcfg;
 
@@ -136,7 +146,7 @@ ae2f_unused static aclspv_compile_t  dbg_aclspv_compile_src(
 				, 0
 				, 0
 				, ARG
-				, 3
+				, 5
 				, rwr_cxerr_opt
 				))
 		STATE_VAL = aclspv_dump_ctx_output(

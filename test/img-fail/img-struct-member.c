@@ -26,7 +26,7 @@
 /** Vulkan forbids an opaque type inside OpTypeStruct, whatever the storage. */
 
 int main(void) {
-	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/img-fail/img-struct-member.c", ACLTEST_DEV_INC};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/img-fail/img-struct-member.c", ACLTEST_DEV_INC, ACLTEST_BUILD_INC};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
 	aclspv_wrd_t*		spirv = 0;
@@ -41,7 +41,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 5, 0);
 
 	if(!CTX.m_err)
 		CTX.m_err = aclspv_dump_ctx_output(&CTX, &count, &spirv);

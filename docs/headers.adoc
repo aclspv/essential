@@ -23,6 +23,12 @@ ____
 | `rsc/inc/opencl-c-base.h` | the OpenCL-C base surface: storage-class words, barriers, and the atomic call shapes
 |===
 
+a shader ALSO gets the build's generated includes on its path, so it may
+`#include <spirv/unified1/spirv.h>` for the enumerants an annotation argument
+is spelled with — a `SpvStorageClass_*`, a `SpvScope_*`, a
+`SpvMemorySemantics*Mask`. that header comes from SPIR-V Headers, not from
+`rsc/inc`.
+
 [cols="1,2",options="header"]
 |===
 | header | declares
@@ -500,6 +506,45 @@ the word types an atomic's scope and memory-semantics arguments take:
 the values that go in them are `SpvScope_` / `SpvMemorySemanticsMask_`, which
 this header does not name; the rules about which of them an instruction may
 carry are in aclang.
+
+[[spirv]]
+== `spirv/unified1/spirv.h`
+
+the SPIR-V Headers enumerants, on the shader's include path from the BUILD's
+generated directories. this is how a shader spells an argument it would
+otherwise give as a bare number:
+
+[source,c]
+----
+#include <spirv/unified1/spirv.h>
+
+#include <aclspv/atom.h>
+#include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
+#include <aclspv/storage_class.h>
+
+__aclspv_atom_add(u32, );
+
+_GLCompute
+__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+void t(_Workgroup u32* w) {
+    u32 v = 1;
+
+    *w = aclspv_atom_add(w
+            , SpvScopeWorkgroup
+            , SpvMemorySemanticsAcquireReleaseMask
+                | SpvMemorySemanticsWorkgroupMemoryMask
+            , v);
+}
+----
+
+[NOTE]
+====
+a non-Relaxed memory order must still NAME its memory: `SpvMemorySemanticsAcquireMask`
+alone is refused in the Vulkan lane, because a Vulkan module needs a
+storage-class bit to know which memory the order applies to. see the
+`aclspv_atom` rule in link:aclang.adoc[aclang].
+====
 
 [[opencl-c-base]]
 == `opencl-c-base.h`

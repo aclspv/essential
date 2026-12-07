@@ -50,7 +50,7 @@ static aclspv_bool_t s_vk_tryadd(
 }
 
 int main(void) {
-	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/img-fail/img-untyped-no-vk.c", ACLTEST_DEV_INC};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/img-fail/img-untyped-no-vk.c", ACLTEST_DEV_INC, ACLTEST_BUILD_INC};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
 	aclspv_wrd_t*		spirv = 0;
@@ -82,7 +82,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 3, 0);
+	CTX.m_err = aclspv_ctx_build3(&CTX, 0, 0, ARG, 5, 0);
 
 	ncfg = 0;
 	for(k = 0; k < aclspv_diag_getnum_elm(d); ++k) {

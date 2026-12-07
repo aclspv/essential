@@ -39,7 +39,8 @@ int main(void) {
 	 * libclang include path here too. */
 	const char *ARG[] = {
 		__ACLSPV_RSC_DIR "/test/compile/gl-simple.c",
-		"-I", __ACLSPV_RSC_DIR "/inc"
+		"-I", __ACLSPV_RSC_DIR "/inc",
+		"-I", __ACLSPV_BUILD_DIR "/3rdinc"
 	};
 	aclspv_compile_t RET;
 

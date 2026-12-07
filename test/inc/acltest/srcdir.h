@@ -34,6 +34,12 @@
  * it on the libclang include path so a shader may `#include <aclspv/...>`. */
 #define	ACLTEST_DEV_INC	"-I", __ACLSPV_RSC_DIR "/inc"
 
+/** the build's generated includes, so a shader may `#include
+ * <spirv/unified1/spirv.h>` for the enumerants a scope or a memory-semantics
+ * word is spelled with. `__ACLSPV_BUILD_DIR` is the build root (see
+ * cmake/predef.cmake), and `3rdinc` is where the SPIR-V headers are copied. */
+#define	ACLTEST_BUILD_INC	"-I", __ACLSPV_BUILD_DIR "/3rdinc"
+
 /** path the test writes its SPIR-V module to. the build passes
  * -DACLTEST_OUT="<path>" per test target (see cmake/test.cmake); the fallback
  * keeps a standalone invocation writing into its working directory. */
