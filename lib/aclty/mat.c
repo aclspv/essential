@@ -173,6 +173,31 @@ static aclspv_id_t s_find_shape(
 		if(P[IDX].m_info.m_mat.m_num_cols != rd_tar->m_info.m_mat.m_num_cols)
 			continue;
 
+		/** an ORDINARY matrix and a COOPERATIVE one can agree on component
+		 * and shape and still be two different SPIR-V types — `OpTypeMatrix`
+		 * and `OpTypeCooperativeMatrixKHR`. sharing their id would make a
+		 * plain subscript see a cooperative matrix. */
+		if(P[IDX].m_info.m_mat.m_coop != rd_tar->m_info.m_mat.m_coop)
+			continue;
+
+		if(P[IDX].m_info.m_mat.m_coop) {
+			/** two cooperative types are the same SPIR-V type only when
+			 * their scope and use agree as well. */
+			if(P[IDX].m_info.m_mat.m_coop_scope != rd_tar->m_info.m_mat.m_coop_scope)
+				continue;
+
+			if(P[IDX].m_info.m_mat.m_coop_use != rd_tar->m_info.m_mat.m_coop_use)
+				continue;
+
+			if(P[IDX].m_info.m_mat.m_coop_scope_spec
+					!= rd_tar->m_info.m_mat.m_coop_scope_spec)
+				continue;
+
+			if(P[IDX].m_info.m_mat.m_coop_use_spec
+					!= rd_tar->m_info.m_mat.m_coop_use_spec)
+				continue;
+		}
+
 		return P[IDX].m_id;
 	}
 

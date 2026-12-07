@@ -17,13 +17,14 @@
  */
 
 /**
- * REPRODUCER: two DIFFERENT cooperative matrix types declared in one body
- * make a later ordinary matrix's column subscript report
+ * a cooperative matrix and an ORDINARY one of the SAME component and shape, in
+ * one body.
  *
- *     a cooperative matrix is opaque: it has no columns
- *
- * against the ORDINARY matrix. with one cooperative type, or none, the same
- * subscription compiles. kept as a failing source so the fix has a harness.
+ * this used to fail: the type cache matched a matrix by component and shape
+ * alone, so `coop_acc` (4x4 f32) and `m4x4` (4x4 f32) shared one type id and
+ * the ordinary matrix's column subscript was refused as "a cooperative matrix
+ * is opaque". `OpTypeMatrix` and `OpTypeCooperativeMatrixKHR` are different
+ * SPIR-V types, and the shape match now says so.
  * */
 
 #include <aclspv/entrypoint.h>
@@ -34,9 +35,12 @@
 
 typedef __vec(f32, 4) f4;
 
-typedef __col_major         struct { f4 m_col[4]; } m4x4;
-typedef __mat_coop_a        struct { f4 m[4]; } coop_a;
-typedef __mat_coop_acc      struct { f4 m[4]; } coop_acc;
+typedef __col_major    struct { f4 m_col[4]; } m4x4;
+typedef __mat_coop_a   struct { f4 m[4]; } coop_a;
+typedef __mat_coop_acc struct { f4 m[4]; } coop_acc;
+
+coop_a aclspv_coopload_a(const f4* p) __attribute__((overloadable));
+coop_acc aclspv_mat_coop_cvrtuse(coop_a m) __attribute__((overloadable));
 
 _GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
@@ -48,9 +52,11 @@ void t(
     coop_acc acc;
     m4x4 plain;
 
-    plain.m_col[0] = in[0];     /* rejected: "a cooperative matrix is opaque" */
+    /* the ordinary matrix: subscriptable columns */
+    plain.m_col[0] = in[0];
     out[1] = plain.m_col[0];
 
-    a.m[0] = in[1];
-    acc.m[0] = in[2];
+    /* the cooperative ones: whole objects only */
+    a = aclspv_coopload_a(in);
+    acc = aclspv_mat_coop_cvrtuse(a);
 }

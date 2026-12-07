@@ -359,6 +359,11 @@ coop_a aclspv_mat_coop_cvrtuse_t(coop_acc m)
 a cooperative matrix is opaque: it has no addressable column, so `m.c[i]` on one
 is refused. it travels whole, through a conversion or a load/store.
 
+an ordinary matrix and a cooperative one may share a component and a shape and
+still be two different SPIR-V types — `OpTypeMatrix` and
+`OpTypeCooperativeMatrixKHR` — so the type cache keeps them apart, and the two
+may sit in one body.
+
 == `aclspv/specid.h` and `aclspv/bitcast.h`
 
 [cols="1,2",options="header"]

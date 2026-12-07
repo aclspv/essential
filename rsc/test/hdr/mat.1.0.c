@@ -22,11 +22,9 @@
  * an ordinary matrix carries only its major order; a cooperative matrix
  * carries its scope and use, each with its `#` / `&` marker. the driver checks
  * that the ordinary ones stay an `OpTypeMatrix` and the cooperative ones become
- * `OpTypeCooperativeMatrixKHR`.
- *
- * the two families live in separate bodies: two DIFFERENT cooperative types in
- * one body make an ordinary matrix's column subscript fail — see
- * test/mat-fail/matrix-coop-then-plain.c.
+ * `OpTypeCooperativeMatrixKHR`. both kinds share ONE body on purpose: the type
+ * cache has to keep an ordinary matrix and a cooperative one of the same shape
+ * apart.
  * */
 
 #include <aclspv/entrypoint.h>
