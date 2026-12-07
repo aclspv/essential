@@ -16,6 +16,8 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/entrypoint.h>
+
 typedef float f4 __attribute__((ext_vector_type(4)));
 typedef __attribute__((annotate("aclspv_mat_coop(#3, #0)")))
     __attribute__((annotate("aclspv_colmgr")))
@@ -24,7 +26,7 @@ typedef __attribute__((annotate("aclspv_mat_coop(#3, #0)")))
     __attribute__((annotate("aclspv_rowmgr")))
     struct { f4 m_row[4]; } coop_row;
 f4 peek(coop_col* p);
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
 void t(void) {
     coop_row r;

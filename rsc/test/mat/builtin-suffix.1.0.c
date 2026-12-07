@@ -16,13 +16,16 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef float f32;
 f32 __builtin_elementwise_fma_x(f32 a, f32 b, f32 c);
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
 void t(
-    __attribute__((annotate("aclspv_storage_class(1)"))) f32* in,
-    __attribute__((annotate("aclspv_storage_class(3)"))) f32* out
+    _Input f32* in,
+    _Output f32* out
 ) {
     *out = __builtin_elementwise_fma_x(*in, *in, *in);
 }

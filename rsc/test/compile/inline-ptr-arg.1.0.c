@@ -16,9 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef int i32;
 __attribute__((always_inline)) i32 get(i32* p) { return *p; }
 __attribute__((always_inline)) void vset(i32* p, i32 a) { *p = a; return; }
-__attribute__((annotate("aclspv_execmodel(0)")))
-void entry(__attribute__((annotate("aclspv_storage_class(3)"))) i32* out)
+_Vertex
+void entry(_Output i32* out)
 { i32 t = 5; vset(&t, 7); *out = get(&t); }

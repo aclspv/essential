@@ -16,16 +16,19 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef unsigned int u32;
 typedef float f32;
 typedef __attribute__((annotate("aclspv_img(1, 0, 0, 0, 1, 0, -1)")))
 struct { f32 m_sampled[1][1]; } aclspv_img2d;
 u32 aclspv_img_query_levels(aclspv_img2d);
 __attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 void main_rt(
-    __attribute__((annotate("aclspv_storage_class(0)"))) aclspv_img2d texs[],
-    __attribute__((annotate("aclspv_storage_class(4)"))) u32* out
+    _UniformConstant aclspv_img2d texs[],
+    _Workgroup u32* out
 ) {
     *out = aclspv_img_query_levels(texs[0]);
 }

@@ -16,10 +16,13 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef int i32;
 inline i32 kwd(i32 x) { return x + 1; }
 __attribute__((always_inline)) i32 aif(i32 x) { i32 y=x; if(x>0){y=x+1;} return y; }
 __attribute__((noinline)) i32 ni(i32 x) { return x + 2; }
-__attribute__((annotate("aclspv_execmodel(0)")))
-void entry(__attribute__((annotate("aclspv_storage_class(3)"))) i32* out)
+_Vertex
+void entry(_Output i32* out)
 { *out = kwd(1) + ni(2) + aif(3); }

@@ -16,16 +16,19 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef float f32;
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
 typedef f32 __attribute__((ext_vector_type(2))) f32x2;
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
 void t(
-    __attribute__((annotate("aclspv_storage_class(1)"))) f32x4* a,
-    __attribute__((annotate("aclspv_storage_class(1)"))) f32x4* b,
-    __attribute__((annotate("aclspv_storage_class(3)"))) f32x4* out4,
-    __attribute__((annotate("aclspv_storage_class(3)"))) f32x2* out2
+    _Input f32x4* a,
+    _Input f32x4* b,
+    _Output f32x4* out4,
+    _Output f32x2* out2
 ) {
     *out4 = __builtin_shufflevector(*a, *b, 0, 5, 2, 7);
     *out4 = __builtin_shufflevector(__builtin_shufflevector(*a, *b, 0, 5, 2, 7), *a, 1, 6, 2, 0);

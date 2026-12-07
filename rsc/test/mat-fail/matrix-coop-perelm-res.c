@@ -16,6 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef float f32;
 typedef int i32;
 typedef f32 f32x4 __attribute__((ext_vector_type(4)));
@@ -30,11 +33,11 @@ f32 bad_ret(i32 r, i32 c, f32 v) { return v; }
 f32 bad_row(f32 r, i32 c, f32 v) { return v; }
 f32 bad_elem(i32 r, i32 c, i32 v) { return 0.0f; }
 f32 extra(i32 r, i32 c, f32 v, f32 w) { return v + w; }
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
 void t(
-    __attribute__((annotate("aclspv_storage_class(12)"))) f32* in,
-    __attribute__((annotate("aclspv_storage_class(12)"))) f32* out
+    _StorageBuffer f32* in,
+    _StorageBuffer f32* out
 ) {
     coop_acc m;
     coop_acc r;

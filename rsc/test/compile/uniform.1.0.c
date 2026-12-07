@@ -16,16 +16,19 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef int i32;
 typedef struct { i32 m_a; i32 m_b; } pair_t;
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
 void t_ubo(
     __attribute__((annotate("aclspv_set(2)")))
     __attribute__((annotate("aclspv_bind_idx(5)")))
-    __attribute__((annotate("aclspv_storage_class(2)")))
+    _Uniform
     pair_t* u,
-    __attribute__((annotate("aclspv_storage_class(3)"))) i32* out_v
+    _Output i32* out_v
 ) {
     *out_v = u->m_a + u->m_b;
 }

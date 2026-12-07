@@ -16,14 +16,17 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef unsigned int u32;
 typedef __attribute__((annotate("aclspv_nbar"))) void* aclspv_nbar;
 aclspv_nbar aclspv_nbar_init(u32 n);
 void aclspv_nmembar(aclspv_nbar bar, u32 m, u32 s);
 __attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 void t_nbar(
-    __attribute__((annotate("aclspv_storage_class(3)"))) u32* out
+    _Output u32* out
 ) {
     u32 n = *out;
     aclspv_nbar b = aclspv_nbar_init(n);

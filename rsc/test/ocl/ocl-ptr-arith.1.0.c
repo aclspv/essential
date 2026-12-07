@@ -16,13 +16,15 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+
 typedef unsigned int u32;
 typedef int i32;
 #define AC(a) __attribute__((annotate(a)))
 struct S { u32 a; i32 b; };
 i32 divs(i32 a, i32 b) { return a / b; }
 u32 divu(u32 a, u32 b) { return a / b; }
-u32 second(AC("aclspv_storage_class(5)") u32 *p, u32 i) { return p[i]; }
+u32 second(_CrossWorkgroup u32 *p, u32 i) { return p[i]; }
 u32 local(u32 x) {
     u32 a[2];
     u32 *q;

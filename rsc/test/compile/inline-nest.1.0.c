@@ -16,6 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef float f32;
 inline f32 clamp_lo(f32 x) {
     if (x < 0.0f) return 0.0f;
@@ -25,8 +28,8 @@ inline f32 clamp_both(f32 x) {
     f32 c = clamp_lo(x);
     return clamp_lo(c);
 }
-__attribute__((annotate("aclspv_execmodel(0)")))
-void entry(__attribute__((annotate("aclspv_storage_class(3)"))) f32* out) {
+_Vertex
+void entry(_Output f32* out) {
     f32 acc = 0.25f;
     f32 once  = clamp_both(acc);
     f32 twice = clamp_both(once);

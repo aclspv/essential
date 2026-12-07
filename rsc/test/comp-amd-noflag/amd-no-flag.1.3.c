@@ -16,10 +16,13 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef unsigned int u32;
 u32 aclspv_grp_umax_nonuniform(u32 e, u32 op, u32 x);
 __attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
-__attribute__((annotate("aclspv_execmodel(5)")))
-void t_grp_amd(__attribute__((annotate("aclspv_storage_class(4)"))) u32* w) {
+_GLCompute
+void t_grp_amd(_Workgroup u32* w) {
     *w = aclspv_grp_umax_nonuniform(2, 0, *w);
 }

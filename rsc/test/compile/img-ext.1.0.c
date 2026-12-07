@@ -16,6 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef unsigned int u32;
 typedef float f32;
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
@@ -28,10 +31,10 @@ f32 aclspv_img_depth_attachment_read_sample(u32);
 u32 aclspv_img_stencil_attachment_read(void);
 u32 aclspv_img_stencil_attachment_read_sample(u32);
 __attribute__((annotate("aclspv_execmode0(7)")))
-__attribute__((annotate("aclspv_execmodel(4)")))
+_Fragment
 void main_ext(
-    __attribute__((annotate("aclspv_storage_class(0)"))) aclspv_img_tile tile,
-    __attribute__((annotate("aclspv_storage_class(3)"))) f32x4* out
+    _UniformConstant aclspv_img_tile tile,
+    _Output f32x4* out
 ) {
     f32x4 c0 = aclspv_img_color_attachment_read(tile);
     f32x4 c1 = aclspv_img_color_attachment_read_sample(tile, 0);

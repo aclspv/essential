@@ -16,11 +16,14 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 #define AC(a) __attribute__((annotate(a)))
 typedef unsigned int u32;
 void aclspv_ctlbar(u32, u32, u32);
-AC("aclspv_execmodel(6)")
+_Kernel
 AC("aclspv_wrkgroup_size(1,1,1)")
-void k(AC("aclspv_storage_class(5)") u32 *g) {
+void k(_CrossWorkgroup u32 *g) {
     aclspv_ctlbar(2, 2, 264);
 }

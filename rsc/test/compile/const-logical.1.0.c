@@ -16,11 +16,14 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef int i32;
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
 void t_const(
-    __attribute__((annotate("aclspv_storage_class(3)"))) i32* out
+    _Output i32* out
 ) {
     _Bool a = 1 && 0;
     _Bool b = a && a;

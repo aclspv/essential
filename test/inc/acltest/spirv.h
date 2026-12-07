@@ -24,6 +24,9 @@
 /** opcodes this checker understands. */
 enum ACLTEST_SPV_OP_ {
 	ACLTEST_SPV_OP_EXT_INST			= 12,
+	ACLTEST_SPV_OP_CAPABILITY		= 17,
+	ACLTEST_SPV_OP_TYPE_INT			= 21,
+	ACLTEST_SPV_OP_TYPE_FLOAT		= 22,
 	ACLTEST_SPV_OP_TYPE_STRUCT		= 30,
 	ACLTEST_SPV_OP_FUNCTION			= 54,
 	ACLTEST_SPV_OP_FUNCTION_CALL		= 57,
@@ -177,6 +180,89 @@ ae2f_unused static unsigned acltest_spirv_count_extinst(
 	}
 
 	return n;
+}
+
+/** true when the module carries `c_cap` in an OpCapability.
+ *
+ * OpCapability layout is [op][capability]. */
+ae2f_unused static int acltest_spirv_has_capability(
+		const aclspv_wrd_t*	rd,
+		aclspv_wrdcount_t	c,
+		unsigned		c_cap
+		) {
+	aclspv_wrdcount_t i = 5;
+
+	while(i < c) {
+		const unsigned wc = (unsigned)(rd[i] >> 16);
+
+		if(!wc || i + wc > c)
+			return 0;
+
+		if((unsigned)(rd[i] & 0xffff) == ACLTEST_SPV_OP_CAPABILITY
+				&& wc >= 2 && (unsigned)rd[i + 1] == c_cap)
+			return 1;
+
+		i += wc;
+	}
+
+	return 0;
+}
+
+/** true when the module declares an integer type of `c_width` bits with the
+ * given signedness.
+ *
+ * OpTypeInt layout is [op][result][width][signedness]. */
+ae2f_unused static int acltest_spirv_has_type_int(
+		const aclspv_wrd_t*	rd,
+		aclspv_wrdcount_t	c,
+		unsigned		c_width,
+		unsigned		c_signed
+		) {
+	aclspv_wrdcount_t i = 5;
+
+	while(i < c) {
+		const unsigned wc = (unsigned)(rd[i] >> 16);
+
+		if(!wc || i + wc > c)
+			return 0;
+
+		if((unsigned)(rd[i] & 0xffff) == ACLTEST_SPV_OP_TYPE_INT
+				&& wc >= 4
+				&& (unsigned)rd[i + 2] == c_width
+				&& (unsigned)rd[i + 3] == c_signed)
+			return 1;
+
+		i += wc;
+	}
+
+	return 0;
+}
+
+/** true when the module declares a floating-point type of `c_width` bits.
+ *
+ * OpTypeFloat layout is [op][result][width] (an optional encoding word may
+ * follow for the narrow encodings; it is not inspected here). */
+ae2f_unused static int acltest_spirv_has_type_float(
+		const aclspv_wrd_t*	rd,
+		aclspv_wrdcount_t	c,
+		unsigned		c_width
+		) {
+	aclspv_wrdcount_t i = 5;
+
+	while(i < c) {
+		const unsigned wc = (unsigned)(rd[i] >> 16);
+
+		if(!wc || i + wc > c)
+			return 0;
+
+		if((unsigned)(rd[i] & 0xffff) == ACLTEST_SPV_OP_TYPE_FLOAT
+				&& wc >= 3 && (unsigned)rd[i + 2] == c_width)
+			return 1;
+
+		i += wc;
+	}
+
+	return 0;
 }
 
 /** number of OpVariable instructions whose storage class is

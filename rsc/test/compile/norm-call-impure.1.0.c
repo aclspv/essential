@@ -16,26 +16,29 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef int i32;
 void setv(
-    __attribute__((annotate("aclspv_storage_class(12)"))) i32* p,
+    _StorageBuffer i32* p,
     i32 v
 ) { *p = v; }
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
 void t_impure(
-    __attribute__((annotate("aclspv_storage_class(12)"))) i32* in,
-    __attribute__((annotate("aclspv_storage_class(3)"))) i32* out
+    _StorageBuffer i32* in,
+    _Output i32* out
 ) {
     i32 before = *in;
     setv(in, 7);
     *out = before + *in;
 }
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
 void t_dead(
-    __attribute__((annotate("aclspv_storage_class(12)"))) i32* in,
-    __attribute__((annotate("aclspv_storage_class(3)"))) i32* out
+    _StorageBuffer i32* in,
+    _Output i32* out
 ) {
     i32 unused = *in;
     setv(in, 7);

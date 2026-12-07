@@ -16,6 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef unsigned int u32;
 typedef int i32;
 typedef float f32;
@@ -44,14 +47,14 @@ u32 aclspv_img_query_levels(aclspv_img2d);
 u32x2 aclspv_img_query_size(aclspv_img2d_u);
 
 __attribute__((annotate("aclspv_execmode0(7)")))
-__attribute__((annotate("aclspv_execmodel(4)")))
+_Fragment
 void main_img(
-    __attribute__((annotate("aclspv_storage_class(0)"))) aclspv_img2d img,
-    __attribute__((annotate("aclspv_storage_class(0)"))) aclspv_img2d_u simg,
-    __attribute__((annotate("aclspv_storage_class(0)"))) aclspv_sampler smp,
-    __attribute__((annotate("aclspv_storage_class(0)"))) aclspv_sampled_img2d comb,
-    __attribute__((annotate("aclspv_storage_class(0)"))) aclspv_img2d texs[4],
-    __attribute__((annotate("aclspv_storage_class(3)"))) f32x4* out
+    _UniformConstant aclspv_img2d img,
+    _UniformConstant aclspv_img2d_u simg,
+    _UniformConstant aclspv_sampler smp,
+    _UniformConstant aclspv_sampled_img2d comb,
+    _UniformConstant aclspv_img2d texs[4],
+    _Output f32x4* out
 ) {
     f32x2 coord = { 0.0f, 0.0f };
     i32x2 icoord = { 0, 0 };

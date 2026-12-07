@@ -16,6 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 #define AC(a) __attribute__((annotate(a)))
 typedef unsigned int u32;
 typedef u32 u32x3 __attribute__((ext_vector_type(3)));
@@ -28,20 +31,20 @@ struct { u32 m[1][1][1]; } img2da;
 u32 aclspv_img_query_size(img1d) __attribute__((overloadable));
 u32x3 aclspv_img_query_size(img3d) __attribute__((overloadable));
 u32x3 aclspv_img_query_size(img2da) __attribute__((overloadable));
-AC("aclspv_execmodel(6)")
+_Kernel
 AC("aclspv_wrkgroup_size(1,1,1)")
-void k1(img1d img, AC("aclspv_storage_class(5)") u32 *out) {
+void k1(img1d img, _CrossWorkgroup u32 *out) {
     out[0] = aclspv_img_query_size(img);
 }
-AC("aclspv_execmodel(6)")
+_Kernel
 AC("aclspv_wrkgroup_size(1,1,1)")
-void k3(img3d img, AC("aclspv_storage_class(5)") u32 *out) {
+void k3(img3d img, _CrossWorkgroup u32 *out) {
     u32x3 s = aclspv_img_query_size(img);
     out[0] = s[0] + s[1] + s[2];
 }
-AC("aclspv_execmodel(6)")
+_Kernel
 AC("aclspv_wrkgroup_size(1,1,1)")
-void ka(img2da img, AC("aclspv_storage_class(5)") u32 *out) {
+void ka(img2da img, _CrossWorkgroup u32 *out) {
     u32x3 s = aclspv_img_query_size(img);
     out[0] = s[0] + s[1] + s[2];
 }

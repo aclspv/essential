@@ -35,7 +35,12 @@
 #if 1
 int main(void);
 int main(void) {
-	const char *ARG[] = {__ACLSPV_RSC_DIR "/test/compile/gl-simple.c"};
+	/* the source includes <aclspv/...>, so the device headers are on the
+	 * libclang include path here too. */
+	const char *ARG[] = {
+		__ACLSPV_RSC_DIR "/test/compile/gl-simple.c",
+		"-I", __ACLSPV_RSC_DIR "/inc"
+	};
 	aclspv_compile_t RET;
 
 	aclspv::ctx CTX(aclspv::usrcfg_t()
@@ -53,7 +58,7 @@ int main(void) {
 
 	printf("flag0: %u\n", static_cast<unsigned>(CTX.me().m_usrcfg.m_flag0));
 
-	RET = CTX.build3(NULL, 0, ARG, 1, 0);
+	RET = CTX.build3(NULL, 0, ARG, 3, 0);
 	ae2f_ifnezerr(RET) {
 		printf("[err] aclspv_compile:	%d\n", static_cast<int>(RET));
 		return static_cast<int>(RET);

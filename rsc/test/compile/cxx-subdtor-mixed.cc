@@ -16,7 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/entrypoint.h>
+
 struct S { int x; S(){x=1;} S(const S& o){x=o.x+1;} ~S(){x=0;} int get() const { return x; } };
 void byval(S s) { int z=s.get(); }
-__attribute__((annotate("aclspv_execmodel(0)")))
+_Vertex
 void entry(void) { S a{}; S b=a; byval(a); int y=b.get(); }

@@ -16,11 +16,13 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/entrypoint.h>
+
 typedef int i32;
 i32 a(i32*);
 i32 b(i32* v) { *v += 2; return a(v); }
 __attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 void main(void) {
     i32 aa = 0;
     i32 pa = b(&aa);

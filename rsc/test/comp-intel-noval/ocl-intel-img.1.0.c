@@ -16,13 +16,15 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/entrypoint.h>
+
 #define AC(a) __attribute__((annotate(a)))
 typedef unsigned int u32;
 typedef AC("aclspv_img(1, 0, 0, 0, 0, 0, 2)")
 struct { u32 m_sampled[1][1]; } aclspv_img2d;
 u32 aclspv_img_subgrp_blk_read_intel(aclspv_img2d, u32);
 void aclspv_img_subgrp_blk_write_intel(aclspv_img2d, u32, u32);
-AC("aclspv_execmodel(6)")
+_Kernel
 AC("aclspv_wrkgroup_size(1,1,1)")
 void k(aclspv_img2d img) {
     u32 v = aclspv_img_subgrp_blk_read_intel(img, 0);

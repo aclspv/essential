@@ -16,15 +16,18 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-typedef _Float16 f16;
+#include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
+
+#include <aclspv/flt.h>
 typedef f16 __attribute__((ext_vector_type(4))) f16x4;
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
 void t(
-    __attribute__((annotate("aclspv_storage_class(1)"))) f16* in,
-    __attribute__((annotate("aclspv_storage_class(1)"))) f16x4* vin,
-    __attribute__((annotate("aclspv_storage_class(3)"))) f16* out,
-    __attribute__((annotate("aclspv_storage_class(3)"))) f16x4* vout
+    _Input f16* in,
+    _Input f16x4* vin,
+    _Output f16* out,
+    _Output f16x4* vout
 ) {
     int e;
     *out = __builtin_roundf16(*in);

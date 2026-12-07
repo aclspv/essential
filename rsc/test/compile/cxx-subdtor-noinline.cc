@@ -16,8 +16,10 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/entrypoint.h>
+
 struct A { int x; A(); ~A(); };
 A::A(){x=1;} A::~A(){x=0;}
 struct B { A a; A arr[2]; B(){} ~B(){} };
-__attribute__((annotate("aclspv_execmodel(0)")))
+_Vertex
 void entry(void) { B b{}; }

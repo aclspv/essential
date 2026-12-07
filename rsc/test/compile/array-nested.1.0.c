@@ -16,14 +16,17 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef int i32;
 typedef struct { i32 m[3][3]; } blk;
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
 void t(
-    __attribute__((annotate("aclspv_storage_class(12)"))) blk* b,
-    __attribute__((annotate("aclspv_storage_class(12)"))) i32 (*p)[3],
-    __attribute__((annotate("aclspv_storage_class(12)"))) i32* io
+    _StorageBuffer blk* b,
+    _StorageBuffer i32 (*p)[3],
+    _StorageBuffer i32* io
 ) {
     i32 a[2][3][4];
     int i, j, k;

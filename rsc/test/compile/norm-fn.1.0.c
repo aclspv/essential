@@ -16,12 +16,14 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/entrypoint.h>
+
 typedef int i32;
 int add3(i32 a, i32 b, i32 c) { return a + b + c; }
 int pick(i32 x) {
     if (x) { return 1; }
     return 0;
 }
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
 void t_norm(void) { }

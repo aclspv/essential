@@ -16,14 +16,17 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef unsigned int u32;
 #define AC(a) __attribute__((annotate(a)))
-u32 second(AC("aclspv_storage_class(5349)") u32 *p) {
+u32 second(_PhysicalStorageBuffer u32 *p) {
     return p[1];
 }
-void third(AC("aclspv_storage_class(5349)") u32 *p, u32 v) {
+void third(_PhysicalStorageBuffer u32 *p, u32 v) {
     p[1] = v;
 }
-AC("aclspv_execmodel(5)")
+_GLCompute
 AC("aclspv_wrkgroup_size(1,1,1)")
 void entry(void) { }

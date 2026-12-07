@@ -16,6 +16,8 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/entrypoint.h>
+
 __attribute__((annotate("aclspv_execmode3(17, #4, #2, #1)")))
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 void t_em3(void) { return; }

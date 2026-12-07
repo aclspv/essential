@@ -16,12 +16,15 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 #define AC(a) __attribute__((annotate(a)))
 typedef unsigned int u32;
 u32 aclspv_atom_compare_exchange(u32*, u32, u32, u32, u32, u32) __attribute__((overloadable));
-AC("aclspv_execmodel(6)")
+_Kernel
 AC("aclspv_wrkgroup_size(1,1,1)")
-void k(AC("aclspv_storage_class(5)") u32 *g, AC("aclspv_storage_class(4)") u32 *l) {
+void k(_CrossWorkgroup u32 *g, _Workgroup u32 *l) {
     *g = aclspv_atom_compare_exchange(g, 1, 0, 0, *g, 1);
     *l = aclspv_atom_compare_exchange(l, 1, 0, 0, 1, 0);
 }

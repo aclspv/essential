@@ -16,11 +16,14 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-typedef _Float16 f16;
-__attribute__((annotate("aclspv_execmodel(5)")))
+#include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
+
+#include <aclspv/flt.h>
+_GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
 void t(
-    __attribute__((annotate("aclspv_storage_class(3)"))) f16* out
+    _Output f16* out
 ) {
     const f16 half = 1.0f;
     *out = __builtin_sinf16(0.5f);

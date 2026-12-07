@@ -16,16 +16,19 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef unsigned int u32;
 typedef float f32;
 u32 aclspv_atom_add(u32* p, u32 s, u32 m, u32 v) __attribute__((overloadable));
 f32 aclspv_atom_add(f32* p, u32 s, u32 m, f32 v) __attribute__((overloadable));
 f32 aclspv_atom_min(f32* p, u32 s, u32 m, f32 v) __attribute__((overloadable));
 __attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 void t_atom_ver(
-    __attribute__((annotate("aclspv_storage_class(4)"))) u32* w,
-    __attribute__((annotate("aclspv_storage_class(4)"))) f32* f
+    _Workgroup u32* w,
+    _Workgroup f32* f
 ) {
     *w = aclspv_atom_add(w, 2, 0x108, *w);
     *f = aclspv_atom_add(f, 2, 0x108, *f);

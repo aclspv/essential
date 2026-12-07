@@ -16,7 +16,7 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-typedef _Float16 f16;
+#include <aclspv/flt.h>
 f16 a(f16 c) {
 	return c + c;
 }

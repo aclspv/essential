@@ -16,10 +16,10 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-typedef unsigned int u32;
-typedef int i32;
-typedef unsigned long u64;
-typedef long i64;
+#include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
+
+#include <aclspv/int.h>
 #define ACQ (2 | 0x100)
 #define REL (4 | 0x100)
 #define AR (8 | 0x100)
@@ -47,12 +47,12 @@ u32 aclspv_atom_and(u32* p, u32 s, u32 m, u32 v) __attribute__((overloadable));
 u32 aclspv_atom_or(u32* p, u32 s, u32 m, u32 v) __attribute__((overloadable));
 u32 aclspv_atom_xor(u32* p, u32 s, u32 m, u32 v) __attribute__((overloadable));
 __attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 void t_atom_int(
-    __attribute__((annotate("aclspv_storage_class(4)"))) u32* w32,
-    __attribute__((annotate("aclspv_storage_class(4)"))) u64* w64,
-    __attribute__((annotate("aclspv_storage_class(4)"))) i32* wi32,
-    __attribute__((annotate("aclspv_storage_class(4)"))) i64* wi64
+    _Workgroup u32* w32,
+    _Workgroup u64* w64,
+    _Workgroup i32* wi32,
+    _Workgroup i64* wi64
 ) {
     u32 v32 = aclspv_atom_load(w32, 2, ACQ);
     aclspv_atom_store(w32, 2, REL, v32);

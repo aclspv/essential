@@ -16,6 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef unsigned int u32;
 typedef int i32;
 struct s_buf { u32 m[4]; }
@@ -23,10 +26,10 @@ struct s_buf { u32 m[4]; }
 struct s_buf aclspv_untyped_access_chain(struct s_buf, i32);
 u32 aclspv_atom_add(struct s_buf, u32, u32, u32) __attribute__((overloadable));
 __attribute__((annotate("aclspv_execmode0(7)")))
-__attribute__((annotate("aclspv_execmodel(4)")))
+_Fragment
 void main_untyped(
-    __attribute__((annotate("aclspv_storage_class(12)"))) struct s_buf p,
-    __attribute__((annotate("aclspv_storage_class(3)"))) u32* out
+    _StorageBuffer struct s_buf p,
+    _Output u32* out
 ) {
     i32 t = 0;
     *out = aclspv_atom_add(aclspv_untyped_access_chain(p, t), 2, 0x108, 1);

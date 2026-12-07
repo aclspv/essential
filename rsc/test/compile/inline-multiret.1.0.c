@@ -16,6 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef int i32;
 __attribute__((always_inline)) i32 pick(i32 x)
 { if(x > 0) return 10; return 20; }
@@ -27,6 +30,6 @@ __attribute__((noinline)) i32 loopret(i32 x)
 { for(i32 i = 0; i < 3; i++){ if(i == x) return i; } return 70; }
 __attribute__((noinline)) i32 ni(i32 x) { return x + 2; }
 i32 plain(i32 x) { return x + 3; }
-__attribute__((annotate("aclspv_execmodel(0)")))
-void entry(__attribute__((annotate("aclspv_storage_class(3)"))) i32* out)
+_Vertex
+void entry(_Output i32* out)
 { *out = pick(1) + both(2) + sw(3) + loopret(4) + ni(5) + plain(6); }

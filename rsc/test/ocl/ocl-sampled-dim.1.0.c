@@ -16,6 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 #define AC(a) __attribute__((annotate(a)))
 typedef unsigned int u32;
 typedef float f32;
@@ -34,19 +37,19 @@ si2da aclspv_img_sampled(img2da, sampler_t) __attribute__((overloadable));
 f32x4 aclspv_img_sample_explicit_lod(si1d, f32, u32, ...) __attribute__((overloadable));
 f32x4 aclspv_img_sample_explicit_lod(si3d, f32x3, u32, ...) __attribute__((overloadable));
 f32x4 aclspv_img_sample_explicit_lod(si2da, f32x3, u32, ...) __attribute__((overloadable));
-AC("aclspv_execmodel(6)") AC("aclspv_wrkgroup_size(1,1,1)")
-void k1(img1d img, sampler_t smp, AC("aclspv_storage_class(5)") u32 *out) {
+_Kernel AC("aclspv_wrkgroup_size(1,1,1)")
+void k1(img1d img, sampler_t smp, _CrossWorkgroup u32 *out) {
     f32x4 v = aclspv_img_sample_explicit_lod(aclspv_img_sampled(img, smp), 0.0f, 0x2, 0.0f);
     out[0] = (u32)v[0];
 }
-AC("aclspv_execmodel(6)") AC("aclspv_wrkgroup_size(1,1,1)")
-void k3(img3d img, sampler_t smp, AC("aclspv_storage_class(5)") u32 *out) {
+_Kernel AC("aclspv_wrkgroup_size(1,1,1)")
+void k3(img3d img, sampler_t smp, _CrossWorkgroup u32 *out) {
     f32x3 c = { 0.0f, 0.0f, 0.0f };
     f32x4 v = aclspv_img_sample_explicit_lod(aclspv_img_sampled(img, smp), c, 0x2, 0.0f);
     out[0] = (u32)v[0];
 }
-AC("aclspv_execmodel(6)") AC("aclspv_wrkgroup_size(1,1,1)")
-void ka(img2da img, sampler_t smp, AC("aclspv_storage_class(5)") u32 *out) {
+_Kernel AC("aclspv_wrkgroup_size(1,1,1)")
+void ka(img2da img, sampler_t smp, _CrossWorkgroup u32 *out) {
     f32x3 c = { 0.0f, 0.0f, 0.0f };
     f32x4 v = aclspv_img_sample_explicit_lod(aclspv_img_sampled(img, smp), c, 0x2, 0.0f);
     out[0] = (u32)v[0];

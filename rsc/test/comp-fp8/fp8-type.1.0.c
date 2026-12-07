@@ -16,17 +16,20 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
+
+#include <aclspv/flt.h>
+
 #define aattr(a)	__attribute__((annotate(a)))
-#define flt(a)		aattr(a) __float128
-typedef flt("aclspv_fltalias(__fp8_e4m3)") f8a;
-typedef flt("aclspv_fltalias(__fp8_e5m2)") f8b;
-typedef float f32;
-aattr("aclspv_execmodel(5)")
+typedef fp8_e4m3 f8a;
+typedef fp8_e5m2 f8b;
+_GLCompute
 aattr("aclspv_wrkgroup_size(2,2,2)")
 void t(
-    aattr("aclspv_storage_class(1)") f32* in,
-    aattr("aclspv_storage_class(3)") f8a* outa,
-    aattr("aclspv_storage_class(3)") f8b* outb
+    _Input f32* in,
+    _Output f8a* outa,
+    _Output f8b* outb
 ) {
     *outa = (f8a)(*in);
     *outb = (f8b)(*in);

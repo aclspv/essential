@@ -16,20 +16,22 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
+
 #define AC(a) __attribute__((annotate(a)))
-typedef unsigned int u32;
-typedef unsigned long u64;
+#include <aclspv/int.h>
 typedef u64 u64x3 __attribute__((ext_vector_type(3)));
-AC("aclspv_execmodel(6)")
+_Kernel
 AC("aclspv_wrkgroup_size(1,1,1)")
 void k(
-    AC("aclspv_storage_class(1)") AC("aclspv_bltin(32)") u64x3 *ews,
-    AC("aclspv_storage_class(1)") AC("aclspv_bltin(36)") u32 *sgs,
-    AC("aclspv_storage_class(1)") AC("aclspv_bltin(37)") u32 *sgm,
-    AC("aclspv_storage_class(1)") AC("aclspv_bltin(38)") u32 *nsg,
-    AC("aclspv_storage_class(1)") AC("aclspv_bltin(39)") u32 *nes,
-    AC("aclspv_storage_class(1)") AC("aclspv_bltin(40)") u32 *sgid,
-    AC("aclspv_storage_class(1)") AC("aclspv_bltin(41)") u32 *slid,
-    AC("aclspv_storage_class(5)") u32 *out) {
+    _Input AC("aclspv_bltin(32)") u64x3 *ews,
+    _Input AC("aclspv_bltin(36)") u32 *sgs,
+    _Input AC("aclspv_bltin(37)") u32 *sgm,
+    _Input AC("aclspv_bltin(38)") u32 *nsg,
+    _Input AC("aclspv_bltin(39)") u32 *nes,
+    _Input AC("aclspv_bltin(40)") u32 *sgid,
+    _Input AC("aclspv_bltin(41)") u32 *slid,
+    _CrossWorkgroup u32 *out) {
     out[0] = (u32)(*ews)[0] + *sgs + *sgm + *nsg + *nes + *sgid + *slid;
 }

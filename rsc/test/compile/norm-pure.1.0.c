@@ -16,15 +16,18 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef int i32;
 i32 add3(i32 a) { return a + 3; }
 __attribute__((pure)) i32 ext(i32 x);
 i32 readp(i32* p) { return *p; }
 i32 fwd(i32* p) { return readp(p); }
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
 void t_pure(
-    __attribute__((annotate("aclspv_storage_class(3)"))) i32* out
+    _Output i32* out
 ) {
     i32 x = 0;
     *out = add3(1) + ext(2) + fwd(&x);

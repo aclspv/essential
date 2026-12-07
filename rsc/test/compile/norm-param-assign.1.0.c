@@ -16,16 +16,19 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef int i32;
 i32 bump(i32 x) { x = x + 1; return x; }
 i32 cond(i32 x) {
     if (x) { x = 7; }
     return x;
 }
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
 void t_param(
-    __attribute__((annotate("aclspv_storage_class(3)"))) i32* out
+    _Output i32* out
 ) {
     *out = bump(4) + cond(1);
 }

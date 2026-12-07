@@ -16,13 +16,16 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef int i32;
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
 void t_switch(
-    __attribute__((annotate("aclspv_storage_class(1)"))) i32* in_n,
-    __attribute__((annotate("aclspv_storage_class(1)"))) i32* in_k,
-    __attribute__((annotate("aclspv_storage_class(3)"))) i32* out_r
+    _Input i32* in_n,
+    _Input i32* in_k,
+    _Output i32* out_r
 ) {
     i32 n = *in_n;
     i32 k = *in_k;

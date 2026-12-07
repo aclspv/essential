@@ -16,10 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/entrypoint.h>
+
 #define AC(a) __attribute__((annotate(a)))
 typedef unsigned int u32;
 void aclspv_ctlbar(u32, u32, u32);
-AC("aclspv_execmodel(6)")
+_Kernel
 AC("aclspv_wrkgroup_size(1,1,1)")
 void k(void) {
     aclspv_ctlbar(2, 1, 264);

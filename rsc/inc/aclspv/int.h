@@ -19,14 +19,21 @@
 #ifndef	aclspv_int_h
 #define aclspv_int_h
 
-typedef unsigned char	u8;
-typedef unsigned short	u16;
-typedef unsigned int	u32;
-typedef unsigned long	u64;
+/** fixed-width aliases.
+ *
+ * the spellings come from the compiler's own width macros, not from
+ * `char`/`short`/`int`/`long`: a data model where `long` is 32 bits (LLP64)
+ * would otherwise make `u64`/`i64` wrong. the device frontend is clang, which
+ * defines all eight unconditionally.
+ * */
+typedef __UINT8_TYPE__	u8;
+typedef __UINT16_TYPE__	u16;
+typedef __UINT32_TYPE__	u32;
+typedef __UINT64_TYPE__	u64;
 
-typedef signed char	i8;
-typedef signed short	i16;
-typedef signed int	i32;
-typedef signed long	i64;
+typedef __INT8_TYPE__	i8;
+typedef __INT16_TYPE__	i16;
+typedef __INT32_TYPE__	i32;
+typedef __INT64_TYPE__	i64;
 
 #endif

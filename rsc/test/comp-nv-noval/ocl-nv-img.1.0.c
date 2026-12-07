@@ -16,9 +16,8 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-typedef unsigned int u32;
-typedef unsigned long u64;
-typedef float f32;
+#include <aclspv/int.h>
+#include <aclspv/flt.h>
 typedef f32 __attribute__((ext_vector_type(2))) f32x2;
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
 typedef __attribute__((annotate("aclspv_img(1, 0, 0, 0, 0, 0, 0)")))

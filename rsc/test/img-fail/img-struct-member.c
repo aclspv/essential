@@ -16,11 +16,13 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/entrypoint.h>
+
 typedef float f32;
 typedef __attribute__((annotate("aclspv_img(1, 0, 0, 0, 1, 0, -1)")))
 struct { f32 m_sampled[1][1]; } aclspv_img2d;
 struct holder { aclspv_img2d tex; };
 void t_use(struct holder h) {}
 __attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 void t_main(void) {}

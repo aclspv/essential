@@ -16,6 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef unsigned int u32;
 typedef float f32;
 typedef int i32;
@@ -25,9 +28,9 @@ struct s_uimg { f32 m_sampled[1][1]; }
     __attribute__((annotate("aclspv_untyped_ptr(0)")));
 f32* aclspv_img_untyped_texel_pointer_ext(struct s_uimg, i32x2, u32);
 __attribute__((annotate("aclspv_execmode0(7)")))
-__attribute__((annotate("aclspv_execmodel(4)")))
+_Fragment
 void main_texel(
-    __attribute__((annotate("aclspv_storage_class(0)"))) struct s_uimg img
+    _UniformConstant struct s_uimg img
 ) {
     i32x2 t = { 0, 0 };
     aclspv_img_untyped_texel_pointer_ext(img, t, 0);

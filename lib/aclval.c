@@ -25,6 +25,34 @@
 #include <ae2f/pat/dbg.h>
 #include <aclmem.h>
 
+/** the 32-bit literal a constant of `c_ty` carries.
+ *
+ * SPIR-V keeps a scalar constant's value in one 32-bit word for every integer
+ * width up to 32. a narrower value is truncated to its width and then
+ * sign-extended for a signed type (zero-extended for an unsigned one); the
+ * validator rejects an 8/16-bit literal whose high bits are not that shape.
+ * a 32-bit value is already the word. */
+static aclspv_wrd_t ae2f_ccconst s_constant_word(
+		const aclspv_wrd2_t	c_val,
+		const aclty_id_t	c_ty
+		) {
+	const unsigned		WIDTH = (unsigned)aclty_get_sclr_width(c_ty);
+	aclspv_wrd_t		WORD = (aclspv_wrd_t)(c_val & 0xFFFFFFFFu);
+	aclspv_wrd_t		MASK;
+
+	if(!WIDTH || WIDTH >= 32)
+		return WORD;
+
+	MASK = ((aclspv_wrd_t)1u << WIDTH) - 1u;
+	WORD &= MASK;
+
+	if(aclty_is_sclr_sint(c_ty)
+			&& (WORD & ((aclspv_wrd_t)1u << (WIDTH - 1u))))
+		WORD |= ~MASK;
+
+	return WORD;
+}
+
 aclval_t*  aclval_cfg_node2(
 		const aclspv_wrd_t	c_key_0,
 		const aclspv_wrd_t	c_key_1,
@@ -253,7 +281,7 @@ aclspv_vid_t	aclval_cfg_by_enum(const aclspv_wrd2_t c_val, h_aclspv_ctx_t h_ctx,
 						, SpvOpConstant
 						, aclty_type_id((aclspv_id_t)c_ty, h_ctx)
 						, h_ctx->m_id
-						, (aclspv_wrd_t)(c_val & 0xFFFFFFFF)
+						, s_constant_word(c_val, (aclty_id_t)c_ty)
 						, (aclspv_wrd_t)((c_val >> 32) & 0xFFFFFFFF)
 						)) return 0;
 			break;
@@ -266,7 +294,7 @@ aclspv_vid_t	aclval_cfg_by_enum(const aclspv_wrd2_t c_val, h_aclspv_ctx_t h_ctx,
 						, SpvOpConstant
 						, aclty_type_id((aclspv_id_t)c_ty, h_ctx)
 						, h_ctx->m_id
-						, (aclspv_wrd_t)(c_val & 0xFFFFFFFF)
+						, s_constant_word(c_val, (aclty_id_t)c_ty)
 						)) return 0;
 			break;
 		default:
@@ -300,7 +328,7 @@ aclval_spec_t	aclval_cfg_spec_by_enum(
 						, SpvOpSpecConstant
 						, aclty_type_id((aclspv_id_t)c_ty, h_ctx)
 						, h_ctx->m_id
-						, (aclspv_wrd_t)(c_val & 0xFFFFFFFF)
+						, s_constant_word(c_val, (aclty_id_t)c_ty)
 						, (aclspv_wrd_t)((c_val >> 32) & 0xFFFFFFFF)
 						)) return ZERO;
 			break;
@@ -313,7 +341,7 @@ aclval_spec_t	aclval_cfg_spec_by_enum(
 						, SpvOpSpecConstant
 						, aclty_type_id((aclspv_id_t)c_ty, h_ctx)
 						, h_ctx->m_id
-						, (aclspv_wrd_t)(c_val & 0xFFFFFFFF)
+						, s_constant_word(c_val, (aclty_id_t)c_ty)
 						)) return ZERO;
 			break;
 		default:

@@ -16,9 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef int i32;
 __attribute__((always_inline)) i32 add3(i32 a) { return a + 3; }
 __attribute__((always_inline)) i32 twice(i32 a) { return add3(a + 1); }
-__attribute__((annotate("aclspv_execmodel(0)")))
-void entry(__attribute__((annotate("aclspv_storage_class(3)"))) i32* out)
+_Vertex
+void entry(_Output i32* out)
 { *out = add3(4) + 1; *out = twice(4); }

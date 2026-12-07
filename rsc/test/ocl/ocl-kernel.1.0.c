@@ -16,28 +16,30 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-typedef unsigned int u32;
-typedef unsigned long u64;
+#include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
+
+#include <aclspv/int.h>
 typedef u64 u64x3 __attribute__((ext_vector_type(3)));
 #define AC(a) __attribute__((annotate(a)))
 struct S { u32 a; };
-AC("aclspv_execmodel(6)")
+_Kernel
 AC("aclspv_wrkgroup_size(2,1,1)")
 void k(
-    AC("aclspv_storage_class(1)") AC("aclspv_bltin(28)") u64x3 *gid,
-    AC("aclspv_storage_class(1)") AC("aclspv_bltin(27)") u64x3 *lid,
-    AC("aclspv_storage_class(1)") AC("aclspv_bltin(31)") u64x3 *gsize,
-    AC("aclspv_storage_class(1)") AC("aclspv_bltin(24)") u64x3 *nwg,
-    AC("aclspv_storage_class(1)") AC("aclspv_bltin(26)") u64x3 *wgid,
-    AC("aclspv_storage_class(1)") AC("aclspv_bltin(33)") u64x3 *goff,
-    AC("aclspv_storage_class(1)") AC("aclspv_bltin(30)") u32 *wd,
-    AC("aclspv_storage_class(1)") AC("aclspv_bltin(34)") u64 *glin,
-    AC("aclspv_storage_class(1)") AC("aclspv_bltin(29)") u64 *lidx,
-    AC("aclspv_storage_class(1)") AC("aclspv_bltin(25)") u64x3 lsize,
-    AC("aclspv_storage_class(5)") u32 *out,
-    AC("aclspv_storage_class(5)") u32 *in,
-    AC("aclspv_storage_class(0)") u32 *cst,
-    AC("aclspv_storage_class(4)") u32 *local,
+    _Input AC("aclspv_bltin(28)") u64x3 *gid,
+    _Input AC("aclspv_bltin(27)") u64x3 *lid,
+    _Input AC("aclspv_bltin(31)") u64x3 *gsize,
+    _Input AC("aclspv_bltin(24)") u64x3 *nwg,
+    _Input AC("aclspv_bltin(26)") u64x3 *wgid,
+    _Input AC("aclspv_bltin(33)") u64x3 *goff,
+    _Input AC("aclspv_bltin(30)") u32 *wd,
+    _Input AC("aclspv_bltin(34)") u64 *glin,
+    _Input AC("aclspv_bltin(29)") u64 *lidx,
+    _Input AC("aclspv_bltin(25)") u64x3 lsize,
+    _CrossWorkgroup u32 *out,
+    _CrossWorkgroup u32 *in,
+    _UniformConstant u32 *cst,
+    _Workgroup u32 *local,
     u32 n,
     struct S s
 ) {

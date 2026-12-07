@@ -16,10 +16,14 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-typedef float f32;
-typedef f32 __attribute__((ext_vector_type(4))) f32x4;
-typedef f32 __attribute__((ext_vector_type(3))) f32x3;
-typedef f32 __attribute__((ext_vector_type(2))) f32x2;
+#include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
+#include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
+
+#define f32x4    __vec(f32, 4)
+#define f32x3    __vec(f32, 3)
+#define f32x2    __vec(f32, 2)
 
 struct PushData { f32 mx; f32 my; f32 aspect; f32 pad; };
 
@@ -132,18 +136,18 @@ inline f32 scan(f32 v, int n) {
 }
 
 /* ---- vertex ----------------------------------------------------------- */
-__attribute__((annotate("aclspv_execmodel(0)")))
+_Vertex
 void vs_main(
-    __attribute__((annotate("aclspv_storage_class(9)")))
+    _PushConstant
     struct PushData* pc,
-    __attribute__((annotate("aclspv_storage_class(1)")))
+    _Input
     __attribute__((annotate("aclspv_bltin(42)")))
     int* in_vertidx,
-    __attribute__((annotate("aclspv_storage_class(3)")))
+    _Output
     __attribute__((annotate("aclspv_bltin(0)")))
     f32x4* out_pos,
     __attribute__((annotate("aclspv_location(1)")))
-    __attribute__((annotate("aclspv_storage_class(3)")))
+    _Output
     f32x2* out_uv
 ) {
     int vid = *in_vertidx;
@@ -166,15 +170,15 @@ void vs_main(
 
 /* ---- fragment --------------------------------------------------------- */
 __attribute__((annotate("aclspv_execmode0(7)")))
-__attribute__((annotate("aclspv_execmodel(4)")))
+_Fragment
 void fs_main(
-    __attribute__((annotate("aclspv_storage_class(9)")))
+    _PushConstant
     struct PushData* pc,
     __attribute__((annotate("aclspv_location(1)")))
-    __attribute__((annotate("aclspv_storage_class(1)")))
+    _Input
     f32x2* in_uv,
     __attribute__((annotate("aclspv_location(0)")))
-    __attribute__((annotate("aclspv_storage_class(3)")))
+    _Output
     f32x4* out_color
 ) {
     f32x2 uv = *in_uv;

@@ -16,11 +16,14 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-typedef __attribute__((annotate("aclspv_fltalias(__bf16)"))) __float128 bf16;
-__attribute__((annotate("aclspv_execmodel(5)")))
+#include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
+
+#include <aclspv/flt.h>
+_GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
 void t(
-    __attribute__((annotate("aclspv_storage_class(3)"))) bf16* out
+    _Output bf16* out
 ) {
     *out = (bf16)0.5f;
     *out = (bf16)1.0f;

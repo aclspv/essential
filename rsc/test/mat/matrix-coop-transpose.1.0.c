@@ -16,6 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef float f4 __attribute__((ext_vector_type(4)));
 typedef float f3 __attribute__((ext_vector_type(3)));
 typedef __attribute__((annotate("aclspv_mat_coop(#3, #2)")))
@@ -32,12 +35,12 @@ void aclspv_coopstore_a(f4* p, a4 m) __attribute__((overloadable));
 void aclspv_coopstore_a34(f3* p, a34 m) __attribute__((overloadable));
 a4 aclspv_mat_transpose(acc4 m) __attribute__((overloadable));
 a34 aclspv_mat_transpose(acc43 m) __attribute__((overloadable));
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
 void t(
-    __attribute__((annotate("aclspv_storage_class(12)"))) f4* in,
-    __attribute__((annotate("aclspv_storage_class(12)"))) f4* out,
-    __attribute__((annotate("aclspv_storage_class(12)"))) f3* out3
+    _StorageBuffer f4* in,
+    _StorageBuffer f4* out,
+    _StorageBuffer f3* out3
 ) {
     acc4 m;
     acc43 n;

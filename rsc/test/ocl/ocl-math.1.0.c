@@ -16,7 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+
 typedef float f32;
-f32 k_math(__attribute__((annotate("aclspv_storage_class(5)"))) f32 *p) {
+f32 k_math(_CrossWorkgroup f32 *p) {
     return __builtin_sinf(*p) + __builtin_cosf(*p);
 }

@@ -16,6 +16,8 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/entrypoint.h>
+
 typedef int i32;
 typedef float f32;
 typedef __attribute__((annotate("aclspv_img(1, 0, 0, 0, 1, 0, -1)")))
@@ -24,5 +26,5 @@ i32 t_size(void) {
     return (i32)sizeof(aclspv_img2d);
 }
 __attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 void t_main(void) {}

@@ -16,20 +16,22 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
+
 #define AC(a) __attribute__((annotate(a)))
-typedef unsigned int u32;
-typedef unsigned long u64;
+#include <aclspv/int.h>
 typedef u64 u64x3 __attribute__((ext_vector_type(3)));
-AC("aclspv_execmodel(6)")
+_Kernel
 AC("aclspv_wrkgroup_size(1,1,1)")
-void k0(AC("aclspv_storage_class(5)") u32 *a,
-    AC("aclspv_storage_class(1)") AC("aclspv_bltin(28)") u64x3 *gid,
-    AC("aclspv_storage_class(5)") u32 *b) {
+void k0(_CrossWorkgroup u32 *a,
+    _Input AC("aclspv_bltin(28)") u64x3 *gid,
+    _CrossWorkgroup u32 *b) {
     a[0] = b[0] + (u32)(*gid)[0];
 }
-AC("aclspv_execmodel(6)")
+_Kernel
 AC("aclspv_wrkgroup_size(2,1,1)")
-void k1(AC("aclspv_storage_class(1)") AC("aclspv_bltin(27)") u64x3 *lid,
-    AC("aclspv_storage_class(5)") u32 *a) {
+void k1(_Input AC("aclspv_bltin(27)") u64x3 *lid,
+    _CrossWorkgroup u32 *a) {
     a[0] = (u32)(*lid)[0];
 }

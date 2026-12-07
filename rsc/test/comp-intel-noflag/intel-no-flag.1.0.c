@@ -16,9 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-typedef unsigned int u32;
-typedef unsigned long u64;
-typedef float f32;
+#include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
+#include <aclspv/flt.h>
 typedef __attribute__((annotate("aclspv_img(1, 0, 0, 0, 2, 0, -1)")))
 struct { f32 m_sampled[1][1]; } aclspv_img2d_storage;
 aclspv_img2d_storage aclspv_img_from_handle(u64);
@@ -30,5 +30,5 @@ void t_intel(aclspv_img2d_storage simg, u64 h) {
     aclspv_img_subgrp_media_blk_write_intel(img, texel, 0, 0, 0);
 }
 __attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 void t_main(void) {}

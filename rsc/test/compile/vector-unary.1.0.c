@@ -16,16 +16,19 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef int i4 __attribute__((ext_vector_type(4)));
 typedef float f4 __attribute__((ext_vector_type(4)));
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 __attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
 void t(
-    __attribute__((annotate("aclspv_storage_class(1)"))) i4* in,
-    __attribute__((annotate("aclspv_storage_class(1)"))) i4* b,
-    __attribute__((annotate("aclspv_storage_class(1)"))) f4* fin,
-    __attribute__((annotate("aclspv_storage_class(3)"))) i4* out,
-    __attribute__((annotate("aclspv_storage_class(3)"))) i4* fneg
+    _Input i4* in,
+    _Input i4* b,
+    _Input f4* fin,
+    _Output i4* out,
+    _Output i4* fneg
 ) {
     *out = ~*in;
     *out = !*in;

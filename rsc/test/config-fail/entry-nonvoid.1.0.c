@@ -16,6 +16,8 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/entrypoint.h>
+
 #define AC(a) __attribute__((annotate(a)))
-AC("aclspv_execmodel(0)")
+_Vertex
 int k(void) { return 1; }

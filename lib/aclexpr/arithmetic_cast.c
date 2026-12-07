@@ -572,6 +572,10 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast_literal(
 		 * (a signed-only construction made them the SAME id, so the
 		 * cast changed the claimed type but not the node, and the store
 		 * layer's exact-type check then rejected the store.) */
+		case ACLSPV_ID_U8:
+		case ACLSPV_ID_I8:
+		case ACLSPV_ID_U16:
+		case ACLSPV_ID_I16:
 		case ACLSPV_ID_U32:
 		case ACLSPV_ID_I32:
 		case ACLSPV_ID_U64:

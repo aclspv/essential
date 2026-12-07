@@ -16,35 +16,39 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-typedef float f32;
-typedef f32 __attribute__((ext_vector_type(4))) f32x4;
-typedef f32 __attribute__((ext_vector_type(3))) f32x3;
+#include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
+#include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
 
-__attribute__((annotate("aclspv_execmodel(0)")))
+#define f32x4    __vec(f32, 4)
+#define f32x3    __vec(f32, 3)
+
+_Vertex
 void vs_main(
 		/* push-constant parameter — its own block, its own layout */
-		__attribute__((annotate("aclspv_storage_class(9)")))
+		_PushConstant
 		struct { int offset; int count; }* pc,
 
 		/* storage-buffer arrays indexed by vertex index */
-		__attribute__((annotate("aclspv_storage_class(12)")))
+		_StorageBuffer
 		const f32x4 in_pos[],
 
-		__attribute__((annotate("aclspv_storage_class(12)")))
+		_StorageBuffer
 		const f32x3 in_color[],
 
 		/* builtin inputs */
-		__attribute__((annotate("aclspv_storage_class(1)")))
+		_Input
 		__attribute__((annotate("aclspv_bltin(42)")))
 		int* in_vertidx,
 
 		/* builtin outputs */
-		__attribute__((annotate("aclspv_storage_class(3)")))
+		_Output
 		__attribute__((annotate("aclspv_bltin(0)")))
 		f32x4* out_pos,
 
 		/* color output (no location — defaults to 0) */
-		__attribute__((annotate("aclspv_storage_class(3)")))
+		_Output
 		f32x3* out_color
 		) 
 {
@@ -54,12 +58,12 @@ void vs_main(
 }
 
 __attribute__((annotate("aclspv_execmode0(7)")))
-__attribute__((annotate("aclspv_execmodel(4)")))
+_Fragment
 void fs_main(
-		__attribute__((annotate("aclspv_storage_class(1)")))
+		_Input
 		f32x3* in_color,
 
-		__attribute__((annotate("aclspv_storage_class(3)")))
+		_Output
 		f32x4* out_color
 		) {
 	f32x3 clr = *in_color;

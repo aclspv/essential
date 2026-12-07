@@ -16,13 +16,16 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef unsigned int u32;
 void aclspv_ctlbar(u32 e, u32 m, u32 s);
 void aclspv_membar(u32 m, u32 s);
 __attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 void t_sync(
-    __attribute__((annotate("aclspv_storage_class(3)"))) u32* out
+    _Output u32* out
 ) {
     u32 v = *out;
     aclspv_ctlbar(2, 2, 264);

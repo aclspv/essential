@@ -16,6 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef unsigned int u32;
 typedef float f32;
 typedef f32 __attribute__((ext_vector_type(2))) f32x2;
@@ -43,14 +46,14 @@ f32x4 aclspv_img_block_match_gather_ssd_qcom(
 f32x4 aclspv_img_block_match_gather_sad_qcom(
     sampled_qcom_bm, f32x2, sampled_qcom_bm, f32x2, f32x2);
 __attribute__((annotate("aclspv_execmode0(7)")))
-__attribute__((annotate("aclspv_execmodel(4)")))
+_Fragment
 void main_decor(
-    __attribute__((annotate("aclspv_storage_class(0)"))) struct s_qcom_bm_img bm_img,
-    __attribute__((annotate("aclspv_storage_class(0)")))
+    _UniformConstant struct s_qcom_bm_img bm_img,
+    _UniformConstant
     __attribute__((annotate("aclspv_sampler")))
     __attribute__((annotate("aclspv_qcom_blk_match_sampler"))) void* bm_smp,
-    __attribute__((annotate("aclspv_storage_class(12)"))) struct s_qcom_weights* w,
-    __attribute__((annotate("aclspv_storage_class(3)"))) f32x4* out
+    _StorageBuffer struct s_qcom_weights* w,
+    _Output f32x4* out
 ) {
     f32x2 c = { 0.0f, 0.0f };
     aclspv_img_sample_weighted_qcom(

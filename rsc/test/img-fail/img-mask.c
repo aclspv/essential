@@ -16,6 +16,8 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/entrypoint.h>
+
 typedef unsigned int u32;
 typedef float f32;
 typedef f32 __attribute__((ext_vector_type(2))) f32x2;
@@ -31,5 +33,5 @@ void t_use(aclspv_sampled_img2d si) {
     (void)v;
 }
 __attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
-__attribute__((annotate("aclspv_execmodel(5)")))
+_GLCompute
 void t_main(void) {}

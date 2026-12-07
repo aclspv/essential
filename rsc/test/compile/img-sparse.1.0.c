@@ -16,6 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/storage_class.h>
+#include <aclspv/entrypoint.h>
+
 typedef unsigned int u32;
 typedef float f32;
 typedef f32 __attribute__((ext_vector_type(2))) f32x2;
@@ -29,10 +32,10 @@ sparse4 aclspv_img_sparse_sample_implicit_lod(
     aclspv_sampled_img2d, f32x2, u32, ...);
 _Bool aclspv_img_sparse_texels_resident(u32);
 __attribute__((annotate("aclspv_execmode0(7)")))
-__attribute__((annotate("aclspv_execmodel(4)")))
+_Fragment
 void main_sparse(
-    __attribute__((annotate("aclspv_storage_class(0)"))) aclspv_sampled_img2d si,
-    __attribute__((annotate("aclspv_storage_class(3)"))) f32x4* out
+    _UniformConstant aclspv_sampled_img2d si,
+    _Output f32x4* out
 ) {
     f32x2 coord = { 0.0f, 0.0f };
     sparse4 r = aclspv_img_sparse_sample_implicit_lod(si, coord, 0);

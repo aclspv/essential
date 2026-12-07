@@ -84,31 +84,97 @@ static enum CXChildVisitResult s_sclr_flt_alias(CXCursor c, ae2f_unused CXCursor
 
 
 
+/** the fixed-width id for an integer type, from the TARGET's size.
+ *
+ * the device aliases are spelled with the compiler's width macros, so
+ * whether `u64` is `unsigned long` (LP64) or `unsigned long long` (LLP64)
+ * is a host decision. asking the target for the width keeps the emitted
+ * integer the width the alias promises, instead of trusting one spelling
+ * per kind. `c_unsigned` comes from the kind; only the width does not.
+ * */
+static aclty_id_t s_sclr_int(
+		const CXType		c_ty,
+		const aclspv_bool_t	c_unsigned
+		) {
+	const intmax_t	SIZE = (intmax_t)clang_Type_getSizeOf(c_ty);
+
+	switch(SIZE) {
+		case 1: return c_unsigned ? ACLSPV_ID_U8 : ACLSPV_ID_I8;
+		case 2: return c_unsigned ? ACLSPV_ID_U16 : ACLSPV_ID_I16;
+		case 4: return c_unsigned ? ACLSPV_ID_U32 : ACLSPV_ID_I32;
+		case 8: return c_unsigned ? ACLSPV_ID_U64 : ACLSPV_ID_I64;
+		default: return 0;
+	}
+}
+
+/** find `aclspv_fltalias(...)` on a `__float128` spelling.
+ *
+ * the marker lives on the typedef that names the alias, and a shader may
+ * wrap that typedef again (`typedef fp8_e4m3 f8a;`). the use site names
+ * only the wrapper, so walk the typedef chain until the annotated typedef
+ * (or a non-typedef type) is reached. */
+static aclty_id_t s_sclr_flt128(const CXCursor c_cur) {
+	CXCursor	CUR = c_cur;
+	unsigned	DEPTH;
+
+	for(DEPTH = 0; DEPTH < 32u; ++DEPTH) {
+		aclty_id_t r = 0;
+
+		if(clang_Cursor_isNull(CUR))
+			break;
+
+		clang_visitChildren(CUR, s_sclr_flt_alias, &r);
+		if(r)
+			return r;
+
+		{
+			const enum CXCursorKind	KIND	= clang_getCursorKind(CUR);
+			CXType			UNDER;
+			CXCursor		NEXT;
+
+			if(KIND != CXCursor_TypedefDecl
+					&& KIND != CXCursor_TypeAliasDecl)
+				break;
+
+			UNDER	= clang_getTypedefDeclUnderlyingType(CUR);
+			NEXT	= clang_getTypeDeclaration(UNDER);
+
+			if(clang_equalCursors(NEXT, CUR))
+				break;
+
+			CUR = NEXT;
+		}
+	}
+
+	return 0;
+}
+
 static ae2f_ccconst aclty_id_t s_sclr(const CXType c_ty, ae2f_unused const CXCursor c_cur) {
 	switch((aclspv_cxtykind_t)c_ty.kind) {
-#define	VECCASE(c_case, c_ret)	\
-		case c_case: return c_ret
+		case CXType_Bool:
+			return ACLSPV_ID_BOOL;
 
+		/** the signed spellings. `Char16`/`Char32` keep the historical
+		 * signed mapping; the fixed-width aliases never spell them. */
 		case CXType_SChar:
-		VECCASE(CXType_Char_S		, ACLSPV_ID_I8);
-		VECCASE(CXType_Bool		, ACLSPV_ID_BOOL);
+		case CXType_Char_S:
+		case CXType_Char16:
+		case CXType_Char32:
+		case CXType_Short:
+		case CXType_Int:
+		case CXType_Long:
+		case CXType_LongLong:
+		case CXType_Int128:
+			return s_sclr_int(c_ty, 0);
 
 		case CXType_UChar:
-		VECCASE(CXType_Char_U		, ACLSPV_ID_U8);
-
-		case CXType_Char16:
-		VECCASE(CXType_Short		, ACLSPV_ID_I16);
-		VECCASE(CXType_UShort		, ACLSPV_ID_U16);
-
-		case CXType_Char32:
-		VECCASE(CXType_Int		, ACLSPV_ID_I32);
-		VECCASE(CXType_UInt		, ACLSPV_ID_U32);
-
-		case CXType_LongLong:
-		VECCASE(CXType_Long		, ACLSPV_ID_I64);
-
+		case CXType_Char_U:
+		case CXType_UShort:
+		case CXType_UInt:
+		case CXType_ULong:
 		case CXType_ULongLong:
-		VECCASE(CXType_ULong		, ACLSPV_ID_U64);
+		case CXType_UInt128:
+			return s_sclr_int(c_ty, 1);
 
 #if	__ACLSPV_SCLR_BF16
 		case CXType_BFloat16:
@@ -116,23 +182,22 @@ static ae2f_ccconst aclty_id_t s_sclr(const CXType c_ty, ae2f_unused const CXCur
 #endif
 
 #if	__ACLSPV_SCLR_F16
-		VECCASE(CXType_Float16		, ACLSPV_ID_F16);
-		VECCASE(CXType_Half		, ACLSPV_ID_F16);
+		case CXType_Float16:
+		case CXType_Half:
+			return ACLSPV_ID_F16;
 #endif
 
-		VECCASE(CXType_Float		, ACLSPV_ID_F32);
-		VECCASE(CXType_Double		, ACLSPV_ID_F64);
+		case CXType_Float:
+			return ACLSPV_ID_F32;
 
-#undef		VECCASE
+		case CXType_Double:
+			return ACLSPV_ID_F64;
 
 		case CXType_Float128:
-		{
-			aclty_id_t r = 0;
-			clang_visitChildren(c_cur, s_sclr_flt_alias, &r);
-			return r;
-		}
+			return s_sclr_flt128(c_cur);
 
-		default: return 0;
+		default:
+			return 0;
 	}
 }
 
