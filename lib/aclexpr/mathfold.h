@@ -58,10 +58,15 @@ enum ACLEXPR_MATH_ {
 	ACLEXPR_MATH_ROUNDEVEN,
 	ACLEXPR_MATH_SIN,
 	ACLEXPR_MATH_SINH,
+	ACLEXPR_MATH_SMOOTHSTEP,
 	ACLEXPR_MATH_SQRT,
 	ACLEXPR_MATH_TAN,
 	ACLEXPR_MATH_TANH,
-	ACLEXPR_MATH_TRUNC
+	ACLEXPR_MATH_TRUNC,
+	/** `fwidth`: a core `OpFwidth`, not an extinst. it shares the math lane
+	 * (operand cast and width policy) but the carve emits the plain
+	 * instruction instead of `OpExtInst`. */
+	ACLEXPR_MATH_FWIDTH
 };
 
 /** one spelling -> one extinst instruction and its shared operation. */

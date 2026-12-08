@@ -85,9 +85,17 @@ enum ACLTEST_GLSL_ {
 	ACLTEST_GLSL_FMAX		= 40,
 	ACLTEST_GLSL_FMA		= 50,
 	ACLTEST_GLSL_FREXP		= 51,
+	ACLTEST_GLSL_SMOOTHSTEP		= 49,
 	ACLTEST_GLSL_LDEXP		= 53,
 	ACLTEST_GLSL_NMIN		= 79,
 	ACLTEST_GLSL_NMAX		= 80
+};
+
+/** core SPIR-V opcodes this checker counts by number. */
+enum ACLTEST_SPV_DERIV_ {
+	ACLTEST_SPV_OP_DPDX		= 207,
+	ACLTEST_SPV_OP_DPDY		= 208,
+	ACLTEST_SPV_OP_FWIDTH		= 209
 };
 
 /** `OpFunction` control bits (FunctionControl). */

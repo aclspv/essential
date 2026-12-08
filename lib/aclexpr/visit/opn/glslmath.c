@@ -22,6 +22,7 @@
 #include <aclctx/extinst.h>
 
 #include <spirv/unified1/GLSL.std.450.h>
+#include <spirv/unified1/spirv.h>
 
 #define	MATH_1(name, inst, op, ty)	{ name, inst, op, ty, 1 }
 #define	MATH_2(name, inst, op, ty)	{ name, inst, op, ty, 2 }
@@ -129,6 +130,13 @@ static const struct aclexpr_math_entry S_MATH[] = {
 	MATH_1("__builtin_elementwise_tan", GLSLstd450Tan, ACLEXPR_MATH_TAN, 0),
 	MATH_1("__builtin_elementwise_tanh", GLSLstd450Tanh, ACLEXPR_MATH_TANH, 0),
 	MATH_1("__builtin_elementwise_trunc", GLSLstd450Trunc, ACLEXPR_MATH_TRUNC, 0),
+
+	/** the clang SPIR-V builtins. smoothstep is GLSL.std.450 SmoothStep;
+	 * fwidth is a core OpFwidth, carried here only for the shared operand
+	 * cast and width policy (the carve emits the plain instruction). both
+	 * are generic: the operand type decides, so a vecN matches too. */
+	MATH_3("__builtin_spirv_smoothstep", GLSLstd450SmoothStep, ACLEXPR_MATH_SMOOTHSTEP, 0),
+	MATH_1("__builtin_spirv_fwidth", SpvOpFwidth, ACLEXPR_MATH_FWIDTH, 0),
 };
 
 #undef	MATH_1

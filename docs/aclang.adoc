@@ -3120,6 +3120,73 @@ one table for the f32/f16 math builtins. a `-` means clang has no spelling with 
 * `Ldexp` takes an integer exponent; `Frexp` writes its exponent through an `int*`, and `Modf` writes its integral part through a float pointer. The pointer operand is passed through unchanged.
 * a scalar literal folds for every row except `Ldexp`, `Frexp` and `Modf`; a vector literal has no fold and uses `OpExtInst`.
 
+[[__builtin_spirv]]
+=== clang SPIR-V builtins
+
+[quote]
+____
+the `__builtin_spirv_*` names clang recognises for the SPIR-V target. +
+clang knows them, so a call needs NO declaration and no prototype: the analyzer matches the call by its spelling, exactly as it does for the `__builtin_*f` family above. +
+a call that is not declared still yields clang's `-Wimplicit-function-declaration` warning, which does not stop the lowering.
+____
+
+[cols="2,1,1,1",options="header"]
+|===
+| builtin | instruction | shape | set
+
+| `__builtin_spirv_smoothstep` | `SmoothStep` (49) | 3 operands, scalar or vecN | `GLSL.std.450` (`Smoothstep` (102) under OpenCL.std)
+| `__builtin_spirv_fwidth` | `OpFwidth` (209) | 1 operand, scalar or vecN | core, no extinst
+|===
+
+* both are GENERIC: the operand type fixes the result type and width, so a scalar stays scalar and a vector stays a vector. `f16` is not accepted; the operand is cast to the result type like the rows above.
+* `smoothstep` is an `OpExtInst` and follows the math lane's literal fold: a scalar literal `(edge0, edge1, x)` folds on the host. `fwidth` has no host fold — a derivative has no compile-time value — so it is always `OpFwidth`.
+* `fwidth` is NOT an extinst. it shares the math lane only for the operand cast and the 16/32-bit width policy; the carve emits the plain instruction.
+* a derivative instruction is valid only in a fragment stage. `spirv-val` rejects `OpFwidth` under another execution model, so declare the entry point `_Fragment`.
+
+[[__builtin_spirv_smoothstep]]
+=== __builtin_spirv_smoothstep
+
+[quote]
+`__builtin_spirv_smoothstep(edge0, edge1, x)`
+
+* emits `GLSL.std.450` `SmoothStep` (instruction 49) under the Vulkan memory model, or `OpenCL.std` `Smoothstep` (instruction 102) under the OpenCL memory model.
+* three operands of the same floating-point type: a scalar, or a vector of any width. all three must have that shape.
+* a scalar literal triple folds on the host into an `OpConstant`; a vector operand uses `OpExtInst`.
+* the `GLSL.std.450` (or `OpenCL.std`) import is emitted on first use.
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#d0aa68">float</span> <span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#857780">;</span>
+<span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#d0aa68;font-weight:bold">f32</span> <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">ext_vector_type</span><span style="color:#857780">(</span><span style="color:#d99462">4</span><span style="color:#857780">)))</span> <span style="color:#d8ccd3">f32x4</span><span style="color:#857780">;</span>
+
+<span style="color:#d0aa68">void</span> <span style="color:#7ba9c4;font-weight:bold">level</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#6fa6a8;font-style:italic">*</span><span style="color:#a99ba3;font-style:italic"> </span><span style="color:#d8ccd3;font-style:italic">in</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#6fa6a8;font-style:italic">*</span><span style="color:#a99ba3;font-style:italic"> </span><span style="color:#d8ccd3;font-style:italic">out</span><span style="color:#857780">)</span> <span style="color:#857780">{</span>
+    <span style="color:#6fa6a8">*</span><span style="color:#d8ccd3">out</span> <span style="color:#6fa6a8">=</span> <span style="color:#7ba9c4">__builtin_spirv_smoothstep</span><span style="color:#857780">(</span><span style="color:#d99462">0.0f</span><span style="color:#857780">,</span> <span style="color:#d99462">1.0f</span><span style="color:#857780">,</span> <span style="color:#6fa6a8">*</span><span style="color:#d8ccd3">in</span><span style="color:#857780">);</span>
+<span style="color:#857780">}</span></pre>
+</div>
+++++
+
+[[__builtin_spirv_fwidth]]
+=== __builtin_spirv_fwidth
+
+[quote]
+`__builtin_spirv_fwidth(x)`
+
+* emits the core instruction `OpFwidth` (209). not an `OpExtInst`, so no extension import is made.
+* one operand of a scalar or vector floating-point type; the result has the same shape.
+* the operand is cast to the result type; 16- and 32-bit floats only, `f64` is refused like the rest of the math lane.
+* a screen-space derivative: valid only in a fragment stage.
+* no host fold: even a literal operand is emitted as `OpFwidth`, since a derivative has no compile-time value.
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#d0aa68">float</span> <span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#857780">;</span>
+
+<span style="color:#d0aa68">void</span> <span style="color:#7ba9c4;font-weight:bold">edge</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#6fa6a8;font-style:italic">*</span><span style="color:#a99ba3;font-style:italic"> </span><span style="color:#d8ccd3;font-style:italic">in</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#6fa6a8;font-style:italic">*</span><span style="color:#a99ba3;font-style:italic"> </span><span style="color:#d8ccd3;font-style:italic">out</span><span style="color:#857780">)</span> <span style="color:#857780">{</span>
+    <span style="color:#6fa6a8">*</span><span style="color:#d8ccd3">out</span> <span style="color:#6fa6a8">=</span> <span style="color:#7ba9c4">__builtin_spirv_fwidth</span><span style="color:#857780">(</span><span style="color:#6fa6a8">*</span><span style="color:#d8ccd3">in</span><span style="color:#857780">);</span>
+<span style="color:#857780">}</span></pre>
+</div>
+++++
+
 [[__builtin_sinf]]
 === __builtin_sinf
 

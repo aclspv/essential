@@ -22,6 +22,7 @@
 #include <aclctx/extinst.h>
 
 #include <spirv/unified1/OpenCL.std.h>
+#include <spirv/unified1/spirv.h>
 
 #define	MATH_1(name, inst, op, ty)	{ name, inst, op, ty, 1 }
 #define	MATH_2(name, inst, op, ty)	{ name, inst, op, ty, 2 }
@@ -129,6 +130,12 @@ static const struct aclexpr_math_entry S_MATH_CL[] = {
 	MATH_1("__builtin_elementwise_tan", OpenCLstd_Tan, ACLEXPR_MATH_TAN, 0),
 	MATH_1("__builtin_elementwise_tanh", OpenCLstd_Tanh, ACLEXPR_MATH_TANH, 0),
 	MATH_1("__builtin_elementwise_trunc", OpenCLstd_Trunc, ACLEXPR_MATH_TRUNC, 0),
+
+	/** the clang SPIR-V builtins. smoothstep maps to OpenCL.std Smoothstep
+	 * here; fwidth is a core OpFwidth (the carve emits the plain
+	 * instruction), shared for its operand cast and width policy. */
+	MATH_3("__builtin_spirv_smoothstep", OpenCLstd_Smoothstep, ACLEXPR_MATH_SMOOTHSTEP, 0),
+	MATH_1("__builtin_spirv_fwidth", SpvOpFwidth, ACLEXPR_MATH_FWIDTH, 0),
 };
 
 #undef	MATH_1

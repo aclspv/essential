@@ -21,6 +21,8 @@
 #include <aclctx/err.h>
 
 #include <aclcur/opX.h>
+#include <aclcur/op.h>
+#include <spirv/unified1/spirv.h>
 #include <aclctx/extinst.h>
 #include <acltrl/f16.h>
 #include <acltrl/bf16.h>
@@ -155,6 +157,31 @@ static float s_maximum_num(const float c_x, const float c_y) {
 
 	return s_maxnum(c_x, c_y);
 }
+
+/** smoothstep: 0 below `edge0`, 1 above `edge1`, a Hermite span between.
+ * an undefined (zero-width) span collapses to the step. */
+static float s_smoothstep(const float c_e0, const float c_e1, const float c_x) {
+	union s_mathfold_bits A, B;
+
+	A.m_f = c_e0;
+	B.m_f = c_e1;
+
+	/** a zero-width span is undefined; treat it as a plain step. compared on
+	 * the bits, not with `==`, for the same reason the NaN tests above are. */
+	if(A.m_u == B.m_u)
+		return c_x < c_e0 ? 0.0f : 1.0f;
+
+	{
+		float T = (c_x - c_e0) / (c_e1 - c_e0);
+
+		if(T < 0.0f)
+			T = 0.0f;
+		else if(T > 1.0f)
+			T = 1.0f;
+
+		return T * T * (3.0f - 2.0f * T);
+	}
+}
 #endif
 
 aclspv_bool_t aclexpr_math_fold(
@@ -240,6 +267,10 @@ aclspv_bool_t aclexpr_math_fold(
 			*rw = (float)atan2((double)c_arg[0], (double)c_arg[1]);
 			return 1;
 
+		case ACLEXPR_MATH_SMOOTHSTEP:
+			*rw = s_smoothstep(c_arg[0], c_arg[1], c_arg[2]);
+			return 1;
+
 		case ACLEXPR_MATH_POW:
 			*rw = (float)pow((double)c_arg[0], (double)c_arg[1]);
 			return 1;
@@ -286,10 +317,12 @@ aclspv_bool_t aclexpr_math_fold(
 			return 1;
 
 		/** these carry an integer exponent or a pointer output and have
-		 * no scalar fold. */
+		 * no scalar fold. `fwidth` is a screen-space derivative: there is no
+		 * host value for it. */
 		case ACLEXPR_MATH_FREXP:
 		case ACLEXPR_MATH_LDEXP:
 		case ACLEXPR_MATH_MODF:
+		case ACLEXPR_MATH_FWIDTH:
 		default:
 			return 0;
 	}
@@ -566,6 +599,22 @@ aclspv_bool_t aclexpr_math_carve(
 		return ACLEXPR_CARVE_NO;
 	}
 #endif
+
+	/** `fwidth` is a core `OpFwidth`, not an `OpExtInst`, and it takes no
+	 * extinst set. it reaches here after the same float cast and width policy
+	 * as the rest of the family. */
+	if(c_op == ACLEXPR_MATH_FWIDTH) {
+		ID = aclcur_cfg_op1(0, (enum SpvOp_)c_inst, TY, OPS[0], CTX);
+		ae2f_ifezerr(ID) return ACLEXPR_CARVE_NO;
+
+		*rdwr_prv_idval = ID;
+		rdwr_prv_extra->m_type_original = TY;
+		rdwr_prv_extra->m_mask_literal = 0;
+		rdwr_prv_extra->m_literal.m_api_uintmax = 0;
+		*r_ltrl = rdwr_prv_extra->m_literal;
+
+		return ACLEXPR_CARVE_OK;
+	}
 
 	ID = aclcur_cfg_extinst(
 			0
