@@ -37,16 +37,28 @@
 #define	bratio(t, f)	aclattr("aclspv_bratio ("#t","#f")")
 #define layout(layout)	aclattr("aclspv_layout(" #layout ")")
 
-#if	defined(__OPENCL_VERSION__) && __OPENCL_VERSION__
-#define __kernel	_Kernel		__kernel
-#define __global	_StorageBuffer	__global
-#define	__constant	_Uniform	__constant
-#define __local		_Workgroup	__local
-#else
-#define __kernel	_Kernel
-#define __global	_StorageBuffer
-#define	__constant	_Uniform
-#define __local		_Workgroup
-#endif
+/*
+ * the OpenCL C words, each carrying the marker the C side would spell.
+ *
+ * `opencl-c-base.h` is the OpenCL C DIALECT helper: a `.cl` translation unit
+ * writes the OpenCL C words and gets this project's markers with them. the
+ * model is ANNOTATION-first, not keyword-first — libclang's C parser knows no
+ * OpenCL keyword, so the marker is what carries the meaning and the keyword is
+ * only there for the OpenCL frontend to accept.
+ *
+ * the storage classes are the KERNEL lane's, not the Vulkan lane's: `__global`
+ * is `CrossWorkgroup` (5), `__local` is `Workgroup` (4), and `__constant` is
+ * `UniformConstant` (0). `StorageBuffer`(12) and `Uniform`(2) are Vulkan
+ * classes and the Kernel lane has no address space for them, so a `.cl` source
+ * must not name them.
+ *
+ * a C translation unit that includes this header still gets `_Kernel` and the
+ * rest — the words are usable there too, it is just not what the header is
+ * for.
+ * */
+#define	__kernel	_Kernel			__kernel
+#define	__global	_CrossWorkgroup		__global
+#define	__constant	_UniformConstant	__constant
+#define	__local		_Workgroup		__local
 
 #endif

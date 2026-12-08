@@ -546,9 +546,99 @@ storage-class bit to know which memory the order applies to. see the
 `aclspv_atom` rule in link:aclang.adoc[aclang].
 ====
 
+[[barrier]]
+== `aclspv/barrier.h`
+
+the C-dialect barrier surface. the header only DECLARES the two builtins; the
+compiler recognises the call by spelling and writes the instruction into the
+block, so no symbol is created and no body is looked for. a barrier is a
+STATEMENT, not an expression.
+
+[cols="2,1",options="header"]
+|===
+| builtin | emits
+| `aclspv_ctlbar(scope_exec, scope_mem, mem_sem)` | `OpControlBarrier`
+| `aclspv_membar(scope_mem, mem_sem)` | `OpMemoryBarrier`
+|===
+
+`scope/mem.h` types the two words (`_Scope_t`, `_MemorySementicsMask_t`), and
+`<spirv/unified1/spirv.h>` names the values:
+
+[source,c]
+----
+#include <spirv/unified1/spirv.h>
+
+#include <aclspv/barrier.h>
+#include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
+#include <aclspv/storage_class.h>
+
+_GLCompute
+__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+void t(_Workgroup u32* w, _Output u32* out) {
+    u32 v = *w;
+
+    aclspv_ctlbar(
+            SpvScopeWorkgroup
+            , SpvScopeWorkgroup
+            , SpvMemorySemanticsAcquireReleaseMask
+                | SpvMemorySemanticsWorkgroupMemoryMask);
+
+    *out = v + *w;
+
+    aclspv_membar(
+            SpvScopeWorkgroup
+            , SpvMemorySemanticsAcquireReleaseMask
+                | SpvMemorySemanticsWorkgroupMemoryMask);
+}
+----
+
+the split forms `aclspv_ctlbar_arrive` / `aclspv_ctlbar_wait`
+(`OpControlBarrierArriveEXT` / `OpControlBarrierWaitEXT`) and
+`aclspv_nmembar` (a named barrier) are lowered the same way, and are not
+declared here yet.
+
 [[opencl-c-base]]
 == `opencl-c-base.h`
 
-the OpenCL-C base surface over the headers above: the storage-class words
-`__global` / `__constant` / `__local` / `__kernel`, the barrier and atomic
-call shapes, and `__specid` / `__bitcast` under their OpenCL-C names.
+the OpenCL C DIALECT helper. a `.cl` translation unit writes the OpenCL C
+words and gets this project's markers with them. the model is
+ANNOTATION-first, not keyword-first: libclang's C parser knows no OpenCL
+keyword, so the MARKER carries the meaning and the trailing keyword is only
+there for the OpenCL frontend.
+
+[cols="2,2",options="header"]
+|===
+| OpenCL C word | here
+| `__kernel` | `_Kernel` — `aclspv_execmodel(6)`
+| `__global` | `_CrossWorkgroup` — `aclspv_storage_class(5)`
+| `__local` | `_Workgroup` — `aclspv_storage_class(4)`
+| `__constant` | `_UniformConstant` — `aclspv_storage_class(0)`
+|===
+
+[NOTE]
+====
+the classes are the KERNEL lane's, not the Vulkan lane's. `StorageBuffer(12)`
+and `Uniform(2)` are Vulkan classes, and the Kernel lane has no address space
+for them — a `.cl` source that names them is refused with
+"a Kernel pointer argument must be CrossWorkgroup, Workgroup or
+UniformConstant".
+====
+
+[source,c]
+----
+#include <opencl-c-base.h>
+
+__kernel
+__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+void k(__global u32* in, __global u32* out, __local u32* tmp) {
+    tmp[0] = in[0];
+    tmp[1] = in[1];
+
+    aclspv_ctlbar(2, 2, 0x110);
+
+    out[0] = tmp[0] + tmp[1];
+
+    aclspv_membar(2, 0x110);
+}
+----
