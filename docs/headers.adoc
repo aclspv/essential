@@ -39,6 +39,7 @@ is spelled with — a `SpvStorageClass_*`, a `SpvScope_*`, a
 | `aclspv/storage_class.h` | `__storage_class(c)` and the reserved storage classes
 | `aclspv/decor.h` | locations, built-ins, interpolation, descriptor set/binding, block layout
 | `aclspv/img.h` | the image, sampler and sampled-image markers; see <<img>> below
+| `aclspv/worksize.h` | `__worksize(x, y, z)`; see <<worksize>> below
 | `aclspv/mat.h` | the matrix markers; see <<mat>> below
 | `aclspv/specid.h` | `__specid(id)`
 | `aclspv/bitcast.h` | `__bitcast`
@@ -404,6 +405,69 @@ void t(
 
 a sampled image's IMPLICIT-lod instruction needs a `DerivativeGroup` execution
 mode, which `GLCompute` does not carry; use the explicit-lod form there.
+
+[[worksize]]
+== `aclspv/worksize.h`
+
+`__worksize(x, y, z)` maps to `aclspv_wrkgroup_size_id`. it works in BOTH
+lanes: the Vulkan/shader lane and the OpenCL Kernel lane read the same
+annotation.
+
+the three operands are STRINGS, and each one carries its sigil — `#` for a
+literal, `&` for a specialization-constant id. the sigil is part of the
+annotation text, which is why the argument is a string rather than a number.
+
+[source,c]
+----
+#include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
+#include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
+
+_GLCompute
+__worksize("#1", "#2", "#4")
+void t(_StorageBuffer u32* out) {
+    out[0] = 1;
+}
+----
+
+the operands MIX: each one is decided on its own, so a single call can carry a
+spec constant and plain constants at once. the module then carries a
+`LocalSizeId` whose operands are ids:
+
+[source,c]
+----
+__worksize("&1", "#2", "#4")
+
+/* -> OpExecutionModeId %t LocalSizeId %18 %int_2 %int_4
+ *    %18     = OpSpecConstant %int 1
+ *    %int_2  = OpConstant %int 2
+ *    %int_4  = OpConstant %int 4 */
+----
+
+a spec-id operand — the same source with `&` where the first had `#`:
+
+[source,c]
+----
+#include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
+#include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
+
+_GLCompute
+__worksize("&1", "&2", "&4")
+void t(_StorageBuffer u32* out) {
+    out[0] = 1;
+}
+----
+
+[NOTE]
+====
+the SPIR-V version guard applies to the `&` form ONLY. a spec-id workgroup size
+is declared from SPIR-V 1.2 on, so `__worksize("&1", "&2", "&4")` is refused
+below 1.2. an ALL-LITERAL call is not bounded by the version: it lowers to
+plain constants and compiles at 1.0.
+====
 
 [[mat]]
 == `aclspv/mat.h`
