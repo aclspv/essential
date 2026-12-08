@@ -17,7 +17,8 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/execmode.h>
 
-__attribute__((annotate("aclspv_execmode3(17, #4, #2, #1)")))
+__execmode3("17", "#4", "#2", "#1")
 _GLCompute
 void t_em3(void) { return; }

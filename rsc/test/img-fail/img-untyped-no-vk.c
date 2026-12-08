@@ -17,6 +17,7 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/execmode.h>
 #include <aclspv/flt.h>
 #include <aclspv/img.h>
 #include <aclspv/int.h>
@@ -27,7 +28,7 @@ typedef i32 __attribute__((ext_vector_type(2))) i32x2;
 
 struct s_uimg { f32 m_sampled[1][1]; } __untyped_ptr("0") __img2d_storage;
 f32* aclspv_img_untyped_texel_pointer_ext(struct s_uimg, i32x2, u32);
-__attribute__((annotate("aclspv_execmode0(7)")))
+__execmode0("7")
 _Fragment
 void main_texel(
     _UniformConstant struct s_uimg img

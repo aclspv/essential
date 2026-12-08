@@ -18,6 +18,7 @@
 
 #include <aclspv/decor.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/execmode.h>
 #include <aclspv/flt.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/vec.h>
@@ -25,7 +26,7 @@
 typedef __vec(f32, 4) f32x4;
 typedef __vec(f32, 3) f32x3;
 
-__attribute__((annotate("aclspv_execmode0(7)")))
+__execmode0("7")
 _Fragment
 void fs_main(
     _Location0

@@ -19,6 +19,7 @@
 #include <aclspv/bitcast.h>
 #include <aclspv/decor.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/execmode.h>
 #include <aclspv/flt.h>
 #include <aclspv/int.h>
 #include <aclspv/specid.h>
@@ -301,7 +302,7 @@ void t12_entry_point_vertex(
     int* in_vertidx
 ) { *out_pos = ((f32x4)(float)*in_vertidx) * 12.f; return; }
 
-__attribute__((annotate("aclspv_execmode0(7)")))
+__execmode0("7")
 _Fragment
 void t13_fragment_main(
     _PushConstant
@@ -349,7 +350,7 @@ void t14_vs_main(
 
 #endif
 
-__attribute__((annotate("aclspv_execmode0(7)")))
+__execmode0("7")
 _Fragment
 void t15_fs_main(
     _Input
@@ -398,7 +399,7 @@ void t16_vs_main(
 	}
 }
 
-__attribute__((annotate("aclspv_execmode0(7)")))
+__execmode0("7")
 _Fragment
 void t17_fs_main(
     _Location0
@@ -414,7 +415,7 @@ void t17_fs_main(
     *out_color = out;
 }
 
-__attribute__((annotate("aclspv_execmode0(7)")))
+__execmode0("7")
 _Fragment
 void t18_ini(void) {
 	int a;

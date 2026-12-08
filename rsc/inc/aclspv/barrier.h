@@ -20,6 +20,17 @@
 
 #include "./scope/mem.h"
 
+/** the named-barrier object.
+ *
+ * `OpTypeNamedBarrier` has no C spelling, so it is a `void*` carrier whose
+ * MARKER makes the type — the pointer shape is not it, and any other bearer is
+ * refused. it is ABSTRACT: zero size, and it never lives in memory.
+ *
+ * Requirement: a named barrier is Kernel-only in SPIR-V. it is not a shader
+ * barrier; `aclspv_ctlbar` is the execution-scope one.
+ * */
+typedef __attribute__((annotate("aclspv_nbar"))) void* __named_barrier_t;
+
 /**
  * @name synchronisation builtins
  *
@@ -32,7 +43,7 @@
  * memory model the context declares (GLSL450 uses `SpvScope*` and
  * `SpvMemorySemantics*Mask`; Vulkan uses `SpvScope*KHR`).
  *
- * both return void: a barrier is a statement, not a value.
+ * every one of them returns void: a barrier is a statement, not a value.
  * @{
  * */
 
@@ -46,10 +57,40 @@
  * */
 void aclspv_ctlbar(_Scope_t scope_exec, _Scope_t scope_mem, _MemorySementicsMask_t mem_sem);
 
+/** OpControlBarrierArriveEXT: the ARRIVE half of a split barrier.
+ *
+ * `aclspv_ctlbar` broken in two, from `SPV_EXT_split_barrier`: one invocation
+ * signals it has reached the point, and `aclspv_ctlbar_wait` later waits for
+ * the rest. the split pair is what lets work sit between the two.
+ *
+ * Requirement: the `SplitBarrierEXT` capability and extension are added on
+ * first use unless the caller owns capabilities and extensions itself.
+ *
+ * @param scope_exec	SpvScope_: who has to reach this point
+ * @param scope_mem	SpvScope_: the memory the wait observes
+ * @param mem_sem	SpvMemorySemanticsMask: the semantics of that memory
+ * */
+void aclspv_ctlbar_arrive(_Scope_t scope_exec, _Scope_t scope_mem, _MemorySementicsMask_t mem_sem);
+
+/** OpControlBarrierWaitEXT: the WAIT half of a split barrier.
+ *
+ * waits for the `aclspv_ctlbar_arrive` with the same scopes and semantics.
+ * */
+void aclspv_ctlbar_wait(_Scope_t scope_exec, _Scope_t scope_mem, _MemorySementicsMask_t mem_sem);
+
 /** OpMemoryBarrier: order this invocation's memory accesses against every
  * memory access in `scope_mem`.
  * */
 void aclspv_membar(_Scope_t scope_mem, _MemorySementicsMask_t mem_sem);
+
+/** OpMemoryNamedBarrier: wait on a NAMED barrier object.
+ *
+ * @param bar	the barrier, from `aclspv_nbar_init`; the carrier is
+ *		`__named_barrier_t`, declared above
+ * @param scope_mem	SpvScope_: the memory the wait observes
+ * @param mem_sem	SpvMemorySemanticsMask: the semantics of that memory
+ * */
+void aclspv_nmembar(__named_barrier_t bar, _Scope_t scope_mem, _MemorySementicsMask_t mem_sem);
 
 /** @} */
 

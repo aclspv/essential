@@ -17,6 +17,7 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/execmode.h>
 #include <aclspv/flt.h>
 #include <aclspv/img.h>
 #include <aclspv/int.h>
@@ -33,7 +34,7 @@ typedef struct { u32 m_residency; f32x4 m_value; } sparse4;
 sparse4 aclspv_img_sparse_sample_implicit_lod(
     aclspv_sampled_img2d, f32x2, u32, ...);
 _Bool aclspv_img_sparse_texels_resident(u32);
-__attribute__((annotate("aclspv_execmode0(7)")))
+__execmode0("7")
 _Fragment
 void main_sparse(
     _UniformConstant aclspv_sampled_img2d si,

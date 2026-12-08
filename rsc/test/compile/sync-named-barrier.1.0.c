@@ -16,21 +16,22 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/barrier.h>
 #include <aclspv/entrypoint.h>
 #include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
-typedef __attribute__((annotate("aclspv_nbar"))) void* aclspv_nbar;
-aclspv_nbar aclspv_nbar_init(u32 n);
-void aclspv_nmembar(aclspv_nbar bar, u32 m, u32 s);
+/* the header's __named_barrier_t IS the carrier: use it directly, since an alias
+ * of an annotated typedef loses the marker. */
+__named_barrier_t aclspv_nbar_init(u32 n);
 __worksize("#1", "#1", "#1")
 _GLCompute
 void t_nbar(
     _Output u32* out
 ) {
     u32 n = *out;
-    aclspv_nbar b = aclspv_nbar_init(n);
+    __named_barrier_t b = aclspv_nbar_init(n);
     aclspv_nmembar(b, 2, 264);
     aclspv_nmembar(aclspv_nbar_init(n), 2, 264);
     *out = n;

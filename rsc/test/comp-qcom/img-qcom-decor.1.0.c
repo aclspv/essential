@@ -17,6 +17,7 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/execmode.h>
 #include <aclspv/flt.h>
 #include <aclspv/img.h>
 #include <aclspv/int.h>
@@ -46,7 +47,7 @@ f32x4 aclspv_img_block_match_gather_ssd_qcom(
     sampled_qcom_bm, f32x2, sampled_qcom_bm, f32x2, f32x2);
 f32x4 aclspv_img_block_match_gather_sad_qcom(
     sampled_qcom_bm, f32x2, sampled_qcom_bm, f32x2, f32x2);
-__attribute__((annotate("aclspv_execmode0(7)")))
+__execmode0("7")
 _Fragment
 void main_decor(
     _UniformConstant struct s_qcom_bm_img bm_img,

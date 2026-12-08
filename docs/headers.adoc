@@ -40,6 +40,7 @@ is spelled with — a `SpvStorageClass_*`, a `SpvScope_*`, a
 | `aclspv/decor.h` | locations, built-ins, interpolation, descriptor set/binding, block layout
 | `aclspv/img.h` | the image, sampler and sampled-image markers; see <<img>> below
 | `aclspv/worksize.h` | `__worksize(x, y, z)`; see <<worksize>> below
+| `aclspv/execmode.h` | `__execmode0` … `__execmode3`; see <<execmode>> below
 | `aclspv/mat.h` | the matrix markers; see <<mat>> below
 | `aclspv/specid.h` | `__specid(id)`
 | `aclspv/bitcast.h` | `__bitcast`
@@ -467,6 +468,62 @@ the SPIR-V version guard applies to the `&` form ONLY. a spec-id workgroup size
 is declared from SPIR-V 1.2 on, so `__worksize("&1", "&2", "&4")` is refused
 below 1.2. an ALL-LITERAL call is not bounded by the version: it lowers to
 plain constants and compiles at 1.0.
+====
+
+[[execmode]]
+== `aclspv/execmode.h`
+
+`__execmodeN` attaches an EXECUTION MODE to an entry point, where `N` is how
+many operands follow the mode number. `__worksize` is the LocalSize case
+spelled out; this header is the general one.
+
+[cols="2,2",options="header"]
+|===
+| reserved name | expands to
+| `__execmode0(mode)` | `aclspv_execmode0(mode)`
+| `__execmode1(mode, o0)` | `aclspv_execmode1(mode, o0)`
+| `__execmode2(mode, o0, o1)` | `aclspv_execmode2(mode, o0, o1)`
+| `__execmode3(mode, o0, o1, o2)` | `aclspv_execmode3(mode, o0, o1, o2)`
+|===
+
+`mode` is an `SpvExecutionMode_` number. every operand after it is text carrying
+its sigil, exactly like `__worksize`: `#` is a literal and `&` is a
+specialization-constant id. a bare integer is refused.
+
+[source,c]
+----
+#include <aclspv/entrypoint.h>
+#include <aclspv/execmode.h>
+
+/* DepthReplacing (12): no operand. */
+__execmode0("12")
+_Fragment
+void fs_depth(void) {
+    return;
+}
+----
+
+the LocalSize form — `__worksize` is the same thing spelled for that one mode:
+
+[source,c]
+----
+#include <aclspv/entrypoint.h>
+#include <aclspv/execmode.h>
+
+/* LocalSize (17), everything literal. */
+__execmode3("17", "#4", "#2", "#1")
+_GLCompute
+void t_lit(void) {
+    return;
+}
+----
+
+[NOTE]
+====
+a `&` operand needs SPIR-V 1.2 or later, and the execution mode's capability
+and extension are the AUTHOR's to declare — this header resolves neither. an id
+operand should also be given a value somewhere else in the module. see the
+`aclspv_execmode` rule in link:aclang.adoc[aclang].
 ====
 
 [[mat]]

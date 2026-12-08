@@ -17,6 +17,7 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/execmode.h>
 #include <aclspv/flt.h>
 #include <aclspv/img.h>
 #include <aclspv/int.h>
@@ -46,7 +47,7 @@ void aclspv_img_write(aclspv_img2d_u, i32x2, f32x4, u32, ...);
 u32 aclspv_img_query_levels(aclspv_img2d);
 u32x2 aclspv_img_query_size(aclspv_img2d_u);
 
-__attribute__((annotate("aclspv_execmode0(7)")))
+__execmode0("7")
 _Fragment
 void main_img(
     _UniformConstant aclspv_img2d img,

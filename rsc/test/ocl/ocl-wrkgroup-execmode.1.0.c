@@ -18,6 +18,7 @@
 
 #include <aclspv/decor.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/execmode.h>
 #include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 
@@ -26,7 +27,7 @@
 
 typedef u64 __attribute__((ext_vector_type(3))) u64x3;
 _Kernel
-AC("aclspv_execmode3(17, #2, #1, #1)")
+__execmode3("17", "#2", "#1", "#1")
 void k(
     _Input _WorkgroupSize u64x3 lsize,
     _CrossWorkgroup u64 *out) {

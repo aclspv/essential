@@ -17,6 +17,7 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/execmode.h>
 #include <aclspv/flt.h>
 #include <aclspv/img.h>
 #include <aclspv/int.h>
@@ -32,7 +33,7 @@ f32 aclspv_img_depth_attachment_read(void);
 f32 aclspv_img_depth_attachment_read_sample(u32);
 u32 aclspv_img_stencil_attachment_read(void);
 u32 aclspv_img_stencil_attachment_read_sample(u32);
-__attribute__((annotate("aclspv_execmode0(7)")))
+__execmode0("7")
 _Fragment
 void main_ext(
     _UniformConstant aclspv_img_tile tile,
