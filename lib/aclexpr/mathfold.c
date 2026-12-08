@@ -19,6 +19,7 @@
 #include "./mathfold.h"
 
 #include <aclctx/err.h>
+#include <aclctx/capability.h>
 
 #include <aclcur/opX.h>
 #include <aclcur/op.h>
@@ -34,6 +35,7 @@
 
 #include <aclmem.h>
 #include <aclutil/scale.h>
+#include <aclutil/builtin.h>
 #include <util/visitfromroot.h>
 #include <util/log.h>
 
@@ -317,12 +319,20 @@ aclspv_bool_t aclexpr_math_fold(
 			return 1;
 
 		/** these carry an integer exponent or a pointer output and have
-		 * no scalar fold. `fwidth` is a screen-space derivative: there is no
-		 * host value for it. */
+		 * no scalar fold. the screen-space derivatives are runtime
+		 * quantities: there is no host value for them either. */
 		case ACLEXPR_MATH_FREXP:
 		case ACLEXPR_MATH_LDEXP:
 		case ACLEXPR_MATH_MODF:
 		case ACLEXPR_MATH_FWIDTH:
+		case ACLEXPR_MATH_DPDX:
+		case ACLEXPR_MATH_DPDY:
+		case ACLEXPR_MATH_DPDX_FINE:
+		case ACLEXPR_MATH_DPDY_FINE:
+		case ACLEXPR_MATH_FWIDTH_FINE:
+		case ACLEXPR_MATH_DPDX_COARSE:
+		case ACLEXPR_MATH_DPDY_COARSE:
+		case ACLEXPR_MATH_FWIDTH_COARSE:
 		default:
 			return 0;
 	}
@@ -369,6 +379,15 @@ aclspv_bool_t aclexpr_math_slot_float(
 	return 1;
 }
 
+aclspv_bool_t aclexpr_math_is_deriv(const enum ACLEXPR_MATH_ c_op) {
+	/** the derivatives are the TAIL of the enum: `ACLEXPR_MATH_FWIDTH`
+	 * through `ACLEXPR_MATH_FWIDTH_COARSE`, in declaration order. a range
+	 * test keeps this in step with the enum without listing every value
+	 * twice (and without `-Wswitch-enum` demanding the rest). */
+	return (aclspv_bool_t)(c_op >= ACLEXPR_MATH_FWIDTH
+			&& c_op <= ACLEXPR_MATH_FWIDTH_COARSE);
+}
+
 aclexpr_visit_lbl_t aclexpr_math_visit(
 		CXCursor				c_cur,
 		struct aclexpr_visit_data* ae2f_restrict	rdwr_data,
@@ -394,7 +413,10 @@ aclexpr_visit_lbl_t aclexpr_math_visit(
 	SPL = clang_getCursorSpelling(c_cur);
 
 	for(i = 0; i < c_count; ++i) {
-		if(!strcmp(SPL.data, c_table[i].m_name)) {
+		/** exact match for clang's `__builtin_` names; a prefix match for
+		 * this project's `aclspv_` names, which tolerate a suffix the user
+		 * pastes on to name a shape (see aclutil_is_builtin_prefixed). */
+		if(aclutil_is_builtin_prefixed(SPL.data, c_table[i].m_name)) {
 			P = &c_table[i];
 			break;
 		}
@@ -600,10 +622,22 @@ aclspv_bool_t aclexpr_math_carve(
 	}
 #endif
 
-	/** `fwidth` is a core `OpFwidth`, not an `OpExtInst`, and it takes no
-	 * extinst set. it reaches here after the same float cast and width policy
-	 * as the rest of the family. */
-	if(c_op == ACLEXPR_MATH_FWIDTH) {
+	/** the screen-space derivatives are CORE instructions (`OpDPdx`,
+	 * `OpFwidth`, ...), not `OpExtInst`, and take no extinst set. they reach
+	 * here after the same float cast and width policy as the rest of the
+	 * family. */
+	if(aclexpr_math_is_deriv(c_op)) {
+		/** the Fine / Coarse forms require the `DerivativeControl`
+		 * capability; the plain forms do not. declared here, at the use,
+		 * the way the other instruction lanes do. */
+		if(c_op >= ACLEXPR_MATH_DPDX_FINE) {
+			ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+						CTX
+						, SpvCapabilityDerivativeControl
+						, rdwr_lst_extra[0].m_cursor))
+				return ACLEXPR_CARVE_NO;
+		}
+
 		ID = aclcur_cfg_op1(0, (enum SpvOp_)c_inst, TY, OPS[0], CTX);
 		ae2f_ifezerr(ID) return ACLEXPR_CARVE_NO;
 

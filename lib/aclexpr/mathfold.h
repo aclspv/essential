@@ -63,10 +63,21 @@ enum ACLEXPR_MATH_ {
 	ACLEXPR_MATH_TAN,
 	ACLEXPR_MATH_TANH,
 	ACLEXPR_MATH_TRUNC,
-	/** `fwidth`: a core `OpFwidth`, not an extinst. it shares the math lane
-	 * (operand cast and width policy) but the carve emits the plain
-	 * instruction instead of `OpExtInst`. */
-	ACLEXPR_MATH_FWIDTH
+	/** the screen-space derivatives. each is a CORE instruction (`OpDPdx`,
+	 * `OpFwidth`, ...), not an extinst: they share the math lane's operand
+	 * cast and width policy, but the carve emits the plain instruction
+	 * instead of `OpExtInst`. `fwidth` has a clang spelling
+	 * (`__builtin_spirv_fwidth`); the rest are this project's `aclspv_`
+	 * builtins, declared by the user for their signature. */
+	ACLEXPR_MATH_FWIDTH,
+	ACLEXPR_MATH_DPDX,
+	ACLEXPR_MATH_DPDY,
+	ACLEXPR_MATH_DPDX_FINE,
+	ACLEXPR_MATH_DPDY_FINE,
+	ACLEXPR_MATH_FWIDTH_FINE,
+	ACLEXPR_MATH_DPDX_COARSE,
+	ACLEXPR_MATH_DPDY_COARSE,
+	ACLEXPR_MATH_FWIDTH_COARSE
 };
 
 /** one spelling -> one extinst instruction and its shared operation. */
@@ -92,6 +103,13 @@ aclspv_bool_t aclexpr_math_slot_float(
 		enum ACLEXPR_MATH_	c_op,
 		aclspv_wrd_t		c_idx
 		);
+
+/** true when `c_op` is one of the screen-space derivatives, whose lowering is
+ * a CORE instruction (`OpDPdx`, `OpFwidth`, ...) rather than an `OpExtInst`.
+ * these take one float operand and cast it to the result type like the rest
+ * of the lane, but the carve emits the plain instruction and imports no
+ * extension. */
+aclspv_bool_t aclexpr_math_is_deriv(enum ACLEXPR_MATH_ c_op);
 
 /** the shared math visit: match the callee against one lane's table and push
  * the math scale for its arguments. */

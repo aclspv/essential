@@ -137,6 +137,25 @@ static const struct aclexpr_math_entry S_MATH[] = {
 	 * are generic: the operand type decides, so a vecN matches too. */
 	MATH_3("__builtin_spirv_smoothstep", GLSLstd450SmoothStep, ACLEXPR_MATH_SMOOTHSTEP, 0),
 	MATH_1("__builtin_spirv_fwidth", SpvOpFwidth, ACLEXPR_MATH_FWIDTH, 0),
+
+	/** the screen-space derivative family. every one is a CORE instruction
+	 * (no extinst set), so the carve emits `aclcur_cfg_op1` and imports
+	 * nothing. `fwidth` has a clang spelling above; the rest are this
+	 * project's `aclspv_` builtins, declared by the user for their signature
+	 * (the matcher tolerates a suffix the user pastes on). all are generic:
+	 * the operand type fixes the shape. a derivative needs a fragment stage.
+	 *
+	 * ORDER MATTERS: the `aclspv_` matcher is a PREFIX match, so a longer
+	 * spelling must come before the shorter one it extends — `aclspv_ddx_fine`
+	 * before `aclspv_ddx`, or the fine call would match the plain entry. */
+	MATH_1("aclspv_ddx_fine", SpvOpDPdxFine, ACLEXPR_MATH_DPDX_FINE, 0),
+	MATH_1("aclspv_ddy_fine", SpvOpDPdyFine, ACLEXPR_MATH_DPDY_FINE, 0),
+	MATH_1("aclspv_fwidth_fine", SpvOpFwidthFine, ACLEXPR_MATH_FWIDTH_FINE, 0),
+	MATH_1("aclspv_ddx_coarse", SpvOpDPdxCoarse, ACLEXPR_MATH_DPDX_COARSE, 0),
+	MATH_1("aclspv_ddy_coarse", SpvOpDPdyCoarse, ACLEXPR_MATH_DPDY_COARSE, 0),
+	MATH_1("aclspv_fwidth_coarse", SpvOpFwidthCoarse, ACLEXPR_MATH_FWIDTH_COARSE, 0),
+	MATH_1("aclspv_ddx", SpvOpDPdx, ACLEXPR_MATH_DPDX, 0),
+	MATH_1("aclspv_ddy", SpvOpDPdy, ACLEXPR_MATH_DPDY, 0),
 };
 
 #undef	MATH_1

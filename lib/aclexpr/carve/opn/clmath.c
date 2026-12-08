@@ -29,14 +29,22 @@ aclspv_bool_t aclexpr_carve_opn_cl_math(
 		aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(rdwr_lst_extra, 3),
 		acltrl_t			ae2fcc_arg_sarr_restrict(r_ltrl, 1)
 		) {
-	const aclspv_id_t SET = aclctx_add_extinst_by_flag_cursor(
+	const enum ACLEXPR_MATH_ OP
+		= (enum ACLEXPR_MATH_)rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_SPECCONSTANTOP];
+	aclspv_id_t SET = 0;
+
+	/** a screen-space derivative is a CORE instruction: it needs no extinst
+	 * set, so none is imported. */
+	if(!aclexpr_math_is_deriv(OP)) {
+		SET = aclctx_add_extinst_by_flag_cursor(
 					rdwr_data->m_ctx, "OpenCL.std"
 					, rdwr_lst_extra[0].m_cursor);
 
-	ae2f_ifezerr(SET) return ACLEXPR_CARVE_NO;
+		ae2f_ifezerr(SET) return ACLEXPR_CARVE_NO;
+	}
 
 	return aclexpr_math_carve(
-			(enum ACLEXPR_MATH_)rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_SPECCONSTANTOP]
+			OP
 			, rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_RESID]
 			, SET
 			, rdwr_data

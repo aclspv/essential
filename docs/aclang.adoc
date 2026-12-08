@@ -3136,11 +3136,17 @@ ____
 
 | `__builtin_spirv_smoothstep` | `SmoothStep` (49) | 3 operands, scalar or vecN | `GLSL.std.450` (`Smoothstep` (102) under OpenCL.std)
 | `__builtin_spirv_fwidth` | `OpFwidth` (209) | 1 operand, scalar or vecN | core, no extinst
+| `aclspv_ddx` / `aclspv_ddy` | `OpDPdx` / `OpDPdy` (207 / 208) | 1 operand, scalar or vecN | core, no extinst
+| `aclspv_ddx_fine` / `aclspv_ddy_fine` | `OpDPdxFine` / `OpDPdyFine` (210 / 211) | 1 operand | core, needs `DerivativeControl`
+| `aclspv_fwidth_fine` | `OpFwidthFine` (212) | 1 operand | core, needs `DerivativeControl`
+| `aclspv_ddx_coarse` / `aclspv_ddy_coarse` | `OpDPdxCoarse` / `OpDPdyCoarse` (213 / 214) | 1 operand | core, needs `DerivativeControl`
+| `aclspv_fwidth_coarse` | `OpFwidthCoarse` (215) | 1 operand | core, needs `DerivativeControl`
 |===
 
-* both are GENERIC: the operand type fixes the result type and width, so a scalar stays scalar and a vector stays a vector. `f16` is not accepted; the operand is cast to the result type like the rows above.
-* `smoothstep` is an `OpExtInst` and follows the math lane's literal fold: a scalar literal `(edge0, edge1, x)` folds on the host. `fwidth` has no host fold — a derivative has no compile-time value — so it is always `OpFwidth`.
-* `fwidth` is NOT an extinst. it shares the math lane only for the operand cast and the 16/32-bit width policy; the carve emits the plain instruction.
+* all are GENERIC: the operand type fixes the result type and width, so a scalar stays scalar and a vector stays a vector. `f16` is not accepted; the operand is cast to the result type like the rows above.
+* `smoothstep` is an `OpExtInst` and follows the math lane's literal fold: a scalar literal `(edge0, edge1, x)` folds on the host. the derivatives have no host fold — a derivative has no compile-time value — so they are always a plain instruction.
+* the derivatives are NOT extinsts. they share the math lane only for the operand cast and the 16/32-bit width policy; the carve emits the plain instruction and imports no extension.
+* clang has a spelling only for the plain `fwidth` (`__builtin_spirv_fwidth`). every other derivative is THIS project's `aclspv_` builtin: the user DECLARES it for its signature (see <<aclspv_deriv,`<aclspv/deriv.h>`>>), and the call lowers in place. an `aclspv_` name tolerates a suffix the declaration pastes on (`aclspv_fwidth_fine_v1` names the same lowering).
 * a derivative instruction is valid only in a fragment stage. `spirv-val` rejects `OpFwidth` under another execution model, so declare the entry point `_Fragment`.
 
 [[__builtin_spirv_smoothstep]]
@@ -3183,6 +3189,42 @@ ____
 
 <span style="color:#d0aa68">void</span> <span style="color:#7ba9c4;font-weight:bold">edge</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#6fa6a8;font-style:italic">*</span><span style="color:#a99ba3;font-style:italic"> </span><span style="color:#d8ccd3;font-style:italic">in</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#6fa6a8;font-style:italic">*</span><span style="color:#a99ba3;font-style:italic"> </span><span style="color:#d8ccd3;font-style:italic">out</span><span style="color:#857780">)</span> <span style="color:#857780">{</span>
     <span style="color:#6fa6a8">*</span><span style="color:#d8ccd3">out</span> <span style="color:#6fa6a8">=</span> <span style="color:#7ba9c4">__builtin_spirv_fwidth</span><span style="color:#857780">(</span><span style="color:#6fa6a8">*</span><span style="color:#d8ccd3">in</span><span style="color:#857780">);</span>
+<span style="color:#857780">}</span></pre>
+</div>
+++++
+
+[[aclspv_deriv]]
+=== aclspv_ derivative family
+
+[quote]
+____
+the `dx` / `dy` derivatives and the FINE / COARSE forms clang has no spelling for. each is THIS project's `aclspv_` builtin: `<aclspv/deriv.h>` DECLARES them (there is no body — the call lowers in place), and the user picks the shape it calls. +
+the plain `fwidth` also has clang's `__builtin_spirv_fwidth`, see <<__builtin_spirv_fwidth,__builtin_spirv_fwidth>>. +
+these live in the `GLSL.std.450` lane for their operand cast and width policy, but emit a CORE instruction and import no extension.
+____
+
+* each takes ONE float operand and returns the same type: a scalar, or a vector of any width. `f16` is not accepted.
+* each lowers to exactly one core instruction, NEVER an `OpExtInst`: no extension is imported.
+* the FINE / COARSE forms add the `DerivativeControl` capability at the use; the plain forms do not.
+* no host fold: a derivative is a runtime, screen-space quantity.
+* valid only in a FRAGMENT stage (`spirv-val` rejects a derivative under another execution model).
+* `<aclspv/deriv.h>` provides a macro per instruction: `__aclspv_ddx(T, post)`, `__aclspv_ddy(T, post)`, `__aclspv_ddx_fine(T, post)`, `__aclspv_ddy_fine(T, post)`, `__aclspv_fwidth_fine(T, post)`, `__aclspv_ddx_coarse(T, post)`, `__aclspv_ddy_coarse(T, post)`, `__aclspv_fwidth_coarse(T, post)`. `T` is the value type, `post` is pasted onto the name so a shader may declare two shapes side by side.
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#857780">#</span><span style="color:#c47791;font-weight:bold">include</span> <span style="color:#857780">&lt;</span><span style="color:#d8ccd3">aclspv/deriv.h</span><span style="color:#857780">&gt;</span>
+
+<span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#d0aa68">float</span> <span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#857780">;</span>
+
+<span style="color:#a99ba3;font-style:italic">/** declare the shapes this shader calls; no suffix, then one postfixed. */</span>
+<span style="color:#7ba9c4">__aclspv_ddx</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#857780">,</span> <span style="color:#857780">);</span>
+<span style="color:#7ba9c4">__aclspv_fwidth_fine</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#857780">,</span> <span style="color:#857780">);</span>
+<span style="color:#7ba9c4">__aclspv_fwidth_coarse</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#857780">,</span> <span style="color:#857780">);</span>
+
+<span style="color:#d0aa68">void</span> <span style="color:#7ba9c4;font-weight:bold">edge</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#6fa6a8;font-style:italic">*</span><span style="color:#a99ba3;font-style:italic"> </span><span style="color:#d8ccd3;font-style:italic">in</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#6fa6a8;font-style:italic">*</span><span style="color:#a99ba3;font-style:italic"> </span><span style="color:#d8ccd3;font-style:italic">out</span><span style="color:#857780">)</span> <span style="color:#857780">{</span>
+    <span style="color:#6fa6a8">*</span><span style="color:#d8ccd3">out</span> <span style="color:#6fa6a8">=</span> <span style="color:#7ba9c4">aclspv_ddx</span><span style="color:#857780">(</span><span style="color:#6fa6a8">*</span><span style="color:#d8ccd3">in</span><span style="color:#857780">);</span>            <span style="color:#a99ba3;font-style:italic">/** OpDPdx     */</span>
+    <span style="color:#6fa6a8">*</span><span style="color:#d8ccd3">out</span> <span style="color:#6fa6a8">=</span> <span style="color:#7ba9c4">aclspv_fwidth_fine</span><span style="color:#857780">(</span><span style="color:#6fa6a8">*</span><span style="color:#d8ccd3">in</span><span style="color:#857780">);</span>   <span style="color:#a99ba3;font-style:italic">/** OpFwidthFine   */</span>
+    <span style="color:#6fa6a8">*</span><span style="color:#d8ccd3">out</span> <span style="color:#6fa6a8">=</span> <span style="color:#7ba9c4">aclspv_fwidth_coarse</span><span style="color:#857780">(</span><span style="color:#6fa6a8">*</span><span style="color:#d8ccd3">in</span><span style="color:#857780">);</span> <span style="color:#a99ba3;font-style:italic">/** OpFwidthCoarse */</span>
 <span style="color:#857780">}</span></pre>
 </div>
 ++++
