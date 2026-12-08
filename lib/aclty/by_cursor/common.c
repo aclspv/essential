@@ -34,6 +34,7 @@
 
 #if	1
 #include <aclattr/storage_class.h>
+#include <aclattr/visit_all.h>
 #include <aclattr/matmgr.h>
 #include <aclattr/arr_stride.h>
 #include <aclattr/specid.h>
@@ -292,8 +293,17 @@ static aclspv_id_t s_helper2(
 
 				STORAGE.m_ctx = h_ctx;
 				STORAGE.m_storage = (aclspv_wrd_t)SpvStorageClassMax;
-				clang_visitChildren(TYPEDEF, s_attr_storage_class, &STORAGE);
-				clang_visitChildren(c_cursor, s_attr_storage_class, &STORAGE);
+
+				/** the marker may sit on the parameter, on the typedef that
+				 * names the pointer, or several typedefs down. one traversal
+				 * covers all of them; reading only `TYPEDEF` and the cursor
+				 * missed a pointer spelled through a typedef. */
+				aclattr_visit_all(
+						c_cursor
+						, c_ty
+						, s_attr_storage_class
+						, &STORAGE);
+
 				SCLASS = (enum SpvStorageClass_)STORAGE.m_storage;
 
 				SCLASS = SCLASS == SpvStorageClassMax ? SpvStorageClassFunction : SCLASS;
@@ -483,12 +493,17 @@ aclspv_id_t aclty_mk_by_cursor(
 	/** a typedef cursor (`clang_getTypeDeclaration` on a typedef name) does
 	 * not name the underlying record, so a compound type spelled through a
 	 * typedef (e.g. `pair_t*`) would lose its record here. fall back to the
-	 * canonical spelling's declaration, which is the real Struct/Union decl. */
+	 * canonical spelling's declaration, which is the real Struct/Union decl.
+	 *
+	 * the CANONICAL type is what `s_helper2` must be handed: passing the
+	 * typedef spelling again leaves `kind` at `CXType_Typedef`, so a pointer
+	 * spelled through a typedef (`typedef u32* p_t; typedef p_t q_t;`) never
+	 * reaches the `CXType_Pointer` branch and the storage class is lost. */
 	{
 		const CXType CANON = clang_getCanonicalType(c_type);
 
 		if((aclspv_cxtykind_t)CANON.kind != (aclspv_cxtykind_t)c_type.kind)
-			return s_helper2(clang_getTypeDeclaration(CANON), c_type, h_ctx, rd_info);
+			return s_helper2(clang_getTypeDeclaration(CANON), CANON, h_ctx, rd_info);
 	}
 
 	return 0;

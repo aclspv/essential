@@ -51,6 +51,7 @@
 #include <aclval.h>
 
 #include <aclattr/storage_class.h>
+#include <aclattr/visit_all.h>
 #if	__ACLSPV_SUPPORT_QCOM
 #include <aclattr/qcom.h>
 #endif
@@ -1406,11 +1407,17 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg_vk(
 
 	storage_class		= SpvStorageClassPushConstant;
 
-	/** attribute: storage class */
+	/** attribute: storage class.
+	 *
+	 * the marker may sit on the parameter or on a typedef that names the
+	 * pointer, possibly several layers down — one traversal covers all of
+	 * them, where visiting only `h_cur` missed a pointer spelled through a
+	 * typedef. */
 	SCLASS.m_ctx = CTX;
 	SCLASS.m_storage = storage_class;
-	clang_visitChildren(
+	aclattr_visit_all(
 			h_cur
+			, PARAM_TY
 			, s_attr_storage_class
 			, &SCLASS
 			);

@@ -22,6 +22,7 @@
 #include <aclty.h>
 
 #include <aclattr/mat.h>
+#include <aclattr/visit_all.h>
 
 typedef CXClientData cxclientdata_aclty_id_t;
 
@@ -107,40 +108,6 @@ static aclty_id_t s_sclr_int(
 	}
 }
 
-/** find `aclspv_fltalias(...)` on a `__float128` spelling.
- *
- * the marker lives on the typedef that names the alias, and a shader may
- * wrap that typedef again (`typedef fp8_e4m3 f8a;`). the use site names
- * only the wrapper, so walk the typedef chain until the annotated typedef
- * (or a non-typedef type) is reached. */
-static aclty_id_t s_sclr_flt128(const CXCursor c_cur) {
-	CXCursor	CUR = c_cur;
-
-	/** the walk ENDS on the cursor kind: C forbids a typedef cycle, so there
-	 * is nothing to bound. */
-	while(clang_getCursorKind(CUR) == CXCursor_TypedefDecl
-			|| clang_getCursorKind(CUR) == CXCursor_TypeAliasDecl) {
-		CXType		UNDER;
-		CXCursor	NEXT;
-		aclty_id_t	r = 0;
-
-		clang_visitChildren(CUR, s_sclr_flt_alias, &r);
-		if(r)
-			return r;
-
-		UNDER	= clang_getTypedefDeclUnderlyingType(CUR);
-		NEXT	= clang_getTypeDeclaration(UNDER);
-
-		unless(clang_getCursorKind(NEXT) == CXCursor_TypedefDecl
-				|| clang_getCursorKind(NEXT) == CXCursor_TypeAliasDecl)
-			return 0;
-
-		CUR = NEXT;
-	}
-
-	return 0;
-}
-
 static ae2f_ccconst aclty_id_t s_sclr(const CXType c_ty, ae2f_unused const CXCursor c_cur) {
 	switch((aclspv_cxtykind_t)c_ty.kind) {
 		case CXType_Bool:
@@ -186,7 +153,12 @@ static ae2f_ccconst aclty_id_t s_sclr(const CXType c_ty, ae2f_unused const CXCur
 			return ACLSPV_ID_F64;
 
 		case CXType_Float128:
-			return s_sclr_flt128(c_cur);
+		{
+			aclty_id_t r = 0;
+
+			aclattr_visit_all(c_cur, c_ty, s_sclr_flt_alias, &r);
+			return r;
+		}
 
 		default:
 			return 0;
