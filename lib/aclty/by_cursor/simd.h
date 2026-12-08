@@ -115,35 +115,27 @@ static aclty_id_t s_sclr_int(
  * (or a non-typedef type) is reached. */
 static aclty_id_t s_sclr_flt128(const CXCursor c_cur) {
 	CXCursor	CUR = c_cur;
-	unsigned	DEPTH;
 
-	for(DEPTH = 0; DEPTH < 32u; ++DEPTH) {
-		aclty_id_t r = 0;
-
-		if(clang_Cursor_isNull(CUR))
-			break;
+	/** the walk ENDS on the cursor kind: C forbids a typedef cycle, so there
+	 * is nothing to bound. */
+	while(clang_getCursorKind(CUR) == CXCursor_TypedefDecl
+			|| clang_getCursorKind(CUR) == CXCursor_TypeAliasDecl) {
+		CXType		UNDER;
+		CXCursor	NEXT;
+		aclty_id_t	r = 0;
 
 		clang_visitChildren(CUR, s_sclr_flt_alias, &r);
 		if(r)
 			return r;
 
-		{
-			const enum CXCursorKind	KIND	= clang_getCursorKind(CUR);
-			CXType			UNDER;
-			CXCursor		NEXT;
+		UNDER	= clang_getTypedefDeclUnderlyingType(CUR);
+		NEXT	= clang_getTypeDeclaration(UNDER);
 
-			if(KIND != CXCursor_TypedefDecl
-					&& KIND != CXCursor_TypeAliasDecl)
-				break;
+		unless(clang_getCursorKind(NEXT) == CXCursor_TypedefDecl
+				|| clang_getCursorKind(NEXT) == CXCursor_TypeAliasDecl)
+			return 0;
 
-			UNDER	= clang_getTypedefDeclUnderlyingType(CUR);
-			NEXT	= clang_getTypeDeclaration(UNDER);
-
-			if(clang_equalCursors(NEXT, CUR))
-				break;
-
-			CUR = NEXT;
-		}
+		CUR = NEXT;
 	}
 
 	return 0;

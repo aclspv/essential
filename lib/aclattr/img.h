@@ -130,9 +130,54 @@ static enum CXChildVisitResult s_aclattr_text_annot(
 	return S->m_hit ? CXChildVisit_Break : CXChildVisit_Continue;
 }
 
+/** scan a cursor and the TYPEDEF CHAIN behind it.
+ *
+ * a marker may sit on the typedef that names a type, and a shader may wrap
+ * that typedef again (`typedef __sampler_t my_sampler;`). the use site then
+ * names only the wrapper, so walking the chain is what lets a double typedef
+ * keep the marker the inner one carries.
+ *
+ * the walk ENDS on the cursor kind: a typedef's underlying type either names
+ * another typedef/alias (keep going) or it does not (stop). C forbids a typedef
+ * cycle, so there is nothing to bound — and a chain cannot spin, since each
+ * step is the declaration of a strictly inner type.
+ * */
+static void s_aclattr_scan_chain(
+		CXCursor		c_cur,
+		CXCursorVisitor		c_visitor,
+		CXClientData		r_data
+		) {
+	CXCursor	CUR = c_cur;
+
+	while(clang_getCursorKind(CUR) == CXCursor_TypedefDecl
+			|| clang_getCursorKind(CUR) == CXCursor_TypeAliasDecl) {
+		CXType		UNDER;
+		CXCursor	NEXT;
+
+		clang_visitChildren(CUR, c_visitor, r_data);
+
+		UNDER	= clang_getTypedefDeclUnderlyingType(CUR);
+		NEXT	= clang_getTypeDeclaration(UNDER);
+
+		/** the underlying type names no declaration: it is a builtin, and the
+		 * chain stops here. the nested kind test in the loop condition is what
+		 * keeps this from spinning. */
+		unless(clang_getCursorKind(NEXT) == CXCursor_TypedefDecl
+				|| clang_getCursorKind(NEXT) == CXCursor_TypeAliasDecl)
+			return;
+
+		CUR = NEXT;
+	}
+
+	/** the innermost cursor is not a typedef: scan what it carries (a record
+	 * declaration holds the marker on a field or on itself). */
+	clang_visitChildren(CUR, c_visitor, r_data);
+}
+
 /** scan the declaration, its canonical cursor, the type declaration and the
  * canonical type declaration: a marker may sit on the typedef or on the record
- * the typedef wraps. */
+ * the typedef wraps. each of those is scanned through its TYPEDEF CHAIN, so a
+ * marker one layer down still reaches the use site. */
 static void s_aclattr_scan_all(
 		CXCursor		c_cur,
 		CXType			c_ty,
@@ -143,18 +188,23 @@ static void s_aclattr_scan_all(
 	const CXCursor	TYPE_CUR	= clang_getTypeDeclaration(c_ty);
 	const CXCursor	TYPE_CANON	= clang_getTypeDeclaration(
 						clang_getCanonicalType(c_ty));
+	CXCursor	TYPEDEF;
 
-	if(!clang_Cursor_isNull(c_cur))
-		clang_visitChildren(c_cur, c_visitor, r_data);
+	s_aclattr_scan_chain(c_cur, c_visitor, r_data);
+	s_aclattr_scan_chain(CANON_CUR, c_visitor, r_data);
+	s_aclattr_scan_chain(TYPE_CUR, c_visitor, r_data);
+	s_aclattr_scan_chain(TYPE_CANON, c_visitor, r_data);
 
-	if(!clang_Cursor_isNull(CANON_CUR))
-		clang_visitChildren(CANON_CUR, c_visitor, r_data);
+	/** and behind a pointer or an array at what it names — the same reach
+	 * `aclattr_is_nbar` already takes. */
+	TYPEDEF = c_ty.kind == CXType_Pointer
+			? clang_getTypeDeclaration(clang_getPointeeType(c_ty))
+			: c_ty.kind == CXType_ConstantArray
+				|| c_ty.kind == CXType_IncompleteArray
+			? clang_getTypeDeclaration(clang_getArrayElementType(c_ty))
+			: clang_getNullCursor();
 
-	if(!clang_Cursor_isNull(TYPE_CUR))
-		clang_visitChildren(TYPE_CUR, c_visitor, r_data);
-
-	if(!clang_Cursor_isNull(TYPE_CANON))
-		clang_visitChildren(TYPE_CANON, c_visitor, r_data);
+	s_aclattr_scan_chain(TYPEDEF, c_visitor, r_data);
 }
 
 ae2f_unused static struct aclattr_img_marker_t aclattr_get_img_marker(
