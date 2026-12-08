@@ -19,6 +19,7 @@
 #include <aclspv/entrypoint.h>
 #include <aclspv/img.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 #define AC(a) __attribute__((annotate(a)))
 typedef unsigned int u32;
@@ -33,7 +34,7 @@ struct { aclspv_img2d m_img; } aclspv_sampled_img2d;
 aclspv_sampled_img2d aclspv_img_sampled(aclspv_img2d, aclspv_sampler_t);
 f32 aclspv_img_sample_dref_explicit_lod(aclspv_sampled_img2d, i32x2, f32, u32, ...);
 _Kernel
-AC("aclspv_wrkgroup_size(1,1,1)")
+__worksize("#1", "#1", "#1")
 void k(aclspv_img2d img, aclspv_sampler_t smp, _CrossWorkgroup u32 *out) {
     i32x2 c = { 0, 0 };
     f32 v = aclspv_img_sample_dref_explicit_lod(aclspv_img_sampled(img, smp), c, 0.0f, 0x2, 0.0f);

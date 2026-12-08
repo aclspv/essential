@@ -18,13 +18,14 @@
 
 #include <aclspv/entrypoint.h>
 #include <aclspv/mat.h>
+#include <aclspv/worksize.h>
 
 typedef float f4 __attribute__((ext_vector_type(4)));
 typedef __mat_coop_a __col_major struct { f4 m_col[4]; } coop_col;
 typedef __mat_coop_a __row_major struct { f4 m_row[4]; } coop_row;
 f4 peek(coop_col* p);
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
+__worksize("#1", "#1", "#1")
 void t(void) {
     coop_row r;
     peek(&r);

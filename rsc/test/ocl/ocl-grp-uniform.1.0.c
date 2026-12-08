@@ -16,8 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 #define AC(a) __attribute__((annotate(a)))
 typedef unsigned int u32;
@@ -25,7 +26,7 @@ typedef _Bool b32;
 b32 aclspv_grp_all(u32, b32);
 u32 aclspv_grp_iadd(u32, u32, u32);
 _Kernel
-AC("aclspv_wrkgroup_size(1,1,1)")
+__worksize("#1", "#1", "#1")
 void k(_CrossWorkgroup u32 *out) {
     u32 v = out[0];
     b32 a = aclspv_grp_all(2, v != 0);

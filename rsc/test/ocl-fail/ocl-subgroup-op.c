@@ -17,13 +17,14 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/worksize.h>
 
 #define AC(a) __attribute__((annotate(a)))
 typedef unsigned int u32;
 typedef _Bool b32;
 b32 aclspv_subgrp_elect(u32);
 _Kernel
-AC("aclspv_wrkgroup_size(1,1,1)")
+__worksize("#1", "#1", "#1")
 void k(void) {
     b32 e = aclspv_subgrp_elect(3);
     if(e) { }

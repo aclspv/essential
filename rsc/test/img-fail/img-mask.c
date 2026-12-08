@@ -18,6 +18,7 @@
 
 #include <aclspv/entrypoint.h>
 #include <aclspv/img.h>
+#include <aclspv/worksize.h>
 
 typedef unsigned int u32;
 typedef float f32;
@@ -32,6 +33,6 @@ void t_use(aclspv_sampled_img2d si) {
     f32x4 v = aclspv_img_sample_implicit_lod(si, c, 0x200);
     (void)v;
 }
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 _GLCompute
 void t_main(void) {}

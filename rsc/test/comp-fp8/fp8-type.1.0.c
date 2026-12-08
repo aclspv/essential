@@ -17,15 +17,16 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
 #include <aclspv/storage_class.h>
 
-#include <aclspv/flt.h>
+#include <aclspv/worksize.h>
 
 #define aattr(a)	__attribute__((annotate(a)))
 typedef fp8_e4m3 f8a;
 typedef fp8_e5m2 f8b;
 _GLCompute
-aattr("aclspv_wrkgroup_size(2,2,2)")
+__worksize("#2", "#2", "#2")
 void t(
     _Input f32* in,
     _Output f8a* outa,

@@ -16,15 +16,16 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 typedef int i32;
 __attribute__((always_inline)) i32 inl(i32 x) { return x + 1; }
 __attribute__((noinline)) i32 never(i32 x) { return x + 2; }
 i32 plain(i32 x) { return x + 3; }
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 void t_ctrl(
     _Output i32* out
 ) {

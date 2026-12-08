@@ -18,6 +18,7 @@
 
 #include <aclspv/entrypoint.h>
 #include <aclspv/img.h>
+#include <aclspv/worksize.h>
 
 typedef unsigned int u32;
 typedef float f32;
@@ -32,6 +33,6 @@ void t_qcom(aclspv_sampled_img2d si) {
     f32x4 r = aclspv_img_box_filter_qcom(si, c, c);
     if(r[0] == 0.0f) { }
 }
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 _GLCompute
 void t_main(void) {}

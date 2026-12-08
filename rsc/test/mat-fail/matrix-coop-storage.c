@@ -19,12 +19,13 @@
 #include <aclspv/entrypoint.h>
 #include <aclspv/mat.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 typedef float f4 __attribute__((ext_vector_type(4)));
 typedef __mat_coop_a __col_major struct { f4 m_col[4]; } coop_col;
 struct wrapped { coop_col m; };
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
+__worksize("#1", "#1", "#1")
 void t(
     _StorageBuffer struct wrapped* in,
     _Output f4* out

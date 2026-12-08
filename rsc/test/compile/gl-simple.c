@@ -19,6 +19,7 @@
 #include <aclspv/decor.h>
 #include <aclspv/entrypoint.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 #if	1
 
@@ -182,7 +183,7 @@ void t5_entry_point_vertex(
 
 #if	1
 
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))  /** with workgroup size (1, 1, 1) */
+__worksize("#1", "#1", "#1")  /** with workgroup size (1, 1, 1) */
 _GLCompute            /** GLCompute */
 void t6_entry_point_glcompute(void) {
     return;
@@ -191,7 +192,7 @@ void t6_entry_point_glcompute(void) {
 #endif
 
 #if	0
-__attribute__((annotate("aclspv_wrkgroup_size_id(&1, #3, &2)")))
+__worksize("&1", "#3", "&2")
 _GLCompute            /** GLCompute */
 void t7_entry_point_glcompute(void) {
     return;
@@ -263,7 +264,7 @@ typedef struct { unsigned m_uint; } std140_uint_t;
 #endif
 
 #if 1
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 _GLCompute            /** GLCompute */
 void t11_dedup_entry(
 		     _Workgroup int dedup_a[15]

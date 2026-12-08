@@ -19,6 +19,7 @@
 #include <aclspv/entrypoint.h>
 #include <aclspv/mat.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 typedef float f4 __attribute__((ext_vector_type(4)));
 typedef float f3 __attribute__((ext_vector_type(3)));
@@ -33,7 +34,7 @@ void aclspv_coopstore_a34(f3* p, a34 m) __attribute__((overloadable));
 a4 aclspv_mat_transpose(acc4 m) __attribute__((overloadable));
 a34 aclspv_mat_transpose(acc43 m) __attribute__((overloadable));
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
+__worksize("#1", "#1", "#1")
 void t(
     _StorageBuffer f4* in,
     _StorageBuffer f4* out,

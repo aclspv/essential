@@ -16,8 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 typedef unsigned int u32;
 typedef unsigned short u16;
@@ -30,7 +31,7 @@ u16 aclspv_atom_compare_exchange(u16* p, u32 s, u32 me, u32 mu, u16 v, u16 c)
 u16 aclspv_atom_add(u16* p, u32 s, u32 m, u16 v) __attribute__((overloadable));
 u16 aclspv_atom_min(u16* p, u32 s, u32 m, u16 v) __attribute__((overloadable));
 i16 aclspv_atom_max(i16* p, u32 s, u32 m, i16 v) __attribute__((overloadable));
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 _GLCompute
 void t(
     _Workgroup u16* w,

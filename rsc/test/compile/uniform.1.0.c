@@ -19,11 +19,12 @@
 #include <aclspv/decor.h>
 #include <aclspv/entrypoint.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 typedef int i32;
 typedef struct { i32 m_a; i32 m_b; } pair_t;
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 void t_ubo(
     _Set2
     _Binding("5")

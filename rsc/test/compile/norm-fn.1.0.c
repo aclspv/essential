@@ -17,6 +17,7 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/worksize.h>
 
 typedef int i32;
 int add3(i32 a, i32 b, i32 c) { return a + b + c; }
@@ -25,5 +26,5 @@ int pick(i32 x) {
     return 0;
 }
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 void t_norm(void) { }

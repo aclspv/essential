@@ -16,13 +16,14 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 typedef float f32;
 typedef int i4 __attribute__((ext_vector_type(4)));
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
+__worksize("#1", "#1", "#1")
 void t(
     _Input f32* in,
     _Output f32* out

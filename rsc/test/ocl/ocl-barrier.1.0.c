@@ -17,13 +17,14 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/worksize.h>
 
 #define AC(a) __attribute__((annotate(a)))
 typedef unsigned int u32;
 void aclspv_ctlbar(u32, u32, u32);
 void aclspv_membar(u32, u32);
 _Kernel
-AC("aclspv_wrkgroup_size(1,1,1)")
+__worksize("#1", "#1", "#1")
 void k(void) {
     aclspv_ctlbar(2, 2, 272);
     aclspv_membar(2, 272);

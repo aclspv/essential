@@ -18,6 +18,7 @@
 
 #include <aclspv/entrypoint.h>
 #include <aclspv/img.h>
+#include <aclspv/worksize.h>
 
 typedef unsigned int u32;
 typedef int i32;
@@ -39,6 +40,6 @@ void t_qcom(aclspv_sampled_img2d si) {
     v += aclspv_img_vector_read_qcom(si, c, 0, 0);
     (void)v;
 }
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 _GLCompute
 void t_main(void) {}

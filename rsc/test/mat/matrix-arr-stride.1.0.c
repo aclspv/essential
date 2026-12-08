@@ -19,10 +19,11 @@
 #include <aclspv/decor.h>
 #include <aclspv/entrypoint.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 typedef float f32;
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
+__worksize("#1", "#1", "#1")
 void t(
     _StorageBuffer
     _ArrayStride("32")

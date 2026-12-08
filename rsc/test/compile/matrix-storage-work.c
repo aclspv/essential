@@ -19,12 +19,13 @@
 #include <aclspv/entrypoint.h>
 #include <aclspv/mat.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 typedef float f3 __attribute__((ext_vector_type(3)));
 typedef __col_major struct { f3 c[3]; } m3;
 struct h3 { m3 m; };
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
+__worksize("#1", "#1", "#1")
 void t(
     _Workgroup struct h3* wg
     , _Input f3* in

@@ -20,6 +20,7 @@
 #include <aclspv/flt.h>
 #include <aclspv/img.h>
 #include <aclspv/int.h>
+#include <aclspv/worksize.h>
 typedef f32 __attribute__((ext_vector_type(2))) f32x2;
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
 typedef __img2d struct { f32 m_sampled[1][1]; } aclspv_img2d;
@@ -37,6 +38,6 @@ void t_nv(aclspv_sampled_img2d si, u64 h) {
     if(back == 0) { }
     if(footprint[0] == 0.0f) { }
 }
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 _GLCompute
 void t_main(void) {}

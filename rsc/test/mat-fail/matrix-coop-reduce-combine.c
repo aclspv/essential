@@ -19,6 +19,7 @@
 #include <aclspv/entrypoint.h>
 #include <aclspv/mat.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 typedef float f32;
 typedef f32 f32x4 __attribute__((ext_vector_type(4)));
@@ -31,7 +32,7 @@ f32 add2(f32 a, f32 b) { return a + b; }
 f32 add3(f32 a, f32 b, f32 c) { return a + b + c; }
 acc4 aclspv_mat_coop_reduce(acc4 m, int mode, f32 (*c)(f32, f32)) __attribute__((overloadable));
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
+__worksize("#1", "#1", "#1")
 void t(
     _StorageBuffer f32* in,
     _StorageBuffer f32* out

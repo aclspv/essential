@@ -19,13 +19,14 @@
 #include <aclspv/decor.h>
 #include <aclspv/entrypoint.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 typedef float f32;
 typedef float f32x2 __attribute__((ext_vector_type(2)));
 typedef struct { f32 a; f32x2 b; } block140_t;
 typedef struct { f32 x; f32 a; f32x2 b; } block430_t;
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
+__worksize("#1", "#1", "#1")
 void t(
     _Layout("1")
     _StorageBuffer block140_t* u140,

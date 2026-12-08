@@ -20,6 +20,7 @@
 #include <aclspv/flt.h>
 #include <aclspv/img.h>
 #include <aclspv/int.h>
+#include <aclspv/worksize.h>
 typedef __img2d_storage struct { f32 m_sampled[1][1]; } aclspv_img2d_storage;
 aclspv_img2d_storage aclspv_img_from_handle(u64);
 u32 aclspv_img_subgrp_blk_read_intel(aclspv_img2d_storage, u32);
@@ -30,6 +31,6 @@ void t_intel(aclspv_img2d_storage simg, u64 h) {
     u32 texel = aclspv_img_subgrp_blk_read_intel(img, 0);
     aclspv_img_subgrp_media_blk_write_intel(img, texel, 0, 0, 0);
 }
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 _GLCompute
 void t_main(void) {}

@@ -19,6 +19,7 @@
 #include <aclspv/entrypoint.h>
 #include <aclspv/img.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 #define AC(a) __attribute__((annotate(a)))
 typedef unsigned int u32;
@@ -28,7 +29,7 @@ typedef u32 u32x4 __attribute__((ext_vector_type(4)));
 typedef __kimg2d struct { u32 m_sampled[1][1]; } aclspv_img2d;
 u32x4 aclspv_img_fetch(aclspv_img2d, i32x2, u32);
 _Kernel
-AC("aclspv_wrkgroup_size(1,1,1)")
+__worksize("#1", "#1", "#1")
 void k(aclspv_img2d img, _CrossWorkgroup u32 *out) {
     i32x2 c = { 0, 0 };
     u32x4 v = aclspv_img_fetch(img, c, 0);

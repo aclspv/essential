@@ -16,8 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 typedef int i32;
 void setv(
@@ -25,7 +26,7 @@ void setv(
     i32 v
 ) { *p = v; }
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 void t_impure(
     _StorageBuffer i32* in,
     _Output i32* out
@@ -35,7 +36,7 @@ void t_impure(
     *out = before + *in;
 }
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 void t_dead(
     _StorageBuffer i32* in,
     _Output i32* out

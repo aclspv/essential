@@ -16,14 +16,15 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 typedef unsigned int u32;
 typedef float f32;
 f32 aclspv_atom_compare_exchange(f32* p, u32 s, u32 me, u32 mu, f32 v, f32 c)
     __attribute__((overloadable));
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 _GLCompute
 void t(_Workgroup f32* w) {
     *w = aclspv_atom_compare_exchange(w, 2, 0x108, 0x102, *w, *w);

@@ -17,6 +17,7 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 
 /**
@@ -29,13 +30,13 @@
  * pins that the header's spelling reaches the compiler as the intended type.
  * */
 
-#include <aclspv/int.h>
+#include <aclspv/worksize.h>
 
 static u8 add_u8(u8 a, u8 b) { return a + b; }
 static i16 add_i16(i16 a, i16 b) { return a + b; }
 
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 void t(
     _Workgroup u8* p_u8,
     _Workgroup i8* p_i8,

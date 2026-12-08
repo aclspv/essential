@@ -32,6 +32,7 @@
 #include <aclspv/mat.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/vec.h>
+#include <aclspv/worksize.h>
 
 typedef __vec(f32, 4) f4;
 
@@ -43,7 +44,7 @@ coop_a aclspv_coopload_a(const f4* p) __attribute__((overloadable));
 coop_acc aclspv_mat_coop_cvrtuse(coop_a m) __attribute__((overloadable));
 
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 void t(
     _StorageBuffer f4* in,
     _StorageBuffer f4* out

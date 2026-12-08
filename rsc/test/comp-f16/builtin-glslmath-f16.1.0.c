@@ -17,12 +17,13 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
 #include <aclspv/storage_class.h>
 
-#include <aclspv/flt.h>
+#include <aclspv/worksize.h>
 typedef f16 __attribute__((ext_vector_type(4))) f16x4;
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
+__worksize("#1", "#1", "#1")
 void t(
     _Input f16* in,
     _Input f16x4* vin,

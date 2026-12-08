@@ -17,11 +17,12 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
 #include <aclspv/storage_class.h>
 
-#include <aclspv/flt.h>
+#include <aclspv/worksize.h>
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
+__worksize("#1", "#1", "#1")
 void t(
     _Input f32* in,
     _Output bf16* out

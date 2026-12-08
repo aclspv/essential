@@ -19,12 +19,13 @@
 #include <aclspv/entrypoint.h>
 #include <aclspv/img.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 typedef unsigned int u32;
 typedef float f32;
 typedef __img2d struct { f32 m_sampled[1][1]; } aclspv_img2d;
 u32 aclspv_img_query_levels(aclspv_img2d);
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 _GLCompute
 void main_rt(
     _UniformConstant aclspv_img2d texs[],

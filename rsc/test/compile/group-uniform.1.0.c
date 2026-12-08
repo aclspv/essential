@@ -16,8 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 typedef unsigned int u32;
 typedef int i32;
@@ -26,7 +27,7 @@ typedef _Bool b32;
 b32 aclspv_grp_all(u32 e, b32 p);
 b32 aclspv_grp_any(u32 e, b32 p);
 u32 aclspv_grp_broadcast(u32 e, u32 v, u32 l);
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 _GLCompute
 void t_grp_uniform(
     _Workgroup u32* w

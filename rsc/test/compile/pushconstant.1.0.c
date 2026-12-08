@@ -16,12 +16,13 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 typedef int i32;
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 void t_pc(
     _PushConstant
     struct { i32 x; i32 pad; i32 y; }* a,
@@ -32,7 +33,7 @@ void t_pc(
     *out_v = a->x + a->y + b->z;
 }
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 void t_pc2(
     _PushConstant
     struct { i32 pad0; i32 only; }* c,

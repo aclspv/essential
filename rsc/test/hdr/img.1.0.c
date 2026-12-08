@@ -30,6 +30,7 @@
 #include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/vec.h>
+#include <aclspv/worksize.h>
 
 typedef __vec(f32, 2) f32x2;
 typedef __vec(f32, 4) f32x4;
@@ -45,7 +46,7 @@ sampled2d aclspv_img_sampled(img2d, sampler_t);
 f32x4 aclspv_img_sample_explicit_lod(sampled2d, f32x2, u32, ...);
 
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 void t(
     _UniformConstant img2d in,
     _UniformConstant sampler_t smp,

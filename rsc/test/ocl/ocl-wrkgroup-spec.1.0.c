@@ -19,12 +19,13 @@
 #include <aclspv/decor.h>
 #include <aclspv/entrypoint.h>
 #include <aclspv/int.h>
+#include <aclspv/storage_class.h>
 
 #define AC(a) __attribute__((annotate(a)))
-#include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 typedef u64 u64x3 __attribute__((ext_vector_type(3)));
 _Kernel
-AC("aclspv_wrkgroup_size_id(&100, &101, &102)")
+__worksize("&100", "&101", "&102")
 void k(
     _Input _WorkgroupSize u64x3 lsize,
     _CrossWorkgroup u64 *out) {

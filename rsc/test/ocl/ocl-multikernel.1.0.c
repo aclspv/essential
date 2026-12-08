@@ -19,19 +19,20 @@
 #include <aclspv/decor.h>
 #include <aclspv/entrypoint.h>
 #include <aclspv/int.h>
+#include <aclspv/storage_class.h>
 
 #define AC(a) __attribute__((annotate(a)))
-#include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 typedef u64 u64x3 __attribute__((ext_vector_type(3)));
 _Kernel
-AC("aclspv_wrkgroup_size(1,1,1)")
+__worksize("#1", "#1", "#1")
 void k0(_CrossWorkgroup u32 *a,
     _Input _GlobalInvocationId u64x3 *gid,
     _CrossWorkgroup u32 *b) {
     a[0] = b[0] + (u32)(*gid)[0];
 }
 _Kernel
-AC("aclspv_wrkgroup_size(2,1,1)")
+__worksize("#2", "#1", "#1")
 void k1(_Input _LocalInvocationId u64x3 *lid,
     _CrossWorkgroup u32 *a) {
     a[0] = (u32)(*lid)[0];

@@ -19,6 +19,7 @@
 #include <aclspv/entrypoint.h>
 #include <aclspv/mat.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 typedef int i32;
 typedef unsigned u32;
@@ -33,7 +34,7 @@ void aclspv_coopstore_acc(i32* p, acc_i32 m) __attribute__((overloadable));
 acc_i32 aclspv_mat_coop_cvrtuse(a_u32 m) __attribute__((overloadable));
 a_u32 aclspv_mat_coop_cvrtuse(acc_i32 m) __attribute__((overloadable));
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
+__worksize("#1", "#1", "#1")
 void t(
     _StorageBuffer i32* in,
     _StorageBuffer u32* out

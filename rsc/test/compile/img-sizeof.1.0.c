@@ -18,6 +18,7 @@
 
 #include <aclspv/entrypoint.h>
 #include <aclspv/img.h>
+#include <aclspv/worksize.h>
 
 typedef int i32;
 typedef float f32;
@@ -25,6 +26,6 @@ typedef __img2d struct { f32 m_sampled[1][1]; } aclspv_img2d;
 i32 t_size(void) {
     return (i32)sizeof(aclspv_img2d);
 }
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 _GLCompute
 void t_main(void) {}

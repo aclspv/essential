@@ -19,6 +19,7 @@
 #include <aclspv/entrypoint.h>
 #include <aclspv/img.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 typedef unsigned int u32;
 typedef float f32;
@@ -27,7 +28,7 @@ typedef __attribute__((annotate("aclspv_sampler")))
 void* aclspv_sampler;
 typedef __attribute__((annotate("aclspv_sampled_img")))
 struct { aclspv_img2d m_img; } aclspv_sampled_img2d;
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 _GLCompute
 void main_img(
     _UniformConstant aclspv_img2d tex,

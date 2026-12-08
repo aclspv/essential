@@ -18,6 +18,7 @@
 
 #include <aclspv/entrypoint.h>
 #include <aclspv/mat.h>
+#include <aclspv/worksize.h>
 
 typedef float f4 __attribute__((ext_vector_type(4)));
 typedef __mat_coop_a __col_major struct { f4 m_col[4]; } f32_coop_col;
@@ -25,7 +26,7 @@ typedef __mat_coop_a __row_major struct { f4 m_row[4]; } f32_coop_row;
 f32_coop_row aclspv_matcvrt(f32_coop_col) __attribute__((overloadable));
 f32_coop_col aclspv_matcvrt(f32_coop_row) __attribute__((overloadable));
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
+__worksize("#1", "#1", "#1")
 void t(void) {
     f32_coop_col a;
     f32_coop_row b;

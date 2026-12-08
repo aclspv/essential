@@ -17,9 +17,10 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 
-#include <aclspv/int.h>
+#include <aclspv/worksize.h>
 #define ACQ (2 | 0x100)
 #define REL (4 | 0x100)
 #define AR (8 | 0x100)
@@ -46,7 +47,7 @@ u64 aclspv_atom_compare_exchange(u64* p, u32 s, u32 me, u32 mu, u64 v, u64 c) __
 u32 aclspv_atom_and(u32* p, u32 s, u32 m, u32 v) __attribute__((overloadable));
 u32 aclspv_atom_or(u32* p, u32 s, u32 m, u32 v) __attribute__((overloadable));
 u32 aclspv_atom_xor(u32* p, u32 s, u32 m, u32 v) __attribute__((overloadable));
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 _GLCompute
 void t_atom_int(
     _Workgroup u32* w32,

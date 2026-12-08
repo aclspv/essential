@@ -28,6 +28,7 @@
 #include <aclspv/img.h>
 #include <aclspv/int.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 /* OpenCL Kernel lane: the same numbers mean a different image. */
 typedef __kimg2d        struct { u32 m_sampled[1][1]; } kimg2d;
@@ -36,7 +37,7 @@ u32 aclspv_img_query_format(kimg2d);
 u32 aclspv_img_query_order(kimg2d);
 
 _Kernel
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 void k(
     kimg2d in,
     _CrossWorkgroup u32* res

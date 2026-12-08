@@ -32,6 +32,7 @@
 #include <aclspv/atom.h>
 #include <aclspv/entrypoint.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 __aclspv_atom_load(u32, );
 __aclspv_atom_store(u32, );
@@ -48,7 +49,7 @@ __aclspv_atom_or(u32, );
 __aclspv_atom_xor(u32, );
 
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 void t(
     _Workgroup u32* w
 ) {

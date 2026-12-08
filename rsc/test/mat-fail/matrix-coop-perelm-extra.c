@@ -19,6 +19,7 @@
 #include <aclspv/entrypoint.h>
 #include <aclspv/mat.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 typedef float f32;
 typedef int i32;
@@ -33,7 +34,7 @@ f32 bad_row(f32 r, i32 c, f32 v) { return v; }
 f32 bad_elem(i32 r, i32 c, i32 v) { return 0.0f; }
 f32 extra(i32 r, i32 c, f32 v, f32 w) { return v + w; }
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
+__worksize("#1", "#1", "#1")
 void t(
     _StorageBuffer f32* in,
     _StorageBuffer f32* out

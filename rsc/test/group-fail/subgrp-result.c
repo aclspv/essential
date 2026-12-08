@@ -16,13 +16,14 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 typedef unsigned int u32;
 typedef _Bool b32;
 u32 aclspv_subgrp_ballot(u32 e, b32 p);
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 _GLCompute
 void t(_Workgroup u32* w) {
     *w = aclspv_subgrp_ballot(3, *w != 0);

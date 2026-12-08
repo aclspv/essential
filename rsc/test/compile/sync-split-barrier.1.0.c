@@ -16,13 +16,14 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 typedef unsigned int u32;
 void aclspv_ctlbar_arrive(u32 e, u32 m, u32 s);
 void aclspv_ctlbar_wait(u32 e, u32 m, u32 s);
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 _GLCompute
 void t_split(
     _Output u32* out

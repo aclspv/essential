@@ -16,8 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 /**
  * `rsc/inc/stdint.h`: the C spelling of the integer aliases. it is a thin
@@ -28,7 +29,7 @@
 #include <stdint.h>
 
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 void t(
     _Workgroup int8_t* p_i8,
     _Workgroup int16_t* p_i16,

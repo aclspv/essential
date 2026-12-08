@@ -19,6 +19,7 @@
 #include <aclspv/entrypoint.h>
 #include <aclspv/img.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 #define AC(a) __attribute__((annotate(a)))
 typedef unsigned int u32;
@@ -30,18 +31,18 @@ u32 aclspv_img_query_size(img1d) __attribute__((overloadable));
 u32x3 aclspv_img_query_size(img3d) __attribute__((overloadable));
 u32x3 aclspv_img_query_size(img2da) __attribute__((overloadable));
 _Kernel
-AC("aclspv_wrkgroup_size(1,1,1)")
+__worksize("#1", "#1", "#1")
 void k1(img1d img, _CrossWorkgroup u32 *out) {
     out[0] = aclspv_img_query_size(img);
 }
 _Kernel
-AC("aclspv_wrkgroup_size(1,1,1)")
+__worksize("#1", "#1", "#1")
 void k3(img3d img, _CrossWorkgroup u32 *out) {
     u32x3 s = aclspv_img_query_size(img);
     out[0] = s[0] + s[1] + s[2];
 }
 _Kernel
-AC("aclspv_wrkgroup_size(1,1,1)")
+__worksize("#1", "#1", "#1")
 void ka(img2da img, _CrossWorkgroup u32 *out) {
     u32x3 s = aclspv_img_query_size(img);
     out[0] = s[0] + s[1] + s[2];

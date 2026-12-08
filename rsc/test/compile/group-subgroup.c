@@ -16,8 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 typedef unsigned int u32;
 typedef int i32;
@@ -63,7 +64,7 @@ b32 aclspv_subgrp_quad_any(b32 p);
 u32 aclspv_subgrp_rotate(u32 e, u32 v, u32 d);
 u32 aclspv_subgrp_rotate_cl(u32 e, u32 v, u32 d, u32 n);
 u32 aclspv_subgrp_partition(u32 v);
-__attribute__((annotate("aclspv_wrkgroup_size(1,1,1)")))
+__worksize("#1", "#1", "#1")
 _GLCompute
 void t_subgrp(
     _Workgroup u32* w

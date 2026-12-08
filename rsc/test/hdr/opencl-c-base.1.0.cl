@@ -16,6 +16,8 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/worksize.h>
+
 /**
  * `opencl-c-base.h`: the OpenCL-C dialect surface.
  *
@@ -33,7 +35,7 @@
  * */
 
 __kernel
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 void k(
     __global u32* in,
     __global u32* out,

@@ -18,6 +18,7 @@
 
 #include <aclspv/entrypoint.h>
 #include <aclspv/img.h>
+#include <aclspv/worksize.h>
 
 #define AC(a) __attribute__((annotate(a)))
 typedef unsigned int u32;
@@ -25,7 +26,7 @@ typedef __kimg2d_rw struct { u32 m_sampled[1][1]; } aclspv_img2d;
 u32 aclspv_img_subgrp_blk_read_intel(aclspv_img2d, u32);
 void aclspv_img_subgrp_blk_write_intel(aclspv_img2d, u32, u32);
 _Kernel
-AC("aclspv_wrkgroup_size(1,1,1)")
+__worksize("#1", "#1", "#1")
 void k(aclspv_img2d img) {
     u32 v = aclspv_img_subgrp_blk_read_intel(img, 0);
     aclspv_img_subgrp_blk_write_intel(img, 0, v);

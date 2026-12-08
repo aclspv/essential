@@ -17,6 +17,7 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
 #include <aclspv/storage_class.h>
 
 /**
@@ -28,10 +29,10 @@
  * OpTypeFloat.
  * */
 
-#include <aclspv/flt.h>
+#include <aclspv/worksize.h>
 
 _GLCompute
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 void t(
     _Workgroup f32* p_f32,
     _Workgroup f64* p_f64

@@ -16,8 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
 
 typedef unsigned int u32;
 #define AC(a) __attribute__((annotate(a)))
@@ -28,5 +29,5 @@ void third(_PhysicalStorageBuffer u32 *p, u32 v) {
     p[1] = v;
 }
 _GLCompute
-AC("aclspv_wrkgroup_size(1,1,1)")
+__worksize("#1", "#1", "#1")
 void entry(void) { }

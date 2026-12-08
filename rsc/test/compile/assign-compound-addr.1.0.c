@@ -17,11 +17,12 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/worksize.h>
 
 typedef int i32;
 i32 a(i32*);
 i32 b(i32* v) { *v += 2; return a(v); }
-__attribute__((annotate("aclspv_wrkgroup_size(1, 1, 1)")))
+__worksize("#1", "#1", "#1")
 _GLCompute
 void main(void) {
     i32 aa = 0;
