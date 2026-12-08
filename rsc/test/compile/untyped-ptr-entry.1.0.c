@@ -16,13 +16,13 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/img.h>
+#include <aclspv/int.h>
+#include <aclspv/storage_class.h>
 
-typedef unsigned int u32;
-typedef int i32;
 struct s_buf { u32 m[4]; }
-    __attribute__((annotate("aclspv_untyped_ptr(12)")));
+    __untyped_ptr("12");
 struct s_buf aclspv_untyped_access_chain(struct s_buf, i32);
 u32 aclspv_atom_add(struct s_buf, u32, u32, u32) __attribute__((overloadable));
 __attribute__((annotate("aclspv_execmode0(7)")))

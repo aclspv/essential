@@ -17,11 +17,11 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
 #define AC(a) __attribute__((annotate(a)))
-typedef unsigned int u32;
 typedef AC("aclspv_img(2, 0, 1, 0, 0, 0, 0)")
 struct { u32 m_sampled[1][1][1][1]; } aclspv_img3da;
 _Kernel

@@ -17,10 +17,13 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
 #include <aclspv/mat.h>
+#include <aclspv/vec.h>
 #include <aclspv/worksize.h>
 
-typedef float f4 __attribute__((ext_vector_type(4)));
+typedef f32 __attribute__((ext_vector_type(4))) f4;
+
 typedef __col_major struct { f4 m_col[4]; } f32x4x4;
 _GLCompute
 __worksize("#1", "#1", "#1")

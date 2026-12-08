@@ -22,9 +22,9 @@
 #include <aclspv/storage_class.h>
 #include <aclspv/vec.h>
 
-#define f32x4    __vec(f32, 4)
-#define f32x3    __vec(f32, 3)
-#define f32x2    __vec(f32, 2)
+typedef __vec(f32, 4) f32x4;
+typedef __vec(f32, 3) f32x3;
+typedef __vec(f32, 2) f32x2;
 
 struct PushData {
     f32 mx;

@@ -17,15 +17,15 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
 #include <aclspv/img.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
 #define AC(a) __attribute__((annotate(a)))
-typedef unsigned int u32;
-typedef float f32;
 typedef __kimg2d struct { f32 m_sampled[1][1]; } aclspv_img2d;
-typedef AC("aclspv_sampler") void* aclspv_sampler_t;
+typedef __sampler void* aclspv_sampler_t;
 u32 aclspv_img_query_format(aclspv_img2d);
 u32 aclspv_img_query_order(aclspv_img2d);
 _Kernel

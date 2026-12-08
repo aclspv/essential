@@ -17,10 +17,13 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
 #include <aclspv/mat.h>
+#include <aclspv/vec.h>
 #include <aclspv/worksize.h>
 
-typedef float f4 __attribute__((ext_vector_type(4)));
+typedef f32 __attribute__((ext_vector_type(4))) f4;
+
 typedef __mat_coop_a struct { f4 m_col[4]; } f32_coop4x4;
 typedef __mat_coop("&0", "&1") struct { f4 m_col[4]; } f32_coop4x4_spec;
 _GLCompute

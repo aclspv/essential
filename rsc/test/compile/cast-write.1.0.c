@@ -17,10 +17,10 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
-typedef int i32;
 struct S { i32 c; };
 _GLCompute
 __worksize("#1", "#1", "#1")

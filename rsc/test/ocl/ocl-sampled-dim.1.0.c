@@ -17,22 +17,24 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
 #include <aclspv/img.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
 #include <aclspv/worksize.h>
 
+typedef f32 __attribute__((ext_vector_type(3))) f32x3;
+typedef f32 __attribute__((ext_vector_type(4))) f32x4;
+
 #define AC(a) __attribute__((annotate(a)))
-typedef unsigned int u32;
-typedef float f32;
-typedef f32 f32x3 __attribute__((ext_vector_type(3)));
-typedef f32 f32x4 __attribute__((ext_vector_type(4)));
 typedef __kimg1d struct { f32 m[1]; } img1d;
 typedef __kimg3d struct { f32 m[1][1][1]; } img3d;
 typedef __kimg2d_array struct { f32 m[1][1][1]; } img2da;
-typedef AC("aclspv_sampler") void* sampler_t;
-typedef AC("aclspv_sampled_img") struct { img1d m_img; } si1d;
-typedef AC("aclspv_sampled_img") struct { img3d m_img; } si3d;
-typedef AC("aclspv_sampled_img") struct { img2da m_img; } si2da;
+typedef __sampler void* sampler_t;
+typedef __sampled_image struct { img1d m_img; } si1d;
+typedef __sampled_image struct { img3d m_img; } si3d;
+typedef __sampled_image struct { img2da m_img; } si2da;
 si1d aclspv_img_sampled(img1d, sampler_t) __attribute__((overloadable));
 si3d aclspv_img_sampled(img3d, sampler_t) __attribute__((overloadable));
 si2da aclspv_img_sampled(img2da, sampler_t) __attribute__((overloadable));

@@ -16,10 +16,10 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/flt.h>
 #include <aclspv/img.h>
+#include <aclspv/int.h>
 
-typedef unsigned int u32;
-typedef float f32;
 typedef __kimg2d struct { f32 m_sampled[1][1]; } aclspv_img2d;
 u32 aclspv_img_query_format(aclspv_img2d);
 u32 aclspv_img_query_order(aclspv_img2d);

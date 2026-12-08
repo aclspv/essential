@@ -18,12 +18,14 @@
 
 #include <aclspv/entrypoint.h>
 #include <aclspv/img.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
 #include <aclspv/worksize.h>
 
+typedef u32 __attribute__((ext_vector_type(3))) u32x3;
+
 #define AC(a) __attribute__((annotate(a)))
-typedef unsigned int u32;
-typedef u32 u32x3 __attribute__((ext_vector_type(3)));
 typedef __kimg1d struct { u32 m[1]; } img1d;
 typedef __kimg3d struct { u32 m[1][1][1]; } img3d;
 typedef __kimg2d_array struct { u32 m[1][1][1]; } img2da;

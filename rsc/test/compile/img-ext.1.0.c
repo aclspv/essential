@@ -17,12 +17,14 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
 #include <aclspv/img.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
 
-typedef unsigned int u32;
-typedef float f32;
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
+
 typedef __tile_image struct { f32 m_sampled[1][1]; } aclspv_img_tile;
 f32x4 aclspv_img_color_attachment_read(aclspv_img_tile);
 f32x4 aclspv_img_color_attachment_read_sample(aclspv_img_tile, u32);

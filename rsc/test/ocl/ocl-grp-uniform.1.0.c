@@ -17,11 +17,11 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
 #define AC(a) __attribute__((annotate(a)))
-typedef unsigned int u32;
 typedef _Bool b32;
 b32 aclspv_grp_all(u32, b32);
 u32 aclspv_grp_iadd(u32, u32, u32);

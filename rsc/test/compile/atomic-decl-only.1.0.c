@@ -19,10 +19,10 @@
 #include <aclspv/entrypoint.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
+#include <aclspv/int.h>
+#include <aclspv/flt.h>
 
-typedef unsigned int u32;
-typedef _Float16 f16;
-typedef __attribute__((annotate("aclspv_fltalias(__bf16)"))) __float128 bf16;
+/* bf16 comes from <aclspv/flt.h>. */
 u32 aclspv_atom_add(u32* p, u32 s, u32 m, u32 v) __attribute__((overloadable));
 f16 aclspv_atom_add(f16* p, u32 s, u32 m, f16 v) __attribute__((overloadable));
 bf16 aclspv_atom_add(bf16* p, u32 s, u32 m, bf16 v) __attribute__((overloadable));

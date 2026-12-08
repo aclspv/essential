@@ -16,10 +16,13 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/flt.h>
 #include <aclspv/mat.h>
+#include <aclspv/vec.h>
 
-typedef float f3 __attribute__((ext_vector_type(3)));
-typedef float f4 __attribute__((ext_vector_type(4)));
+typedef f32 __attribute__((ext_vector_type(3))) f3;
+typedef f32 __attribute__((ext_vector_type(4))) f4;
+
 typedef __col_major struct { f3 c[3]; } m3;
 typedef __col_major struct { f4 c[4]; } m4;
 struct block {

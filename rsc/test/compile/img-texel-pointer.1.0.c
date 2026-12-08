@@ -18,11 +18,12 @@
 
 #include <aclspv/entrypoint.h>
 #include <aclspv/img.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
 
-typedef unsigned int u32;
-typedef int i32;
 typedef i32 __attribute__((ext_vector_type(2))) i32x2;
+
 typedef __img2d_storage struct { u32 m_sampled[1][1]; } aclspv_img2d_storage;
 u32* aclspv_img_texel_pointer(aclspv_img2d_storage, i32x2, u32);
 u32 aclspv_atom_add(u32*, u32, u32, u32) __attribute__((overloadable));

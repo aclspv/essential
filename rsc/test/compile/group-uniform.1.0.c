@@ -17,12 +17,11 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
-typedef unsigned int u32;
-typedef int i32;
-typedef float f32;
 typedef _Bool b32;
 b32 aclspv_grp_all(u32 e, b32 p);
 b32 aclspv_grp_any(u32 e, b32 p);

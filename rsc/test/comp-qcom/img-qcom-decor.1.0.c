@@ -17,17 +17,19 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
 #include <aclspv/img.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
 
-typedef unsigned int u32;
-typedef float f32;
 typedef f32 __attribute__((ext_vector_type(2))) f32x2;
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
+
 struct s_qcom_bm_img { f32 m_sampled[1][1]; } __attribute__((annotate("aclspv_qcom_blk_match_texture"))) __img2d;
 struct s_qcom_weights { f32x4 m_w; }
     __attribute__((annotate("aclspv_qcom_weight_texture")));
-typedef __attribute__((annotate("aclspv_sampled_img")))
+typedef __sampled_image
 struct { struct s_qcom_bm_img m_img; } sampled_qcom_bm;
 sampled_qcom_bm aclspv_img_sampled(struct s_qcom_bm_img, void*);
 f32x4 aclspv_img_sample_weighted_qcom(sampled_qcom_bm, f32x2, f32x4);
@@ -49,7 +51,7 @@ _Fragment
 void main_decor(
     _UniformConstant struct s_qcom_bm_img bm_img,
     _UniformConstant
-    __attribute__((annotate("aclspv_sampler")))
+    __sampler
     __attribute__((annotate("aclspv_qcom_blk_match_sampler"))) void* bm_smp,
     _StorageBuffer struct s_qcom_weights* w,
     _Output f32x4* out

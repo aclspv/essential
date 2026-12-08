@@ -17,14 +17,17 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
 #include <aclspv/mat.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
 #include <aclspv/worksize.h>
 
-typedef float f32;
-typedef f32 f32x4 __attribute__((ext_vector_type(4)));
+typedef f32 __attribute__((ext_vector_type(3))) f32x3;
+
+typedef f32 __attribute__((ext_vector_type(4))) f32x4;
+
 typedef __mat_coop_acc struct { f32x4 c[4]; } acc4;
-typedef float f32x3 __attribute__((ext_vector_type(3)));
 typedef __mat_coop_acc struct { f32x4 c[3]; } acc3;
 typedef __mat_coop_acc struct { f32x3 c[4]; } acc_r3;
 typedef __mat_coop_a struct { f32x4 c[4]; } a4;

@@ -17,24 +17,24 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
+#include <aclspv/int.h>
 #include <aclspv/mat.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
 #include <aclspv/worksize.h>
 
-typedef float f32;
-typedef _Float16 f16;
-typedef f32 f32x4 __attribute__((ext_vector_type(4)));
-typedef f16 f16x4 __attribute__((ext_vector_type(4)));
+typedef f32 __attribute__((ext_vector_type(4))) f32x4;
+typedef f16 __attribute__((ext_vector_type(4))) f16x4;
+typedef i32 __attribute__((ext_vector_type(4))) i32x4;
+typedef u32 __attribute__((ext_vector_type(4))) u32x4;
+
 typedef __mat_coop_acc struct { f32x4 c[4]; } acc_f32;
 typedef __mat_coop("#2", "#2") struct { f32x4 c[4]; } acc_wg;
 typedef __mat_coop_a struct { f16x4 c[4]; } a_f16;
 typedef __mat_coop_acc struct { f16x4 c[4]; } acc_f16;
 typedef __mat_coop_a struct { f32x4 c[4]; } a_f32;
 typedef __mat_coop_a struct { f16x4 c[3]; } a_f16_3;
-typedef unsigned u32;
-typedef int i32;
-typedef i32 i32x4 __attribute__((ext_vector_type(4)));
-typedef u32 u32x4 __attribute__((ext_vector_type(4)));
 typedef __mat_coop_acc struct { i32x4 c[4]; } acc_i32;
 typedef __mat_coop_a struct { u32x4 c[4]; } a_u32;
 a_f16 aclspv_matcvrt(acc_wg m) __attribute__((overloadable));

@@ -16,10 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 
-typedef unsigned int u32;
-typedef int i32;
 #define AC(a) __attribute__((annotate(a)))
 struct S { u32 a; i32 b; };
 i32 divs(i32 a, i32 b) { return a / b; }

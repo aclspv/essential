@@ -17,10 +17,10 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
-typedef float f32;
 f32 __builtin_elementwise_fma_x(f32 a, f32 b, f32 c);
 _GLCompute
 __worksize("#1", "#1", "#1")

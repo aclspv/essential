@@ -17,10 +17,13 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
 #include <aclspv/worksize.h>
 
-typedef float f4 __attribute__((ext_vector_type(4)));
+typedef f32 __attribute__((ext_vector_type(4))) f4;
+
 f4 first(f4* p _StorageBuffer) {
     return p[0];
 }

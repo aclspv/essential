@@ -17,10 +17,10 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
-typedef int i32;
 __attribute__((always_inline)) i32 inl(i32 x) { return x + 1; }
 __attribute__((noinline)) i32 never(i32 x) { return x + 2; }
 i32 plain(i32 x) { return x + 3; }

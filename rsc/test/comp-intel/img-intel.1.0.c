@@ -19,12 +19,14 @@
 #include <aclspv/flt.h>
 #include <aclspv/img.h>
 #include <aclspv/int.h>
+#include <aclspv/vec.h>
+
 typedef f32 __attribute__((ext_vector_type(2))) f32x2;
 typedef __img2d struct { f32 m_sampled[1][1]; } aclspv_img2d;
 typedef __img2d_storage struct { f32 m_sampled[1][1]; } aclspv_img2d_storage;
-typedef __attribute__((annotate("aclspv_sampler")))
+typedef __sampler
 void* aclspv_sampler;
-typedef __attribute__((annotate("aclspv_sampled_img")))
+typedef __sampled_image
 struct { aclspv_img2d m_img; } aclspv_sampled_img2d;
 aclspv_img2d aclspv_img_from_handle(u64);
 aclspv_sampler aclspv_img_sampler_from_handle(u64);

@@ -17,11 +17,11 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
 #include <aclspv/img.h>
+#include <aclspv/int.h>
 #include <aclspv/worksize.h>
 
-typedef int i32;
-typedef float f32;
 typedef __img2d struct { f32 m_sampled[1][1]; } aclspv_img2d;
 i32 t_size(void) {
     return (i32)sizeof(aclspv_img2d);

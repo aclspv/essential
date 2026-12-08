@@ -17,9 +17,9 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
 #include <aclspv/worksize.h>
 
-typedef int i32;
 i32 a(i32*);
 i32 b(i32* v) { *v += 2; return a(v); }
 __worksize("#1", "#1", "#1")

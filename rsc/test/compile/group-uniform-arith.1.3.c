@@ -17,12 +17,11 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
-typedef unsigned int u32;
-typedef int i32;
-typedef float f32;
 u32 aclspv_grp_iadd(u32 e, u32 op, u32 x);
 f32 aclspv_grp_fadd(u32 e, u32 op, f32 x);
 f32 aclspv_grp_fmin(u32 e, u32 op, f32 x);

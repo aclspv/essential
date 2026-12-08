@@ -16,10 +16,10 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
+#include <aclspv/storage_class.h>
 
-typedef int i32;
 __attribute__((always_inline)) i32 pick(i32 x)
 { if(x > 0) return 10; return 20; }
 __attribute__((always_inline)) i32 both(i32 x)

@@ -17,10 +17,10 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
 #include <aclspv/worksize.h>
 
 #define AC(a) __attribute__((annotate(a)))
-typedef float f32;
 typedef AC("aclspv_img(1, 0, 0, 0, 0, 0, -1)")
 struct { f32 m_sampled[1][1]; } aclspv_img2d;
 _Kernel

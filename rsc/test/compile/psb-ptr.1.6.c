@@ -17,10 +17,10 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
-typedef unsigned int u32;
 #define AC(a) __attribute__((annotate(a)))
 u32 second(_PhysicalStorageBuffer u32 *p) {
     return p[1];

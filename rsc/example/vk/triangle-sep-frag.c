@@ -22,8 +22,8 @@
 #include <aclspv/storage_class.h>
 #include <aclspv/vec.h>
 
-#define f32x3    __vec(f32, 3)
-#define f32x4    __vec(f32, 4)
+typedef __vec(f32, 4) f32x4;
+typedef __vec(f32, 3) f32x3;
 
 __attribute__((annotate("aclspv_execmode0(7)")))
 _Fragment

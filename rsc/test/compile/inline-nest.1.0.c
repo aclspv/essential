@@ -16,10 +16,10 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
+#include <aclspv/storage_class.h>
 
-typedef float f32;
 inline f32 clamp_lo(f32 x) {
     if (x < 0.0f) return 0.0f;
     return x;

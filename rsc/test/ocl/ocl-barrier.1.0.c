@@ -17,10 +17,10 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
 #include <aclspv/worksize.h>
 
 #define AC(a) __attribute__((annotate(a)))
-typedef unsigned int u32;
 void aclspv_ctlbar(u32, u32, u32);
 void aclspv_membar(u32, u32);
 _Kernel

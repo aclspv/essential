@@ -17,22 +17,23 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
 #include <aclspv/mat.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
 #include <aclspv/worksize.h>
 
-typedef float f32;
-typedef f32 f32x4 __attribute__((ext_vector_type(4)));
+typedef f32 __attribute__((ext_vector_type(4))) f32x4;
+typedef f16 __attribute__((ext_vector_type(4))) f16x4;
+
 typedef __mat_coop_acc struct { f32x4 c[4]; } acc_sg;
 typedef __mat_coop("#2", "#2") struct { f32x4 c[4]; } acc_wg;
 typedef __mat_coop_a struct { f32x4 c[4]; } a_sg;
 typedef __mat_coop_a struct { f32x4 c[3]; } a_sg_wide;
-typedef _Float16 f16;
-typedef f16 f16x4 __attribute__((ext_vector_type(4)));
 typedef __mat_coop_a struct { f16x4 c[4]; } a_sg_f16;
 a_sg_wide aclspv_mat_coop_cvrtuse(acc_sg m)
     __attribute__((overloadable))
-    __attribute__((annotate("aclspv_mat_coop_transpose")));
+    __mat_coop_transpose;
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(

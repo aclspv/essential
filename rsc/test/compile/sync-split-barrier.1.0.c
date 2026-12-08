@@ -17,10 +17,10 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
-typedef unsigned int u32;
 void aclspv_ctlbar_arrive(u32 e, u32 m, u32 s);
 void aclspv_ctlbar_wait(u32 e, u32 m, u32 s);
 __worksize("#1", "#1", "#1")

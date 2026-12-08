@@ -16,16 +16,17 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/flt.h>
 #include <aclspv/img.h>
+#include <aclspv/int.h>
+#include <aclspv/vec.h>
 
-typedef unsigned int u32;
-typedef int i32;
-typedef float f32;
 typedef f32 __attribute__((ext_vector_type(2))) f32x2;
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
+
 typedef __img2d struct { f32 m_sampled[1][1]; } aclspv_img2d;
 typedef __img2d_storage struct { f32 m_sampled[1][1]; } aclspv_img2d_storage;
-typedef __attribute__((annotate("aclspv_sampled_img")))
+typedef __sampled_image
 struct { aclspv_img2d m_img; } aclspv_sampled_img2d;
 f32x4 aclspv_img_vector_read_qcom(aclspv_sampled_img2d, f32x2, i32, u32);
 void aclspv_img_vector_write_qcom(

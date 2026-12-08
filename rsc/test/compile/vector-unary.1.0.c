@@ -17,11 +17,15 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
 #include <aclspv/worksize.h>
 
-typedef int i4 __attribute__((ext_vector_type(4)));
-typedef float f4 __attribute__((ext_vector_type(4)));
+typedef i32 __attribute__((ext_vector_type(4))) i4;
+typedef f32 __attribute__((ext_vector_type(4))) f4;
+
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(

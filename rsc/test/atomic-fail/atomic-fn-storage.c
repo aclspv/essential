@@ -17,10 +17,10 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
-typedef unsigned int u32;
 u32 aclspv_atom_add(u32* p, u32 s, u32 m, u32 v)
     __attribute__((overloadable));
 __worksize("#1", "#1", "#1")

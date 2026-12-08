@@ -20,9 +20,11 @@
 #include <aclspv/entrypoint.h>
 #include <aclspv/int.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
 
 #include <aclspv/worksize.h>
-typedef u64 u64x3 __attribute__((ext_vector_type(3)));
+
+typedef u64 __attribute__((ext_vector_type(3))) u64x3;
 #define AC(a) __attribute__((annotate(a)))
 struct S { u32 a; };
 _Kernel

@@ -17,11 +17,11 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
-typedef unsigned int u32;
-typedef float f32;
 u32 aclspv_atom_add(u32* p, u32 s, u32 m, u32 v) __attribute__((overloadable));
 f32 aclspv_atom_add(f32* p, u32 s, u32 m, f32 v) __attribute__((overloadable));
 f32 aclspv_atom_min(f32* p, u32 s, u32 m, f32 v) __attribute__((overloadable));

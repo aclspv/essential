@@ -17,16 +17,16 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
 #include <aclspv/img.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
-typedef unsigned int u32;
-typedef float f32;
 typedef __img2d struct { f32 m_sampled[1][1]; } aclspv_img2d;
-typedef __attribute__((annotate("aclspv_sampler")))
+typedef __sampler
 void* aclspv_sampler;
-typedef __attribute__((annotate("aclspv_sampled_img")))
+typedef __sampled_image
 struct { aclspv_img2d m_img; } aclspv_sampled_img2d;
 __worksize("#1", "#1", "#1")
 _GLCompute

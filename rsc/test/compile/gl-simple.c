@@ -16,27 +16,31 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/bitcast.h>
 #include <aclspv/decor.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
+#include <aclspv/int.h>
+#include <aclspv/specid.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
 #include <aclspv/worksize.h>
+
+typedef i32 __attribute__((ext_vector_type(4))) i32x4;
+typedef _Bool __attribute__((ext_vector_type(4))) boolx4;
+typedef f32 __attribute__((ext_vector_type(4))) f32x4;
+typedef f32 __attribute__((ext_vector_type(4))) f32x4;
+typedef f32 __attribute__((ext_vector_type(3))) f32x3;
+typedef f32 __attribute__((ext_vector_type(2))) f32x2;
 
 #if	1
 
-typedef int i32;
-typedef i32 __attribute__((ext_vector_type(4))) i32x4;
-typedef _Bool __attribute__((ext_vector_type(4))) boolx4;
 
-typedef unsigned int u32;
 typedef u32* _StorageBuffer p_u32_sbo_t;
 typedef struct { u32 m_lsb; u32 m_hsb; } u32x2;
 typedef u32x2* _StorageBuffer p_u32x2_sbo_t;
-typedef int i32;
 
-typedef int i32;
 
-typedef float f32;
-typedef f32 __attribute__((ext_vector_type(4))) f32x4;
 
 #if	0
 
@@ -69,10 +73,10 @@ _StorageBuffer
  * r's size will be determined by spec constant with id 0.
  * without constant specified in certain type, spec constant will be defined with a default of 3.
  * */
-i32 t1_sum(const i32 rd[3] __attribute__((annotate("aclspv_specid(0)")))) {
+i32 t1_sum(const i32 rd[3] __specid("0")) {
 
     /** since specid is specified upon, no specifying default value is required. */
-    i32 c __attribute__((annotate("aclspv_specid(0)")));
+    i32 c __specid("0");
     i32 ret = 0;
 
     for(i32 i = 0; i < c; ++i)
@@ -147,7 +151,7 @@ void t4_entry_point_vertex(
     /*** 4: workgroup */
     _Workgroup int* work_int,
     _Workgroup int work_i32_15[15],
-    _Workgroup int work_int_arr_spec[] __attribute__((annotate("aclspv_specid(1)")))
+    _Workgroup int work_int_arr_spec[] __specid("1")
 ) {
 	sbo_struct->c = 3;
 	(sbo_struct)->c = 4;
@@ -223,7 +227,7 @@ void t8_entry_point_vertex(
 _Vertex
 void t9_foo(_Output float* out) {
     /** 3.20000005 */
-    __attribute__((annotate("aclspv_btcast"))) float bar = 1078774989;
+    __bitcast float bar = 1078774989;
     *out = bar;
 }
 
@@ -361,10 +365,6 @@ void t15_fs_main(
     *out_color = out;
 }
 
-typedef float f32;
-typedef f32 __attribute__((ext_vector_type(4))) f32x4;
-typedef f32 __attribute__((ext_vector_type(3))) f32x3;
-typedef f32 __attribute__((ext_vector_type(2))) f32x2;
 
 _Vertex
 void t16_vs_main(

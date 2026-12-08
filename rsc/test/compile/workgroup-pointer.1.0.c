@@ -17,10 +17,10 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
-typedef unsigned int u32;
 __worksize("#1", "#1", "#1")
 _GLCompute
 void t_wg(u32* w _Workgroup) {

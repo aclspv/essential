@@ -20,10 +20,12 @@
 #include <aclspv/entrypoint.h>
 #include <aclspv/int.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
 
 #define AC(a) __attribute__((annotate(a)))
 #include <aclspv/worksize.h>
-typedef u64 u64x3 __attribute__((ext_vector_type(3)));
+
+typedef u64 __attribute__((ext_vector_type(3))) u64x3;
 _Kernel
 __worksize("#1", "#1", "#1")
 void k(_Input _EnqueuedWorkgroupSize u64x3 *ews) {

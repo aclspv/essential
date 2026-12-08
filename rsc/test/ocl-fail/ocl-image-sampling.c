@@ -18,14 +18,15 @@
 
 #include <aclspv/entrypoint.h>
 #include <aclspv/img.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
 #include <aclspv/worksize.h>
 
+typedef i32 __attribute__((ext_vector_type(2))) i32x2;
+typedef u32 __attribute__((ext_vector_type(4))) u32x4;
+
 #define AC(a) __attribute__((annotate(a)))
-typedef unsigned int u32;
-typedef int i32;
-typedef i32 i32x2 __attribute__((ext_vector_type(2)));
-typedef u32 u32x4 __attribute__((ext_vector_type(4)));
 typedef __kimg2d struct { u32 m_sampled[1][1]; } aclspv_img2d;
 u32x4 aclspv_img_fetch(aclspv_img2d, i32x2, u32);
 _Kernel

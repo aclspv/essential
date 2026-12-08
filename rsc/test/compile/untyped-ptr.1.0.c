@@ -16,10 +16,11 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-typedef unsigned int u32;
-typedef int i32;
+#include <aclspv/img.h>
+#include <aclspv/int.h>
+
 struct s_buf { u32 m[4]; }
-    __attribute__((annotate("aclspv_untyped_ptr(12)")));
+    __untyped_ptr("12");
 struct s_buf aclspv_untyped_access_chain(struct s_buf, i32);
 struct s_buf aclspv_untyped_inbounds_access_chain(struct s_buf, i32);
 struct s_buf aclspv_untyped_ptr_access_chain(struct s_buf, i32, i32);

@@ -17,10 +17,10 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
-typedef unsigned int u32;
 typedef __attribute__((annotate("aclspv_nbar"))) void* aclspv_nbar;
 aclspv_nbar aclspv_nbar_init(u32 n);
 void aclspv_nmembar(aclspv_nbar bar, u32 m, u32 s);

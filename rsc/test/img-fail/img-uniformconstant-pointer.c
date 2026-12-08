@@ -17,11 +17,11 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
 #include <aclspv/img.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
-typedef float f32;
 typedef __img2d struct { f32 m_sampled[1][1]; } aclspv_img2d;
 __worksize("#1", "#1", "#1")
 _GLCompute

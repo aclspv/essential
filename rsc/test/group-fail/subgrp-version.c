@@ -17,10 +17,10 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
-typedef unsigned int u32;
 typedef _Bool b32;
 b32 aclspv_subgrp_all(u32 e, b32 p);
 __worksize("#1", "#1", "#1")

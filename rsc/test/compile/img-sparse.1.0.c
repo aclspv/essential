@@ -17,15 +17,17 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
 #include <aclspv/img.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
 
-typedef unsigned int u32;
-typedef float f32;
 typedef f32 __attribute__((ext_vector_type(2))) f32x2;
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
+
 typedef __img2d struct { f32 m_sampled[1][1]; } aclspv_img2d;
-typedef __attribute__((annotate("aclspv_sampled_img")))
+typedef __sampled_image
 struct { aclspv_img2d m_img; } aclspv_sampled_img2d;
 typedef struct { u32 m_residency; f32x4 m_value; } sparse4;
 sparse4 aclspv_img_sparse_sample_implicit_lod(

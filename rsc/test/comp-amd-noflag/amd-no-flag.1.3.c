@@ -17,10 +17,10 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
-typedef unsigned int u32;
 u32 aclspv_grp_umax_nonuniform(u32 e, u32 op, u32 x);
 __worksize("#1", "#1", "#1")
 _GLCompute

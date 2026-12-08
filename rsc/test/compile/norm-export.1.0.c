@@ -17,10 +17,10 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
-typedef int i32;
 __attribute__((visibility("default")))
 i32 exported(i32 x) { return x + 1; }
 __attribute__((visibility("hidden")))

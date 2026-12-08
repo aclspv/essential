@@ -17,11 +17,11 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
-typedef unsigned int u32;
-typedef float f32;
 f32 aclspv_atom_compare_exchange(f32* p, u32 s, u32 me, u32 mu, f32 v, f32 c)
     __attribute__((overloadable));
 __worksize("#1", "#1", "#1")

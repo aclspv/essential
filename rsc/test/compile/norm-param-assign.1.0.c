@@ -17,10 +17,10 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
-typedef int i32;
 i32 bump(i32 x) { x = x + 1; return x; }
 i32 cond(i32 x) {
     if (x) { x = 7; }

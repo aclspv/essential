@@ -17,14 +17,15 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
 #include <aclspv/mat.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
 #include <aclspv/worksize.h>
 
-typedef int i32;
-typedef unsigned u32;
-typedef i32 i32x4 __attribute__((ext_vector_type(4)));
-typedef u32 u32x4 __attribute__((ext_vector_type(4)));
+typedef i32 __attribute__((ext_vector_type(4))) i32x4;
+typedef u32 __attribute__((ext_vector_type(4))) u32x4;
+
 typedef __mat_coop_acc struct { i32x4 c[4]; } acc_i32;
 typedef __mat_coop_acc struct { u32x4 c[4]; } acc_u32;
 acc_i32 aclspv_coopload_acc(const i32* p) __attribute__((overloadable));

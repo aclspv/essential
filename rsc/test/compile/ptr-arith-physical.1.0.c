@@ -16,9 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <aclspv/flt.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
 
-typedef float f4 __attribute__((ext_vector_type(4)));
+typedef f32 __attribute__((ext_vector_type(4))) f4;
+
 f4 second(f4* p _StorageBuffer) {
     return p[1];
 }

@@ -17,10 +17,10 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
-typedef int i32;
 i32 ext_add(i32 a, i32 b);
 _GLCompute
 __worksize("#1", "#1", "#1")

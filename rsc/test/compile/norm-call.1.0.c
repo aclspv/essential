@@ -17,10 +17,10 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
-typedef int i32;
 i32 add(i32 a, i32 b) { return a + b; }
 i32 twice(i32 x) { return add(x, x); }
 _GLCompute

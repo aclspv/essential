@@ -17,13 +17,11 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
-typedef unsigned int u32;
-typedef float f32;
-typedef double f64;
-typedef _Float16 f16;
 #define ACQ (2 | 0x100)
 #define REL (4 | 0x100)
 #define AR (8 | 0x100)

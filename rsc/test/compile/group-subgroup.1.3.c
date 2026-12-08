@@ -17,14 +17,15 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
+#include <aclspv/int.h>
 #include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
 #include <aclspv/worksize.h>
 
-typedef unsigned int u32;
-typedef int i32;
-typedef float f32;
-typedef _Bool b32;
 typedef u32 __attribute__((ext_vector_type(4))) u32x4;
+
+typedef _Bool b32;
 b32 aclspv_subgrp_elect(u32 e);
 b32 aclspv_subgrp_all(u32 e, b32 p);
 b32 aclspv_subgrp_any(u32 e, b32 p);
