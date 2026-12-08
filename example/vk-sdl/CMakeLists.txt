@@ -14,22 +14,26 @@
 # limitations under the License.
 # See the LICENSE file for the full text, including LLVM Exceptions.
 
-project(aclspv_example_vk LANGUAGES C CXX)
+# the examples here are Vulkan + SDL: they open an SDL window and create a
+# Vulkan device on the surface it gives, so both options must be on (the
+# top-level file refuses any other combination) and both packages are required.
 find_package(Vulkan REQUIRED)
 find_package(SDL3 REQUIRED)
+
+project(aclspv_example_vk_sdl LANGUAGES C CXX)
 
 file(GLOB files "./*.c*")
 
 foreach(file ${files})
 	get_filename_component(tar ${file} NAME)
 
-	add_executable(aclspv-example-vk-${tar} ${file})
+	add_executable(aclspv-example-vk-sdl-${tar} ${file})
 	target_link_libraries(
-		aclspv-example-vk-${tar}
+		aclspv-example-vk-sdl-${tar}
 		PRIVATE Vulkan::Vulkan
 		PRIVATE aclspv-essential-test
 		PRIVATE SDL3::SDL3
 		)
 
-	set_target_properties(aclspv-example-vk-${tar} PROPERTIES OUTPUT_NAME ${tar})
+	set_target_properties(aclspv-example-vk-sdl-${tar} PROPERTIES OUTPUT_NAME ${tar})
 endforeach()

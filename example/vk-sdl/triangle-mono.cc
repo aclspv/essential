@@ -30,7 +30,7 @@
 #include <vector>
 
 /* ── shader source ────────────────────────────────────────────────────── */
-/* the shader lives in rsc/example/vk/triangle-mono.c and is read from disk;
+/* the shader lives in rsc/example/vk-sdl/triangle-mono.c and is read from disk;
  * see compile_spirv below. */
 
 /* ── Vulkan helpers ───────────────────────────────────────────────────── */
@@ -91,7 +91,7 @@ int main(void) {
 	/* ── compile shaders ──────────────────────────────────────────────── */
 	size_t shader_words = 0;
 	aclspv_wrd_t *spirv = (aclspv_wrd_t *)compile_spirv(
-			__ACLSPV_RSC_DIR "/example/vk/triangle-mono.c"
+			__ACLSPV_RSC_DIR "/example/vk-sdl/triangle-mono.c"
 			, &shader_words
 			, "PATH_SHADER"
 			);

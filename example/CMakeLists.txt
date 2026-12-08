@@ -16,6 +16,8 @@
 
 add_subdirectory(./plain)
 
-if(aclspv_example_vk)
-	add_subdirectory(./vk)
+# example/vk-sdl holds the Vulkan + SDL examples; the top-level file checks the
+# combination, so reaching here means both halves are on.
+if(aclspv_example_vk AND aclspv_example_sdl)
+	add_subdirectory(./vk-sdl)
 endif()

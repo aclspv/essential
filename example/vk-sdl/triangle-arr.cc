@@ -96,7 +96,7 @@ int main(void) {
 	/* ── compile shader ───────────────────────────────────────────────── */
 	size_t shader_words = 0;
 	aclspv_wrd_t *spirv = (aclspv_wrd_t *)compile_spirv(
-			__ACLSPV_RSC_DIR "/example/vk/triangle-arr.c", &shader_words, "PATH_SHADER");
+			__ACLSPV_RSC_DIR "/example/vk-sdl/triangle-arr.c", &shader_words, "PATH_SHADER");
 	if (!shader_words) return EXIT_FAILURE;
 	fputs("compile is done\n", stderr);
 

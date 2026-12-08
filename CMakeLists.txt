@@ -23,7 +23,8 @@ project(aclspv VERSION 0)
 option(aclspv_llvm_from_source	"it build llvm from source when set to true without trying to find clang." OFF)
 option(aclspv_essential_shared	"build aclspv::essential as shared object" ON)
 option(aclspv_example		"build examples" OFF)
-option(aclspv_example_vk	"build vulkan examples" OFF)
+option(aclspv_example_vk		"build vulkan examples" OFF)
+option(aclspv_example_sdl	"build sdl examples" OFF)
 option(aclspv_spv_head_from_source "it clones spirv-header without trying to find spir-v headers" ON)
 
 # what an uninitialised automatic variable holds when it is read. see the file.
@@ -513,6 +514,21 @@ else()
 	ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/img-fail-no-intel/)
 endif()
 
+if(NOT aclspv_example)
+	# the halves are only reachable through aclspv_example: a half switched on
+	# without it would silently build nothing.
+	if(aclspv_example_vk OR aclspv_example_sdl)
+		message(FATAL_ERROR "aclspv_example_vk / aclspv_example_sdl need aclspv_example ON")
+	endif()
+elseif(NOT aclspv_example_vk AND NOT aclspv_example_sdl)
+	# aclspv_example alone has the plain examples only; say so, it is a legal build.
+	message(STATUS "aclspv_example is ON with neither aclspv_example_vk nor aclspv_example_sdl: only example/plain is built")
+elseif(NOT aclspv_example_vk)
+	# every example under example/vk-sdl needs a Vulkan device AND an SDL window,
+	# so the SDL half alone cannot build anything.
+	message(FATAL_ERROR "aclspv_example_sdl needs aclspv_example_vk ON: every example under example/vk-sdl needs both")
+endif()
+
 message(STATUS ""
 	"[aclspv_essential]\n"
 	"\taclspv_llvm_from_source: ${aclspv_llvm_from_source}\n"
@@ -520,6 +536,7 @@ message(STATUS ""
 	"\taclspv_spv_head_from_source: ${aclspv_spv_head_from_source}\n"
 	"\taclspv_example: ${aclspv_example}\n"
 	"\taclspv_example_vk: ${aclspv_example_vk}\n"
+	"\taclspv_example_sdl: ${aclspv_example_sdl}\n"
 	"\tACLSPV_LOG_DEBUG: ${ACLSPV_LOG_DEBUG}\n"
 	"\tACLSPV_LOG_WARN: ${ACLSPV_LOG_WARN}\n"
 	"\tACLSPV_LOG_ERROR: ${ACLSPV_LOG_ERROR}"

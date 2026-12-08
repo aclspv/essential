@@ -91,12 +91,12 @@ int main(void) {
 	/* ── compile shaders ──────────────────────────────────────────────── */
 	size_t vs_words = 0, fs_words = 0;
 	aclspv_wrd_t *vs_spirv = (aclspv_wrd_t *)compile_spirv(
-			__ACLSPV_RSC_DIR "/example/vk/triangle-sep-vert.c"
+			__ACLSPV_RSC_DIR "/example/vk-sdl/triangle-sep-vert.c"
 			, &vs_words
 			, "PATH_VS"
 			);
 	aclspv_wrd_t *fs_spirv = (aclspv_wrd_t *)compile_spirv(
-			__ACLSPV_RSC_DIR "/example/vk/triangle-sep-frag.c"
+			__ACLSPV_RSC_DIR "/example/vk-sdl/triangle-sep-frag.c"
 			, &fs_words
 			, "PATH_FS"
 			);

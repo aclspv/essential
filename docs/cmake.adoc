@@ -56,9 +56,44 @@ cmake --build build
 [quote]
 `aclspv_example_vk` : `OFF`
 
-* build the Vulkan examples under `example/vk/`: they create a device, compile a shader at run time and draw with it.
+* build the Vulkan half of `example/vk-sdl/`: the examples create a device, compile a shader at run time and draw with it.
 * those need a real Vulkan driver and a loader, so they are off by default and are not part of the test run.
-* it is a sub-switch of <<aclspv_example,aclspv_example>> for the Vulkan half of `example/`.
+* it is a sub-switch of <<aclspv_example,aclspv_example>>.
+
+[[aclspv_example_sdl]]
+=== aclspv_example_sdl
+
+[quote]
+`aclspv_example_sdl` : `OFF`
+
+* build the SDL half of `example/vk-sdl/`: the window and the surface the examples draw on come from SDL3.
+* it needs SDL3, so it is off by default and is not part of the test run.
+* it is a sub-switch of <<aclspv_example,aclspv_example>>.
+
+[NOTE]
+====
+the examples under `example/vk-sdl/` need **both** halves: each one opens an SDL window and then creates a Vulkan device on the surface SDL gives it, so neither option alone can build them. the combinations are checked at configure time:
+
+[cols="2,1a",options="header"]
+|===
+| given | result
+
+| `aclspv_example` without `aclspv_example_vk` or `aclspv_example_sdl`
+| legal: only `example/plain/` is built, and a status line says so.
+
+| `aclspv_example_vk` only
+| legal: `example/vk-sdl/` is built.
+
+| `aclspv_example_vk` + `aclspv_example_sdl`
+| legal: `example/vk-sdl/` is built, which is what these examples are for.
+
+| `aclspv_example_sdl` without `aclspv_example_vk`
+| `FATAL_ERROR`: every example in `example/vk-sdl/` needs Vulkan too.
+
+| `aclspv_example_vk` or `aclspv_example_sdl` without `aclspv_example`
+| `FATAL_ERROR`: the halves are only reachable through the parent option.
+|===
+====
 
 [[aclspv_spv_head_from_source]]
 === aclspv_spv_head_from_source
