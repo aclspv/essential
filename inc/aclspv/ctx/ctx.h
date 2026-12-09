@@ -110,6 +110,7 @@ struct a_aclspv_ctx {
 	 * m_num_cursor. */
 	struct {
 		x_aclspv_vec	m_slot;
+		aclspv_wrd_t	m_cap;
 		aclspv_wrd_t	m_num;
 	}			m_ssa_entry;
 

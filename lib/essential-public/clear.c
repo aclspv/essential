@@ -53,6 +53,7 @@ static void s_clear_module(h_aclspv_ctx_t h_ctx) {
 	h_ctx->m_ssa_pred_cache.m_num = 0;
 	h_ctx->m_ssa_phi.m_num = 0;
 	h_ctx->m_ssa_entry.m_num = 0;
+	h_ctx->m_ssa_entry.m_cap = 0;
 
 	s_clear_vec(&h_ctx->m_constant_cache);
 	s_clear_vec(&h_ctx->m_cursors);

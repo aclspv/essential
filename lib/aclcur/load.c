@@ -121,28 +121,86 @@ static aclspv_id_t	s_ssa_phi_find(
 	return 0;
 }
 
-/** memoised positive entry result: (reg, lbl) -> value id. */
-struct s_ssa_entry_rec {
+/** memoised positive entry result: (reg, lbl) -> value id. open addressing
+ * over a power-of-two slot array (key (0,0) = empty). */
+struct s_ssa_entry_slot {
 	aclspv_id_t	m_reg;
 	aclspv_id_t	m_lbl;
 	aclspv_id_t	m_val;
 };
+
+#define	S_SSA_ENTRY_CAP0	16u
+
+static aclspv_wrd_t	s_ssa_entry_hash(aclspv_id_t c_reg, aclspv_id_t c_lbl) {
+	aclspv_wrd_t x = c_reg ^ (c_lbl * 0x9e3779b9u);
+
+	x ^= x >> 16;
+	x *= 0x85ebca6bu;
+	x ^= x >> 13;
+	return x;
+}
+
+static void	s_ssa_entry_grow(h_aclspv_ctx_t h_ctx, aclspv_wrd_t c_cap) {
+	x_aclspv_vec tmp;
+	const aclspv_wrd_t old_cap = h_ctx->m_ssa_entry.m_cap;
+	struct s_ssa_entry_slot* ae2f_restrict old =
+		(struct s_ssa_entry_slot* ae2f_restrict)h_ctx->m_ssa_entry.m_slot.m_p;
+	struct s_ssa_entry_slot* ae2f_restrict neo;
+	aclspv_wrd_t i;
+
+	aclmem_init(&tmp, h_ctx);
+	ae2f_ifnezerr(s_aclmem_cgrow2(
+				&tmp
+				, c_cap
+				, sizeof(struct s_ssa_entry_slot)
+				, ACLSPV_COMPILE_ALLOC_FAILED
+				)) {
+		aclmem_fini(&tmp);
+		return;
+	}
+
+	neo = (struct s_ssa_entry_slot* ae2f_restrict)tmp.m_p;
+	aclmemzero(neo, (aclspv_wrd_t)(c_cap * sizeof(struct s_ssa_entry_slot)));
+
+	for(i = 0; i < old_cap; ++i) {
+		if(old[i].m_reg || old[i].m_lbl) {
+			aclspv_wrd_t idx = s_ssa_entry_hash(old[i].m_reg, old[i].m_lbl) & (c_cap - 1u);
+
+			while(neo[idx].m_reg || neo[idx].m_lbl)
+				idx = (idx + 1u) & (c_cap - 1u);
+			neo[idx] = old[i];
+		}
+	}
+
+	aclmem_fini(&h_ctx->m_ssa_entry.m_slot);
+	h_ctx->m_ssa_entry.m_slot	= tmp;
+	h_ctx->m_ssa_entry.m_cap	= c_cap;
+}
 
 static aclspv_id_t	s_ssa_entry_find(
 		aclspv_id_t c_reg,
 		aclspv_id_t c_lbl,
 		h_aclspv_ctx_t h_ctx
 		) {
-	const struct s_ssa_entry_rec* ae2f_restrict rec =
-		(const struct s_ssa_entry_rec* ae2f_restrict)h_ctx->m_ssa_entry.m_slot.m_p;
-	aclspv_wrd_t i;
+	struct s_ssa_entry_slot* ae2f_restrict neo;
+	aclspv_wrd_t cap = h_ctx->m_ssa_entry.m_cap;
+	aclspv_wrd_t idx;
+	aclspv_wrd_t probe = 0;
 
-	for(i = 0; i < h_ctx->m_ssa_entry.m_num; ++i) {
-		if(rec[i].m_reg == c_reg && rec[i].m_lbl == c_lbl)
-			return rec[i].m_val;
+	ae2f_ifezerr(cap)	return 0;
+
+	neo = (struct s_ssa_entry_slot* ae2f_restrict)h_ctx->m_ssa_entry.m_slot.m_p;
+	idx = s_ssa_entry_hash(c_reg, c_lbl) & (cap - 1u);
+
+	for(;;) {
+		if(!neo[idx].m_reg && !neo[idx].m_lbl)
+			return 0;
+		if(neo[idx].m_reg == c_reg && neo[idx].m_lbl == c_lbl)
+			return neo[idx].m_val;
+		idx = (idx + 1u) & (cap - 1u);
+		ae2f_ifnezerr_strict(++probe >= cap)
+			return 0;
 	}
-
-	return 0;
 }
 
 static void	s_ssa_entry_note(
@@ -151,25 +209,42 @@ static void	s_ssa_entry_note(
 		aclspv_id_t c_val,
 		h_aclspv_ctx_t h_ctx
 		) {
-	struct s_ssa_entry_rec* ae2f_restrict rec;
+	struct s_ssa_entry_slot* ae2f_restrict neo;
+	aclspv_wrd_t cap;
+	aclspv_wrd_t idx;
+	aclspv_wrd_t probe = 0;
 
 	ae2f_ifezerr(c_val)	return;
 	ae2f_ifneznrm(c_val == ACLCUR_SSA_NONE)	return;
 
-	ae2f_ifnezerr(s_aclmem_cgrow2(
-				&h_ctx->m_ssa_entry.m_slot
-				, h_ctx->m_ssa_entry.m_num + 1
-				, sizeof(struct s_ssa_entry_rec)
-				, ACLSPV_COMPILE_ALLOC_FAILED
-				))
-		return;
+	cap = h_ctx->m_ssa_entry.m_cap;
+	ae2f_ifezerr(cap) {
+		s_ssa_entry_grow(h_ctx, S_SSA_ENTRY_CAP0);
+		cap = h_ctx->m_ssa_entry.m_cap;
+	}
 
-	rec = &((struct s_ssa_entry_rec* ae2f_restrict)
-			h_ctx->m_ssa_entry.m_slot.m_p)[h_ctx->m_ssa_entry.m_num];
-	rec->m_reg	= c_reg;
-	rec->m_lbl	= c_lbl;
-	rec->m_val	= c_val;
+	neo = (struct s_ssa_entry_slot* ae2f_restrict)h_ctx->m_ssa_entry.m_slot.m_p;
+	idx = s_ssa_entry_hash(c_reg, c_lbl) & (cap - 1u);
+
+	for(;;) {
+		if(!neo[idx].m_reg && !neo[idx].m_lbl)
+			break;
+		if(neo[idx].m_reg == c_reg && neo[idx].m_lbl == c_lbl) {
+			neo[idx].m_val = c_val;
+			return;
+		}
+		idx = (idx + 1u) & (cap - 1u);
+		ae2f_ifnezerr_strict(++probe >= cap)
+			return;
+	}
+
+	neo[idx].m_reg	= c_reg;
+	neo[idx].m_lbl	= c_lbl;
+	neo[idx].m_val	= c_val;
 	(void)++h_ctx->m_ssa_entry.m_num;
+
+	if((h_ctx->m_ssa_entry.m_num * 2u) >= cap)
+		s_ssa_entry_grow(h_ctx, cap * 2u);
 }
 
 /** has c_reg ever been the target of a store anywhere in this function?
