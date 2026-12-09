@@ -32,6 +32,10 @@ typedef struct aclcur_phi {
 	 * initialized to the same value in the same block share it, and a
 	 * nested loop resolves one header's chain through the other. */
 	aclspv_id_t	m_reg;
+
+	/** head of the m_nxt chain (the node no other node of the same block
+	 * references). cached so aclcur_phi_head() is O(1). */
+	aclspv_id_t	m_head;
 } aclcur_phi_t;
 
 #include "./flag0.h"

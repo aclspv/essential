@@ -65,6 +65,62 @@ struct s_ssa_pred_slot {
 /** m_num value marking "more than ACLCUR_SSA_MAX_PRED predecessors". */
 #define	S_SSA_PRED_OVERFLOW	0xFFFFFFFFu
 
+/** (reg, lbl) -> value-flow phi chain head. one entry per chain, so the
+ * phi-reuse scan and s_ssa_loop_head do not scan the whole cursor buffer. */
+struct s_ssa_phi_rec {
+	aclspv_id_t	m_reg;
+	aclspv_id_t	m_lbl;
+	aclspv_id_t	m_head;
+	aclspv_bool_t	m_auth;
+};
+
+static aclspv_bool_t	s_ssa_phi_note(
+		aclspv_id_t c_reg,
+		aclspv_id_t c_lbl,
+		aclspv_id_t c_head,
+		aclspv_bool_t c_auth,
+		h_aclspv_ctx_t h_ctx
+		) {
+	struct s_ssa_phi_rec* ae2f_restrict rec;
+
+	ae2f_ifnezerr(s_aclmem_cgrow2(
+				&h_ctx->m_ssa_phi.m_slot
+				, h_ctx->m_ssa_phi.m_num + 1
+				, sizeof(struct s_ssa_phi_rec)
+				, ACLSPV_COMPILE_ALLOC_FAILED
+				))
+		return 1;
+
+	rec = &((struct s_ssa_phi_rec* ae2f_restrict)
+			h_ctx->m_ssa_phi.m_slot.m_p)[h_ctx->m_ssa_phi.m_num];
+	rec->m_reg	= c_reg;
+	rec->m_lbl	= c_lbl;
+	rec->m_head	= c_head;
+	rec->m_auth	= c_auth;
+	(void)++h_ctx->m_ssa_phi.m_num;
+	return 0;
+}
+
+static aclspv_id_t	s_ssa_phi_find(
+		aclspv_id_t c_reg,
+		aclspv_id_t c_lbl,
+		aclspv_bool_t c_auth,
+		h_aclspv_ctx_t h_ctx
+		) {
+	const struct s_ssa_phi_rec* ae2f_restrict rec =
+		(const struct s_ssa_phi_rec* ae2f_restrict)h_ctx->m_ssa_phi.m_slot.m_p;
+	aclspv_wrd_t i;
+
+	for(i = 0; i < h_ctx->m_ssa_phi.m_num; ++i) {
+		if(rec[i].m_reg == c_reg
+				&& rec[i].m_lbl == c_lbl
+				&& rec[i].m_auth == c_auth)
+			return rec[i].m_head;
+	}
+
+	return 0;
+}
+
 /** has c_reg ever been the target of a store anywhere in this function?
  *
  * whole-buffer scan, the same shape as aclcur_get_node_store's per-block one.
@@ -523,54 +579,14 @@ static aclspv_id_t	s_ssa_entry_r(
 
 	/** divergent incoming values: converge at this block with a phi. */
 
-	/** reuse a value-flow chain of this block with the same operands. */
+	/** reuse the value-flow chain already built for this register at this
+	 * block. one chain exists per (reg, block): a block's predecessors are
+	 * complete the first time it is resolved, so its operand set is final. */
 	{
-		aclspv_wrd_t j;
+		const aclspv_id_t head = s_ssa_phi_find(c_reg, c_lbl, 0, h_ctx);
 
-		for(j = 0; j < h_ctx->m_num_cursor; ++j) {
-			h_aclcur_t q = &s_get_buf(h_ctx)[j];
-			aclspv_id_t head;
-			aclspv_wrd_t used[ACLCUR_SSA_MAX_PRED];
-			aclspv_wrd_t nn = 0;
-			aclspv_id_t idc;
-
-			if(q->m_class != ACLCUR_PHI
-					|| !(q->m_flag0 & aclcur_flag0_phi(ACLCUR_FLAG0_PHI_SELF))
-					|| q->m_lbl != c_lbl)
-				continue;
-
-			head = aclcur_phi_head(q->m_id, h_ctx);
-			ae2f_ifezerr(head)
-				continue;
-
-			idc = head;
-			while(idc && nn < nv) {
-				h_aclcur_t qp = aclcur_get_node(idc, h_ctx);
-				aclspv_wrd_t k;
-				aclspv_bool_t found = 0;
-
-				for(k = 0; k < nv && !found; ++k) {
-					aclspv_wrd_t m;
-
-					if(qp->m_d.m_phi.m_val != vals[k]
-							|| qp->m_d.m_phi.m_lbl != plbs[k])
-						continue;
-					for(m = 0; m < nn; ++m)
-						if(used[m] == k)
-							break;
-					found = (m == nn);
-					if(found)
-						used[nn++] = k;
-				}
-
-				if(!found)
-					break;
-				idc = qp->m_d.m_phi.m_nxt;
-			}
-
-			if(idc == 0 && nn == nv)
-				return head;
-		}
+		if(head)
+			return head;
 	}
 
 	/** create the chain: one phi node per (value, label) operand. */
@@ -608,9 +624,12 @@ static aclspv_id_t	s_ssa_entry_r(
 			} else {
 				head = id_phi;
 			}
+
+			p_phi->m_d.m_phi.m_head = head;
 			prv = id_phi;
 		}
 
+		s_ssa_phi_note(c_reg, c_lbl, head, 0, h_ctx);
 		return head;
 	}
 }
@@ -641,21 +660,7 @@ static aclspv_id_t	s_ssa_loop_head(
 		aclspv_id_t c_lbl,
 		h_aclspv_ctx_t h_ctx
 		) {
-	aclspv_wrd_t j;
-
-	for(j = 0; j < h_ctx->m_num_cursor; ++j) {
-		h_aclcur_t q = &s_get_buf(h_ctx)[j];
-
-		if(q->m_class != ACLCUR_PHI
-				|| !(q->m_flag0 & aclcur_flag0_phi(ACLCUR_FLAG0_PHI_AUTH))
-				|| q->m_lbl != c_lbl
-				|| q->m_d.m_phi.m_reg != c_reg)
-			continue;
-
-		return aclcur_phi_head(q->m_id, h_ctx);
-	}
-
-	return 0;
+	return s_ssa_phi_find(c_reg, c_lbl, 1, h_ctx);
 }
 
 /** create a value-flow phi chain for c_reg at c_lbl: one phi node per
@@ -707,9 +712,12 @@ static aclspv_id_t	s_ssa_chain_create(
 		} else {
 			head = id_phi;
 		}
+
+		p_phi->m_d.m_phi.m_head = head;
 		prv = id_phi;
 	}
 
+	s_ssa_phi_note(c_reg, c_lbl, head, c_auth, h_ctx);
 	return head;
 }
 
@@ -1359,6 +1367,7 @@ static aclspv_compile_t	s_ssa_fill_pass(h_aclspv_ctx_t h_ctx) {
 					p_phi->m_d.m_phi.m_val	= carry;
 					p_phi->m_d.m_phi.m_nxt	= 0;
 					p_phi->m_d.m_phi.m_reg	= reg;
+					p_phi->m_d.m_phi.m_head	= head;
 					p_phi->m_flag0 = aclcur_flag0(ACLCUR_FLAG0_VALUE)
 						| aclcur_flag0_phi(ACLCUR_FLAG0_PHI_SELF)
 						| aclcur_flag0_phi(ACLCUR_FLAG0_PHI_AUTH);

@@ -96,6 +96,14 @@ struct a_aclspv_ctx {
 		aclspv_wrd_t	m_num;
 	}			m_ssa_pred_cache;
 
+	/** (reg, lbl) -> value-flow phi chain head (see aclcur/load.c). one
+	 * record per chain, so the phi-reuse scan is O(#chains) not O(cursors).
+	 * reset with m_num_cursor. */
+	struct {
+		x_aclspv_vec	m_slot;
+		aclspv_wrd_t	m_num;
+	}			m_ssa_phi;
+
 	x_aclspv_vec		m_cur_lbl_dfs;
 	x_aclspv_vec		m_cur_lbl_dfs_visit;
 

@@ -57,6 +57,7 @@ aclspv_bool_t aclcur_cfg_load_phi(
 		p_phi->m_class		= ACLCUR_PHI;
 		p_phi->m_d.m_phi.m_lbl	= c_lbl;
 		p_phi->m_d.m_phi.m_nxt	= 0;
+		p_phi->m_d.m_phi.m_head	= id_phi;
 
 		p_load->m_d.m_load.m_phi	= id_phi;
 		p_load->m_d.m_load.m_num_phi	= 1;
@@ -92,6 +93,7 @@ aclspv_bool_t aclcur_cfg_load_phi(
 			p_phi_prv = aclcur_get_node(id_phi_prv, h_ctx);
 			p_load = aclcur_get_node(c_load, h_ctx);
 			(void)++p_load->m_d.m_load.m_num_phi;
+			p_phi->m_d.m_phi.m_head	= p_load->m_d.m_load.m_phi;
 			p_phi_prv->m_d.m_phi.m_nxt = new_phi;
 		}
 
@@ -101,31 +103,12 @@ aclspv_bool_t aclcur_cfg_load_phi(
 
 aclspv_id_t aclcur_phi_head(aclspv_id_t c_phi, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p = aclcur_get_node(c_phi, h_ctx);
-	aclspv_id_t r = c_phi;
-	aclspv_id_t c_lbl;
 
 	ae2f_ifezerr(p)		return 0;
 	if(p->m_class != ACLCUR_PHI)
 		return 0;
 
-	c_lbl = p->m_lbl;
-
-	/** walk up the m_nxt references until nothing references r anymore. */
-	for(;;) {
-		aclspv_id_t r_prv = r;
-		aclspv_wrd_t i;
-
-		for(i = 0; i < h_ctx->m_num_cursor; ++i) {
-			h_aclcur_t q = &s_get_buf(h_ctx)[i];
-			if(q->m_class == ACLCUR_PHI
-			&& q->m_lbl == c_lbl
-			&& q->m_d.m_phi.m_nxt == r)
-				r = q->m_id;
-		}
-
-		if(r == r_prv)
-			return r;
-	}
+	return p->m_d.m_phi.m_head;
 }
 
 aclspv_compile_t aclcur_phi_emit(aclspv_id_t c_head, h_aclspv_ctx_t h_ctx) {

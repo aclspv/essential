@@ -350,6 +350,8 @@ aclspv_id_t aclcur_cfg_root(aclspv_id_t c_retty, h_aclspv_ctx_t h_ctx) {
 	h_ctx->m_ssa_branch.m_idx.m_sz	= 0;
 	h_ctx->m_ssa_pred_cache.m_num		= 0;
 	h_ctx->m_ssa_pred_cache.m_slot.m_sz	= 0;
+	h_ctx->m_ssa_phi.m_num			= 0;
+	h_ctx->m_ssa_phi.m_slot.m_sz		= 0;
 
 	/** replicate the append of aclcur_cfg_node2, minus the label requirement. */
 	ae2f_ifnezerr(s_aclmem_cgrow2(
