@@ -495,8 +495,8 @@ static aclspv_compile_t s_imports(
  * and `clang_equalCursors` says they differ. the symbol cache is what already
  * unifies them, so it is what the graph is keyed on. */
 static aclspv_wrd_t s_callee_slot(
-		const struct s_pending*	items,
 		aclspv_wrd_t		c_num,
+		aclsym_fn_t* const*	rd_syms,
 		CXCursor		c_callee,
 		h_aclspv_ctx_t		h_ctx
 		) {
@@ -508,11 +508,14 @@ static aclspv_wrd_t s_callee_slot(
 	unless(p_sym)
 		return c_num;
 
+	/** each queued body's symbol was resolved once before the walk:
+	 * matching by pointer is the same test the per-call-site scan did,
+	 * without re-asking libclang for one cursor's USR/mangling per edge. */
 	for(j = 0; j < c_num; ++j) {
-		if(items[j].m_entry)
+		unless(rd_syms[j])
 			continue;
 
-		if(aclsym_fn_find(items[j].m_fn, h_ctx) == p_sym)
+		if(rd_syms[j] == p_sym)
 			return j;
 	}
 
@@ -520,7 +523,7 @@ static aclspv_wrd_t s_callee_slot(
 }
 
 struct s_edge_ctx {
-	const struct s_pending*		m_items;
+	aclsym_fn_t* const*	m_syms;
 	aclspv_wrd_t			m_num;
 	aclspv_wrd_t* ae2f_restrict	m_adj;	/** c_num * c_num cells, one byte each */
 	aclspv_wrd_t			m_from;
@@ -558,8 +561,8 @@ static enum CXChildVisitResult s_edge_visit(
 		}
 
 		c_to = s_callee_slot(
-				p->m_items
-				, p->m_num
+				p->m_num
+				, p->m_syms
 				, clang_getCursorReferenced(c_cur)
 				, p->m_ctx);
 
@@ -589,8 +592,8 @@ static enum CXChildVisitResult s_edge_visit(
 	}
 
 	c_to = s_callee_slot(
-			p->m_items
-			, p->m_num
+			p->m_num
+			, p->m_syms
 			, clang_getCursorReferenced(c_cur)
 			, p->m_ctx);
 
@@ -649,6 +652,7 @@ static aclspv_bool_t s_cycle(
 		aclspv_wrd_t		c_num,
 		aclspv_wrd_t* ae2f_restrict	rw_adj,
 		aclspv_wrd_t* ae2f_restrict	rw_state,
+		aclsym_fn_t* const*	rd_syms,
 		h_aclspv_ctx_t		h_ctx
 		) {
 	aclspv_wrd_t i;
@@ -663,7 +667,7 @@ static aclspv_bool_t s_cycle(
 		if(items[i].m_entry)
 			continue;
 
-		E.m_items	= items;
+		E.m_syms	= rd_syms;
 		E.m_num		= c_num;
 		E.m_adj		= rw_adj;
 		E.m_from	= i;
@@ -808,13 +812,17 @@ ae2f_inline_f static aclspv_compile_t s_run(
 	if(c_num && !(h_ctx->m_usrcfg.m_flag0
 				& ACLSPV_CTX_FLAG0_ALLOW_RECURSION)) {
 		x_aclspv_vec			scratch;
+		x_aclspv_vec			syms;
+		aclsym_fn_t** ae2f_restrict	p_syms;
 		aclspv_wrd_t* ae2f_restrict	p_adj;
 		aclspv_wrd_t* ae2f_restrict	p_state;
 		aclspv_bool_t			c_cyclic;
+		aclspv_wrd_t			k;
 
 		/** the graph is c_num * c_num cells plus one state per body: kept in
 		 * its own vector so the item buffer is never moved under `items`. */
 		aclmem_init(&scratch, h_ctx);
+		aclmem_init(&syms, h_ctx);
 
 		ae2f_ifnezerr(s_aclmem_cgrow2(
 					&scratch
@@ -822,17 +830,38 @@ ae2f_inline_f static aclspv_compile_t s_run(
 					, sizeof(aclspv_wrd_t)
 					, ACLSPV_COMPILE_ALLOC_FAILED)) {
 			aclmem_fini(&scratch);
+			aclmem_fini(&syms);
+			aclmem_fini(&buf);
+			return h_ctx->m_err;
+		}
+
+		ae2f_ifnezerr(s_aclmem_cgrow2(
+					&syms
+					, c_num
+					, sizeof(aclsym_fn_t*)
+					, ACLSPV_COMPILE_ALLOC_FAILED)) {
+			aclmem_fini(&syms);
+			aclmem_fini(&scratch);
 			aclmem_fini(&buf);
 			return h_ctx->m_err;
 		}
 
 		p_adj	= (aclspv_wrd_t*)scratch.m_p;
 		p_state	= p_adj + (c_num * c_num);
+		p_syms	= (aclsym_fn_t**)syms.m_p;
 
-		c_cyclic = s_cycle(items, c_num, p_adj, p_state, h_ctx);
+		/** resolve each queued body's symbol once; the edge walk compares
+		 * callee symbols against these instead of re-asking libclang for
+		 * every item on every call site. */
+		for(k = 0; k < c_num; ++k)
+			p_syms[k] = items[k].m_entry
+				? (aclsym_fn_t*)0
+				: aclsym_fn_find(items[k].m_fn, h_ctx);
 
+		c_cyclic = s_cycle(items, c_num, p_adj, p_state, p_syms, h_ctx);
 
 		aclmem_fini(&scratch);
+		aclmem_fini(&syms);
 
 		if(c_cyclic) {
 			const char MSG[] =

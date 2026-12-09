@@ -105,14 +105,19 @@ struct a_aclspv_ctx {
 	}			m_ssa_phi;
 
 	/** memoised (reg, lbl) -> entry value of the SSA resolver. a positive
-	 * result (a value id, not ACLCUR_SSA_NONE) is recorded once and reused,
-	 * so re-walking a block's predecessors is amortised. reset with
-	 * m_num_cursor. */
+	 * result is kept across queries; ACLCUR_SSA_NONE is kept only for the
+	 * current query (m_ssa_qgen), because a later store or branch can turn
+	 * it into a value. reset with m_num_cursor. */
 	struct {
 		x_aclspv_vec	m_slot;
 		aclspv_wrd_t	m_cap;
 		aclspv_wrd_t	m_num;
 	}			m_ssa_entry;
+
+	/** generation of the current SSA entry-resolution query. 0 marks a
+	 * positive (cross-query) memo; NONE memos carry the generation they
+	 * were taken in and are rejected once it moves on. */
+	aclspv_wrd_t		m_ssa_qgen;
 
 	x_aclspv_vec		m_cur_lbl_dfs;
 	x_aclspv_vec		m_cur_lbl_dfs_visit;

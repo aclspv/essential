@@ -121,12 +121,19 @@ static aclspv_id_t	s_ssa_phi_find(
 	return 0;
 }
 
-/** memoised positive entry result: (reg, lbl) -> value id. open addressing
- * over a power-of-two slot array (key (0,0) = empty). */
+/** memoised entry result: (reg, lbl) -> value id. open addressing over a
+ * power-of-two slot array (key (0,0) = empty).
+ *
+ * a positive result (a value id) is kept across queries. ACLCUR_SSA_NONE is
+ * memoised only for the lifetime of one resolution query: the graph is not
+ * mutated while the query runs, but a later store or branch can turn NONE
+ * into a value, so it is tagged with the query generation (m_ssa_qgen) and
+ * rejected once that generation moves on. */
 struct s_ssa_entry_slot {
 	aclspv_id_t	m_reg;
 	aclspv_id_t	m_lbl;
 	aclspv_id_t	m_val;
+	aclspv_wrd_t	m_gen;
 };
 
 #define	S_SSA_ENTRY_CAP0	16u
@@ -195,8 +202,15 @@ static aclspv_id_t	s_ssa_entry_find(
 	for(;;) {
 		if(!neo[idx].m_reg && !neo[idx].m_lbl)
 			return 0;
-		if(neo[idx].m_reg == c_reg && neo[idx].m_lbl == c_lbl)
+		if(neo[idx].m_reg == c_reg && neo[idx].m_lbl == c_lbl) {
+			/** a memoised NONE is query-scoped: outside its query it may
+			 * already be stale (a store or branch carved after it). */
+			if(neo[idx].m_val == ACLCUR_SSA_NONE
+					&& neo[idx].m_gen != h_ctx->m_ssa_qgen)
+				return 0;
+
 			return neo[idx].m_val;
+		}
 		idx = (idx + 1u) & (cap - 1u);
 		ae2f_ifnezerr_strict(++probe >= cap)
 			return 0;
@@ -215,7 +229,6 @@ static void	s_ssa_entry_note(
 	aclspv_wrd_t probe = 0;
 
 	ae2f_ifezerr(c_val)	return;
-	ae2f_ifneznrm(c_val == ACLCUR_SSA_NONE)	return;
 
 	cap = h_ctx->m_ssa_entry.m_cap;
 	ae2f_ifezerr(cap) {
@@ -231,6 +244,9 @@ static void	s_ssa_entry_note(
 			break;
 		if(neo[idx].m_reg == c_reg && neo[idx].m_lbl == c_lbl) {
 			neo[idx].m_val = c_val;
+			neo[idx].m_gen = (c_val == ACLCUR_SSA_NONE)
+				? h_ctx->m_ssa_qgen
+				: 0;
 			return;
 		}
 		idx = (idx + 1u) & (cap - 1u);
@@ -241,6 +257,9 @@ static void	s_ssa_entry_note(
 	neo[idx].m_reg	= c_reg;
 	neo[idx].m_lbl	= c_lbl;
 	neo[idx].m_val	= c_val;
+	neo[idx].m_gen	= (c_val == ACLCUR_SSA_NONE)
+		? h_ctx->m_ssa_qgen
+		: 0;
 	(void)++h_ctx->m_ssa_entry.m_num;
 
 	if((h_ctx->m_ssa_entry.m_num * 2u) >= cap)
@@ -673,8 +692,10 @@ static aclspv_id_t	s_ssa_entry_r(
 		return ACLCUR_SSA_NONE;
 
 	np = s_ssa_preds(c_lbl, pds, ACLCUR_SSA_MAX_PRED, h_ctx);
-	if(!np)
+	if(!np) {
+		s_ssa_entry_note(c_reg, c_lbl, ACLCUR_SSA_NONE, h_ctx);
 		return ACLCUR_SSA_NONE;
+	}
 
 	for(i = np; i --> 0; ) {
 		aclspv_id_t e;
@@ -713,8 +734,10 @@ static aclspv_id_t	s_ssa_entry_r(
 		++nv;
 	}
 
-	if(!nv)
+	if(!nv) {
+		s_ssa_entry_note(c_reg, c_lbl, ACLCUR_SSA_NONE, h_ctx);
 		return ACLCUR_SSA_NONE;
+	}
 
 	/** a single value converges without a phi. */
 	v0 = vals[0];
@@ -796,6 +819,14 @@ static aclspv_id_t	s_ssa_entry_i(
 		) {
 	aclspv_id_t vis[ACLCUR_SSA_MAX_PRED];
 	aclspv_wrd_t nvis = 0;
+
+	/** each root query is a new generation: NONE results memoised by an
+	 * earlier query are no longer trusted, because carving between the two
+	 * queries may have added the store or branch that turns NONE into a
+	 * value. positive results are generation-independent. */
+	(void)++h_ctx->m_ssa_qgen;
+	ae2f_ifezerr(h_ctx->m_ssa_qgen)
+		h_ctx->m_ssa_qgen = 1;
 
 	return s_ssa_entry_r(c_reg, c_lbl, c_root, h_ctx, c_depth, vis, &nvis);
 }
