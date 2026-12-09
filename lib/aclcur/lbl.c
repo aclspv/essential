@@ -20,6 +20,7 @@
 #include <aclctx/err.h>
 #include "./util.h"
 #include "./reg.h"
+#include "./idmap.h"
 
 #include <aclmem.h>
 
@@ -341,6 +342,10 @@ aclspv_id_t aclcur_cfg_root(aclspv_id_t c_retty, h_aclspv_ctx_t h_ctx) {
 	ae2f_ifnezerr_strict(h_ctx->m_num_cursor)
 		return 0;
 
+	/** a new function scope starts: stale id -> index entries belong to the
+	 * previous function and must not shadow this one. */
+	aclcur_idmap_clear(h_ctx);
+
 	/** replicate the append of aclcur_cfg_node2, minus the label requirement. */
 	ae2f_ifnezerr(s_aclmem_cgrow2(
 				&h_ctx->m_cursors
@@ -360,6 +365,11 @@ aclspv_id_t aclcur_cfg_root(aclspv_id_t c_retty, h_aclspv_ctx_t h_ctx) {
 	p->m_class		= ACLCUR_LBL;
 	p->m_flag0		= aclcur_flag0_lbl(ACLCUR_FLAG0_LBL_ROOT);
 	p->m_id			= h_ctx->m_id++;
+
+	if(aclcur_idmap_put(h_ctx, p->m_id, ACLCUR_IDX_ROOT)) {
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED);
+		return 0;
+	}
 	p->m_d.m_lbl.m_nop	= 1;
 	p->m_d.m_lbl.m_root	= p->m_id;
 	p->m_lbl		= p->m_id;

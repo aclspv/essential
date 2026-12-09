@@ -70,6 +70,16 @@ struct a_aclspv_ctx {
 	 * */
 	x_aclspv_vec		m_cursors;
 
+	/** id -> cursor-buffer index for O(1) node lookup (aclcur_get_node /
+	 * aclcur_idx_of). open addressing over a power-of-two slot array; key 0
+	 * is the empty sentinel (id 0 is never a valid lookup key). reset with
+	 * m_num_cursor. */
+	struct {
+		x_aclspv_vec	m_slot;
+		aclspv_wrd_t	m_cap;
+		aclspv_wrd_t	m_num;
+	}			m_cur_idmap;
+
 	x_aclspv_vec		m_cur_lbl_dfs;
 	x_aclspv_vec		m_cur_lbl_dfs_visit;
 

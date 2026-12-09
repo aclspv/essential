@@ -19,6 +19,7 @@
 #include "./common.h"
 #include "./util.h"
 #include "./lbl.h"
+#include "./idmap.h"
 
 #include <aclctx/id.h>
 #include <aclmem.h>
@@ -84,16 +85,22 @@ aclspv_id_t	aclcur_cfg_node2(aclspv_id_reserved_t c_newid, h_aclspv_ctx_t h_ctx,
 			p->m_lbl = p_lbl_cur->m_id;
 		}
 
-		return p->m_id = c_newid ? c_newid : aclctx_newid(h_ctx);
+		{
+			const aclspv_id_t id = c_newid ? c_newid : aclctx_newid(h_ctx);
+
+			p->m_id = id;
+			if(aclcur_idmap_put(h_ctx, id, h_ctx->m_num_cursor - 1))
+				return 0;
+
+			return id;
+		}
 	}
 
 	ae2f_unreachable();
 }
 
 ae2f_ccpure aclcur_t*	aclcur_get_node(aclcur_id_t c, const x_aclspv_ctx* ae2f_restrict h_ctx) {
-	aclspv_wrd_t i = h_ctx->m_num_cursor;
-
-	unless(c) return 0;
+	aclspv_wrd_t idx;
 
 	ae2f_ifezerr(h_ctx)
 		return 0;
@@ -101,26 +108,39 @@ ae2f_ccpure aclcur_t*	aclcur_get_node(aclcur_id_t c, const x_aclspv_ctx* ae2f_re
 	ae2f_ifezerr(s_get_buf(h_ctx))
 		return 0;
 
-	while(i --> 0) {
-		aclcur_t* const ae2f_restrict p = &s_get_buf(h_ctx)[i];
-		if(p->m_id == c)
-			return p;
-	}
+	idx = aclcur_idmap_get(h_ctx, c);
+
+	if(idx < h_ctx->m_num_cursor)
+		return &s_get_buf(h_ctx)[idx];
 
 	return 0;
 }
 
 aclcur_t* aclcur_get_node_prv(aclcur_id_t c, const x_aclspv_ctx* ae2f_restrict h_ctx) {
-	const h_aclcur_t p = aclcur_get_node(c, h_ctx);
-	const aclspv_wrd_t pad = (aclspv_wrd_t)(p - s_get_buf(h_ctx));
-	const aclspv_wrd_t prvidx = ae2f_expected(p) ? pad - 1 - p->m_num_skip_prv : 0xFFFFFFFF;
+	h_aclcur_t p;
+	aclspv_wrd_t pad;
+	aclspv_wrd_t prvidx;
+
+	ae2f_ifezerr(h_ctx)
+		return 0;
+
+	p = aclcur_get_node(c, h_ctx);
+	pad = (aclspv_wrd_t)(p - s_get_buf(h_ctx));
+	prvidx = ae2f_expected(p) ? pad - 1 - p->m_num_skip_prv : 0xFFFFFFFF;
 	return ae2f_expected_strict(prvidx < h_ctx->m_num_cursor) ? &s_get_buf(h_ctx)[prvidx] : 0;
 }
 
 aclcur_t* aclcur_get_node_nxt(aclcur_id_t c, const x_aclspv_ctx* ae2f_restrict h_ctx) {
-	const h_aclcur_t p = aclcur_get_node(c, h_ctx);
-	const aclspv_wrd_t pad = (aclspv_wrd_t)(p - s_get_buf(h_ctx));
-	const aclspv_wrd_t nxtidx = ae2f_expected(p) ? pad + 1 + p->m_num_skip : 0xFFFFFFFF;
+	h_aclcur_t p;
+	aclspv_wrd_t pad;
+	aclspv_wrd_t nxtidx;
+
+	ae2f_ifezerr(h_ctx)
+		return 0;
+
+	p = aclcur_get_node(c, h_ctx);
+	pad = (aclspv_wrd_t)(p - s_get_buf(h_ctx));
+	nxtidx = ae2f_expected(p) ? pad + 1 + p->m_num_skip : 0xFFFFFFFF;
 	return ae2f_expected_strict(nxtidx < h_ctx->m_num_cursor) ? &s_get_buf(h_ctx)[nxtidx] : 0;
 }
 
@@ -139,17 +159,12 @@ ae2f_ccpure aclcur_idx_t aclcur_idx_of(
 		aclcur_id_t			c_id,
 		const x_aclspv_ctx* ae2f_restrict h_ctx
 		) {
-	aclspv_wrd_t i;
+	aclspv_wrd_t idx;
 
-	ae2f_ifezerr(c_id)	return ACLCUR_IDX_INVAL;
 	ae2f_ifezerr(h_ctx)	return ACLCUR_IDX_INVAL;
 
-	for(i = 0; i < h_ctx->m_num_cursor; ++i) {
-		if(s_get_buf_c(h_ctx)[i].m_id == c_id)
-			return (aclcur_idx_t)i;
-	}
-
-	return ACLCUR_IDX_INVAL;
+	idx = aclcur_idmap_get(h_ctx, c_id);
+	return idx < h_ctx->m_num_cursor ? (aclcur_idx_t)idx : ACLCUR_IDX_INVAL;
 }
 
 ae2f_ccpure aclcur_id_t aclcur_id_of_idx(
