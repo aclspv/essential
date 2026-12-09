@@ -306,7 +306,7 @@ aclspv_id_t aclcur_cfg_lbl(aclcur_lblid_t c, h_aclspv_ctx_t h_ctx) {
 	 * invariant load.c relies on: TRACKED clear ==> m_val == 0. */
 	{
 		aclspv_wrd_t i;
-		for(i = 0; i < h_ctx->m_num_cursor; ++i) {
+		for(i = h_ctx->m_num_cursor; i --> 0; ) {
 			h_aclcur_t p2 = &s_get_buf(h_ctx)[i];
 			if(p2->m_class == ACLCUR_REG)
 				aclcur_reg_untrack(p2->m_id, h_ctx);

@@ -277,7 +277,7 @@ static aclsym_fn_t* s_find_static(CXCursor c_fn, h_aclspv_ctx_t h_ctx) {
 
 	/** no USR at all: the cursor hash is still a useful shortcut for the
 	 * common declaration-to-definition lookup. */
-	for(i = 0; i < h_ctx->m_fnlist.m_num_fn_static; ++i) {
+	for(i = h_ctx->m_fnlist.m_num_fn_static; i --> 0; ) {
 		aclsym_fn_t* ae2f_restrict p
 			= &((aclsym_fn_t*)h_ctx->m_fnlist.m_fn_static.m_p)[i];
 
@@ -379,7 +379,7 @@ aclsym_fn_t* aclsym_fn_find(CXCursor c_fn, h_aclspv_ctx_t h_ctx) {
 	c_mark	= (aclspv_wrd_t)clang_hashCursor(c_fn);
 
 	/** exact mark first: the common same-declaration case. */
-	for(i = 0; i < h_ctx->m_fnlist.m_num_fn; ++i) {
+	for(i = h_ctx->m_fnlist.m_num_fn; i --> 0; ) {
 		aclsym_fn_t* ae2f_restrict p
 			= &((aclsym_fn_t*)h_ctx->m_fnlist.m_fn.m_p)[i];
 
@@ -631,7 +631,7 @@ static aclspv_compile_t s_add_entry(CXCursor c_fn, h_aclspv_ctx_t h_ctx) {
 	 * the name is a different entity (the program would not link, and clang
 	 * has already said so), and the name cache is full of symbols from
 	 * translation units that are gone. */
-	for(i = 0; i < h_ctx->m_fnlist.m_num_fn; ++i) {
+	for(i = h_ctx->m_fnlist.m_num_fn; i --> 0; ) {
 		aclsym_fn_t* ae2f_restrict p
 			= &((aclsym_fn_t*)h_ctx->m_fnlist.m_fn.m_p)[i];
 
@@ -641,7 +641,7 @@ static aclspv_compile_t s_add_entry(CXCursor c_fn, h_aclspv_ctx_t h_ctx) {
 		}
 	}
 
-	for(i = 0; i < h_ctx->m_fnlist.m_num_fn_static; ++i) {
+	for(i = h_ctx->m_fnlist.m_num_fn_static; i --> 0; ) {
 		aclsym_fn_t* ae2f_restrict p
 			= &((aclsym_fn_t*)h_ctx->m_fnlist.m_fn_static.m_p)[i];
 

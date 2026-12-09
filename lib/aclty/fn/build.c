@@ -93,7 +93,7 @@ static ae2f_ccpure aclspv_bool_t s_fn_emitted_same(
 			!= aclty_type_id(b->m_info.m_fn.m_ret_id, h_ctx))
 		return 0;
 
-	for(i = 0; i < a->m_info.m_fn.m_num_arg; ++i) {
+	for(i = a->m_info.m_fn.m_num_arg; i --> 0; ) {
 		aclty_t* ae2f_restrict aa = aclty_get_fn_arg((aclty_t*)a, i, h_ctx);
 		aclty_t* ae2f_restrict bb = aclty_get_fn_arg((aclty_t*)b, i, h_ctx);
 

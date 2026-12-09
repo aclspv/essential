@@ -478,7 +478,7 @@ aclspv_id_t aclcur_cfg_shuffle(
 	os[1] = c_v2;
 
 	/** components are literal indices into v1 ++ v2, emitted verbatim. */
-	for(i = 0; i < c_num; ++i)
+	for(i = c_num; i --> 0; )
 		os[2 + i] = c_comps[i];
 
 	return s_cfg_opx_build(

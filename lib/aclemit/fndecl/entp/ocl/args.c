@@ -127,7 +127,7 @@ aclspv_id_t aclemit_fndecl_entp_builtin_find_ocl(
 		) {
 	aclspv_wrd_t i;
 
-	for(i = 0; i < h_ctx->m_ocl_builtin.m_num; ++i) {
+	for(i = h_ctx->m_ocl_builtin.m_num; i --> 0; ) {
 		if(h_ctx->m_ocl_builtin.m_ent[i].m_builtin == c_builtin)
 			return h_ctx->m_ocl_builtin.m_ent[i].m_var;
 	}

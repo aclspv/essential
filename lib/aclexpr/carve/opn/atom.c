@@ -636,7 +636,7 @@ static aclspv_bool_t s_carve_atom(
 				return ACLEXPR_CARVE_NO;
 			}
 
-			for(k = 1; k < N_CONST; ++k) {
+			for(k = N_CONST; k --> 1; ) {
 				if(rdwr_lst_extra[NUM_VAL + k]
 						.m_literal.m_wrd
 						& S_ATOM_ORDER_MASK) {
@@ -656,7 +656,7 @@ static aclspv_bool_t s_carve_atom(
 				return ACLEXPR_CARVE_NO;
 			}
 
-			for(k = 1; k < N_CONST; ++k) {
+			for(k = N_CONST; k --> 1; ) {
 				if(!s_atom_order_ok(
 						rdwr_lst_extra[NUM_VAL + k]
 							.m_literal.m_wrd)) {

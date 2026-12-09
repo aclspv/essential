@@ -448,7 +448,7 @@ aclspv_compile_t	aclcur_regvar_emit_loadof(
 		wr[1]	= aclty_type_id(p_reg->m_ty, h_ctx);
 		wr[2]	= c_id;
 
-		for(i = 0; i < nkeep; ++i) {
+		for(i = nkeep; i --> 0; ) {
 			wr[3 + 2 * i]		= keeps[2 * i];
 			wr[3 + 2 * i + 1]	= keeps[2 * i + 1];
 		}

@@ -54,7 +54,7 @@ static aclspv_bool_t s_cond_select(
 		if(V.m_num > __ACLSPV_MAX_OPRND)
 			return ACLEXPR_CARVE_NO;
 
-		for(i = 0; i < V.m_num; ++i)
+		for(i = V.m_num; i --> 0; )
 			CONDS[i] = COND;
 
 		ae2f_ifezerr(COND = aclcur_cfg_opx(

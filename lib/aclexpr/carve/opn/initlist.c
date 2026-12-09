@@ -327,7 +327,7 @@ aclspv_bool_t aclexpr_carve_opn_initlist(
 		aclutil_get_wrd_of_vec(&CTX(rdwr_data)->m_section.m_types)[ANCHOUR + 2]
 			= *rdwr_prv_idval;
 
-		for(i = 0; i < N; ++i) {
+		for(i = N; i --> 0; ) {
 			aclutil_get_wrd_of_vec(&CTX(rdwr_data)->m_section.m_types)[ANCHOUR + 3 + i]
 				= OP[i];
 		}
