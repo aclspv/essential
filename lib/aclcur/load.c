@@ -121,6 +121,57 @@ static aclspv_id_t	s_ssa_phi_find(
 	return 0;
 }
 
+/** memoised positive entry result: (reg, lbl) -> value id. */
+struct s_ssa_entry_rec {
+	aclspv_id_t	m_reg;
+	aclspv_id_t	m_lbl;
+	aclspv_id_t	m_val;
+};
+
+static aclspv_id_t	s_ssa_entry_find(
+		aclspv_id_t c_reg,
+		aclspv_id_t c_lbl,
+		h_aclspv_ctx_t h_ctx
+		) {
+	const struct s_ssa_entry_rec* ae2f_restrict rec =
+		(const struct s_ssa_entry_rec* ae2f_restrict)h_ctx->m_ssa_entry.m_slot.m_p;
+	aclspv_wrd_t i;
+
+	for(i = 0; i < h_ctx->m_ssa_entry.m_num; ++i) {
+		if(rec[i].m_reg == c_reg && rec[i].m_lbl == c_lbl)
+			return rec[i].m_val;
+	}
+
+	return 0;
+}
+
+static void	s_ssa_entry_note(
+		aclspv_id_t c_reg,
+		aclspv_id_t c_lbl,
+		aclspv_id_t c_val,
+		h_aclspv_ctx_t h_ctx
+		) {
+	struct s_ssa_entry_rec* ae2f_restrict rec;
+
+	ae2f_ifezerr(c_val)	return;
+	ae2f_ifneznrm(c_val == ACLCUR_SSA_NONE)	return;
+
+	ae2f_ifnezerr(s_aclmem_cgrow2(
+				&h_ctx->m_ssa_entry.m_slot
+				, h_ctx->m_ssa_entry.m_num + 1
+				, sizeof(struct s_ssa_entry_rec)
+				, ACLSPV_COMPILE_ALLOC_FAILED
+				))
+		return;
+
+	rec = &((struct s_ssa_entry_rec* ae2f_restrict)
+			h_ctx->m_ssa_entry.m_slot.m_p)[h_ctx->m_ssa_entry.m_num];
+	rec->m_reg	= c_reg;
+	rec->m_lbl	= c_lbl;
+	rec->m_val	= c_val;
+	(void)++h_ctx->m_ssa_entry.m_num;
+}
+
 /** has c_reg ever been the target of a store anywhere in this function?
  *
  * whole-buffer scan, the same shape as aclcur_get_node_store's per-block one.
@@ -419,6 +470,15 @@ static aclspv_id_t	s_ssa_entry_r(
 	aclspv_wrd_t nv = 0;
 	aclspv_wrd_t i;
 
+	/** a positive result already resolved for this (reg, block): reuse it
+	 * instead of re-walking the predecessor chain. */
+	{
+		const aclspv_id_t e = s_ssa_entry_find(c_reg, c_lbl, h_ctx);
+
+		if(e)
+			return e;
+	}
+
 	for(i = *rw_nvis; i --> 0; )
 		if(r_vis[i] == c_lbl)
 			return ACLCUR_SSA_NONE;
@@ -456,8 +516,10 @@ static aclspv_id_t	s_ssa_entry_r(
 			aclspv_id_t head = s_ssa_loop_head(c_reg, c_lbl, h_ctx);
 
 			/** a chain already serves the register. */
-			if(head)
+			if(head) {
+				s_ssa_entry_note(c_reg, c_lbl, head, h_ctx);
 				return head;
+			}
 
 			/** a register first read in the loop BODY (never at the
 			 * header) has no chain yet: create it here, at the header.
@@ -512,8 +574,10 @@ static aclspv_id_t	s_ssa_entry_r(
 								, 1
 								, 1
 								);
-						if(head)
+						if(head) {
+							s_ssa_entry_note(c_reg, c_lbl, head, h_ctx);
 							return head;
+						}
 					}
 				}
 			}
@@ -574,8 +638,10 @@ static aclspv_id_t	s_ssa_entry_r(
 	for(i = 1; i < nv; ++i)
 		if(vals[i] != v0)
 			break;
-	if(i == nv)
+	if(i == nv) {
+		s_ssa_entry_note(c_reg, c_lbl, v0, h_ctx);
 		return v0;
+	}
 
 	/** divergent incoming values: converge at this block with a phi. */
 
@@ -585,8 +651,10 @@ static aclspv_id_t	s_ssa_entry_r(
 	{
 		const aclspv_id_t head = s_ssa_phi_find(c_reg, c_lbl, 0, h_ctx);
 
-		if(head)
+		if(head) {
+			s_ssa_entry_note(c_reg, c_lbl, head, h_ctx);
 			return head;
+		}
 	}
 
 	/** create the chain: one phi node per (value, label) operand. */
@@ -630,6 +698,7 @@ static aclspv_id_t	s_ssa_entry_r(
 		}
 
 		s_ssa_phi_note(c_reg, c_lbl, head, 0, h_ctx);
+		s_ssa_entry_note(c_reg, c_lbl, head, h_ctx);
 		return head;
 	}
 }

@@ -104,6 +104,15 @@ struct a_aclspv_ctx {
 		aclspv_wrd_t	m_num;
 	}			m_ssa_phi;
 
+	/** memoised (reg, lbl) -> entry value of the SSA resolver. a positive
+	 * result (a value id, not ACLCUR_SSA_NONE) is recorded once and reused,
+	 * so re-walking a block's predecessors is amortised. reset with
+	 * m_num_cursor. */
+	struct {
+		x_aclspv_vec	m_slot;
+		aclspv_wrd_t	m_num;
+	}			m_ssa_entry;
+
 	x_aclspv_vec		m_cur_lbl_dfs;
 	x_aclspv_vec		m_cur_lbl_dfs_visit;
 
