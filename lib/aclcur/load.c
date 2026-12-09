@@ -52,6 +52,13 @@
 /** instant-predecessor capacity of one block. */
 #define	ACLCUR_SSA_MAX_PRED	64
 
+/** capacity of the per-query visited chain. this is NOT the predecessor
+ * count: a straight run of selections makes every merge the single
+ * predecessor of the next, so the active chain can be far longer than any
+ * one block's predecessor list. the predecessor arrays stay at
+ * ACLCUR_SSA_MAX_PRED; only the visited labels need this room. */
+#define	ACLCUR_SSA_MAX_VIS	4096
+
 /** per-label predecessor cache entry. the label node keeps the slot index in
  * m_d.m_lbl.m_pred_slot; the slot is filled lazily and incrementally: it
  * scans only the branch nodes appended since its watermark. */
@@ -547,6 +554,98 @@ aclspv_bool_t aclcur_ssa_lbl_live(aclcur_lblid_t c_lbl, h_aclspv_ctx_t h_ctx) {
 	return s_ssa_lbl_live(c_lbl, h_ctx, vis, 0, 0);
 }
 
+/** last store that defines the whole of c_reg inside c_lbl, or 0.
+ *
+ * the entry walk normally reaches this block through a predecessor, and the
+ * caller has already looked for the block's own last store before recursing.
+ * the exception is the block a query starts at: when its cached value was
+ * dropped at a label boundary and the block has no predecessors (the function
+ * root), the walk would otherwise give up even though the defining store is
+ * in the block's own, already-carved region. the cursor buffer is
+ * append-only and a query runs while carving, so no store can follow the
+ * read in that region.
+ *
+ * the search walks the region backwards and stops at the FIRST store that
+ * writes this register's variable. only a store of the whole object (the
+ * store register has the register's own type, which also covers a whole-value
+ * store through an ALIAS2 view) can define it. a later component/member store
+ * is narrower: the parent is then a composition, not that earlier store, so
+ * the answer is 0 and the ordinary memory path keeps its authority. */
+static aclspv_id_t s_ssa_block_store(
+		aclspv_id_t c_reg,
+		aclspv_id_t c_lbl,
+		h_aclspv_ctx_t h_ctx
+		) {
+	h_aclcur_t p_lbl;
+	h_aclcur_t p_reg;
+	aclspv_id_t c_var;
+	aclspv_wrd_t i;
+
+	c_reg = aclcur_reg_resolve(c_reg, h_ctx);
+	ae2f_ifezerr(c_reg)
+		return 0;
+
+	p_lbl = aclcur_get_node(c_lbl, h_ctx);
+	p_reg = aclcur_get_node(c_reg, h_ctx);
+
+	unless(p_lbl && p_reg && p_lbl->m_class == ACLCUR_LBL)
+		return 0;
+
+	/** only a Function-storage variable whose value lives entirely in SSA
+	 * can be served from its own store. an address-taken register, a ghost
+	 * (a dereference), a view or an interface variable has memory as its
+	 * authority: its last syntactic store may already have been overwritten
+	 * through an alias the SSA walk cannot name. */
+	if(!(p_reg->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_VAR))
+			|| !(p_reg->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_SCOPED))
+			|| aclcur_reg_needs_memory(c_reg, h_ctx))
+		return 0;
+
+	c_var = aclcur_reg_var(c_reg, h_ctx);
+
+	for(i = p_lbl->m_d.m_lbl.m_nop; i --> 0; ) {
+		h_aclcur_t p_st;
+		h_aclcur_t p_st_reg;
+		aclspv_bool_t c_same;
+
+		/** re-fetch: resolving the store register may have grown the id
+		 * map, and every node handle above predates this iteration. */
+		p_lbl = aclcur_get_node(c_lbl, h_ctx);
+		p_reg = aclcur_get_node(c_reg, h_ctx);
+		ae2f_ifezerr(p_lbl && p_reg)
+			return 0;
+
+		p_st = &p_lbl[i];
+		if(p_st->m_class != ACLCUR_STORE)
+			continue;
+
+		p_st_reg = aclcur_get_node(p_st->m_d.m_store.m_reg, h_ctx);
+		unless(p_st_reg)
+			continue;
+
+		/** the first store to this variable is the one that matters: an
+		 * exact register match, or the same variable. */
+		c_same = (aclspv_bool_t)(
+				p_st->m_d.m_store.m_reg == c_reg
+				|| (c_var
+					&& aclcur_reg_var(
+						p_st->m_d.m_store.m_reg,
+						h_ctx) == c_var));
+
+		if(!c_same)
+			continue;
+
+		/** a narrower store (member/component) leaves the parent a
+		 * composition; a whole-value store is a definition. */
+		if(p_st_reg->m_ty != p_reg->m_ty)
+			return 0;
+
+		return p_st->m_val;
+	}
+
+	return 0;
+}
+
 /** value of c_reg on entry to c_lbl: a single SSA result id, or
  * ACLCUR_SSA_NONE when only a memory load can serve it.
  *
@@ -585,7 +684,7 @@ static aclspv_id_t	s_ssa_entry_r(
 		if(r_vis[i] == c_lbl)
 			return ACLCUR_SSA_NONE;
 
-	if(*rw_nvis >= ACLCUR_SSA_MAX_PRED)
+	if(*rw_nvis >= ACLCUR_SSA_MAX_VIS)
 		return ACLCUR_SSA_NONE;
 
 	r_vis[(*rw_nvis)++] = c_lbl;
@@ -693,6 +792,17 @@ static aclspv_id_t	s_ssa_entry_r(
 
 	np = s_ssa_preds(c_lbl, pds, ACLCUR_SSA_MAX_PRED, h_ctx);
 	if(!np) {
+		/** no predecessor can carry the entry value, but the block itself
+		 * may already define it (the defining store lives in this same,
+		 * already-carved region). giving up here used to force a memory
+		 * seed for a value that never existed in memory. */
+		v0 = s_ssa_block_store(c_reg, c_lbl, h_ctx);
+
+		if(v0) {
+			s_ssa_entry_note(c_reg, c_lbl, v0, h_ctx);
+			return v0;
+		}
+
 		s_ssa_entry_note(c_reg, c_lbl, ACLCUR_SSA_NONE, h_ctx);
 		return ACLCUR_SSA_NONE;
 	}
@@ -817,7 +927,7 @@ static aclspv_id_t	s_ssa_entry_i(
 		h_aclspv_ctx_t h_ctx,
 		aclspv_wrd_t c_depth
 		) {
-	aclspv_id_t vis[ACLCUR_SSA_MAX_PRED];
+	aclspv_id_t vis[ACLCUR_SSA_MAX_VIS];
 	aclspv_wrd_t nvis = 0;
 
 	/** each root query is a new generation: NONE results memoised by an

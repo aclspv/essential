@@ -67,7 +67,33 @@ aclspv_bool_t aclexpr_carve1_not(
 	BOOL_TY = aclty_simd_chxg_sclr(TY, ACLSPV_ID_BOOL, CTX);
 	ae2f_ifezerr(BOOL_TY) return ACLEXPR_CARVE_NO;
 
-	EQOP = aclty_is_sclr_flt(SCLR) ? SpvOpFOrdEqual : SpvOpIEqual;
+	/** a scalar bool negates directly (`OpLogicalNot`); comparing it against
+	 * `OpConstantNull` is legal but a null is not spelled `OpConstantFalse`,
+	 * and some consumers fold a null into an uninitialised read. */
+	if(SCLR == ACLSPV_ID_BOOL && V.m_num <= 1) {
+		ae2f_ifezerr(ID = aclcur_cfg_op1(
+					0
+					, SpvOpLogicalNot
+					, BOOL_TY
+					, X
+					, CTX))
+			return ACLEXPR_CARVE_NO;
+
+		*rdwr_prv_idval = ID;
+		rdwr_prv_extra->m_type_original = BOOL_TY;
+		rdwr_prv_extra->m_mask_literal = 0;
+		rdwr_prv_extra->m_literal.m_api_uintmax = 0;
+		*r_ltrl = rdwr_prv_extra->m_literal;
+
+		return ACLEXPR_CARVE_OK;
+	}
+
+	/** otherwise `x == 0` is `!x`: a bool VECTOR compares element-wise via
+	 * the select below, and an int/float compares against its own zero. */
+	if(SCLR == ACLSPV_ID_BOOL)
+		EQOP = SpvOpLogicalEqual;
+	else
+		EQOP = aclty_is_sclr_flt(SCLR) ? SpvOpFOrdEqual : SpvOpIEqual;
 
 	/** zero of the operand's own type: `x == 0` is exactly `!x`. */
 	ae2f_ifezerr(ZERO = aclval_cfg_nil(OPND_TY, CTX))

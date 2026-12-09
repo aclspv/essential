@@ -146,6 +146,8 @@ ae2f_inline_f static ae2f_ccpure aclspv_opcode_t s_cmp_to_spv(
 				return SpvOpIEqual;
 			else if(aclty_is_sclr_flt(ID))
 				return SpvOpFOrdEqual;
+			else if(ID == ACLSPV_ID_BOOL)
+				return SpvOpLogicalEqual;
 			else return 0;
 
 		case ACLEXPR_OP2_NE:
@@ -153,6 +155,8 @@ ae2f_inline_f static ae2f_ccpure aclspv_opcode_t s_cmp_to_spv(
 				return SpvOpINotEqual;
 			else if(aclty_is_sclr_flt(ID))
 				return SpvOpFOrdNotEqual;
+			else if(ID == ACLSPV_ID_BOOL)
+				return SpvOpLogicalNotEqual;
 			else return 0;
 	}
 }

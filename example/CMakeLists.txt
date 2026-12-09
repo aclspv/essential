@@ -21,3 +21,11 @@ add_subdirectory(./plain)
 if(aclspv_example_vk AND aclspv_example_sdl)
 	add_subdirectory(./vk-sdl)
 endif()
+
+if(aclspv_example_vk AND aclspv_example_glfw)
+	add_subdirectory(./vk-glfw)
+endif()
+
+if(aclspv_example_vk)
+	add_subdirectory(./vk)
+endif()
