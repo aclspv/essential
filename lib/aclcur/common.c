@@ -24,16 +24,19 @@
 #include <aclmem.h>
 
 aclspv_id_t	aclcur_cfg_node2(aclspv_id_reserved_t c_newid, h_aclspv_ctx_t h_ctx, aclspv_bool_t c) {
-	aclspv_wrd_t i;
-
 	ae2f_ifezerr(h_ctx)
 		return 0;
 
 	ae2f_ifezerr(s_get_buf(h_ctx))
 		return 0;
 
-	for(i = 0; i < h_ctx->m_num_cursor; ++i) {
-		aclcur_t* const ae2f_restrict p = &s_get_buf(h_ctx)[i];
+	/** a RESERVED node, when one exists, is always the freshly appended
+	 * tail: an append only happens when no reserved node is present, and a
+	 * further append would claim that tail instead of adding another. so
+	 * the whole-buffer search is a single O(1) probe of the last slot. */
+	if(h_ctx->m_num_cursor) {
+		const h_aclcur_t p = &s_get_buf(h_ctx)[h_ctx->m_num_cursor - 1];
+
 		if(p->m_class == ACLCUR_RESERVED)
 			return p->m_id;
 	}
