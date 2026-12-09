@@ -192,7 +192,7 @@ static aclspv_bool_t	s_phi_pred_add(
 		) {
 	aclspv_wrd_t i;
 
-	for(i = 0; i < *rdwr_n; ++i)
+	for(i = *rdwr_n; i --> 0; )
 		if(buf[i] == c_pred)
 			return 1;
 
@@ -318,7 +318,7 @@ static aclspv_bool_t	s_phi_emit_ready(
 		if(!q_phi)
 			return 0;
 
-		for(j = 0; j < npd; ++j) {
+		for(j = npd; j --> 0; ) {
 			if(q_phi->m_d.m_phi.m_lbl == pds[j]) {
 				h_aclcur_t p_store = aclcur_get_node(q_phi->m_val, h_ctx);
 

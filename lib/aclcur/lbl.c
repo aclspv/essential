@@ -273,6 +273,7 @@ aclspv_id_t aclcur_cfg_lbl(aclcur_lblid_t c, h_aclspv_ctx_t h_ctx) {
 
 	p->m_class		= ACLCUR_LBL;
 	p->m_d.m_lbl.m_nop	= 1;
+	p->m_d.m_lbl.m_pred_slot	= ACLCUR_IDX_INVAL;
 
 	/** a new block starts here: an earlier inlined slice's "no
 	 * fall-through" does not describe it. */
@@ -347,6 +348,8 @@ aclspv_id_t aclcur_cfg_root(aclspv_id_t c_retty, h_aclspv_ctx_t h_ctx) {
 	aclcur_idmap_clear(h_ctx);
 	h_ctx->m_ssa_branch.m_num	= 0;
 	h_ctx->m_ssa_branch.m_idx.m_sz	= 0;
+	h_ctx->m_ssa_pred_cache.m_num		= 0;
+	h_ctx->m_ssa_pred_cache.m_slot.m_sz	= 0;
 
 	/** replicate the append of aclcur_cfg_node2, minus the label requirement. */
 	ae2f_ifnezerr(s_aclmem_cgrow2(
@@ -383,6 +386,7 @@ aclspv_id_t aclcur_cfg_root(aclspv_id_t c_retty, h_aclspv_ctx_t h_ctx) {
 	p->m_d.m_lbl.m_fnret		= 0;
 	p->m_d.m_lbl.m_break_loop	= 0;
 	p->m_d.m_lbl.m_continue_loop	= 0;
+	p->m_d.m_lbl.m_pred_slot	= ACLCUR_IDX_INVAL;
 
 	return p->m_id;
 }

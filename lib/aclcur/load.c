@@ -52,6 +52,19 @@
 /** instant-predecessor capacity of one block. */
 #define	ACLCUR_SSA_MAX_PRED	64
 
+/** per-label predecessor cache entry. the label node keeps the slot index in
+ * m_d.m_lbl.m_pred_slot; the slot is filled lazily and incrementally: it
+ * scans only the branch nodes appended since its watermark. */
+struct s_ssa_pred_slot {
+	aclspv_id_t	m_lbl;
+	aclspv_wrd_t	m_watermark;
+	aclspv_wrd_t	m_num;
+	aclspv_id_t	m_pd[ACLCUR_SSA_MAX_PRED];
+};
+
+/** m_num value marking "more than ACLCUR_SSA_MAX_PRED predecessors". */
+#define	S_SSA_PRED_OVERFLOW	0xFFFFFFFFu
+
 /** has c_reg ever been the target of a store anywhere in this function?
  *
  * whole-buffer scan, the same shape as aclcur_get_node_store's per-block one.
@@ -71,7 +84,7 @@ static aclspv_bool_t	s_reg_ever_stored(
 		) {
 	aclspv_wrd_t i;
 
-	for(i = 0; i < h_ctx->m_num_cursor; ++i) {
+	for(i = h_ctx->m_num_cursor; i --> 0; ) {
 		h_aclcur_t q = &s_get_buf(h_ctx)[i];
 
 		if(	q->m_class == ACLCUR_STORE
@@ -115,27 +128,30 @@ static aclspv_id_t	s_ssa_chain_create(
 		aclspv_bool_t c_auth
 		);
 
-/** add one predecessor to the deduplicated list.
- * 0 return: the list is full. */
+/** add one predecessor to a cached pred slot, deduplicated.
+ * 0 return: the slot overflowed (or the predecessor was 0). */
 static aclspv_bool_t	s_ssa_pred_add(
 		aclspv_id_t		c_p,
-		aclspv_id_t* ae2f_restrict	r_pds,
-		aclspv_wrd_t		c_max,
-		aclspv_wrd_t* ae2f_restrict	rw_n
+		struct s_ssa_pred_slot* ae2f_restrict r_slot
 		) {
 	aclspv_wrd_t j;
 
 	if(!c_p)
 		return 1;
 
-	for(j = 0; j < *rw_n; ++j)
-		if(r_pds[j] == c_p)
-			return 1;
-
-	if(*rw_n >= c_max)
+	if(r_slot->m_num == S_SSA_PRED_OVERFLOW)
 		return 0;
 
-	r_pds[(*rw_n)++] = c_p;
+	for(j = r_slot->m_num; j --> 0; )
+		if(r_slot->m_pd[j] == c_p)
+			return 1;
+
+	if(r_slot->m_num >= ACLCUR_SSA_MAX_PRED) {
+		r_slot->m_num = S_SSA_PRED_OVERFLOW;
+		return 0;
+	}
+
+	r_slot->m_pd[r_slot->m_num++] = c_p;
 	return 1;
 }
 
@@ -148,69 +164,122 @@ static aclspv_wrd_t	s_ssa_preds(
 		aclspv_wrd_t c_max,
 		h_aclspv_ctx_t h_ctx
 		) {
-	const aclspv_wrd_t* ae2f_restrict branch =
-		(const aclspv_wrd_t* ae2f_restrict)h_ctx->m_ssa_branch.m_idx.m_p;
-	aclspv_wrd_t n = 0;
+	h_aclcur_t pl = aclcur_get_node(c_lbl, h_ctx);
+	struct s_ssa_pred_slot* ae2f_restrict slot;
+	aclspv_wrd_t slot_idx;
 	aclspv_wrd_t bi;
 
-	for(bi = 0; bi < h_ctx->m_ssa_branch.m_num; ++bi) {
-		h_aclcur_t q = aclcur_get_node_idx(branch[bi], h_ctx);
+	/** every caller uses ACLCUR_SSA_MAX_PRED; the slot hardcodes it. */
+	(void)c_max;
 
-		ae2f_ifezerr(q)
-			continue;
+	ae2f_ifezerr(pl)
+		return 0;
+	ae2f_ifnezerr_strict(pl->m_class != ACLCUR_LBL)
+		return 0;
 
-		switch(q->m_class) {
-			case ACLCUR_J:
-				if(q->m_d.m_j.m_lbl != c_lbl)
+	slot_idx = pl->m_d.m_lbl.m_pred_slot;
+
+	if(slot_idx == ACLCUR_IDX_INVAL
+			|| slot_idx >= h_ctx->m_ssa_pred_cache.m_num) {
+		slot_idx = h_ctx->m_ssa_pred_cache.m_num;
+
+		ae2f_ifnezerr(s_aclmem_cgrow2(
+					&h_ctx->m_ssa_pred_cache.m_slot
+					, slot_idx + 1
+					, sizeof(struct s_ssa_pred_slot)
+					, ACLSPV_COMPILE_ALLOC_FAILED
+					))
+			return 0;
+
+		(void)++h_ctx->m_ssa_pred_cache.m_num;
+
+		/** the cache arena is not the cursor buffer: pl stays valid. */
+		slot = &((struct s_ssa_pred_slot* ae2f_restrict)
+				h_ctx->m_ssa_pred_cache.m_slot.m_p)[slot_idx];
+		aclmemzero(slot, sizeof(*slot));
+
+		slot->m_lbl		= c_lbl;
+		slot->m_watermark	= 0;
+		slot->m_num		= 0;
+		pl->m_d.m_lbl.m_pred_slot	= slot_idx;
+	} else {
+		slot = &((struct s_ssa_pred_slot* ae2f_restrict)
+				h_ctx->m_ssa_pred_cache.m_slot.m_p)[slot_idx];
+	}
+
+	/** scan only the branch nodes appended since the last fill. */
+	if(slot->m_watermark != h_ctx->m_ssa_branch.m_num) {
+		const aclspv_wrd_t* ae2f_restrict branch =
+			(const aclspv_wrd_t* ae2f_restrict)h_ctx->m_ssa_branch.m_idx.m_p;
+
+		for(bi = slot->m_watermark; bi < h_ctx->m_ssa_branch.m_num; ++bi) {
+			h_aclcur_t q = aclcur_get_node_idx(branch[bi], h_ctx);
+
+			ae2f_ifezerr(q)
+				continue;
+
+			switch(q->m_class) {
+				case ACLCUR_J:
+					if(q->m_d.m_j.m_lbl == c_lbl)
+						(void)s_ssa_pred_add(q->m_lbl, slot);
 					break;
-				if(!s_ssa_pred_add(q->m_lbl, r_pds, c_max, &n))
-					return 0;
-				break;
 
-			case ACLCUR_JC:
-				if(q->m_d.m_jc.m_lbl_true == c_lbl
-						|| q->m_d.m_jc.m_lbl_false == c_lbl) {
-					if(!s_ssa_pred_add(q->m_lbl, r_pds, c_max, &n))
-						return 0;
-				}
-				break;
+				case ACLCUR_JC:
+					if(q->m_d.m_jc.m_lbl_true == c_lbl
+							|| q->m_d.m_jc.m_lbl_false == c_lbl)
+						(void)s_ssa_pred_add(q->m_lbl, slot);
+					break;
 
-			case ACLCUR_SW: {
-				const aclspv_id_t p_blk = q->m_lbl;
-				aclspv_wrd_t idx;
+				case ACLCUR_SW: {
+					const aclspv_id_t p_blk = q->m_lbl;
+					aclspv_wrd_t idx;
 
-				/** the merge operand of the switch header is structural
-				 * metadata, not a branch: only the default (when it is the
-				 * merge itself) makes the header a real predecessor. */
-				if(q->m_d.m_sw.m_default == c_lbl) {
-					if(!s_ssa_pred_add(p_blk, r_pds, c_max, &n))
-						return 0;
-				}
+					/** the merge operand of the switch header is
+					 * structural metadata, not a branch: only the default
+					 * (when it is the merge itself) makes the header a real
+					 * predecessor. */
+					if(q->m_d.m_sw.m_default == c_lbl)
+						(void)s_ssa_pred_add(p_blk, slot);
 
-				idx = q->m_d.m_sw.m_cases_head;
-				while(idx) {
-					h_aclcur_t p_case = aclcur_get_node_idx(idx, h_ctx);
+					idx = q->m_d.m_sw.m_cases_head;
+					while(idx) {
+						h_aclcur_t p_case = aclcur_get_node_idx(idx, h_ctx);
 
-					if(!p_case || p_case->m_class != ACLCUR_SW_CASE)
-						break;
+						if(!p_case || p_case->m_class != ACLCUR_SW_CASE)
+							break;
 
-					if(p_case->m_d.m_sw_case.m_lbl == c_lbl) {
-						if(!s_ssa_pred_add(p_blk, r_pds, c_max, &n))
-							return 0;
-						break;
+						if(p_case->m_d.m_sw_case.m_lbl == c_lbl) {
+							(void)s_ssa_pred_add(p_blk, slot);
+							break;
+						}
+
+						idx = p_case->m_d.m_sw_case.m_nxt;
 					}
-
-					idx = p_case->m_d.m_sw_case.m_nxt;
+					break;
 				}
-				break;
+
+				default:
+					break;
 			}
 
-			default:
+			if(slot->m_num == S_SSA_PRED_OVERFLOW)
 				break;
+		}
+
+		slot->m_watermark = h_ctx->m_ssa_branch.m_num;
+	}
+
+	if(slot->m_num == S_SSA_PRED_OVERFLOW)
+		return 0;
+
+	{
+		aclspv_wrd_t i;
+		for(i = slot->m_num; i --> 0; ) {
+			r_pds[i] = slot->m_pd[i];
 		}
 	}
 
-	return n;
+	return slot->m_num;
 }
 
 /** the label is emit-live: its instructions actually land in the binary.
@@ -243,7 +312,7 @@ static aclspv_bool_t s_ssa_lbl_live(
 		return 0;
 
 	/** visited: a cycle yields nothing unless another, outer edge does. */
-	for(i = 0; i < c_nvis; ++i)
+	for(i = c_nvis; i --> 0; )
 		if(p_vis[i] == c_lbl)
 			return 0;
 	if(c_nvis >= ACLCUR_SSA_MAX_PRED)
@@ -254,10 +323,7 @@ static aclspv_bool_t s_ssa_lbl_live(
 	{
 		aclspv_wrd_t np = s_ssa_preds(c_lbl, pds, ACLCUR_SSA_MAX_PRED, h_ctx);
 
-		unless(np)
-			return 0;
-
-		for(i = 0; i < np; ++i)
+		for(i = np; i --> 0; )
 			if(s_ssa_lbl_live(pds[i], h_ctx, p_vis, c_nvis + 1, c_depth + 1))
 				return 1;
 	}
@@ -297,7 +363,7 @@ static aclspv_id_t	s_ssa_entry_r(
 	aclspv_wrd_t nv = 0;
 	aclspv_wrd_t i;
 
-	for(i = 0; i < *rw_nvis; ++i)
+	for(i = *rw_nvis; i --> 0; )
 		if(r_vis[i] == c_lbl)
 			return ACLCUR_SSA_NONE;
 
@@ -407,7 +473,7 @@ static aclspv_id_t	s_ssa_entry_r(
 	if(!np)
 		return ACLCUR_SSA_NONE;
 
-	for(i = 0; i < np; ++i) {
+	for(i = np; i --> 0; ) {
 		aclspv_id_t e;
 		aclspv_id_t vis[ACLCUR_SSA_MAX_PRED];
 
@@ -514,7 +580,7 @@ static aclspv_id_t	s_ssa_entry_r(
 		h_aclcur_t p_reg = aclcur_get_node(c_reg, h_ctx);
 		aclspv_id_t ty = p_reg ? p_reg->m_ty : 0;
 
-		for(i = 0; i < nv; ++i) {
+		for(i = nv; i --> 0; ) {
 			aclspv_id_t id_phi = aclcur_cfg_node2(0, h_ctx, 1);
 			h_aclcur_t p_phi;
 
@@ -611,7 +677,7 @@ static aclspv_id_t	s_ssa_chain_create(
 	aclspv_id_t ty = p_reg ? p_reg->m_ty : 0;
 	aclspv_wrd_t i;
 
-	for(i = 0; i < c_nv; ++i) {
+	for(i = c_nv; i --> 0; ) {
 		aclspv_id_t id_phi = aclcur_cfg_node2(0, h_ctx, 1);
 		h_aclcur_t p_phi;
 
@@ -690,7 +756,7 @@ static aclspv_id_t	s_ssa_loop_read(
 	if(!np)
 		return 0;
 
-	for(i = 0; i < np; ++i) {
+	for(i = np; i --> 0; ) {
 		h_aclcur_t p_st;
 		aclspv_id_t e = 0;
 		aclspv_id_t id_st = aclcur_get_node_store(c_reg, pds[i], h_ctx);
@@ -1124,7 +1190,7 @@ static aclspv_wrd_t	s_ssa_auth_count(h_aclspv_ctx_t h_ctx) {
 	aclspv_wrd_t n = 0;
 	aclspv_wrd_t i;
 
-	for(i = 0; i < h_ctx->m_num_cursor; ++i) {
+	for(i = h_ctx->m_num_cursor; i --> 0; ) {
 		h_aclcur_t q = &s_get_buf(h_ctx)[i];
 
 		if(q->m_class == ACLCUR_PHI
@@ -1153,7 +1219,7 @@ static aclspv_wrd_t	s_ssa_auth_count(h_aclspv_ctx_t h_ctx) {
 static aclspv_compile_t	s_ssa_fill_pass(h_aclspv_ctx_t h_ctx) {
 	aclspv_wrd_t i, j;
 
-	for(i = 0; i < h_ctx->m_num_cursor; ++i) {
+	for(i = h_ctx->m_num_cursor; i --> 0; ) {
 		h_aclcur_t q = &s_get_buf(h_ctx)[i];
 		aclspv_id_t lbl;
 

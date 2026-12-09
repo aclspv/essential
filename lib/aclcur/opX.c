@@ -200,7 +200,7 @@ static aclspv_id_t s_cfg_opx(
 	aclspv_wrd_t i;
 
 	/** every operand must resolve to a value. */
-	for(i = 0; i < c_num; ++i) {
+	for(i = c_num; i --> 0; ) {
 		b = aclcur_get_load(c_os[i], h_ctx);
 		ae2f_ifezerr(b.m_val) return 0;
 
@@ -255,7 +255,7 @@ aclcur_vid_t aclcur_cfg_opxr(
 		return 0;
 
 	/** the VALUE operands are resolved and referenced; the tail is raw. */
-	for(i = 0; i < c_num_val; ++i) {
+	for(i = c_num_val; i --> 0; ) {
 		const aclcur_t b = aclcur_get_load(c_os[i], h_ctx);
 
 		ae2f_ifezerr(b.m_val) return 0;
@@ -286,7 +286,7 @@ aclcur_vid_t aclcur_cfg_opxv(
 		return 0;
 
 	/** every VALUE operand must resolve; the others are emitted as written. */
-	for(i = 0; i < c_num; ++i) {
+	for(i = c_num; i --> 0; ) {
 		const aclcur_t b = aclcur_get_load(c_os[i], h_ctx);
 
 		if(!c_is_val || !c_is_val[i])	continue;
@@ -362,7 +362,7 @@ aclspv_id_t aclcur_cfg_group(
 	/** every VALUE operand must resolve, exactly as aclcur_cfg_opxv requires;
 	 * the literal words are emitted as written. this runs BEFORE the node is
 	 * allocated, so a rejected operand leaves no instruction behind. */
-	for(i = 0; i < c_num; ++i) {
+	for(i = c_num; i --> 0; ) {
 		unless(c_is_val[i]) continue;
 
 		ae2f_ifezerr(aclcur_get_load(c_os[i], h_ctx).m_val)

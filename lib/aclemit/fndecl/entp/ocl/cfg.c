@@ -241,7 +241,7 @@ static enum CXChildVisitResult s_prepare_builtin(
 	if(c_builtin == (aclspv_wrd_t)SpvBuiltInWorkgroupSize)
 		return CXChildVisit_Continue;
 
-	for(i = 0; i < I->m_num; ++i) {
+	for(i = I->m_num; i --> 0; ) {
 		if(I->m_ids[i] == c_var)
 			return CXChildVisit_Continue;
 	}

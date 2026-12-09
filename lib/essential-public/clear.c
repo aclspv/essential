@@ -50,10 +50,12 @@ static void s_clear_module(h_aclspv_ctx_t h_ctx) {
 	h_ctx->m_num_type_uniques = 0;
 	h_ctx->m_num_untyped_dt = 0;
 	h_ctx->m_ssa_branch.m_num = 0;
+	h_ctx->m_ssa_pred_cache.m_num = 0;
 
 	s_clear_vec(&h_ctx->m_constant_cache);
 	s_clear_vec(&h_ctx->m_cursors);
 	s_clear_vec(&h_ctx->m_ssa_branch.m_idx);
+	s_clear_vec(&h_ctx->m_ssa_pred_cache.m_slot);
 	s_clear_vec(&h_ctx->m_cur_lbl_dfs);
 	s_clear_vec(&h_ctx->m_cur_lbl_dfs_visit);
 	s_clear_vec(&h_ctx->m_type_uniques);

@@ -72,6 +72,10 @@ typedef struct aclcur_lbl {
 	 * authoritative; a while saves/sets/restores them around its body. */
 	aclspv_id_t		m_break_loop;
 	aclspv_id_t		m_continue_loop;
+
+	/** index into m_ssa_pred_cache.m_slot, or ACLCUR_IDX_INVAL when this
+	 * label's predecessor list has not been cached yet. */
+	aclspv_wrd_t		m_pred_slot;
 } aclcur_lbl_t;
 
 /** 

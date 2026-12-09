@@ -46,7 +46,7 @@ aclspv_bool_t aclemit_fndecl_entp_exists_by_mark(
 
 	unless(base)		return 0;
 
-	for(i = 0; i < h_ctx->m_fnlist.m_num_entp; ++i) {
+	for(i = h_ctx->m_fnlist.m_num_entp; i --> 0; ) {
 		if(base[i].m_mark == c_mark)
 			return 1;
 	}

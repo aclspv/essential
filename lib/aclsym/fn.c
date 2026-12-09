@@ -406,7 +406,7 @@ aclsym_fn_t* aclsym_fn_find_id(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx) {
 
 	h_ctx = s_cache(h_ctx);
 
-	for(i = 0; i < h_ctx->m_fnlist.m_num_fn; ++i) {
+	for(i = h_ctx->m_fnlist.m_num_fn; i --> 0; ) {
 		aclsym_fn_t* ae2f_restrict p
 			= &((aclsym_fn_t*)h_ctx->m_fnlist.m_fn.m_p)[i];
 
@@ -414,7 +414,7 @@ aclsym_fn_t* aclsym_fn_find_id(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx) {
 			return p;
 	}
 
-	for(i = 0; i < h_ctx->m_fnlist.m_num_fn_static; ++i) {
+	for(i = h_ctx->m_fnlist.m_num_fn_static; i --> 0; ) {
 		aclsym_fn_t* ae2f_restrict p
 			= &((aclsym_fn_t*)h_ctx->m_fnlist.m_fn_static.m_p)[i];
 
