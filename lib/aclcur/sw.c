@@ -107,6 +107,10 @@ aclspv_id_t aclcur_cfg_sw(
 		return 0;
 
 	p_sw->m_class			= ACLCUR_SW;
+
+	if(aclcur_cfg_branch_note(aclcur_idx_of(id_sw, h_ctx), h_ctx))
+		return 0;
+
 	p_sw->m_d.m_sw.m_sel		= c_sel;
 	p_sw->m_d.m_sw.m_default	= c_default;
 	p_sw->m_d.m_sw.m_merge		= c_merge;

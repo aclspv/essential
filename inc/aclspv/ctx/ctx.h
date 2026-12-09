@@ -80,6 +80,14 @@ struct a_aclspv_ctx {
 		aclspv_wrd_t	m_num;
 	}			m_cur_idmap;
 
+	/** cursor indices of CFG branch nodes (ACLCUR_J / ACLCUR_JC /
+	 * ACLCUR_SW), in cursor order. the SSA predecessor walk enumerates
+	 * these instead of scanning every cursor. reset with m_num_cursor. */
+	struct {
+		x_aclspv_vec	m_idx;
+		aclspv_wrd_t	m_num;
+	}			m_ssa_branch;
+
 	x_aclspv_vec		m_cur_lbl_dfs;
 	x_aclspv_vec		m_cur_lbl_dfs_visit;
 

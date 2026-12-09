@@ -33,6 +33,9 @@ aclspv_id_t	aclcur_cfg_jmp(
 	p_jmp->m_class		= ACLCUR_J;
 	p_jmp->m_d.m_j.m_lbl	= c_lbl;
 
+	if(aclcur_cfg_branch_note(aclcur_idx_of(id_jmp, h_ctx), h_ctx))
+		return 0;
+
 	unless(p_lbl) return id_jmp;
 	ae2f_ifezerr(p_lbl->m_class == ACLCUR_LBL)
 		return 0;

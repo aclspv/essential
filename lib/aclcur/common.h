@@ -160,6 +160,11 @@ static ae2f_inline_f aclcur_id_t aclcur_cfg_node(aclspv_id_reserved_t c, h_aclsp
 	return aclcur_cfg_node2(c, h_ctx, 0);
 }
 
+/** record a CFG branch node (ACLCUR_J / ACLCUR_JC / ACLCUR_SW) index so the
+ * SSA predecessor walk can enumerate branches without scanning every cursor.
+ * returns 0 on success. */
+aclspv_bool_t aclcur_cfg_branch_note(aclcur_idx_t c_idx, h_aclspv_ctx_t h_ctx);
+
 ae2f_ccpure aclcur_t*	aclcur_get_node(aclcur_id_t c, const x_aclspv_ctx* ae2f_restrict h_ctx);
 ae2f_ccpure aclcur_t* aclcur_get_node_prv(aclcur_id_t c, const x_aclspv_ctx* ae2f_restrict h_ctx);
 ae2f_ccpure aclcur_t* aclcur_get_node_nxt(aclcur_id_t c, const x_aclspv_ctx* ae2f_restrict h_ctx);

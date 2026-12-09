@@ -115,18 +115,6 @@ static aclspv_id_t	s_ssa_chain_create(
 		aclspv_bool_t c_auth
 		);
 
-/** label of the block that owns the cursor at idx. */
-static aclspv_id_t	s_ssa_block_lbl(aclspv_wrd_t idx, h_aclspv_ctx_t h_ctx) {
-	aclspv_wrd_t j = idx;
-
-	while(j) {
-		h_aclcur_t q = &s_get_buf(h_ctx)[--j];
-		if(q->m_class == ACLCUR_LBL)
-			return q->m_id;
-	}
-	return 0;
-}
-
 /** add one predecessor to the deduplicated list.
  * 0 return: the list is full. */
 static aclspv_bool_t	s_ssa_pred_add(
@@ -160,30 +148,35 @@ static aclspv_wrd_t	s_ssa_preds(
 		aclspv_wrd_t c_max,
 		h_aclspv_ctx_t h_ctx
 		) {
+	const aclspv_wrd_t* ae2f_restrict branch =
+		(const aclspv_wrd_t* ae2f_restrict)h_ctx->m_ssa_branch.m_idx.m_p;
 	aclspv_wrd_t n = 0;
-	aclspv_wrd_t i;
+	aclspv_wrd_t bi;
 
-	for(i = 0; i < h_ctx->m_num_cursor; ++i) {
-		h_aclcur_t q = &s_get_buf(h_ctx)[i];
+	for(bi = 0; bi < h_ctx->m_ssa_branch.m_num; ++bi) {
+		h_aclcur_t q = aclcur_get_node_idx(branch[bi], h_ctx);
+
+		ae2f_ifezerr(q)
+			continue;
 
 		switch(q->m_class) {
 			case ACLCUR_J:
 				if(q->m_d.m_j.m_lbl != c_lbl)
 					break;
-				if(!s_ssa_pred_add(s_ssa_block_lbl(i, h_ctx), r_pds, c_max, &n))
+				if(!s_ssa_pred_add(q->m_lbl, r_pds, c_max, &n))
 					return 0;
 				break;
 
 			case ACLCUR_JC:
 				if(q->m_d.m_jc.m_lbl_true == c_lbl
 						|| q->m_d.m_jc.m_lbl_false == c_lbl) {
-					if(!s_ssa_pred_add(s_ssa_block_lbl(i, h_ctx), r_pds, c_max, &n))
+					if(!s_ssa_pred_add(q->m_lbl, r_pds, c_max, &n))
 						return 0;
 				}
 				break;
 
 			case ACLCUR_SW: {
-				aclspv_id_t p_blk = s_ssa_block_lbl(i, h_ctx);
+				const aclspv_id_t p_blk = q->m_lbl;
 				aclspv_wrd_t idx;
 
 				/** the merge operand of the switch header is structural

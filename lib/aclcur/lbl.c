@@ -345,6 +345,8 @@ aclspv_id_t aclcur_cfg_root(aclspv_id_t c_retty, h_aclspv_ctx_t h_ctx) {
 	/** a new function scope starts: stale id -> index entries belong to the
 	 * previous function and must not shadow this one. */
 	aclcur_idmap_clear(h_ctx);
+	h_ctx->m_ssa_branch.m_num	= 0;
+	h_ctx->m_ssa_branch.m_idx.m_sz	= 0;
 
 	/** replicate the append of aclcur_cfg_node2, minus the label requirement. */
 	ae2f_ifnezerr(s_aclmem_cgrow2(

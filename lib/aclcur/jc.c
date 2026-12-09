@@ -64,6 +64,10 @@ aclspv_id_t	aclcur_cfg_jc(
 	ae2f_ifezerr(p = aclcur_get_node(id, h_ctx)) return 0;
 
 	p->m_class		= ACLCUR_JC;
+
+	if(aclcur_cfg_branch_note(aclcur_idx_of(id, h_ctx), h_ctx))
+		return 0;
+
 	p->m_d.m_jc.m_lbl_true	= c_lbl_true;
 	p->m_d.m_jc.m_lbl_false = c_lbl_false;
 	p->m_d.m_jc.m_brw_true	= c_brw_true;

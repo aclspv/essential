@@ -99,6 +99,23 @@ aclspv_id_t	aclcur_cfg_node2(aclspv_id_reserved_t c_newid, h_aclspv_ctx_t h_ctx,
 	ae2f_unreachable();
 }
 
+aclspv_bool_t aclcur_cfg_branch_note(aclcur_idx_t c_idx, h_aclspv_ctx_t h_ctx) {
+	ae2f_ifezerr(h_ctx)
+		return 1;
+
+	ae2f_ifnezerr(s_aclmem_cgrow2(
+				&h_ctx->m_ssa_branch.m_idx
+				, h_ctx->m_ssa_branch.m_num + 1
+				, sizeof(aclspv_wrd_t)
+				, ACLSPV_COMPILE_ALLOC_FAILED
+				))
+		return 1;
+
+	((aclspv_wrd_t* ae2f_restrict)h_ctx->m_ssa_branch.m_idx.m_p)[h_ctx->m_ssa_branch.m_num] = c_idx;
+	(void)++h_ctx->m_ssa_branch.m_num;
+	return 0;
+}
+
 ae2f_ccpure aclcur_t*	aclcur_get_node(aclcur_id_t c, const x_aclspv_ctx* ae2f_restrict h_ctx) {
 	aclspv_wrd_t idx;
 

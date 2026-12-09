@@ -43,6 +43,7 @@ static void s_fini_vectors(h_aclspv_ctx_t d) {
 	aclmem_fini(&d->m_untyped_dt);
 	aclmem_fini(&d->m_cursors);
 	aclmem_fini(&d->m_cur_idmap.m_slot);
+	aclmem_fini(&d->m_ssa_branch.m_idx);
 
 	aclmem_fini(&d->m_cur_lbl_dfs);
 	aclmem_fini(&d->m_cur_lbl_dfs_visit);
@@ -139,6 +140,7 @@ static ae2f_inline_f aclspv_compile_t s_init_vectors(h_aclspv_ctx_t i_ctx) {
 	aclmem_init(&i_ctx->m_untyped_dt		, i_ctx);
 	aclmem_init(&i_ctx->m_cursors			, i_ctx);
 	aclmem_init(&i_ctx->m_cur_idmap.m_slot		, i_ctx);
+	aclmem_init(&i_ctx->m_ssa_branch.m_idx		, i_ctx);
 
 	aclmem_init(&i_ctx->m_cur_lbl_dfs			, i_ctx);
 	aclmem_init(&i_ctx->m_cur_lbl_dfs_visit		, i_ctx);
