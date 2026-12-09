@@ -408,11 +408,17 @@ static aclspv_bool_t s_ssa_lbl_live(
 	aclspv_id_t pds[ACLCUR_SSA_MAX_PRED];
 	aclspv_wrd_t i;
 
-	if(!pl || pl->m_class != ACLCUR_LBL || c_depth > 256)
+	if(!pl || pl->m_class != ACLCUR_LBL || c_depth > 4096)
 		return 0;
 
-	if(pl->m_flag0 & aclcur_flag0_lbl(ACLCUR_FLAG0_LBL_ROOT))
+	/** already proven live: monotonic, so this never goes stale. */
+	if(pl->m_d.m_lbl.m_live)
 		return 1;
+
+	if(pl->m_flag0 & aclcur_flag0_lbl(ACLCUR_FLAG0_LBL_ROOT)) {
+		pl->m_d.m_lbl.m_live = 1;
+		return 1;
+	}
 
 	/** no incoming edges: powered off at emission. */
 	unless(pl->m_num_ref)
@@ -431,8 +437,10 @@ static aclspv_bool_t s_ssa_lbl_live(
 		aclspv_wrd_t np = s_ssa_preds(c_lbl, pds, ACLCUR_SSA_MAX_PRED, h_ctx);
 
 		for(i = np; i --> 0; )
-			if(s_ssa_lbl_live(pds[i], h_ctx, p_vis, c_nvis + 1, c_depth + 1))
+			if(s_ssa_lbl_live(pds[i], h_ctx, p_vis, c_nvis + 1, c_depth + 1)) {
+				pl->m_d.m_lbl.m_live = 1;
 				return 1;
+			}
 	}
 
 	return 0;

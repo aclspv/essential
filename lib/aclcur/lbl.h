@@ -76,6 +76,10 @@ typedef struct aclcur_lbl {
 	/** index into m_ssa_pred_cache.m_slot, or ACLCUR_IDX_INVAL when this
 	 * label's predecessor list has not been cached yet. */
 	aclspv_wrd_t		m_pred_slot;
+
+	/** proven emit-live (reachable from the root). monotonic: edges are
+	 * only added, so once set it never goes back. */
+	aclspv_bool_t		m_live;
 } aclcur_lbl_t;
 
 /** 
