@@ -49,21 +49,124 @@
  * keep the ordinary memory load. */
 #define	ACLCUR_SSA_NONE		((aclspv_id_t)0xFFFFFFFE)
 
-/** instant-predecessor capacity of one block. */
-#define	ACLCUR_SSA_MAX_PRED	64
-
 /** per-label predecessor cache entry. the label node keeps the slot index in
  * m_d.m_lbl.m_pred_slot; the slot is filled lazily and incrementally: it
- * scans only the branch nodes appended since its watermark. */
+ * scans only the branch nodes appended since its watermark.
+ *
+ * the predecessor ids themselves live in h_ctx->m_ssa_pred_blk, one block of
+ * m_ssa_pred_cap entries per slot, so the per-block capacity is a runtime
+ * value and a block with more predecessors simply pushes it up. a slot whose
+ * id list predates the current capacity is rebuilt on its next fill (the
+ * edge set is append-only, so the replay is exact). m_num never exceeds
+ * m_ssa_pred_cap. */
 struct s_ssa_pred_slot {
 	aclspv_id_t	m_lbl;
 	aclspv_wrd_t	m_watermark;
 	aclspv_wrd_t	m_num;
-	aclspv_id_t	m_pd[ACLCUR_SSA_MAX_PRED];
+	/** capacity the slot's id list was laid out with. */
+	aclspv_wrd_t	m_cap;
 };
 
-/** m_num value marking "more than ACLCUR_SSA_MAX_PRED predecessors". */
-#define	S_SSA_PRED_OVERFLOW	0xFFFFFFFFu
+/** first capacity of a block's predecessor list; doubled on overflow. */
+#define	ACLCUR_SSA_PRED_CAP0	64
+
+/** s_ssa_preds' c_frame value for "no copy, serve the slot directly". */
+#define	S_SSA_PRED_NOSCRATCH	((aclspv_wrd_t)0xFFFFFFFFu)
+
+/** the predecessor-copy block of frame c_frame. read it through this: the
+ * scratch is growable, so a recursion into another frame may move it while
+ * the caller is still iterating. */
+static ae2f_inline_f aclspv_id_t* s_ssa_pred_copy(
+		aclspv_wrd_t c_frame,
+		h_aclspv_ctx_t h_ctx
+		) {
+	return &((aclspv_id_t* ae2f_restrict)h_ctx->m_ssa_preds.m_p)
+		[c_frame * h_ctx->m_ssa_preds_cap];
+}
+
+/** reserve a frame of the predecessor-copy scratch for one call site that
+ * keeps iterating the list across a recursion. every reservation made while
+ * a query runs is unique, so nested walks never share a block (a recursion's
+ * own frames are simply later ones); the counter is rolled back at each
+ * resolution root. */
+static aclspv_wrd_t s_ssa_pred_frame(h_aclspv_ctx_t h_ctx) {
+	const aclspv_wrd_t c = h_ctx->m_ssa_preds_num;
+
+	(void)++h_ctx->m_ssa_preds_num;
+	return c;
+}
+
+/** make room for c_num ids in the predecessor-copy scratch at frame c_frame.
+ *
+ * the frame stride only ever grows, and widening it moves every live copy, so
+ * the copies already on the stack are relocated into their new blocks. they
+ * sit at frames [0, m_ssa_preds_num), which is exactly the set of callers
+ * that may still be walking one; a frame's copy never exceeds the stride of
+ * the moment it was taken, so the relocation is bounded by the old stride.
+ *
+ * returns 0 when the allocation failed. */
+static aclspv_bool_t s_ssa_pred_copy_space(
+		aclspv_wrd_t c_frame,
+		aclspv_wrd_t c_num,
+		h_aclspv_ctx_t h_ctx
+		) {
+	aclspv_wrd_t c_cap = h_ctx->m_ssa_preds_cap;
+
+	if(c_num > c_cap) {
+		const aclspv_wrd_t c_old = c_cap;
+
+		c_cap = c_cap ? c_cap : ACLCUR_SSA_PRED_CAP0;
+
+		while(c_cap < c_num) {
+			const aclspv_wrd_t c_neo = c_cap * 2u;
+
+			if(c_neo <= c_cap)
+				return 0;
+			c_cap = c_neo;
+		}
+
+		if(c_cap > (aclspv_wrd_t)0xFFFFFFFFu / 2u)
+			return 0;
+
+		if((h_ctx->m_ssa_preds_num + 1u)
+				> (aclspv_wrd_t)0xFFFFFFFFu / c_cap)
+			return 0;
+
+		h_ctx->m_ssa_preds_cap = c_cap;
+
+		if(s_aclmem_cgrow2(
+					&h_ctx->m_ssa_preds
+					, h_ctx->m_ssa_preds_num * c_cap
+					, sizeof(aclspv_id_t)
+					, ACLSPV_COMPILE_ALLOC_FAILED))
+			return 0;
+
+		/** widen from the LAST frame down, so a frame never overwrites a
+		 * block another frame has yet to be moved out of. */
+		{
+			aclspv_wrd_t f;
+
+			for(f = h_ctx->m_ssa_preds_num; f --> 0; ) {
+				aclspv_id_t* ae2f_restrict dst = s_ssa_pred_copy(f, h_ctx);
+				aclspv_id_t* ae2f_restrict src =
+					(aclspv_id_t* ae2f_restrict)h_ctx->m_ssa_preds.m_p + f * c_old;
+				aclspv_wrd_t i;
+
+				for(i = 0; i < c_old; ++i)
+					dst[i] = src[i];
+			}
+		}
+	}
+
+	if(c_frame >= (aclspv_wrd_t)0xFFFFFFFFu / h_ctx->m_ssa_preds_cap)
+		return 0;
+
+	return (aclspv_bool_t)!s_aclmem_cgrow2(
+			&h_ctx->m_ssa_preds
+			, (c_frame + 1u) * h_ctx->m_ssa_preds_cap
+			, sizeof(aclspv_id_t)
+			, ACLSPV_COMPILE_ALLOC_FAILED);
+}
 
 /** (reg, lbl) -> value-flow phi chain head. one entry per chain, so the
  * phi-reuse scan and s_ssa_loop_head do not scan the whole cursor buffer. */
@@ -273,9 +376,9 @@ static void	s_ssa_entry_note(
  * before recording), which is what c_reg already is at the call site.
  *
  * this exists so the unassigned-value rejection does not inherit the
- * resolver's blind spots: it has three silent caps — more than
- * ACLCUR_SSA_MAX_PRED predecessors, a dead label, and its own depth bound —
- * and every one of them reports "no value". under
+ * resolver's blind spots: it has two silent caps — a dead label and its own
+ * depth bound — and every one of them reports "no value". (the predecessor
+ * capacity was a third one until it became dynamic.) under
  * ACLSPV_CTX_FLAG0_ERROR_UNASSIGNED_VAL_USED that would turn a correctly
  * assigned variable into a hard error on a large or deep function. asking
  * whether a store exists at all is answerable regardless. */
@@ -313,6 +416,27 @@ static aclspv_id_t	s_ssa_loop_head(
 		h_aclspv_ctx_t h_ctx
 		);
 
+/** one resolved predecessor: the value it hands over (m_val) on the edge
+ * from m_lbl. the resolution collects these in h_ctx->m_ssa_mslot, whose
+ * length is therefore not a compile-time bound — a block's predecessor
+ * count is whatever the carved graph says. */
+struct s_ssa_kv {
+	aclspv_id_t	m_val;
+	aclspv_id_t	m_lbl;
+};
+
+/** the operand block of resolution frame c_fr: the frames are stacked in
+ * h_ctx->m_ssa_mslot at m_ssa_mslot_cap entries each, so a recursion keeps
+ * its own list. */
+static ae2f_inline_f struct s_ssa_kv* s_ssa_kv_at(
+		aclspv_wrd_t c_fr,
+		aclspv_wrd_t c_i,
+		h_aclspv_ctx_t h_ctx
+		) {
+	return &((struct s_ssa_kv* ae2f_restrict)h_ctx->m_ssa_mslot.m_p)
+		[c_fr * h_ctx->m_ssa_mslot_cap + c_i];
+}
+
 /** create a value-flow phi chain for c_reg at c_lbl: one node per
  * (value, label) entry, marked ACLCUR_FLAG0_PHI_SELF (and, iff c_auth,
  * ACLCUR_FLAG0_PHI_AUTH so the post-carve carry fill completes its
@@ -321,60 +445,110 @@ static aclspv_id_t	s_ssa_chain_create(
 		aclspv_id_t c_reg,
 		aclspv_id_t c_lbl,
 		h_aclspv_ctx_t h_ctx,
-		const aclspv_id_t* ae2f_restrict r_vals,
-		const aclspv_id_t* ae2f_restrict r_plbs,
+		const struct s_ssa_kv* ae2f_restrict r_kv,
 		aclspv_wrd_t c_nv,
 		aclspv_bool_t c_auth
 		);
 
-/** add one predecessor to a cached pred slot, deduplicated.
- * 0 return: the slot overflowed (or the predecessor was 0). */
+/** grow the predecessor arena so slot c_slot has its own block of c_cap
+ * entries at the current stride. NULL on allocation failure (h_ctx is
+ * already flagged). the other slots keep their ids: only the offset of a
+ * block changes, never its content. */
+static aclspv_id_t* s_ssa_pred_blk_get(
+		aclspv_wrd_t c_slot,
+		h_aclspv_ctx_t h_ctx
+		) {
+	aclspv_id_t* ae2f_restrict p;
+	aclspv_wrd_t need;
+
+	if(c_slot + 1 > (aclspv_wrd_t)0xFFFFFFFFu / h_ctx->m_ssa_pred_cap) {
+		_aclctx_err(h_ctx, ACLSPV_COMPILE_IDX_OVERFLOW);
+		return 0;
+	}
+
+	need = (c_slot + 1) * h_ctx->m_ssa_pred_cap * (aclspv_wrd_t)sizeof(aclspv_id_t);
+
+	/** the arena is one block of ids per slot at the CURRENT stride. a
+	 * slot re-laid out at a new stride moves, and its ids are re-derived,
+	 * not copied, so a stale stride leaves nothing behind but wasted
+	 * space: size the arena for the highest slot reached. */
+	if(h_ctx->m_ssa_pred_blk.m_sz < need
+			&& s_aclmem_cgrow2(
+				&h_ctx->m_ssa_pred_blk
+				, need
+				, 1
+				, ACLSPV_COMPILE_ALLOC_FAILED))
+		return 0;
+
+	p = (aclspv_id_t* ae2f_restrict)h_ctx->m_ssa_pred_blk.m_p;
+	return p ? &p[c_slot * h_ctx->m_ssa_pred_cap] : 0;
+}
+
+/** append one predecessor to a cached pred slot, deduplicated.
+ * 0 return: the arena could not be grown (h_ctx is flagged). */
 static aclspv_bool_t	s_ssa_pred_add(
 		aclspv_id_t		c_p,
-		struct s_ssa_pred_slot* ae2f_restrict r_slot
+		struct s_ssa_pred_slot* ae2f_restrict r_slot,
+		aclspv_wrd_t		c_slot,
+		h_aclspv_ctx_t		h_ctx
 		) {
+	aclspv_id_t* ae2f_restrict pd;
 	aclspv_wrd_t j;
 
 	if(!c_p)
 		return 1;
 
-	if(r_slot->m_num == S_SSA_PRED_OVERFLOW)
+	pd = s_ssa_pred_blk_get(c_slot, h_ctx);
+	ae2f_ifezerr(pd)
 		return 0;
 
 	for(j = r_slot->m_num; j --> 0; )
-		if(r_slot->m_pd[j] == c_p)
+		if(pd[j] == c_p)
 			return 1;
 
-	if(r_slot->m_num >= ACLCUR_SSA_MAX_PRED) {
-		r_slot->m_num = S_SSA_PRED_OVERFLOW;
-		return 0;
-	}
-
-	r_slot->m_pd[r_slot->m_num++] = c_p;
+	pd[r_slot->m_num] = c_p;
+	(void)++r_slot->m_num;
 	return 1;
 }
 
-/** immediate predecessors of c_lbl, deduplicated, in cursor order.
- * 0 return: none, or the predecessor buffer overflowed (the caller then
- * treats the block as an interface root and falls back to memory). */
-static aclspv_wrd_t	s_ssa_preds(
+/** immediate predecessors of c_lbl, deduplicated, in cursor order. the list
+ * lives in the per-label slot cache (m_ssa_pred_cache / m_ssa_pred_blk) and
+ * has no compile-time length.
+ *
+ * *p_pds receives the ids and *p_npd the count. with c_frame !=
+ * S_SSA_PRED_NOSCRATCH the ids are first copied into that frame of the
+ * m_ssa_preds scratch, for a caller that keeps iterating them across a
+ * recursion (a refill may rebuild, and move, the slot it is reading). the
+ * copy is read back through s_ssa_pred_copy(), never through a cached
+ * pointer, because the scratch is growable too.
+ *
+ * returns 1 when the list is complete, 0 when the block has no predecessors
+ * or the slot could not be built (the caller then treats the block as an
+ * interface root and falls back to memory). */
+static aclspv_bool_t	s_ssa_preds(
 		aclspv_id_t c_lbl,
-		aclspv_id_t* ae2f_restrict r_pds,
-		aclspv_wrd_t c_max,
+		aclspv_id_t** p_pds,
+		aclspv_wrd_t* ae2f_restrict p_npd,
+		aclspv_wrd_t c_frame,
 		h_aclspv_ctx_t h_ctx
 		) {
 	h_aclcur_t pl = aclcur_get_node(c_lbl, h_ctx);
 	struct s_ssa_pred_slot* ae2f_restrict slot;
+	aclspv_id_t* ae2f_restrict pd;
 	aclspv_wrd_t slot_idx;
 	aclspv_wrd_t bi;
 
-	/** every caller uses ACLCUR_SSA_MAX_PRED; the slot hardcodes it. */
-	(void)c_max;
+	*p_pds = 0;
+	*p_npd = 0;
 
 	ae2f_ifezerr(pl)
 		return 0;
 	ae2f_ifnezerr_strict(pl->m_class != ACLCUR_LBL)
 		return 0;
+
+	/** the arena is laid out lazily, at its first fill. */
+	unless(h_ctx->m_ssa_pred_cap)
+		h_ctx->m_ssa_pred_cap = ACLCUR_SSA_PRED_CAP0;
 
 	slot_idx = pl->m_d.m_lbl.m_pred_slot;
 
@@ -400,10 +574,21 @@ static aclspv_wrd_t	s_ssa_preds(
 		slot->m_lbl		= c_lbl;
 		slot->m_watermark	= 0;
 		slot->m_num		= 0;
+		slot->m_cap		= 0;
 		pl->m_d.m_lbl.m_pred_slot	= slot_idx;
 	} else {
 		slot = &((struct s_ssa_pred_slot* ae2f_restrict)
 				h_ctx->m_ssa_pred_cache.m_slot.m_p)[slot_idx];
+	}
+
+	/** a slot laid out at an older capacity: REBUILD it at the current one.
+	 * the stride changed, so its ids are no longer at the offset this slot
+	 * now occupies; the walk below is replayed from the start — the edge
+	 * set is append-only, so the rebuild is exact. */
+	if(slot->m_cap != h_ctx->m_ssa_pred_cap) {
+		slot->m_cap		= h_ctx->m_ssa_pred_cap;
+		slot->m_watermark	= 0;
+		slot->m_num		= 0;
 	}
 
 	/** scan only the branch nodes appended since the last fill. */
@@ -417,16 +602,37 @@ static aclspv_wrd_t	s_ssa_preds(
 			ae2f_ifezerr(q)
 				continue;
 
+			/** one block more than the list holds: re-lay the arena
+			 * out one entry wider. every slot is rebuilt lazily at the
+			 * new stride (m_cap check above), and the walk resumes
+			 * from the start of this slot's scan. */
+			if(slot->m_num >= h_ctx->m_ssa_pred_cap) {
+				const aclspv_wrd_t c_neo = h_ctx->m_ssa_pred_cap * 2u;
+
+				if(c_neo <= h_ctx->m_ssa_pred_cap
+						|| c_neo > (aclspv_wrd_t)0xFFFFFFFFu / 2u) {
+					_aclctx_err(h_ctx, ACLSPV_COMPILE_IDX_OVERFLOW);
+					return 0;
+				}
+
+				h_ctx->m_ssa_pred_cap	= c_neo;
+				slot->m_cap		= c_neo;
+				slot->m_watermark	= 0;
+				slot->m_num		= 0;
+				bi			= 0;
+				continue;
+			}
+
 			switch(q->m_class) {
 				case ACLCUR_J:
 					if(q->m_d.m_j.m_lbl == c_lbl)
-						(void)s_ssa_pred_add(q->m_lbl, slot);
+						(void)s_ssa_pred_add(q->m_lbl, slot, slot_idx, h_ctx);
 					break;
 
 				case ACLCUR_JC:
 					if(q->m_d.m_jc.m_lbl_true == c_lbl
 							|| q->m_d.m_jc.m_lbl_false == c_lbl)
-						(void)s_ssa_pred_add(q->m_lbl, slot);
+						(void)s_ssa_pred_add(q->m_lbl, slot, slot_idx, h_ctx);
 					break;
 
 				case ACLCUR_SW: {
@@ -438,7 +644,7 @@ static aclspv_wrd_t	s_ssa_preds(
 					 * (when it is the merge itself) makes the header a real
 					 * predecessor. */
 					if(q->m_d.m_sw.m_default == c_lbl)
-						(void)s_ssa_pred_add(p_blk, slot);
+						(void)s_ssa_pred_add(p_blk, slot, slot_idx, h_ctx);
 
 					idx = q->m_d.m_sw.m_cases_head;
 					while(idx) {
@@ -448,7 +654,7 @@ static aclspv_wrd_t	s_ssa_preds(
 							break;
 
 						if(p_case->m_d.m_sw_case.m_lbl == c_lbl) {
-							(void)s_ssa_pred_add(p_blk, slot);
+							(void)s_ssa_pred_add(p_blk, slot, slot_idx, h_ctx);
 							break;
 						}
 
@@ -461,24 +667,54 @@ static aclspv_wrd_t	s_ssa_preds(
 					break;
 			}
 
-			if(slot->m_num == S_SSA_PRED_OVERFLOW)
-				break;
+			ae2f_ifnezerr(h_ctx->m_err)
+				return 0;
 		}
 
 		slot->m_watermark = h_ctx->m_ssa_branch.m_num;
 	}
 
-	if(slot->m_num == S_SSA_PRED_OVERFLOW)
+	if(!slot->m_num)
 		return 0;
 
-	{
+	/** a caller that keeps iterating the list across a recursion takes a
+	 * COPY: the recursion refills other slots, and a refill may rebuild
+	 * (and move) the slot it is reading. the copies are stacked per frame
+	 * in h_ctx->m_ssa_preds so nested walks do not share one, and the
+	 * caller reads them back through s_ssa_pred_copy() — the copy arena is
+	 * growable too, so it can move under the walk as well. */
+	if(c_frame != S_SSA_PRED_NOSCRATCH) {
+		aclspv_id_t* ae2f_restrict own;
 		aclspv_wrd_t i;
-		for(i = slot->m_num; i --> 0; ) {
-			r_pds[i] = slot->m_pd[i];
+
+		if(!s_ssa_pred_copy_space(c_frame, slot->m_num, h_ctx)) {
+			_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED);
+			return 0;
 		}
+
+		/** the copy space may have moved the slot arena: fetch after. */
+		pd = s_ssa_pred_blk_get(slot_idx, h_ctx);
+		ae2f_ifezerr(pd)
+			return 0;
+
+		own = s_ssa_pred_copy(c_frame, h_ctx);
+		for(i = 0; i < slot->m_num; ++i)
+			own[i] = pd[i];
+
+		pd = own;
+	} else {
+		pd = s_ssa_pred_blk_get(slot_idx, h_ctx);
+		ae2f_ifezerr(pd)
+			return 0;
 	}
 
-	return slot->m_num;
+	/** the slot's ids stay in fill order: the order the edges were carved
+	 * in. the resolutions only key on the set, and the phi hoist emits
+	 * inside the block the chain converges at, so no arrival order is
+	 * positional. */
+	*p_pds = pd;
+	*p_npd = slot->m_num;
+	return 1;
 }
 
 /** the label is emit-live: its instructions actually land in the binary.
@@ -489,18 +725,20 @@ static aclspv_wrd_t	s_ssa_preds(
  * value served from a dead block would dangle (its definition is
  * elided), so dead predecessors contribute neither stores nor exit
  * values to the resolution. */
+aclspv_bool_t aclcur_ssa_lbl_live(aclcur_lblid_t c_lbl, h_aclspv_ctx_t h_ctx);
+
 static aclspv_bool_t s_ssa_lbl_live(
 		aclspv_id_t c_lbl,
 		h_aclspv_ctx_t h_ctx,
-		aclspv_id_t* ae2f_restrict p_vis,
-		aclspv_wrd_t c_nvis,
 		aclspv_wrd_t c_depth
 		) {
 	h_aclcur_t pl = aclcur_get_node(c_lbl, h_ctx);
-	aclspv_id_t pds[ACLCUR_SSA_MAX_PRED];
+	aclspv_id_t* pds = 0;
+	aclspv_wrd_t c_frame = 0;
+	aclspv_wrd_t np = 0;
 	aclspv_wrd_t i;
 
-	if(!pl || pl->m_class != ACLCUR_LBL || c_depth > 4096)
+	if(!pl || pl->m_class != ACLCUR_LBL)
 		return 0;
 
 	/** already proven live: monotonic, so this never goes stale. */
@@ -516,33 +754,73 @@ static aclspv_bool_t s_ssa_lbl_live(
 	unless(pl->m_num_ref)
 		return 0;
 
-	/** visited: a cycle yields nothing unless another, outer edge does. */
-	for(i = c_nvis; i --> 0; )
-		if(p_vis[i] == c_lbl)
-			return 0;
-	if(c_nvis >= ACLCUR_SSA_MAX_PRED)
-		return 0;
-	p_vis[c_nvis] = c_lbl;
-
-	/** alive iff at least one of its predecessors is, recursively. */
+	/** visited: a cycle yields nothing unless another, outer edge does.
+	 * the chain is a growable scratch on the context (m_ssa_live), so the
+	 * walk is not bounded by any fixed depth. */
 	{
-		aclspv_wrd_t np = s_ssa_preds(c_lbl, pds, ACLCUR_SSA_MAX_PRED, h_ctx);
+		aclspv_wrd_t* ae2f_restrict vis;
+		const aclspv_wrd_t c_nvis = h_ctx->m_ssa_live.m_sz / (aclspv_wrd_t)sizeof(aclspv_id_t);
 
-		for(i = np; i --> 0; )
-			if(s_ssa_lbl_live(pds[i], h_ctx, p_vis, c_nvis + 1, c_depth + 1)) {
+		if(h_ctx->m_ssa_live_num >= c_nvis) {
+			const aclspv_wrd_t c_neo = c_nvis ? c_nvis * 2u : ACLCUR_SSA_PRED_CAP0;
+
+			if(c_neo <= c_nvis
+					|| s_aclmem_cgrow2(
+						&h_ctx->m_ssa_live
+						, c_neo
+						, sizeof(aclspv_id_t)
+						, ACLSPV_COMPILE_ALLOC_FAILED))
+				return 0;
+		}
+
+		vis = (aclspv_id_t* ae2f_restrict)h_ctx->m_ssa_live.m_p;
+
+		for(i = h_ctx->m_ssa_live_num; i --> 0; )
+			if(vis[i] == c_lbl)
+				return 0;
+
+		vis[h_ctx->m_ssa_live_num++] = c_lbl;
+	}
+
+	/** alive iff at least one of its predecessors is, recursively. the
+	 * walk copies the list: the recursion refills other slots, and a
+	 * refill may grow (and move) the shared predecessor arena. */
+	c_frame = s_ssa_pred_frame(h_ctx);
+	unless(s_ssa_preds(c_lbl, &pds, &np, c_frame, h_ctx))
+		return 0;
+
+	for(i = np; i --> 0; ) {
+		/** the copy may have moved under the recursion of the previous
+		 * iteration: read the id back through the accessor. */
+		const aclspv_id_t c_p = s_ssa_pred_copy(c_frame, h_ctx)[i];
+
+		if(s_ssa_lbl_live(c_p, h_ctx, c_depth + 1)) {
+			pl = aclcur_get_node(c_lbl, h_ctx);
+
+			if(pl && pl->m_class == ACLCUR_LBL)
 				pl->m_d.m_lbl.m_live = 1;
-				return 1;
-			}
+			return 1;
+		}
 	}
 
 	return 0;
 }
 
-/** exported entry: a fresh visited set per query. */
+/** exported entry: a fresh visited chain per query. */
 aclspv_bool_t aclcur_ssa_lbl_live(aclcur_lblid_t c_lbl, h_aclspv_ctx_t h_ctx) {
-	aclspv_id_t vis[ACLCUR_SSA_MAX_PRED];
+	const aclspv_wrd_t c_saved = h_ctx ? h_ctx->m_ssa_live_num : 0;
+	aclspv_bool_t ret;
 
-	return s_ssa_lbl_live(c_lbl, h_ctx, vis, 0, 0);
+	if(!h_ctx)
+		return 0;
+
+	h_ctx->m_ssa_live_num = 0;
+	ret = s_ssa_lbl_live(c_lbl, h_ctx, 0);
+
+	/** the chain is a scratch of the query, not of the call stack: the
+	 * caller keeps nothing. */
+	h_ctx->m_ssa_live_num = c_saved;
+	return ret;
 }
 
 /** last store that defines the whole of c_reg inside c_lbl, or 0.
@@ -683,11 +961,10 @@ static aclspv_id_t	s_ssa_entry_r(
 		h_aclspv_ctx_t h_ctx,
 		aclspv_wrd_t c_depth
 		) {
-	aclspv_id_t pds[ACLCUR_SSA_MAX_PRED];
-	aclspv_id_t vals[ACLCUR_SSA_MAX_PRED];
-	aclspv_id_t plbs[ACLCUR_SSA_MAX_PRED];
-	aclspv_id_t v0;
-	aclspv_wrd_t np;
+	aclspv_id_t* pds = 0;
+	aclspv_id_t v0 = 0;
+	aclspv_wrd_t c_frame = 0;
+	aclspv_wrd_t np = 0;
 	aclspv_wrd_t nv = 0;
 	aclspv_wrd_t i;
 
@@ -758,17 +1035,10 @@ static aclspv_id_t	s_ssa_entry_r(
 			 * (globals / params / unresolved cycles) keeps the
 			 * memory-seed fallthrough below. */
 			{
-				aclspv_id_t f_pds[ACLCUR_SSA_MAX_PRED];
-				aclspv_id_t f_vals[1];
-				aclspv_id_t f_plbs[1];
-				aclspv_wrd_t f_np = s_ssa_preds(
-						c_lbl
-						, f_pds
-						, ACLCUR_SSA_MAX_PRED
-						, h_ctx
-						);
+				aclspv_id_t* f_pds = 0;
+				aclspv_wrd_t f_np = 0;
 
-				if(f_np) {
+				if(s_ssa_preds(c_lbl, &f_pds, &f_np, s_ssa_pred_frame(h_ctx), h_ctx)) {
 					aclspv_id_t f_p0 = f_pds[0];
 					aclspv_id_t f_v0 = 0;
 					const aclspv_wrd_t c_saved = h_ctx->m_ssa_visit_num;
@@ -787,14 +1057,13 @@ static aclspv_id_t	s_ssa_entry_r(
 					h_ctx->m_ssa_visit_num = c_saved;
 
 					if(f_v0 && f_v0 != ACLCUR_SSA_NONE) {
-						f_vals[0]	= f_v0;
-						f_plbs[0]	= f_p0;
+						const struct s_ssa_kv f_kv = {f_v0, f_p0};
+
 						head = s_ssa_chain_create(
 								c_reg
 								, c_lbl
 								, h_ctx
-								, f_vals
-								, f_plbs
+								, &f_kv
 								, 1
 								, 1
 								);
@@ -813,8 +1082,10 @@ static aclspv_id_t	s_ssa_entry_r(
 	if(c_depth > h_ctx->m_num_cursor + 8)
 		return ACLCUR_SSA_NONE;
 
-	np = s_ssa_preds(c_lbl, pds, ACLCUR_SSA_MAX_PRED, h_ctx);
-	if(!np) {
+	/** the walk copies the list: every branch below re-enters the
+	 * resolution, which refills slots and may move the shared arena. */
+	c_frame = s_ssa_pred_frame(h_ctx);
+	unless(s_ssa_preds(c_lbl, &pds, &np, c_frame, h_ctx)) {
 		/** no predecessor can carry the entry value, but the block itself
 		 * may already define it (the defining store lives in this same,
 		 * already-carved region). giving up here used to force a memory
@@ -832,14 +1103,19 @@ static aclspv_id_t	s_ssa_entry_r(
 
 	for(i = np; i --> 0; ) {
 		aclspv_id_t e;
-		aclspv_id_t vis[ACLCUR_SSA_MAX_PRED];
+		aclspv_id_t c_p;
+
+		/** the copy may have moved under the recursion of the previous
+		 * iteration: read the id back through the accessor. */
+		c_p = s_ssa_pred_copy(c_frame, h_ctx)[i];
 
 		/** dead predecessors contribute no value: their stores and exit
 		 * values are elided at emission and would dangle here. */
-		unless(s_ssa_lbl_live(pds[i], h_ctx, vis, 0, 0))
+		unless(aclcur_ssa_lbl_live(c_p, h_ctx)) {
 			continue;
+		}
 
-		e = aclcur_get_node_store(c_reg, pds[i], h_ctx);
+		e = aclcur_get_node_store(c_reg, c_p, h_ctx);
 
 		if(e) {
 			h_aclcur_t p_store = aclcur_get_node(e, h_ctx);
@@ -850,7 +1126,7 @@ static aclspv_id_t	s_ssa_entry_r(
 		if(!e) {
 			const aclspv_wrd_t c_saved = h_ctx->m_ssa_visit_num;
 
-			e = s_ssa_entry_r(c_reg, pds[i], c_root, h_ctx, c_depth + 1);
+			e = s_ssa_entry_r(c_reg, c_p, c_root, h_ctx, c_depth + 1);
 
 			/** the visited set is the active chain, not a memo: each
 			 * predecessor is its own branch of the walk. leaving one
@@ -862,8 +1138,45 @@ static aclspv_id_t	s_ssa_entry_r(
 		if(e == ACLCUR_SSA_NONE)
 			continue;
 
-		plbs[nv]	= pds[i];
-		vals[nv]	= e;
+		/** the operand list belongs to THIS frame, nested resolutions
+		 * included: each one lives in its own block of the scratch, at
+		 * [c_depth * m_ssa_mslot_cap, ...), so a recursion into a
+		 * predecessor cannot overwrite what the caller already
+		 * collected. the block is grown on demand, the stride with it
+		 * (like the predecessor arena). */
+		{
+			aclspv_wrd_t c_cap = h_ctx->m_ssa_mslot_cap;
+
+			if(nv >= c_cap) {
+				const aclspv_wrd_t c_neo = c_cap ? c_cap * 2u : ACLCUR_SSA_PRED_CAP0;
+
+				if(c_neo <= c_cap
+						|| c_neo > (aclspv_wrd_t)0xFFFFFFFFu / 2u) {
+					_aclctx_err(h_ctx, ACLSPV_COMPILE_IDX_OVERFLOW);
+					s_ssa_entry_note(c_reg, c_lbl, ACLCUR_SSA_NONE, h_ctx);
+					return ACLCUR_SSA_NONE;
+				}
+
+				/** growing the stride moves every frame's block: the
+				 * active ones are rebuilt from their own locals, so
+				 * the relocation is invisible. */
+				h_ctx->m_ssa_mslot_cap = c_neo;
+			}
+
+			if((c_depth + 1u) * h_ctx->m_ssa_mslot_cap
+					> h_ctx->m_ssa_mslot.m_sz / (aclspv_wrd_t)sizeof(struct s_ssa_kv)
+					&& s_aclmem_cgrow2(
+						&h_ctx->m_ssa_mslot
+						, (c_depth + 1u) * h_ctx->m_ssa_mslot_cap
+						, sizeof(struct s_ssa_kv)
+						, ACLSPV_COMPILE_ALLOC_FAILED)) {
+				s_ssa_entry_note(c_reg, c_lbl, ACLCUR_SSA_NONE, h_ctx);
+				return ACLCUR_SSA_NONE;
+			}
+		}
+
+		s_ssa_kv_at(c_depth, nv, h_ctx)->m_val = e;
+		s_ssa_kv_at(c_depth, nv, h_ctx)->m_lbl = c_p;
 		++nv;
 	}
 
@@ -873,9 +1186,9 @@ static aclspv_id_t	s_ssa_entry_r(
 	}
 
 	/** a single value converges without a phi. */
-	v0 = vals[0];
+	v0 = s_ssa_kv_at(c_depth, 0, h_ctx)->m_val;
 	for(i = 1; i < nv; ++i)
-		if(vals[i] != v0)
+		if(s_ssa_kv_at(c_depth, i, h_ctx)->m_val != v0)
 			break;
 	if(i == nv) {
 		s_ssa_entry_note(c_reg, c_lbl, v0, h_ctx);
@@ -902,8 +1215,10 @@ static aclspv_id_t	s_ssa_entry_r(
 		aclspv_id_t prv = 0;
 		h_aclcur_t p_reg = aclcur_get_node(c_reg, h_ctx);
 		aclspv_id_t ty = p_reg ? p_reg->m_ty : 0;
+		const aclspv_wrd_t c_nv = nv;
+		const aclspv_wrd_t c_fr = c_depth;
 
-		for(i = nv; i --> 0; ) {
+		for(i = c_nv; i --> 0; ) {
 			aclspv_id_t id_phi = aclcur_cfg_node2(0, h_ctx, 1);
 			h_aclcur_t p_phi;
 
@@ -918,8 +1233,11 @@ static aclspv_id_t	s_ssa_entry_r(
 			p_phi->m_ty		= ty;
 			p_phi->m_val		= id_phi;
 			p_phi->m_lbl		= c_lbl;
-			p_phi->m_d.m_phi.m_lbl	= plbs[i];
-			p_phi->m_d.m_phi.m_val	= vals[i];
+			/** read the operand back through the frame accessor: the
+			 * list belongs to this frame, and the arena may have moved
+			 * under an earlier nested resolution. */
+			p_phi->m_d.m_phi.m_lbl	= s_ssa_kv_at(c_fr, i, h_ctx)->m_lbl;
+			p_phi->m_d.m_phi.m_val	= s_ssa_kv_at(c_fr, i, h_ctx)->m_val;
 			p_phi->m_d.m_phi.m_nxt	= 0;
 			p_phi->m_d.m_phi.m_reg	= c_reg;
 			p_phi->m_flag0 = aclcur_flag0(ACLCUR_FLAG0_VALUE)
@@ -958,8 +1276,11 @@ static aclspv_id_t	s_ssa_entry_i(
 	ae2f_ifezerr(h_ctx->m_ssa_qgen)
 		h_ctx->m_ssa_qgen = 1;
 
-	/** a fresh resolution root starts a fresh visited chain. */
+	/** a fresh resolution root starts a fresh visited chain, and the
+	 * predecessor-copy reservations of the previous query are free again:
+	 * nothing from that query is still walking a list. */
 	h_ctx->m_ssa_visit_num = 0;
+	h_ctx->m_ssa_preds_num = 0;
 
 	return s_ssa_entry_r(c_reg, c_lbl, c_root, h_ctx, c_depth);
 }
@@ -987,8 +1308,7 @@ static aclspv_id_t	s_ssa_chain_create(
 		aclspv_id_t c_reg,
 		aclspv_id_t c_lbl,
 		h_aclspv_ctx_t h_ctx,
-		const aclspv_id_t* ae2f_restrict r_vals,
-		const aclspv_id_t* ae2f_restrict r_plbs,
+		const struct s_ssa_kv* ae2f_restrict r_kv,
 		aclspv_wrd_t c_nv,
 		aclspv_bool_t c_auth
 		) {
@@ -1013,8 +1333,8 @@ static aclspv_id_t	s_ssa_chain_create(
 		p_phi->m_ty		= ty;
 		p_phi->m_val		= id_phi;
 		p_phi->m_lbl		= c_lbl;
-		p_phi->m_d.m_phi.m_lbl	= r_plbs[i];
-		p_phi->m_d.m_phi.m_val	= r_vals[i];
+		p_phi->m_d.m_phi.m_lbl	= r_kv[i].m_lbl;
+		p_phi->m_d.m_phi.m_val	= r_kv[i].m_val;
 		p_phi->m_d.m_phi.m_nxt	= 0;
 		p_phi->m_d.m_phi.m_reg	= c_reg;
 		p_phi->m_flag0 = aclcur_flag0(ACLCUR_FLAG0_VALUE)
@@ -1048,11 +1368,10 @@ static aclspv_id_t	s_ssa_loop_read(
 		h_aclspv_ctx_t h_ctx
 		) {
 	h_aclcur_t p_lbl = aclcur_get_lbl_last1(h_ctx);
-	aclspv_id_t pds[ACLCUR_SSA_MAX_PRED];
-	aclspv_id_t vals[ACLCUR_SSA_MAX_PRED];
-	aclspv_id_t plbs[ACLCUR_SSA_MAX_PRED];
+	aclspv_id_t* pds = 0;
 	aclspv_id_t c_lbl;
-	aclspv_wrd_t np;
+	aclspv_wrd_t c_frame = 0;
+	aclspv_wrd_t np = 0;
 	aclspv_wrd_t nv = 0;
 	aclspv_wrd_t i;
 
@@ -1076,14 +1395,23 @@ static aclspv_id_t	s_ssa_loop_read(
 			return h;
 	}
 
-	np = s_ssa_preds(c_lbl, pds, ACLCUR_SSA_MAX_PRED, h_ctx);
-	if(!np)
+	/** the loop below re-enters the resolution (s_ssa_entry_i) and then
+	 * creates phis: both may move the shared predecessor arena, so the
+	 * list is copied first. */
+	c_frame = s_ssa_pred_frame(h_ctx);
+	unless(s_ssa_preds(c_lbl, &pds, &np, c_frame, h_ctx))
 		return 0;
 
 	for(i = np; i --> 0; ) {
 		h_aclcur_t p_st;
 		aclspv_id_t e = 0;
-		aclspv_id_t id_st = aclcur_get_node_store(c_reg, pds[i], h_ctx);
+		aclspv_id_t c_p;
+		aclspv_id_t id_st;
+
+		/** the copy moves under the resolution of the previous
+		 * iteration: read this edge back through the accessor. */
+		c_p = s_ssa_pred_copy(c_frame, h_ctx)[i];
+		id_st = aclcur_get_node_store(c_reg, c_p, h_ctx);
 
 		/** the entry value: the create-time predecessor's store, else
 		 * its entry value (the existing store walk). */
@@ -1092,13 +1420,37 @@ static aclspv_id_t	s_ssa_loop_read(
 			e = p_st ? p_st->m_val : 0;
 		}
 		if(!e)
-			e = s_ssa_entry_i(c_reg, pds[i], pds[i], h_ctx, 0);
+			e = s_ssa_entry_i(c_reg, c_p, c_p, h_ctx, 0);
 
 		if(!e || e == ACLCUR_SSA_NONE)
 			continue;
 
-		vals[nv]	= e;
-		plbs[nv]	= pds[i];
+		{
+			aclspv_wrd_t c_cap = h_ctx->m_ssa_mslot_cap;
+
+			if(nv >= c_cap) {
+				const aclspv_wrd_t c_neo = c_cap ? c_cap * 2u : ACLCUR_SSA_PRED_CAP0;
+
+				if(c_neo <= c_cap
+						|| c_neo > (aclspv_wrd_t)0xFFFFFFFFu / 2u) {
+					_aclctx_err(h_ctx, ACLSPV_COMPILE_IDX_OVERFLOW);
+					return 0;
+				}
+				h_ctx->m_ssa_mslot_cap = c_neo;
+			}
+
+			if(h_ctx->m_ssa_mslot_cap
+					> h_ctx->m_ssa_mslot.m_sz / (aclspv_wrd_t)sizeof(struct s_ssa_kv)
+					&& s_aclmem_cgrow2(
+						&h_ctx->m_ssa_mslot
+						, h_ctx->m_ssa_mslot_cap
+						, sizeof(struct s_ssa_kv)
+						, ACLSPV_COMPILE_ALLOC_FAILED))
+				return 0;
+		}
+
+		s_ssa_kv_at(0, nv, h_ctx)->m_val = e;
+		s_ssa_kv_at(0, nv, h_ctx)->m_lbl = c_p;
 		++nv;
 	}
 
@@ -1111,8 +1463,7 @@ static aclspv_id_t	s_ssa_loop_read(
 			c_reg
 			, c_lbl
 			, h_ctx
-			, vals
-			, plbs
+			, s_ssa_kv_at(0, 0, h_ctx)
 			, nv
 			, 1
 			);
@@ -1561,9 +1912,9 @@ static aclspv_compile_t	s_ssa_fill_pass(h_aclspv_ctx_t h_ctx) {
 			h_aclcur_t qp = &s_get_buf(h_ctx)[j];
 			aclspv_id_t head;
 			aclspv_id_t reg = 0;
-			aclspv_id_t pds[ACLCUR_SSA_MAX_PRED];
-			aclspv_id_t cov[ACLCUR_SSA_MAX_PRED];
-			aclspv_wrd_t npd;
+			aclspv_id_t* pds = 0;
+			aclspv_wrd_t c_frame = s_ssa_pred_frame(h_ctx);
+			aclspv_wrd_t npd = 0;
 			aclspv_wrd_t ncov = 0;
 			aclspv_wrd_t k, m;
 
@@ -1581,28 +1932,64 @@ static aclspv_compile_t	s_ssa_fill_pass(h_aclspv_ctx_t h_ctx) {
 			if(!reg)
 				continue;
 
-			/** the labels the chain already covers. */
+			/** the labels the chain already covers, collected into the
+			 * growable scratch h_ctx->m_ssa_cov: the chain, like the
+			 * predecessor list, has no compile-time length. m_sz is kept
+			 * as the used bytes. */
+			h_ctx->m_ssa_cov.m_sz = 0;
 			{
 				aclspv_id_t idc = head;
 
-				while(idc && ncov < ACLCUR_SSA_MAX_PRED) {
-					h_aclcur_t qc = aclcur_get_node(idc, h_ctx);
+				while(idc) {
+					h_aclcur_t qc;
+					aclspv_id_t* ae2f_restrict cov;
+					const aclspv_wrd_t c_used =
+						h_ctx->m_ssa_cov.m_sz / (aclspv_wrd_t)sizeof(aclspv_id_t);
 
-					ae2f_ifezerr(qc)
+					if((c_used + 1u) * (aclspv_wrd_t)sizeof(aclspv_id_t) > h_ctx->m_ssa_cov.m_sz_real) {
+						const aclspv_wrd_t c_cap =
+							h_ctx->m_ssa_cov.m_sz_real / (aclspv_wrd_t)sizeof(aclspv_id_t);
+						const aclspv_wrd_t c_neo = c_cap ? c_cap * 2u : ACLCUR_SSA_PRED_CAP0;
+
+						if(c_neo <= c_cap
+								|| s_aclmem_cgrow2(
+									&h_ctx->m_ssa_cov
+									, c_neo
+									, sizeof(aclspv_id_t)
+									, ACLSPV_COMPILE_ALLOC_FAILED))
+							return ACLSPV_COMPILE_ALLOC_FAILED;
+					}
+
+					qc = aclcur_get_node(idc, h_ctx);
+					if(!qc)
 						break;
-					cov[ncov++] = qc->m_d.m_phi.m_lbl;
+
+					cov = (aclspv_id_t* ae2f_restrict)h_ctx->m_ssa_cov.m_p;
+					cov[c_used] = qc->m_d.m_phi.m_lbl;
+					h_ctx->m_ssa_cov.m_sz = (c_used + 1u) * (aclspv_wrd_t)sizeof(aclspv_id_t);
+					++ncov;
 					idc = qc->m_d.m_phi.m_nxt;
 				}
 			}
 
-			npd = s_ssa_preds(lbl, pds, ACLCUR_SSA_MAX_PRED, h_ctx);
+			/** the carries below re-enter the resolution, which may
+			 * move the predecessor arena: iterate a copy. */
+			unless(s_ssa_preds(lbl, &pds, &npd, c_frame, h_ctx))
+				continue;
 
 			for(k = 0; k < npd; ++k) {
 				aclspv_id_t carry = 0;
+				aclspv_id_t c_p;
 				aclspv_bool_t covered = 0;
+				const aclspv_id_t* ae2f_restrict cov =
+					(const aclspv_id_t* ae2f_restrict)h_ctx->m_ssa_cov.m_p;
+
+				/** the copy moves under the carries of the previous
+				 * edge: read this one back through the accessor. */
+				c_p = s_ssa_pred_copy(c_frame, h_ctx)[k];
 
 				for(m = 0; m < ncov; ++m)
-					if(cov[m] == pds[k]) {
+					if(cov && cov[m] == c_p) {
 						covered = 1;
 						break;
 					}
@@ -1620,7 +2007,7 @@ static aclspv_compile_t	s_ssa_fill_pass(h_aclspv_ctx_t h_ctx) {
 				 * the header — the very chain this fill is completing. */
 				{
 					h_aclcur_t p_st;
-					aclspv_id_t id_st = aclcur_get_node_store(reg, pds[k], h_ctx);
+					aclspv_id_t id_st = aclcur_get_node_store(reg, c_p, h_ctx);
 
 					carry = 0;
 					if(id_st) {
@@ -1631,7 +2018,7 @@ static aclspv_compile_t	s_ssa_fill_pass(h_aclspv_ctx_t h_ctx) {
 
 				/** no store in the predecessor: its entry value flows out. */
 				if(!carry || carry == ACLCUR_SSA_NONE)
-					carry = s_ssa_entry_i(reg, pds[k], pds[k], h_ctx, 0);
+					carry = s_ssa_entry_i(reg, c_p, c_p, h_ctx, 0);
 
 				/** still nothing: the chain head itself.
 				 *
@@ -1643,9 +2030,9 @@ static aclspv_compile_t	s_ssa_fill_pass(h_aclspv_ctx_t h_ctx) {
 				 * back-edge store keeps current) instead of inventing an
 				 * operand. */
 				if(!carry || carry == ACLCUR_SSA_NONE) {
-					if(pds[k] != lbl
+					if(c_p != lbl
 							&& aclemit_inline_is_local(reg, h_ctx)
-							&& !aclcur_get_node_store(reg, pds[k], h_ctx))
+							&& !aclcur_get_node_store(reg, c_p, h_ctx))
 						continue;
 
 					carry = head;
@@ -1679,7 +2066,7 @@ static aclspv_compile_t	s_ssa_fill_pass(h_aclspv_ctx_t h_ctx) {
 					p_phi->m_ty		= p_tail ? p_tail->m_ty : 0;
 					p_phi->m_val		= id_phi;
 					p_phi->m_lbl		= lbl;
-					p_phi->m_d.m_phi.m_lbl	= pds[k];
+					p_phi->m_d.m_phi.m_lbl	= c_p;
 					p_phi->m_d.m_phi.m_val	= carry;
 					p_phi->m_d.m_phi.m_nxt	= 0;
 					p_phi->m_d.m_phi.m_reg	= reg;

@@ -88,13 +88,66 @@ struct a_aclspv_ctx {
 		aclspv_wrd_t	m_num;
 	}			m_ssa_branch;
 
-	/** per-label predecessor cache (see aclcur/load.c). one slot per label
-	 * that has been queried; each label node holds its slot index in
-	 * m_d.m_lbl.m_pred_slot. reset with m_num_cursor. */
+	/** per-label predecessor cache (see aclcur/load.c). one fixed-width slot
+	 * per label that has been queried; each label node holds its slot index
+	 * in m_d.m_lbl.m_pred_slot. the predecessor array lives in m_ssa_pred_blk,
+	 * allocated on demand as the high-water mark grows, so the per-block
+	 * capacity is a runtime value (m_ssa_pred_cap) and not a compile-time
+	 * bound. reset with m_num_cursor. */
 	struct {
 		x_aclspv_vec	m_slot;
 		aclspv_wrd_t	m_num;
 	}			m_ssa_pred_cache;
+
+	/** predecessor storage of m_ssa_pred_cache: m_ssa_pred_cap entries per
+	 * slot, slot s occupying [s * m_ssa_pred_cap, (s + 1) * m_ssa_pred_cap).
+	 * grown to the current high-water mark only; never shrunk. reset with
+	 * m_num_cursor. */
+	x_aclspv_vec		m_ssa_pred_blk;
+
+	/** entries reserved per slot in m_ssa_pred_blk (0 before the first
+	 * fill). the per-block predecessor capacity is this value, doubled
+	 * whenever a block overflows it. */
+	aclspv_wrd_t		m_ssa_pred_cap;
+
+	/** visited-block chain of the SSA emit-liveness walk (s_ssa_lbl_live):
+	 * growable scratch shared by every query, so a block with many
+	 * predecessors is not bounded by a fixed walk depth. reset per
+	 * function with m_num_cursor. */
+	x_aclspv_vec		m_ssa_live;
+
+	/** depth of m_ssa_live (number of blocks on the active liveness walk). */
+	aclspv_wrd_t		m_ssa_live_num;
+
+	/** private copies of one block's predecessor list, stacked per frame,
+	 * for the resolutions that recurse while iterating it (a refill may
+	 * rebuild, and move, the slot being read). growable; reset with
+	 * m_num_cursor. */
+	x_aclspv_vec		m_ssa_preds;
+
+	/** ids per reservation in m_ssa_preds; widened when a list outgrows it. */
+	aclspv_wrd_t		m_ssa_preds_cap;
+
+	/** next free reservation. rolled back to 0 at every resolution root: a
+	 * root query is the only thing that can still be walking a list. */
+	aclspv_wrd_t		m_ssa_preds_num;
+
+	/** (value, label) operands of the phi chain the SSA resolution is about
+	 * to create (struct s_ssa_kv, aclcur/load.c). growable, because a block
+	 * hands over one operand per predecessor and that count is whatever the
+	 * carved graph says. reset with m_num_cursor. */
+	x_aclspv_vec		m_ssa_mslot;
+
+	/** entries per resolution frame in m_ssa_mslot: the block a nested
+	 * resolution writes its operands into, so a caller's list survives the
+	 * recursion. doubled when a frame overflows it. reset with m_num_cursor. */
+	aclspv_wrd_t		m_ssa_mslot_cap;
+
+	/** covered-label scratch of the post-carve carry fill (s_ssa_fill_pass):
+	 * the labels one authoritative chain already carries. growable and only
+	 * live for the duration of one chain, since a chain has no compile-time
+	 * length. reset with m_num_cursor. */
+	x_aclspv_vec		m_ssa_cov;
 
 	/** (reg, lbl) -> value-flow phi chain head (see aclcur/load.c). one
 	 * record per chain, so the phi-reuse scan is O(#chains) not O(cursors).

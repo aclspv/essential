@@ -51,6 +51,10 @@ static void s_clear_module(h_aclspv_ctx_t h_ctx) {
 	h_ctx->m_num_untyped_dt = 0;
 	h_ctx->m_ssa_branch.m_num = 0;
 	h_ctx->m_ssa_pred_cache.m_num = 0;
+	h_ctx->m_ssa_pred_cap = 0;
+	h_ctx->m_ssa_mslot_cap = 0;
+	h_ctx->m_ssa_preds_cap = 0;
+	h_ctx->m_ssa_preds_num = 0;
 	h_ctx->m_ssa_phi.m_num = 0;
 	h_ctx->m_ssa_entry.m_num = 0;
 	h_ctx->m_ssa_entry.m_cap = 0;
@@ -59,6 +63,11 @@ static void s_clear_module(h_aclspv_ctx_t h_ctx) {
 	s_clear_vec(&h_ctx->m_cursors);
 	s_clear_vec(&h_ctx->m_ssa_branch.m_idx);
 	s_clear_vec(&h_ctx->m_ssa_pred_cache.m_slot);
+	s_clear_vec(&h_ctx->m_ssa_pred_blk);
+	s_clear_vec(&h_ctx->m_ssa_live);
+	s_clear_vec(&h_ctx->m_ssa_cov);
+	s_clear_vec(&h_ctx->m_ssa_mslot);
+	s_clear_vec(&h_ctx->m_ssa_preds);
 	s_clear_vec(&h_ctx->m_ssa_phi.m_slot);
 	s_clear_vec(&h_ctx->m_ssa_entry.m_slot);
 	s_clear_vec(&h_ctx->m_ssa_visit);

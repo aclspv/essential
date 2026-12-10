@@ -355,6 +355,16 @@ aclspv_id_t aclcur_cfg_root(aclspv_id_t c_retty, h_aclspv_ctx_t h_ctx) {
 	h_ctx->m_ssa_branch.m_idx.m_sz	= 0;
 	h_ctx->m_ssa_pred_cache.m_num		= 0;
 	h_ctx->m_ssa_pred_cache.m_slot.m_sz	= 0;
+	h_ctx->m_ssa_pred_blk.m_sz		= 0;
+	h_ctx->m_ssa_pred_cap			= 0;
+	h_ctx->m_ssa_live.m_sz			= 0;
+	h_ctx->m_ssa_live_num			= 0;
+	h_ctx->m_ssa_mslot.m_sz			= 0;
+	h_ctx->m_ssa_mslot_cap			= 0;
+	h_ctx->m_ssa_cov.m_sz			= 0;
+	h_ctx->m_ssa_preds.m_sz			= 0;
+	h_ctx->m_ssa_preds_cap			= 0;
+	h_ctx->m_ssa_preds_num			= 0;
 	h_ctx->m_ssa_phi.m_num			= 0;
 	h_ctx->m_ssa_phi.m_slot.m_sz		= 0;
 	h_ctx->m_ssa_entry.m_num		= 0;

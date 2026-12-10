@@ -36,7 +36,7 @@ aclspv_id_t aclcur_cfg_sw(
 		aclspv_id_t		c_merge,
 		aclspv_wrd_t		c_ctl,
 		aclspv_wrd_t		c_num_words,
-		const aclcur_sw_entry_t* c_entries,
+		const aclcur_sw_entry_t* ae2f_restrict c_entries,
 		aclspv_wrd_t		c_num,
 		h_aclspv_ctx_t		h_ctx
 		) {
