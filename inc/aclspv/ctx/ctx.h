@@ -119,6 +119,16 @@ struct a_aclspv_ctx {
 	 * were taken in and are rejected once it moves on. */
 	aclspv_wrd_t		m_ssa_qgen;
 
+	/** visited-block chain of the SSA entry resolver (s_ssa_entry_r): a
+	 * growable scratch shared by every query, so a deep straight-line
+	 * merge run no longer needs a fixed stack bound. reset per function
+	 * with m_num_cursor. */
+	x_aclspv_vec		m_ssa_visit;
+
+	/** depth of m_ssa_visit (number of blocks on the active resolution
+	 * chain). reset to 0 at each resolution root. */
+	aclspv_wrd_t		m_ssa_visit_num;
+
 	x_aclspv_vec		m_cur_lbl_dfs;
 	x_aclspv_vec		m_cur_lbl_dfs_visit;
 

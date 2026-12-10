@@ -61,6 +61,7 @@ static void s_clear_module(h_aclspv_ctx_t h_ctx) {
 	s_clear_vec(&h_ctx->m_ssa_pred_cache.m_slot);
 	s_clear_vec(&h_ctx->m_ssa_phi.m_slot);
 	s_clear_vec(&h_ctx->m_ssa_entry.m_slot);
+	s_clear_vec(&h_ctx->m_ssa_visit);
 	s_clear_vec(&h_ctx->m_cur_lbl_dfs);
 	s_clear_vec(&h_ctx->m_cur_lbl_dfs_visit);
 	s_clear_vec(&h_ctx->m_type_uniques);

@@ -52,13 +52,6 @@
 /** instant-predecessor capacity of one block. */
 #define	ACLCUR_SSA_MAX_PRED	64
 
-/** capacity of the per-query visited chain. this is NOT the predecessor
- * count: a straight run of selections makes every merge the single
- * predecessor of the next, so the active chain can be far longer than any
- * one block's predecessor list. the predecessor arrays stay at
- * ACLCUR_SSA_MAX_PRED; only the visited labels need this room. */
-#define	ACLCUR_SSA_MAX_VIS	4096
-
 /** per-label predecessor cache entry. the label node keeps the slot index in
  * m_d.m_lbl.m_pred_slot; the slot is filled lazily and incrementally: it
  * scans only the branch nodes appended since its watermark. */
@@ -308,9 +301,7 @@ static aclspv_id_t	s_ssa_entry_r(
 		aclspv_id_t c_lbl,
 		aclspv_id_t c_root,
 		h_aclspv_ctx_t h_ctx,
-		aclspv_wrd_t c_depth,
-		aclspv_id_t* ae2f_restrict r_vis,
-		aclspv_wrd_t* ae2f_restrict rw_nvis
+		aclspv_wrd_t c_depth
 		);
 
 /** head of the loop-header authoritative chain serving c_reg (0: none);
@@ -646,22 +637,51 @@ static aclspv_id_t s_ssa_block_store(
 	return 0;
 }
 
+/** append c_lbl to the active resolution chain, growing the context's
+ * scratch buffer as needed. returns 0 when the allocation fails (the caller
+ * then fails toward the memory seed). the chain is a per-query transient
+ * stored on h_ctx, so it is threaded through the recursion without an
+ * explicit argument and is never shrunk: it stays at its high-water mark
+ * across the function. */
+static aclspv_bool_t	s_ssa_visit_push(
+		aclspv_id_t		c_lbl,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	x_aclspv_vec* ae2f_restrict v = &h_ctx->m_ssa_visit;
+	const aclspv_wrd_t c_cap = v->m_sz / (aclspv_wrd_t)sizeof(aclspv_id_t);
+	aclspv_id_t* ae2f_restrict p;
+
+	if(h_ctx->m_ssa_visit_num >= c_cap) {
+		const aclspv_wrd_t c_neo = c_cap ? c_cap * 2u : 64u;
+
+		if(c_neo <= c_cap
+				|| s_aclmem_cgrow2(
+					v
+					, c_neo
+					, sizeof(aclspv_id_t)
+					, ACLSPV_COMPILE_ALLOC_FAILED))
+			return 0;
+	}
+
+	p = (aclspv_id_t* ae2f_restrict)v->m_p;
+	p[h_ctx->m_ssa_visit_num++] = c_lbl;
+	return 1;
+}
+
 /** value of c_reg on entry to c_lbl: a single SSA result id, or
  * ACLCUR_SSA_NONE when only a memory load can serve it.
  *
- * r_vis carries the blocks already being resolved on this chain: a block
- * reachable from itself has no value yet (the loop-header chains cover the
- * well-formed case), and recursing into it would not terminate. a switch
- * inside a loop adds such a cycle through a non-header block, which the
- * old root-only test missed. */
+ * the active resolution chain lives on h_ctx (m_ssa_visit / m_ssa_visit_num):
+ * a block reachable from itself has no value yet (the loop-header chains
+ * cover the well-formed case), and recursing into it would not terminate. a
+ * switch inside a loop adds such a cycle through a non-header block, which
+ * the old root-only test missed. */
 static aclspv_id_t	s_ssa_entry_r(
 		aclspv_id_t c_reg,
 		aclspv_id_t c_lbl,
 		aclspv_id_t c_root,
 		h_aclspv_ctx_t h_ctx,
-		aclspv_wrd_t c_depth,
-		aclspv_id_t* ae2f_restrict r_vis,
-		aclspv_wrd_t* ae2f_restrict rw_nvis
+		aclspv_wrd_t c_depth
 		) {
 	aclspv_id_t pds[ACLCUR_SSA_MAX_PRED];
 	aclspv_id_t vals[ACLCUR_SSA_MAX_PRED];
@@ -680,14 +700,17 @@ static aclspv_id_t	s_ssa_entry_r(
 			return e;
 	}
 
-	for(i = *rw_nvis; i --> 0; )
-		if(r_vis[i] == c_lbl)
+	{
+		const aclspv_id_t* ae2f_restrict p_base
+			= (const aclspv_id_t* ae2f_restrict)h_ctx->m_ssa_visit.m_p;
+
+		for(i = h_ctx->m_ssa_visit_num; i --> 0; )
+			if(p_base[i] == c_lbl)
+				return ACLCUR_SSA_NONE;
+
+		if(!s_ssa_visit_push(c_lbl, h_ctx))
 			return ACLCUR_SSA_NONE;
-
-	if(*rw_nvis >= ACLCUR_SSA_MAX_VIS)
-		return ACLCUR_SSA_NONE;
-
-	r_vis[(*rw_nvis)++] = c_lbl;
+	}
 
 	/** recursion re-entering the block whose entry is being resolved is a
 	 * loop back edge: the carried value is constant around the loop (a
@@ -748,7 +771,7 @@ static aclspv_id_t	s_ssa_entry_r(
 				if(f_np) {
 					aclspv_id_t f_p0 = f_pds[0];
 					aclspv_id_t f_v0 = 0;
-					const aclspv_wrd_t c_saved = *rw_nvis;
+					const aclspv_wrd_t c_saved = h_ctx->m_ssa_visit_num;
 					h_aclcur_t p_st;
 					aclspv_id_t id_st = aclcur_get_node_store(c_reg, f_p0, h_ctx);
 
@@ -757,11 +780,11 @@ static aclspv_id_t	s_ssa_entry_r(
 						f_v0 = p_st ? p_st->m_val : 0;
 					}
 					if(!f_v0)
-						f_v0 = s_ssa_entry_r(c_reg, f_p0, f_p0, h_ctx, 0, r_vis, rw_nvis);
+						f_v0 = s_ssa_entry_r(c_reg, f_p0, f_p0, h_ctx, 0);
 
 					/** the probe answers whether the entry exists; it is
 					 * not part of the caller's walk. */
-					*rw_nvis = c_saved;
+					h_ctx->m_ssa_visit_num = c_saved;
 
 					if(f_v0 && f_v0 != ACLCUR_SSA_NONE) {
 						f_vals[0]	= f_v0;
@@ -825,15 +848,15 @@ static aclspv_id_t	s_ssa_entry_r(
 
 		/** no store inside the predecessor: its entry value flows out. */
 		if(!e) {
-			const aclspv_wrd_t c_saved = *rw_nvis;
+			const aclspv_wrd_t c_saved = h_ctx->m_ssa_visit_num;
 
-			e = s_ssa_entry_r(c_reg, pds[i], c_root, h_ctx, c_depth + 1, r_vis, rw_nvis);
+			e = s_ssa_entry_r(c_reg, pds[i], c_root, h_ctx, c_depth + 1);
 
 			/** the visited set is the active chain, not a memo: each
 			 * predecessor is its own branch of the walk. leaving one
 			 * branch's blocks behind masks a value on the next one and
 			 * can drop a live predecessor from the phi below. */
-			*rw_nvis = c_saved;
+			h_ctx->m_ssa_visit_num = c_saved;
 		}
 
 		if(e == ACLCUR_SSA_NONE)
@@ -927,9 +950,6 @@ static aclspv_id_t	s_ssa_entry_i(
 		h_aclspv_ctx_t h_ctx,
 		aclspv_wrd_t c_depth
 		) {
-	aclspv_id_t vis[ACLCUR_SSA_MAX_VIS];
-	aclspv_wrd_t nvis = 0;
-
 	/** each root query is a new generation: NONE results memoised by an
 	 * earlier query are no longer trusted, because carving between the two
 	 * queries may have added the store or branch that turns NONE into a
@@ -938,7 +958,10 @@ static aclspv_id_t	s_ssa_entry_i(
 	ae2f_ifezerr(h_ctx->m_ssa_qgen)
 		h_ctx->m_ssa_qgen = 1;
 
-	return s_ssa_entry_r(c_reg, c_lbl, c_root, h_ctx, c_depth, vis, &nvis);
+	/** a fresh resolution root starts a fresh visited chain. */
+	h_ctx->m_ssa_visit_num = 0;
+
+	return s_ssa_entry_r(c_reg, c_lbl, c_root, h_ctx, c_depth);
 }
 
 /** head of the loop-header authoritative chain that serves c_reg (0: none).
