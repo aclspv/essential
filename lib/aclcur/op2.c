@@ -86,24 +86,11 @@ aclspv_id_t aclcur_cfg_op2(
 	 * from another block may only reach the merge through a sibling arm.
 	 * */
 	{
-		aclspv_wrd_t i;
-		aclspv_id_t lbl_cur = aclcur_get_lbl_cur(h_ctx);
-		const aclcur_t* ae2f_restrict buf = s_get_buf_c(h_ctx);
+		const aclspv_id_t id_hit = aclcur_opdedup_find(
+				ACLCUR_OP2, c_op, c_ty, c_o0, c_o1, 0, h_ctx);
 
-		for(i = h_ctx->m_num_cursor; i --> 0; ae2fcc_pause()) {
-			if(
-					buf[i].m_class == ACLCUR_OP2
-					&& buf[i].m_lbl == lbl_cur
-					&& buf[i].m_d.m_op.m_op	== c_op
-					&& buf[i].m_ty			== c_ty
-					&& buf[i].m_d.m_op.m_o[0]	== c_o0
-					&& buf[i].m_d.m_op.m_o[1]	== c_o1
-			  ) break;
-		}
-
-		/** has one */
-		if(i < h_ctx->m_num_cursor)
-			return buf[i].m_id;
+		if(id_hit)
+			return id_hit;
 	}
 
 	/** need new */
@@ -127,6 +114,8 @@ aclspv_id_t aclcur_cfg_op2(
 
 		if(p_o0)	(void)++p_o0->m_num_ref;
 		if(p_o1)	(void)++p_o1->m_num_ref;
+
+		(void)aclcur_opdedup_add(ACLCUR_OP2, c_op, c_ty, c_o0, c_o1, 0, op2, h_ctx);
 
 		return p_op2->m_id;
 	}

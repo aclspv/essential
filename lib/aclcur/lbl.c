@@ -298,6 +298,11 @@ aclspv_id_t aclcur_cfg_lbl(aclcur_lblid_t c, h_aclspv_ctx_t h_ctx) {
 	 * survives buffer realloc (it is an index, not a pointer). */
 	s_set_idx_lbl_cur((aclcur_idx_t)(p - s_get_buf(h_ctx)), h_ctx);
 
+	/** a new block starts a new instruction-dedup scope: an equal op of an
+	 * earlier block must not be reused here (dominance violation), so the
+	 * scratch is dropped. */
+	aclcur_opdedup_reset(h_ctx);
+
 	/** a new block starts here: nothing of the register value cache carries
 	 * over. a value tracked in a previous block must not be reused inside
 	 * this one (a load emitted in a block that does not dominate this one
@@ -357,6 +362,8 @@ aclspv_id_t aclcur_cfg_root(aclspv_id_t c_retty, h_aclspv_ctx_t h_ctx) {
 	h_ctx->m_ssa_entry.m_slot.m_sz		= 0;
 	h_ctx->m_ssa_visit.m_sz			= 0;
 	h_ctx->m_ssa_visit_num			= 0;
+	h_ctx->m_opdedup.m_sz			= 0;
+	h_ctx->m_opdedup_num			= 0;
 	h_ctx->m_ssa_qgen			= 0;
 
 	/** replicate the append of aclcur_cfg_node2, minus the label requirement. */

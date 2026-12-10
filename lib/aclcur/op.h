@@ -28,6 +28,49 @@ typedef struct {
 	aclspv_id_t	m_o[3];
 } aclcur_op_t;
 
+/** one record of the per-block op-dedup scratch: the signature an already-
+ * emitted instruction was minted with, and the node id it was assigned.
+ * `m_cls` is the cursor class (ACLCUR_OP1/OP2/OP3) so one flat table serves
+ * every arity; unused operand lanes are 0. */
+typedef struct {
+	aclspv_wrd_t	m_cls;
+	aclspv_wrd_t	m_op;
+	aclspv_id_t	m_ty;
+	aclspv_id_t	m_o0;
+	aclspv_id_t	m_o1;
+	aclspv_id_t	m_o2;
+	aclspv_id_t	m_id;
+} aclcur_opdedup_t;
+
+/** find an already-emitted instruction of this signature in the CURRENT open
+ * block, so it can be reused; 0 when none. the scratch only ever holds the
+ * current block's ops (cleared on every label open), so the scan is over the
+ * block's own few instructions, not the whole cursor buffer. */
+ae2f_ccpure aclspv_id_t aclcur_opdedup_find(
+		aclspv_wrd_t	c_cls,
+		enum SpvOp_		c_op,
+		aclty_id_t		c_ty,
+		aclspv_id_t		c_o0,
+		aclspv_id_t		c_o1,
+		aclspv_id_t		c_o2,
+		h_aclspv_ctx_t		h_ctx
+		);
+
+/** record a freshly-minted instruction so a later equal one can reuse it. */
+aclspv_bool_t aclcur_opdedup_add(
+		aclspv_wrd_t	c_cls,
+		enum SpvOp_		c_op,
+		aclty_id_t		c_ty,
+		aclspv_id_t		c_o0,
+		aclspv_id_t		c_o1,
+		aclspv_id_t		c_o2,
+		aclspv_id_t		c_id,
+		h_aclspv_ctx_t		h_ctx
+		);
+
+/** drop every record: a new label starts a new dedup scope. */
+void aclcur_opdedup_reset(h_aclspv_ctx_t h_ctx);
+
 aclspv_vid_t aclcur_cfg_op1(
 		aclspv_id_reserved_t c_newid_opt,
 		enum SpvOp_ c_op,

@@ -129,6 +129,13 @@ struct a_aclspv_ctx {
 	 * chain). reset to 0 at each resolution root. */
 	aclspv_wrd_t		m_ssa_visit_num;
 
+	/** per-block instruction-dedup scratch (aclcur_opdedup_*): the signature
+	 * of every op minted in the CURRENT open block, so an equal op is reused
+	 * instead of rescanned over the cursor buffer. cleared on every label
+	 * open, so it is tiny; the underlying buffer keeps its high-water mark. */
+	x_aclspv_vec		m_opdedup;
+	aclspv_wrd_t		m_opdedup_num;
+
 	x_aclspv_vec		m_cur_lbl_dfs;
 	x_aclspv_vec		m_cur_lbl_dfs_visit;
 

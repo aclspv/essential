@@ -60,23 +60,11 @@ static aclspv_id_t s_cfg_op1(
 		/** only nodes of the currently open block are eligible: an earlier
 		 * node in the same block always dominates the new one, while a node
 		 * from another block may only reach the merge through a sibling arm. */
-		aclspv_wrd_t i;
-		aclspv_id_t lbl_cur = aclcur_get_lbl_cur(h_ctx);
-		const aclcur_t* ae2f_restrict buf = s_get_buf_c(h_ctx);
+		const aclspv_id_t id_hit = aclcur_opdedup_find(
+				ACLCUR_OP1, c_op, c_ty, c_o0, 0, 0, h_ctx);
 
-		for(i = h_ctx->m_num_cursor; i --> 0; ae2fcc_pause()) {
-			if(
-					buf[i].m_class == ACLCUR_OP1
-					&& buf[i].m_lbl == lbl_cur
-					&& buf[i].m_d.m_op.m_op	== c_op
-					&& buf[i].m_ty			== c_ty
-					&& buf[i].m_d.m_op.m_o[0]	== c_o0
-			  ) break;
-		}
-
-		/** has one */
-		if(i < h_ctx->m_num_cursor)
-			return buf[i].m_id;
+		if(id_hit)
+			return id_hit;
 	}
 
 	/** need new */
@@ -95,6 +83,8 @@ static aclspv_id_t s_cfg_op1(
 		p_op1->m_d.m_op.m_o[0] = c_o0;
 
 		if(p_o0)	(void)++p_o0->m_num_ref;
+
+		(void)aclcur_opdedup_add(ACLCUR_OP1, c_op, c_ty, c_o0, 0, 0, op1, h_ctx);
 
 		return p_op1->m_id;
 	}
@@ -120,4 +110,79 @@ aclspv_id_t aclcur_cfg_op1n(
 		h_aclspv_ctx_t	h_ctx
 		) {
 	return s_cfg_op1(c_newid_opt, c_op, c_ty, c_o0, 0, h_ctx);
+}
+
+/* ── per-block instruction dedup scratch ─────────────────────────────────── */
+
+static aclspv_bool_t s_opdedup_grow1(h_aclspv_ctx_t h_ctx) {
+	x_aclspv_vec* ae2f_restrict v = &h_ctx->m_opdedup;
+	const aclspv_wrd_t c_cap = v->m_sz / (aclspv_wrd_t)sizeof(aclcur_opdedup_t);
+
+	if(h_ctx->m_opdedup_num >= c_cap) {
+		const aclspv_wrd_t c_neo = c_cap ? c_cap * 2u : 16u;
+
+		if(c_neo <= c_cap
+				|| s_aclmem_cgrow2(
+					v
+					, c_neo
+					, sizeof(aclcur_opdedup_t)
+					, ACLSPV_COMPILE_ALLOC_FAILED))
+			return 0;
+	}
+
+	return 1;
+}
+
+ae2f_ccpure aclspv_id_t aclcur_opdedup_find(
+		aclspv_wrd_t	c_cls,
+		enum SpvOp_		c_op,
+		aclty_id_t		c_ty,
+		aclspv_id_t		c_o0,
+		aclspv_id_t		c_o1,
+		aclspv_id_t		c_o2,
+		h_aclspv_ctx_t	h_ctx
+		) {
+	const aclcur_opdedup_t* ae2f_restrict rec =
+		(const aclcur_opdedup_t* ae2f_restrict)h_ctx->m_opdedup.m_p;
+	aclspv_wrd_t i;
+
+	for(i = h_ctx->m_opdedup_num; i --> 0; ) {
+		if(rec[i].m_cls != c_cls || rec[i].m_op != (aclspv_wrd_t)c_op) continue;
+		if(rec[i].m_ty != c_ty) continue;
+		if(rec[i].m_o0 != c_o0 || rec[i].m_o1 != c_o1 || rec[i].m_o2 != c_o2) continue;
+		return rec[i].m_id;
+	}
+
+	return 0;
+}
+
+aclspv_bool_t aclcur_opdedup_add(
+		aclspv_wrd_t	c_cls,
+		enum SpvOp_		c_op,
+		aclty_id_t		c_ty,
+		aclspv_id_t		c_o0,
+		aclspv_id_t		c_o1,
+		aclspv_id_t		c_o2,
+		aclspv_id_t		c_id,
+		h_aclspv_ctx_t	h_ctx
+		) {
+	aclcur_opdedup_t* ae2f_restrict rec;
+
+	if(!s_opdedup_grow1(h_ctx))
+		return 0;
+
+	rec = &((aclcur_opdedup_t* ae2f_restrict)h_ctx->m_opdedup.m_p)[h_ctx->m_opdedup_num];
+	rec->m_cls	= c_cls;
+	rec->m_op	= (aclspv_wrd_t)c_op;
+	rec->m_ty	= c_ty;
+	rec->m_o0	= c_o0;
+	rec->m_o1	= c_o1;
+	rec->m_o2	= c_o2;
+	rec->m_id	= c_id;
+	(void)++h_ctx->m_opdedup_num;
+	return 1;
+}
+
+void aclcur_opdedup_reset(h_aclspv_ctx_t h_ctx) {
+	h_ctx->m_opdedup_num = 0;
 }
