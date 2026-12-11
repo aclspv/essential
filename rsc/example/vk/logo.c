@@ -120,7 +120,7 @@ static f32 s_seg_sdf(f32 ax, f32 ay, f32 bx, f32 by, f32 px, f32 py) {
 	f32 c_len2 = c_ex * c_ex + c_ey * c_ey;
 	f32 c_t = c_len2 > 0.0f ? (c_vx * c_ex + c_vy * c_ey) / c_len2 : 0.0f;
 	c_t = s_min(s_max(c_t, 0.0f), 1.0f);
-	f32 c_dx = c_vx - c_ex * c_t;
+	f32 c_dx = -__builtin_fmaf(c_ex, c_t, -c_vx);
 	f32 c_dy = c_vy - c_ey * c_t;
 	return s_sqrt(c_dx * c_dx + c_dy * c_dy);
 }

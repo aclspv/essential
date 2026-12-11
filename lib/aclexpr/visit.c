@@ -39,6 +39,7 @@
 #include "./visit/op1/plus.h"
 #include "./visit/op1/not.h"
 #include "./visit/opn/initlist.h"
+#include "./visit/opn/compose.h"
 #include "./visit/op2/arithmetic.h"
 #include "./visit/op2/assign.h"
 #include "./visit/op2/bool0.h"
@@ -97,6 +98,7 @@ enum OP_ {
 	OPN_IMG,
 	OPN_IMG_CL,
 	OPN_CALL,
+	OPN_COMPOSE,
 	OPN_SHUFFLE,
 	OPN_INITLIST,
 	OP0_,
@@ -641,7 +643,7 @@ enum CXChildVisitResult aclexpr_visit(
 						, cgcase(OP_DONE)
 						, cgcase(OP0_)
 						, cgcase(OP_FAIL)
-						, cgcase(OPN_CALL)
+						, cgcase(OPN_COMPOSE)
 						));
 		}
 
@@ -652,7 +654,7 @@ enum CXChildVisitResult aclexpr_visit(
 						, cgcase(OP_DONE)
 						, cgcase(OP0_)
 						, cgcase(OP_FAIL)
-						, cgcase(OPN_CALL)
+						, cgcase(OPN_COMPOSE)
 						));
 		}
 
@@ -665,6 +667,16 @@ enum CXChildVisitResult aclexpr_visit(
 						, cgcase(OP0_)
 						, cgcase(OP_FAIL)
 						, cgcase(OPN_SHUFFLE)
+						));
+		}
+
+		cgcsdef(OPN_COMPOSE):
+		{
+			cgjmp(aclexpr_visit_opn_compose(
+						h_cur, rdwr_data
+						, cgcase(OP_DONE)
+						, cgcase(OP_FAIL)
+						, cgcase(OPN_CALL)
 						));
 		}
 

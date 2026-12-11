@@ -36,6 +36,7 @@
 #include "./carve/op1/rsqrtf_nr.h"
 #endif
 #include "./carve/opn/initlist.h"
+#include "./carve/opn/compose.h"
 #include "./carve/opn/shuffle.h"
 #include "./carve/opn/call.h"
 #include "./carve/opn/coop.h"
@@ -105,6 +106,17 @@ static aclspv_bool_t s_carve(
 
 
 	switch((enum ACLEXPR_OP_)LST_SCALE_BUF[ACLEXPR_OPBINCFG_OPCODE]) {
+		case ACLEXPR_OPN_COMPOSE:
+			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve_opn_compose(
+						rdwr_data
+						, rdwr_prv_idval
+						, rdwr_prv_extra
+						, LST_SCALE
+						, LST_SCALE_BUF
+						, LST_EXTRA
+						, RET_LITERAL
+						));
+
 		case ACLEXPR_OPN_INITLIST:
 			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve_opn_initlist(
 						rdwr_data

@@ -1057,7 +1057,10 @@ static aclspv_id_t	s_ssa_entry_r(
 					h_ctx->m_ssa_visit_num = c_saved;
 
 					if(f_v0 && f_v0 != ACLCUR_SSA_NONE) {
-						const struct s_ssa_kv f_kv = {f_v0, f_p0};
+						struct s_ssa_kv f_kv;
+
+						f_kv.m_val = f_v0;
+						f_kv.m_lbl = f_p0;
 
 						head = s_ssa_chain_create(
 								c_reg

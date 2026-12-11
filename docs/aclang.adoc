@@ -1582,6 +1582,7 @@ ____
 
 | <<aclspv_matmul,`aclspv_matmul`>> | `OpMatrixTimesMatrix` / `OpMatrixTimesVector` / `OpVectorTimesMatrix`
 | <<aclspv_matdiag,`aclspv_matdiag`>> | a matrix whose diagonal is the operand
+| <<aclspv_compose,`aclspv_compose`>> | `OpCompositeConstruct`
 | <<aclspv_matadd,`aclspv_matadd`>> | column-wise `OpFAdd` assembled by `OpCompositeConstruct`
 | <<aclspv_matsub,`aclspv_matsub`>> | column-wise `OpFSub` assembled by `OpCompositeConstruct`
 | <<aclspv_matcvrt,`aclspv_matcvrt`>> | nothing: a re-type between one type's c spellings
@@ -1716,6 +1717,35 @@ the `__builtin_*` family is listed in <<builtin,Builtin>> instead: those names b
 <span style="color:#d0aa68;font-weight:bold">f32x4x4</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_matdiag</span><span style="color:#857780">(</span><span style="color:#d0aa68">f32</span><span style="color:#857780">)</span>   <span style="color:#d0aa68;font-weight:bold">__attribute__</span><span style="color:#857780">((</span><span style="color:#d8ccd3">overloadable</span><span style="color:#857780">))</span><span style="color:#857780">;</span></pre>
 </div>
 ++++
+
+[[aclspv_compose]]
+=== aclspv_compose
+
+[quote]
+`aclspv_compose(a, b, ...)`
+
+* builds a composite value with `OpCompositeConstruct`. the name is matched by PREFIX, so `aclspv_compose`, `aclspv_compose_f32x4` and any other suffix are the same lowering.
+* the parameter list is the user's: declare every shape the shader needs under one name with `__attribute__((overloadable))`. the call's own result type decides the result, and the arguments are its constituents in SPIR-V order.
+* this is what makes `f32x3 + f32 -> f32x4` and `f32x2 + f32x2 -> f32x4` expressible: C has no composite constructor that mixes a vector and a scalar.
+* the constituents are checked against the result type, not converted. the rule is the one `OpCompositeConstruct` has:
+  ** vector: each constituent is the component type or a vector of that component type; the total number of components equals the result width, and there are at least two constituents.
+  ** matrix: exactly one constituent per column, each the column vector type. a cooperative matrix takes exactly one constituent, its component type.
+  ** array: exactly one constituent per element, each the element type. the length must be a literal; a runtime or spec-sized array is refused because its count cannot be checked here.
+  ** struct: exactly one constituent per member, each that member's type.
+* a constituent whose type is not the required one is rejected. there is no implicit broadcast, conversion or flattening: write the C conversion in the argument instead.
+
+[source,c]
+----
+typedef f32 __attribute__((ext_vector_type(3))) f32x3;
+typedef f32 __attribute__((ext_vector_type(4))) f32x4;
+
+__attribute__((overloadable)) f32x4 aclspv_compose_f32x4(f32x3 a, f32 b);
+__attribute__((overloadable)) f32x4 aclspv_compose_f32x4(f32 a, f32 b, f32 c, f32 d);
+
+void write(f32x3 xyz, f32 w, _Output f32x4* out) {
+    *out = aclspv_compose_f32x4(xyz, w);
+}
+----
 
 [[aclspv_matadd]]
 === aclspv_matadd

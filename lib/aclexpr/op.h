@@ -258,6 +258,12 @@ enum ACLEXPR_OP_ {
 	 * carve is a separate lane.  The scale layout is identical. */
 	ACLEXPR_OPN_ATOM_CL,
 
+	/** `aclspv_compose...`: OpCompositeConstruct. the operands are the
+	 * constituents in SPIR-V order; the result type is the call's own type.
+	 * the name is matched as a PREFIX, so one lowering serves every
+	 * signature a c declaration needs. */
+	ACLEXPR_OPN_COMPOSE,
+
 	/** N-ary: variable operand count (see OPN_ stages) */
 	ACLEXPR_OPN_INITLIST,
 

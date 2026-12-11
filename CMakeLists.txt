@@ -425,6 +425,10 @@ endif()
 # the atomic rejections write no module, so they carry no spirv-val.
 ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/atomic-fail/)
 
+# the compose rejections write no module either: the constituent shape is
+# checked before OpCompositeConstruct is emitted.
+ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/compose-fail/)
+
 # init/build configuration rejections write no module either.
 ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/config-fail/)
 
