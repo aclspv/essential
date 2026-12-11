@@ -74,6 +74,13 @@ static enum CXChildVisitResult s_sclr_flt_alias(CXCursor c, ae2f_unused CXCursor
 			ret(ACLSPV_ID_F8_E5M2);
 #endif
 
+#if	__ACLSPV_SCLR_F8_E8M0
+		if(s_fltalias_is(TXT.data, "__f8_e8m0")
+				|| s_fltalias_is(TXT.data, "__fp8_e8m0")
+				|| s_fltalias_is(TXT.data, "__nv_fp8_e8m0"))
+			ret(ACLSPV_ID_F8_E8M0);
+#endif
+
 		clang_disposeString(TXT);
 	}
 

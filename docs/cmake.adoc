@@ -228,6 +228,17 @@ A predef switch is a CMake variable that becomes one macro. +
 * the two are tested together: `test/comp-fp8/` is configured only when BOTH are on.
 * off means the type is not nameable and any use of it is refused.
 
+=== ACLSPV_SCLR_F8_E8M0
+
+[quote]
+`ACLSPV_SCLR_F8_E8M0` : `1` | target `aclspv-common` | `INTERFACE`
+
+* allows the 8-bit unsigned scale `ACLSPV_ID_F8_E8M0`, which is what `OpTypeFloat 8` with the `Float8UnsignedE8M0EXT` encoding becomes.
+* it is the E8M0 scale from the OCP MX formats: 8 exponent bits, no sign, no mantissa, no zero. it is used as a block scale by the MX types, not as a general float.
+* with it off, an `aclspv_fltalias(__fp8_e8m0)` declaration is not a scalar this compiler knows, and a conversion or arithmetic that names it is refused.
+* it gates the compile tests in `test/comp-e8m0/`.
+* it also gates the literal and type spelling recognition of <<ACLSPV_TYPE_FLOAT_ALIAS,ACLSPV_TYPE_FLOAT_ALIAS>>.
+
 === ACLSPV_SCLR_F16
 
 [quote]
@@ -350,8 +361,8 @@ it is kept so that the build flag a consumer may already pass keeps working; do 
 [quote]
 `ACLSPV_TYPE_FLOAT_ALIAS` : `1` | target `aclspv-aclty` | `PUBLIC`
 
-* recognises the FLOAT spellings a declaration may carry instead of the project's own typedef: `aclspv_fltalias(__bf16)`, `aclspv_fltalias(__nv_bfloat16)`, `aclspv_fltalias(__f8_e4m3)`, `aclspv_fltalias(__fp8_e4m3)`, `aclspv_fltalias(__nv_fp8_e4m3)`, `aclspv_fltalias(__f8_e5m2)`, `aclspv_fltalias(__fp8_e5m2)`, `aclspv_fltalias(__nv_fp8_e5m2)`.
-* each spelling is only recognised for a type its own switch enables, so this one does not grant a type: see <<ACLSPV_SCLR_BF16,ACLSPV_SCLR_BF16>>, <<ACLSPV_SCLR_F8_E4M3,ACLSPV_SCLR_F8_E4M3>> and <<ACLSPV_SCLR_F8_E5M2,ACLSPV_SCLR_F8_E5M2>>.
+* recognises the FLOAT spellings a declaration may carry instead of the project's own typedef: `aclspv_fltalias(__bf16)`, `aclspv_fltalias(__nv_bfloat16)`, `aclspv_fltalias(__f8_e4m3)`, `aclspv_fltalias(__fp8_e4m3)`, `aclspv_fltalias(__nv_fp8_e4m3)`, `aclspv_fltalias(__f8_e5m2)`, `aclspv_fltalias(__fp8_e5m2)`, `aclspv_fltalias(__nv_fp8_e5m2)`, `aclspv_fltalias(__f8_e8m0)`, `aclspv_fltalias(__fp8_e8m0)`, `aclspv_fltalias(__nv_fp8_e8m0)`.
+* each spelling is only recognised for a type its own switch enables, so this one does not grant a type: see <<ACLSPV_SCLR_BF16,ACLSPV_SCLR_BF16>>, <<ACLSPV_SCLR_F8_E4M3,ACLSPV_SCLR_F8_E4M3>>, <<ACLSPV_SCLR_F8_E5M2,ACLSPV_SCLR_F8_E5M2>> and <<ACLSPV_SCLR_F8_E8M0,ACLSPV_SCLR_F8_E8M0>>.
 * with it off, only the `f16` / `bf16` / `f8` typedefs the caller writes reach the scalar table.
 
 === ACLSPV_MATRIX

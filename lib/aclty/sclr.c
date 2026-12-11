@@ -138,6 +138,9 @@ ae2f_ccconst aclspv_bool_t aclty_is_sclr_flt(const aclty_sclr_t c_id_default) {
 #if	__ACLSPV_SCLR_F8_E5M2
 		case ACLSPV_ID_F8_E5M2:
 #endif
+#if	__ACLSPV_SCLR_F8_E8M0
+		case ACLSPV_ID_F8_E8M0:
+#endif
 #if	__ACLSPV_SCLR_F16
 		case ACLSPV_ID_F16:
 #endif
@@ -173,6 +176,9 @@ ae2f_ccconst aclspv_bool_t aclty_is_default(const aclty_default_t c_id_default) 
 #endif
 #if	__ACLSPV_SCLR_F8_E5M2
 		case ACLSPV_ID_F8_E5M2:
+#endif
+#if	__ACLSPV_SCLR_F8_E8M0
+		case ACLSPV_ID_F8_E8M0:
 #endif
 #if	__ACLSPV_SCLR_F16
 		case ACLSPV_ID_F16:
@@ -276,6 +282,9 @@ ae2f_ccconst aclspv_uiter_t aclty_get_sclr_width(const aclty_sclr_t c_id_default
 #endif
 #if	__ACLSPV_SCLR_F8_E5M2
 		case ACLSPV_ID_F8_E5M2:
+#endif
+#if	__ACLSPV_SCLR_F8_E8M0
+		case ACLSPV_ID_F8_E8M0:
 #endif
 			return 8;
 
@@ -528,6 +537,25 @@ aclspv_id_t aclty_mk_default(
 						, ACLSPV_ID_F8_E5M2
 						, 8
 						, SpvFPEncodingFloat8E5M2EXT
+						)) return 0;
+			break;
+#endif
+
+#if	__ACLSPV_SCLR_F8_E8M0
+		case ACLSPV_ID_F8_E8M0:
+			ae2f_ifezerr(aclctx_add_capability_by_flag(CTX, SpvCapabilityFloat8UnsignedE8M0EXT))
+				return 0;
+			ae2f_ifezerr(aclctx_add_extension_by_flag(CTX, "SPV_EXT_ocp_microscaling_types"))
+				return 0;
+
+			/** 8-bit unsigned float with the Float8UnsignedE8M0EXT encoding. */
+			ae2f_ifezerr(ret_count = aclutil_emitx_4(
+						&CTX->m_section.m_types
+						, ret_count
+						, SpvOpTypeFloat
+						, ACLSPV_ID_F8_E8M0
+						, 8
+						, SpvFPEncodingFloat8UnsignedE8M0EXT
 						)) return 0;
 			break;
 #endif

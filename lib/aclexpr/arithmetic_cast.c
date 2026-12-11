@@ -66,6 +66,10 @@ static float s_literal_flt16_to_f32(
 		case ACLSPV_ID_F8_E5M2:
 			return acltrl_f8_e5m2_to_f32(BITS & 0xFFu);
 #endif
+#if	__ACLSPV_SCLR_F8_E8M0
+		case ACLSPV_ID_F8_E8M0:
+			return acltrl_f8_e8m0_to_f32(BITS & 0xFFu);
+#endif
 		default:
 			return c_literal.m_flt;
 	}
@@ -94,6 +98,10 @@ static aclspv_wrd2_t s_literal_flt16_from_f32(
 #if	__ACLSPV_SCLR_F8_E5M2
 		case ACLSPV_ID_F8_E5M2:
 			return (aclspv_wrd2_t)acltrl_f32_to_f8_e5m2(c_val);
+#endif
+#if	__ACLSPV_SCLR_F8_E8M0
+		case ACLSPV_ID_F8_E8M0:
+			return (aclspv_wrd2_t)acltrl_f32_to_f8_e8m0(c_val);
 #endif
 		default:
 			return 0;
@@ -410,7 +418,7 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast_literal(
 				RESULT.m_api_intmax = (imax)c_old_literal.m_flt;
 				break;
 			case 16:
-#if	__ACLSPV_SCLR_F8_E4M3 || __ACLSPV_SCLR_F8_E5M2
+#if	__ACLSPV_SCLR_F8_E4M3 || __ACLSPV_SCLR_F8_E5M2 || __ACLSPV_SCLR_F8_E8M0
 			case 8:
 #endif
 				{
@@ -449,7 +457,7 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast_literal(
 				break;
 
 			case 16:
-#if	__ACLSPV_SCLR_F8_E4M3 || __ACLSPV_SCLR_F8_E5M2
+#if	__ACLSPV_SCLR_F8_E4M3 || __ACLSPV_SCLR_F8_E5M2 || __ACLSPV_SCLR_F8_E8M0
 			case 8:
 #endif
 				RESULT.m_u64 = s_literal_flt16_from_f32(
@@ -487,7 +495,7 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast_literal(
 				break;
 
 			case 16:
-#if	__ACLSPV_SCLR_F8_E4M3 || __ACLSPV_SCLR_F8_E5M2
+#if	__ACLSPV_SCLR_F8_E4M3 || __ACLSPV_SCLR_F8_E5M2 || __ACLSPV_SCLR_F8_E8M0
 			case 8:
 #endif
 				RESULT.m_u64 = s_literal_flt16_from_f32(c_new_type, OLD_F32);
@@ -513,7 +521,7 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast_literal(
 			case 32:
 				RESULT.m_api_int = !!(i32_least)c_old_literal.m_flt;
 				break;
-#if	__ACLSPV_SCLR_F8_E4M3 || __ACLSPV_SCLR_F8_E5M2
+#if	__ACLSPV_SCLR_F8_E4M3 || __ACLSPV_SCLR_F8_E5M2 || __ACLSPV_SCLR_F8_E8M0
 			case 8:
 				RESULT.m_api_int = !!(i32_least)s_literal_flt16_to_f32(
 						c_old_type
@@ -601,6 +609,16 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast_literal(
 #if	__ACLSPV_SCLR_F8_E5M2
 		case ACLSPV_ID_F8_E5M2:
 		ae2f_expected_but_else(ID_RET = aclval_cfg_f8_e5m2_bits(
+					(aclspv_wrd_t)(RESULT.m_u64 & 0xFFu)
+					, h_ctx)) return ACLEXPR_RET_FAILURE;
+
+		*r_newid = ID_RET;
+		return ACLEXPR_RET_SUCCESS_LITERAL;
+#endif
+
+#if	__ACLSPV_SCLR_F8_E8M0
+		case ACLSPV_ID_F8_E8M0:
+		ae2f_expected_but_else(ID_RET = aclval_cfg_f8_e8m0_bits(
 					(aclspv_wrd_t)(RESULT.m_u64 & 0xFFu)
 					, h_ctx)) return ACLEXPR_RET_FAILURE;
 

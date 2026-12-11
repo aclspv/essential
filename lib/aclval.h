@@ -148,6 +148,14 @@ aclspv_vid_t aclval_cfg_f8_e5m2_bits(
 		);
 #endif
 
+#if	__ACLSPV_SCLR_F8_E8M0
+/** `c_bits` is an FP8 E8M0 bit pattern, not a host float value. */
+aclspv_vid_t aclval_cfg_f8_e8m0_bits(
+		const aclspv_wrd_t c_bits,
+		h_aclspv_ctx_t h_ctx
+		);
+#endif
+
 aclspv_vid_t aclval_cfg_f32(
 		const float c_val, 
 		h_aclspv_ctx_t h_ctx

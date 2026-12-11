@@ -50,9 +50,10 @@ ae2f_unused ae2f_ccconst ae2f_inline_f static acltrl_f16_t acltrl_f32_to_f16(
 	dst[0] = 0;
 
 	_ae2fnum_flt_cast(
-			aclspv_wrd_t
-			, aclspv_wrd_t, 10, 5, 0x0f, 0x1f, 1, 0
-			, aclspv_wrd_t, 23, 8, 0x7f, 0xff, 1, 0
+			acltrl_f16
+			, aclspv_wrd_t
+			, aclspv_wrd_t, 10, 5, 0x0f, 0x1f, 1, 0, 0
+			, aclspv_wrd_t, 23, 8, 0x7f, 0xff, 1, 0, 0
 			, dst, src, idx, exp);
 
 	return (aclspv_wrd_t)((dst[0]) & 0xFFFFu);
@@ -75,9 +76,10 @@ ae2f_unused ae2f_ccconst ae2f_inline_f static float acltrl_f16_to_f32(
 	dst[0] = 0;
 
 	_ae2fnum_flt_cast(
-			aclspv_wrd_t
-			, aclspv_wrd_t, 23, 8, 0x7f, 0xff, 1, 0
-			, aclspv_wrd_t, 10, 5, 0x0f, 0x1f, 1, 0
+			acltrl_f16
+			, aclspv_wrd_t
+			, aclspv_wrd_t, 23, 8, 0x7f, 0xff, 1, 0, 0
+			, aclspv_wrd_t, 10, 5, 0x0f, 0x1f, 1, 0, 0
 			, dst, src, idx, exp);
 
 	CV.m_u32 = dst[0];

@@ -222,6 +222,19 @@ aclspv_id_t	aclval_cfg_f8_e5m2_bits(
 }
 #endif
 
+#if	__ACLSPV_SCLR_F8_E8M0
+aclspv_id_t	aclval_cfg_f8_e8m0_bits(
+		const aclspv_wrd_t c_bits,
+		h_aclspv_ctx_t h_ctx
+		) {
+	return aclval_cfg_by_enum(
+			(aclspv_wrd2_t)(c_bits & 0xFFu)
+			, h_ctx
+			, ACLSPV_ID_F8_E8M0
+			);
+}
+#endif
+
 aclspv_id_t	aclval_cfg_f32(const float c_val, h_aclspv_ctx_t h_ctx)
 {
 	union {
@@ -256,8 +269,15 @@ aclspv_id_t	aclval_cfg_f64(const double c_val, h_aclspv_ctx_t h_ctx)
 aclspv_vid_t	aclval_cfg_by_enum(const aclspv_wrd2_t c_val, h_aclspv_ctx_t h_ctx, enum ACLSPV_ID_ c_ty) {
 	aclval_t* ae2f_restrict C;
 
-	unless(c_val) {
-		return aclval_cfg_nil((aclty_id_t)c_ty, h_ctx);
+#if	__ACLSPV_SCLR_F8_E8M0
+	/** E8M0 has no zero: bits 0 is the smallest scale (2^-127), not a
+	 * null value. an OpConstantNull would spell a different value. */
+	if(c_ty != ACLSPV_ID_F8_E8M0)
+#endif
+	{
+		if(!c_val) {
+			return aclval_cfg_nil((aclty_id_t)c_ty, h_ctx);
+		}
 	}
 
 	if(c_ty == ACLSPV_ID_BOOL) {

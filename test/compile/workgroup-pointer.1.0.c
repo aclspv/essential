@@ -54,33 +54,6 @@
  * written file as well.
  * */
 
-/** the opcode that defines `c_id`, or (unsigned)-1 when nothing does.
- *
- * a value is defined by the instruction whose third word (after the opcode
- * and the result type) is its id. */
-static unsigned s_def_op(
-		const aclspv_wrd_t*	rd,
-		aclspv_wrdcount_t	c,
-		aclspv_wrd_t		c_id
-		) {
-	aclspv_wrdcount_t i = 5;
-
-	while(i < c) {
-		const unsigned wc = (unsigned)(rd[i] >> 16);
-
-		if(!wc || i + wc > c)
-			return (unsigned)-1;
-
-		/** [op|wc][result type][result] .. — needs both to have a result. */
-		if(wc >= 3 && rd[i + 2] == c_id)
-			return (unsigned)(rd[i] & 0xffff);
-
-		i += wc;
-	}
-
-	return (unsigned)-1;
-}
-
 /** the (first) result id of the first instruction with opcode `c_op`, or 0. */
 static aclspv_wrd_t s_first_result(
 		const aclspv_wrd_t*	rd,
@@ -325,11 +298,13 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	if(s_def_op(spirv, count, id_ptr) != (unsigned)SpvOpAccessChain) {
+	/** `id_chain` was already resolved from OpAccessChain above; the store
+	 * must use that same result id as its pointer operand. */
+	if(id_ptr != id_chain) {
 		fprintf(stderr
-				, "[wg-ptr] the stored pointer is not an OpAccessChain "
-				  "(defined by opcode %u)\n"
-				, s_def_op(spirv, count, id_ptr));
+				, "[wg-ptr] OpStore pointer %u is not the OpAccessChain "
+				  "result %u\n"
+				, (unsigned)id_ptr, (unsigned)id_chain);
 		free(spirv);
 		return EXIT_FAILURE;
 	}

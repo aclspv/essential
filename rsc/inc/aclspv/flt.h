@@ -23,6 +23,7 @@
 
 typedef __fltalias("__fp8_e4m3")	fp8_e4m3;
 typedef __fltalias("__fp8_e5m2")	fp8_e5m2;
+typedef __fltalias("__fp8_e8m0")	fp8_e8m0;
 typedef __fltalias("__bf16")		bf16;
 typedef _Float16			f16;
 typedef float				f32;
