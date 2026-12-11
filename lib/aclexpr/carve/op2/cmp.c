@@ -93,11 +93,16 @@ ae2f_inline_f static ae2f_ccpure aclspv_opcode_t s_cmp_to_spv(
 {
 	aclspv_id_t ID = aclty_get_simd_sclr(c_id, h_ctx);
 
-	/** SPV_EXT_float8 defines no comparison at all, and SPV_KHR_bfloat16
+	/** SPV_EXT_ocp_microscaling_types defines no comparison for the FP4
+	 * encoding, SPV_EXT_float8 defines none at all, and SPV_KHR_bfloat16
 	 * defines none unless __ACLSPV_BF16_ARITHMETIC enables
 	 * SPV_EXT_bfloat16_arithmetic. */
 #if	__ACLSPV_SCLR_BF16 && !__ACLSPV_BF16_ARITHMETIC
 	if(ID == ACLSPV_ID_BF16)
+		return 0;
+#endif
+#if	__ACLSPV_SCLR_F4_E2M1
+	if(ID == ACLSPV_ID_F4_E2M1)
 		return 0;
 #endif
 #if	__ACLSPV_SCLR_F8_E4M3

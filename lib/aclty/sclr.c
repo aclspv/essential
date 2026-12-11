@@ -35,6 +35,9 @@ ae2f_ccconst aclspv_bool_t aclty_is_sclr_uint(const aclty_sclr_t c) {
 		case ACLSPV_ID_I8:
 		case ACLSPV_ID_I16:
 		case ACLSPV_ID_I64:
+#if	__ACLSPV_SCLR_F4_E2M1
+		case ACLSPV_ID_F4_E2M1:
+#endif
 #if	__ACLSPV_SCLR_F8_E4M3
 		case ACLSPV_ID_F8_E4M3:
 #endif
@@ -66,6 +69,9 @@ ae2f_ccconst aclspv_bool_t aclty_is_sclr_sint(const aclty_sclr_t c) {
 		case ACLSPV_ID_I64:
 			return 1;
 
+#if	__ACLSPV_SCLR_F4_E2M1
+		case ACLSPV_ID_F4_E2M1:
+#endif
 #if	__ACLSPV_SCLR_F8_E4M3
 		case ACLSPV_ID_F8_E4M3:
 #endif
@@ -100,6 +106,9 @@ ae2f_ccconst aclspv_bool_t aclty_is_sclr_signed(const aclty_sclr_t c) {
 		case ACLSPV_ID_I8:
 		case ACLSPV_ID_I16:
 		case ACLSPV_ID_I64:
+#if	__ACLSPV_SCLR_F4_E2M1
+		case ACLSPV_ID_F4_E2M1:
+#endif
 #if	__ACLSPV_SCLR_F8_E4M3
 		case ACLSPV_ID_F8_E4M3:
 #endif
@@ -132,6 +141,9 @@ ae2f_ccconst aclspv_bool_t aclty_is_sclr_int(const aclty_sclr_t c_id_default) {
 
 ae2f_ccconst aclspv_bool_t aclty_is_sclr_flt(const aclty_sclr_t c_id_default) {
 	switch(c_id_default) {
+#if	__ACLSPV_SCLR_F4_E2M1
+		case ACLSPV_ID_F4_E2M1:
+#endif
 #if	__ACLSPV_SCLR_F8_E4M3
 		case ACLSPV_ID_F8_E4M3:
 #endif
@@ -171,6 +183,9 @@ ae2f_ccconst aclspv_bool_t aclty_is_sclr_flt(const aclty_sclr_t c_id_default) {
 
 ae2f_ccconst aclspv_bool_t aclty_is_default(const aclty_default_t c_id_default) {
 	switch(c_id_default) {
+#if	__ACLSPV_SCLR_F4_E2M1
+		case ACLSPV_ID_F4_E2M1:
+#endif
 #if	__ACLSPV_SCLR_F8_E4M3
 		case ACLSPV_ID_F8_E4M3:
 #endif
@@ -213,6 +228,12 @@ aclty_is_sclr_num(const aclty_sclr_t c_id_default) {
 
 ae2f_ccconst aclty_default_t aclty_get_sclr_flt(aclty_sclr_width_t bit_width) {
 	switch(bit_width) {
+		case 4:
+#if	__ACLSPV_SCLR_F4_E2M1
+			return ACLSPV_ID_F4_E2M1;
+#else
+			return ACLSPV_ID_END;
+#endif
 		case 8:
 #if	__ACLSPV_SCLR_F8_E4M3
 			return ACLSPV_ID_F8_E4M3;
@@ -274,6 +295,11 @@ ae2f_ccconst aclspv_uiter_t aclty_get_sclr_width(const aclty_sclr_t c_id_default
 	switch(c_id_default) {
 		case ACLSPV_ID_BOOL:
 			return 1;
+
+#if	__ACLSPV_SCLR_F4_E2M1
+		case ACLSPV_ID_F4_E2M1:
+			return 4;
+#endif
 
 		case ACLSPV_ID_I8:
 		case ACLSPV_ID_U8:
@@ -503,6 +529,25 @@ aclspv_id_t aclty_mk_default(
 				return 0;
 
 			break;
+#if	__ACLSPV_SCLR_F4_E2M1
+		case ACLSPV_ID_F4_E2M1:
+			ae2f_ifezerr(aclctx_add_capability_by_flag(CTX, SpvCapabilityFloat4EXT))
+				return 0;
+			ae2f_ifezerr(aclctx_add_extension_by_flag(CTX, "SPV_EXT_ocp_microscaling_types"))
+				return 0;
+
+			/** 4-bit float with the Float4E2M1EXT encoding. */
+			ae2f_ifezerr(ret_count = aclutil_emitx_4(
+						&CTX->m_section.m_types
+						, ret_count
+						, SpvOpTypeFloat
+						, ACLSPV_ID_F4_E2M1
+						, 4
+						, SpvFPEncodingFloat4E2M1EXT
+						)) return 0;
+			break;
+#endif
+
 #if	__ACLSPV_SCLR_F8_E4M3
 		case ACLSPV_ID_F8_E4M3:
 			ae2f_ifezerr(aclctx_add_capability_by_flag(CTX, SpvCapabilityFloat8EXT))

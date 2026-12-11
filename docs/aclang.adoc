@@ -51,7 +51,7 @@ ____
 
 [quote]
 ____
-`f16`, `bf16` and the `fp8` encodings (`E4M3`, `E5M2`, `E8M0`) are scalar value types. +
+`f16`, `bf16`, the `fp4` encoding (`E2M1`) and the `fp8` encodings (`E4M3`, `E5M2`, `E8M0`) are scalar value types. +
 Each one is a C type the type layer recognises and lowers to an `OpTypeFloat` with the width and floating-point encoding SPIR-V asks for. +
 The family shares one rule: the type is a carrier. What an operation may emit depends on the encoding, not on the C spelling. +
 Precision, range and the corner cases are the ones of the encoding; nothing is silently widened.
@@ -62,16 +62,17 @@ ____
 | family | C spelling | SPIR-V type | declared by the type layer
 | f16 | `_Float16` | `OpTypeFloat 16` | `Float16` capability
 | bf16 | `__float128` + `annotate("aclspv_fltalias(__bf16)")` | `OpTypeFloat 16 BFloat16KHR` | `BFloat16TypeKHR` capability, `SPV_KHR_bfloat16` extension
+| fp4 E2M1 | `__float128` + `annotate("aclspv_fltalias(__fp4_e2m1)")` | `OpTypeFloat 4 Float4E2M1EXT` | `Float4EXT` capability, `SPV_EXT_ocp_microscaling_types` extension
 | fp8 E4M3 | `__float128` + `annotate("aclspv_fltalias(__fp8_e4m3)")` | `OpTypeFloat 8 Float8E4M3EXT` | `Float8EXT` capability, `SPV_EXT_float8` extension
 | fp8 E5M2 | `__float128` + `annotate("aclspv_fltalias(__fp8_e5m2)")` | `OpTypeFloat 8 Float8E5M2EXT` | `Float8EXT` capability, `SPV_EXT_float8` extension
 | fp8 E8M0 | `__float128` + `annotate("aclspv_fltalias(__fp8_e8m0)")` | `OpTypeFloat 8 Float8UnsignedE8M0EXT` | `Float8UnsignedE8M0EXT` capability, `SPV_EXT_ocp_microscaling_types` extension
 |===
 
-`bf16` and `fp8` have no C keyword. They are carried by `__float128` and named by `annotate("aclspv_fltalias(<alias>)")` on the typedef: the marker is exactly `aclspv_fltalias(__bf16)`, `aclspv_fltalias(__fp8_e4m3)`, `aclspv_fltalias(__fp8_e5m2)` or `aclspv_fltalias(__fp8_e8m0)`, and the type layer replaces the width and the encoding of the carrier with it. A type without such an annotation stays an unsupported 128-bit float.
+`bf16`, `fp4` and `fp8` have no C keyword. They are carried by `__float128` and named by `annotate("aclspv_fltalias(<alias>)")` on the typedef: the marker is exactly `aclspv_fltalias(__bf16)`, `aclspv_fltalias(__fp4_e2m1)`, `aclspv_fltalias(__fp8_e4m3)`, `aclspv_fltalias(__fp8_e5m2)` or `aclspv_fltalias(__fp8_e8m0)`, and the type layer replaces the width and the encoding of the carrier with it. A type without such an annotation stays an unsupported 128-bit float.
 
-* the annotation spelling also accepts `aclspv_fltalias(__nv_bfloat16)`, and `aclspv_fltalias(__f8_e4m3)`, `aclspv_fltalias(__nv_fp8_e4m3)`, `aclspv_fltalias(__f8_e5m2)`, `aclspv_fltalias(__nv_fp8_e5m2)`, `aclspv_fltalias(__f8_e8m0)`, `aclspv_fltalias(__nv_fp8_e8m0)`.
-* the capability and the extension are added on first use of the type, so a module that never names an `fp8` type never declares `SPV_EXT_float8` or `SPV_EXT_ocp_microscaling_types`.
-* the encoding lives in the type: an `OpFConvert` between two fp8 encodings is one instruction, and an fp8 value never decays to `f32` on its own.
+* the annotation spelling also accepts `aclspv_fltalias(__nv_bfloat16)`, `aclspv_fltalias(__f4_e2m1)`, `aclspv_fltalias(__nv_fp4_e2m1)`, and `aclspv_fltalias(__f8_e4m3)`, `aclspv_fltalias(__nv_fp8_e4m3)`, `aclspv_fltalias(__f8_e5m2)`, `aclspv_fltalias(__nv_fp8_e5m2)`, `aclspv_fltalias(__f8_e8m0)`, `aclspv_fltalias(__nv_fp8_e8m0)`.
+* the capability and the extension are added on first use of the type, so a module that never names an `fp4` or `fp8` type never declares `SPV_EXT_float8` or `SPV_EXT_ocp_microscaling_types`.
+* the encoding lives in the type: an `OpFConvert` between two micro-float encodings is one instruction, and an `fp4` or `fp8` value never decays to `f32` on its own.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -107,8 +108,8 @@ Every conversion is an ordinary SPIR-V conversion on the narrow type; the family
 | same type | nothing, the value is reused
 |===
 
-* the fp8 encodings take `OpFConvert`, `OpConvertSToF` and `OpConvertFToS` like any other float.
-* an fp8 type has no comparison instruction: a comparison on it is rejected, and a boolean context (`if (v)`, a float -> `bool` conversion) has no lowering.
+* the fp4 and fp8 encodings take `OpFConvert`, `OpConvertSToF` and `OpConvertFToS` like any other float.
+* an fp4 or fp8 type has no comparison instruction: a comparison on it is rejected, and a boolean context (`if (v)`, a float -> `bool` conversion) has no lowering.
 * C's usual arithmetic conversions still decide the operation's type: an `f16` operand combined with a `float` operand promotes the operation to `f32`, and the assignment converts back with `OpFConvert`. Two operands of the same narrow type stay on that type (`OpFAdd %half`, not a widened add).
 * a conversion in a constant context is folded on the host and emitted as an `OpConstant` of the destination type, never as a conversion instruction.
 
@@ -132,18 +133,19 @@ Every conversion is an ordinary SPIR-V conversion on the narrow type; the family
 
 A cast of a literal to a narrow float is folded on the host: the value is encoded with the bits of the destination, and the module gets an `OpConstant` of that type. No `OpFConvert` is emitted for it.
 
-[cols="1,1,1,1,1,1",options="header"]
+[cols="1,1,1,1,1,1,1",options="header"]
 |===
-| value | f16 | bf16 | fp8 E4M3 | fp8 E5M2 | fp8 E8M0
-| 0.5 | 0x3800 | 0x3F00 | 0x30 | 0x38 | 0x7E
-| 1.0 | 0x3C00 | 0x3F80 | 0x38 | 0x3C | 0x7F
-| 3.0 | 0x4200 | 0x4040 | 0x44 | 0x42 | 0x80 (2.0)
-| largest finite | 0x7BFF | 0x7F7F | 0x7E (448) | 0x7B (57344) | 0xFE (2^127)
-| infinity | 0x7C00 | 0x7F80 | none, 0x7F is NaN | 0x7C | none, 0xFF is NaN
+| value | f16 | bf16 | fp4 E2M1 | fp8 E4M3 | fp8 E5M2 | fp8 E8M0
+| 0.5 | 0x3800 | 0x3F00 | 0x1 | 0x30 | 0x38 | 0x7E
+| 1.0 | 0x3C00 | 0x3F80 | 0x2 | 0x38 | 0x3C | 0x7F
+| 3.0 | 0x4200 | 0x4040 | 0x5 | 0x44 | 0x42 | 0x80 (2.0)
+| largest finite | 0x7BFF | 0x7F7F | 0x7 (6) | 0x7E (448) | 0x7B (57344) | 0xFE (2^127)
+| infinity | 0x7C00 | 0x7F80 | none, saturates to 0x7 | none, 0x7F is NaN | 0x7C | none, 0xFF is NaN
 |===
 
 * **f16** is IEEE binary16. Rounding is truncation toward zero, so `65535` still lands on `65504` (`0x7BFF`) and `65536` becomes an infinity (`0x7C00`).
 * **bf16** is the truncated high half of the binary32 image of the value. It has the exponent range and the rounding of `f32`, 8 bits of mantissa, and no overflow for a finite `f32` input.
+* **fp4 E2M1** is the OCP MX 4-bit format: one sign bit, a 2-bit exponent (bias 1) and a 1-bit mantissa. Every bit pattern is finite; there is no infinity and no NaN. The represented magnitudes are 0, 0.5, 1, 1.5, 2, 3, 4 and 6. Rounding is truncation toward zero, so a magnitude below 0.5 becomes a signed zero, and 6 or more (including an infinity or a NaN) saturates to the largest finite magnitude, 6 (`0x7`).
 * **fp8 E4M3** has no infinity. The largest finite value is 448 (`0x7E`); the all-ones pattern (`0x7F`) is NaN. Out-of-range values saturate to 448, `f32` subnormals and anything below the smallest E4M3 subnormal flush to a signed zero, infinities and NaNs become `0x7F`. Rounding is truncation.
 * **fp8 E5M2** is IEEE-754 with a 5-bit exponent and a 2-bit mantissa: it has infinities and NaNs, and it does not saturate. Rounding is truncation toward zero (`60000` lands on `57344`), and a value that truncates past the top of the range becomes an infinity (`0x7C`).
 * **fp8 E8M0** is the unsigned OCP MX scale: 8 exponent bits, no sign, no mantissa, no zero. the value is `2^(bits - 127)` for bits 0..254, and 0xFF is NaN. Rounding is truncation (the f32 mantissa is dropped, so 3.0 lands on 2.0), `f32` zero and subnormals flush to the smallest scale `0x00` (`2^-127`), and NaN/infinity become `0xFF`. Negative magnitudes use the positive scale.
@@ -166,14 +168,14 @@ A cast of a literal to a narrow float is folded on the host: the value is encode
 
 [cols="2,1,1,1",options="header"]
 |===
-| operation | f16 | bf16 | fp8 (all encodings)
+| operation | f16 | bf16 | fp4 / fp8 (all encodings)
 | `+` `-` `*` `/` `%` | native `OpFAdd` / `OpFSub` / `OpFMul` / `OpFDiv` / `OpFMod` on the narrow type | native through `SPV_EXT_bfloat16_arithmetic` | rejected
 | unary `-` | native, `OpFSub` from zero | native, same | rejected
 | `<` `<=` `>` `>=` `==` `!=` | native `OpFOrdLessThan` and friends | native through `SPV_EXT_bfloat16_arithmetic` | rejected
 |===
 
-* `SPV_EXT_float8` and `SPV_EXT_ocp_microscaling_types` define no arithmetic and no comparison at all, so an fp8 operation is a hard compile error (`ACLSPV_COMPILE_UNHANDLED_CARVE`). It is rejected instead of being silently widened to `f32`, which would change the precision the type was chosen for.
-* bf16 arithmetic and comparison are native when `ACLSPV_BF16_ARITHMETIC` is on (default). The library then declares `SPV_EXT_bfloat16_arithmetic` and `BFloat16ArithmeticEXT` on first use. With the switch off, bf16 arithmetic and comparison are rejected exactly like fp8.
+* `SPV_EXT_ocp_microscaling_types` defines no arithmetic and no comparison at all, and neither does `SPV_EXT_float8`, so an fp4 or fp8 operation is a hard compile error (`ACLSPV_COMPILE_UNHANDLED_CARVE`). It is rejected instead of being silently widened to `f32`, which would change the precision the type was chosen for.
+* bf16 arithmetic and comparison are native when `ACLSPV_BF16_ARITHMETIC` is on (default). The library then declares `SPV_EXT_bfloat16_arithmetic` and `BFloat16ArithmeticEXT` on first use. With the switch off, bf16 arithmetic and comparison are rejected exactly like fp4 and fp8.
 * f16 arithmetic needs only the `Float16` capability the type layer already added.
 
 ++++
@@ -217,15 +219,15 @@ the same operation on fp8 does not compile:
 * a scalar f32 or f16 literal is folded on the host into an `OpConstant`, because an extension instruction is not a legal `OpSpecConstantOp`. This is gated by `ACLSPV_MATH_LITERAL` (default on). Vectors, `Ldexp`'s exponent, and the pointer-writing `Frexp` / `Modf` forms are emitted as `OpExtInst`.
 * the `__builtin_elementwise_*` family keeps the operand's scalar type: an f32 vector stays f32, and an f16 vector stays f16. It also accepts a scalar of either type.
 * `bf16` has no `GLSL.std.450` lowering: a literal operand folds, a runtime operand is rejected with `ACLSPV_COMPILE_UNHANDLED_CARVE`.
-* fp8 has no math builtin and no `GLSL.std.450` lowering.
+* fp4 and fp8 have no math builtin and no `GLSL.std.450` lowering.
 * f64 is not lowered: the family takes 16- and 32-bit floats only.
 
 === shapes and limits
 
 * f16 is the only member with a full vector form: `ext_vector_type` over `_Float16` emits `OpTypeVector` of half and elementwise arithmetic on it.
-* bf16 and fp8 are scalar types here; a vector of them is not a supported shape.
-* a block-scope object can be declared only for f16 (`const f16 h = 1.0f;`). A `bf16` or `fp8` variable declaration is rejected with `ACLSPV_COMPILE_MET_INVAL_TYPE_NOT_KNOWN`; use parameters, pointees, function results and cast expressions instead.
-* a function may return a bf16 or fp8 value.
+* bf16, fp4 and fp8 are scalar types here; a vector of them is not a supported shape.
+* a block-scope object can be declared only for f16 (`const f16 h = 1.0f;`). A `bf16`, `fp4` or `fp8` variable declaration is rejected with `ACLSPV_COMPILE_MET_INVAL_TYPE_NOT_KNOWN`; use parameters, pointees, function results and cast expressions instead.
+* a function may return a bf16, fp4 or fp8 value.
 * storage class annotations and the entry point rules are the ordinary ones, see <<attributes,Attributes>>.
 
 === configuration
@@ -238,15 +240,16 @@ The family is compiled in, and can be compiled out, per type. Each switch is a C
 | `ACLSPV_SCLR_F16` | 1 | the f16 id and `OpTypeFloat 16`
 | `ACLSPV_SCLR_BF16` | 1 | the bf16 id and its encoded type
 | `ACLSPV_BF16_ARITHMETIC` | 1 | native bf16 arithmetic and comparison through `SPV_EXT_bfloat16_arithmetic`; when 0 they are rejected
+| `ACLSPV_SCLR_F4_E2M1` | 1 | the E2M1 id and `OpTypeFloat 4 Float4E2M1EXT`
 | `ACLSPV_SCLR_F8_E4M3` | 1 | the E4M3 id and `OpTypeFloat 8 Float8E4M3EXT`
 | `ACLSPV_SCLR_F8_E5M2` | 1 | the E5M2 id and `OpTypeFloat 8 Float8E5M2EXT`
 | `ACLSPV_SCLR_F8_E8M0` | 1 | the E8M0 id and `OpTypeFloat 8 Float8UnsignedE8M0EXT`
-| `ACLSPV_TYPE_FLOAT_ALIAS` | 1 | the annotation spellings for bf16 and fp8; when 0, `__float128` stays unsupported
+| `ACLSPV_TYPE_FLOAT_ALIAS` | 1 | the annotation spellings for bf16, fp4 and fp8; when 0, `__float128` stays unsupported
 | `ACLSPV_MATH_LITERAL` | 1 | host folding of the math builtins' literal operands
 |===
 
-* each test directory (`test/comp-f16`, `test/comp-bf16`, `test/comp-fp8`, `test/comp-e8m0`) is only registered when the types it exercises are enabled.
-* when a width has to be named without an encoding, 8 bits fall back to E4M3 and 16 bits to f16 (`ACLSPV_ID_F8_OR_Z`, `ACLSPV_ID_F16_OR_Z`).
+* each test directory (`test/comp-f16`, `test/comp-bf16`, `test/comp-fp4`, `test/comp-fp8`, `test/comp-e8m0`) is only registered when the types it exercises are enabled.
+* when a width has to be named without an encoding, 4 bits fall back to E2M1, 8 bits to E4M3 and 16 bits to f16 (`ACLSPV_ID_F4_OR_Z`, `ACLSPV_ID_F8_OR_Z`, `ACLSPV_ID_F16_OR_Z`).
 
 == Attributes
 
@@ -3547,8 +3550,8 @@ Some statements / extensions may not be planned to be supported for now.
 * a COOPERATIVE matrix anywhere but Function | Private storage or a function parameter — a buffer member or an interface variable of its own. spir-v fixes that, see <<aclspv_mat_coop,aclspv_mat_coop>>.
 * reading or writing the columns of a cooperative matrix from c: the type is opaque, so `m.<member>[i]` names nothing. load it, or store it, see <<aclspv_mat_coopload,aclspv_mat_coopload>>.
 * a component conversion that changes only the SIGNEDNESS of an integer cooperative matrix AND moves its `Use` (or transposes): `OpBitcast` carries the signedness change, and it is not one of the conversions <<aclspv_matcvrt,`aclspv_matcvrt`>> relaxes — the tile keeps its `Use`. a signedness change of one width with the `Use` in place IS allowed.
-* `bf16` and `fp8` block-scope variables: those types exist as parameters, pointees, function results and expression values, see <<narrow-float,narrow float types>>.
-* arithmetic, comparison and math on `fp8`: the encodings define no such instructions, see <<narrow-float,narrow float types>>.
+* `bf16`, `fp4` and `fp8` block-scope variables: those types exist as parameters, pointees, function results and expression values, see <<narrow-float,narrow float types>>.
+* arithmetic, comparison and math on `fp4` or `fp8`: the encodings define no such instructions, see <<narrow-float,narrow float types>>.
 
 [[opencl-exclusions]]
 === OpenCL exclusions

@@ -33,7 +33,7 @@ is spelled with — a `SpvStorageClass_*`, a `SpvScope_*`, a
 |===
 | header | declares
 | `aclspv/int.h` | the fixed-width aliases `u8` … `u64`, `i8` … `i64`
-| `aclspv/flt.h` | `f16`, `f32`, `f64`, and the encoded narrow floats `bf16`, `fp8_e4m3`, `fp8_e5m2`, `fp8_e8m0`
+| `aclspv/flt.h` | `f16`, `f32`, `f64`, and the encoded narrow floats `bf16`, `fp4_e2m1`, `fp8_e4m3`, `fp8_e5m2`, `fp8_e8m0`
 | `aclspv/vec.h` | `__vec(ty, n)`
 | `aclspv/entrypoint.h` | `__entrypoint(model)` and the reserved execution models
 | `aclspv/storage_class.h` | `__storage_class(c)` and the reserved storage classes

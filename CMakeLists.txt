@@ -334,6 +334,7 @@ message(STATUS "[aclspv_essential_predef]")
 
 
 aclspv_predef_switch(aclspv-common		INTERFACE "ACLSPV_SHARED"		0)
+aclspv_predef_switch(aclspv-common		INTERFACE "ACLSPV_SCLR_F4_E2M1"		1)
 aclspv_predef_switch(aclspv-common		INTERFACE "ACLSPV_SCLR_F8_E4M3"		1)
 aclspv_predef_switch(aclspv-common		INTERFACE "ACLSPV_SCLR_F8_E5M2"		1)
 aclspv_predef_switch(aclspv-common		INTERFACE "ACLSPV_SCLR_F8_E8M0"		1)
@@ -410,6 +411,10 @@ endif()
 
 if(ACLSPV_SCLR_BF16)
 	aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/comp-bf16/)
+endif()
+
+if(ACLSPV_SCLR_F4_E2M1)
+	aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/comp-fp4/)
 endif()
 
 if(ACLSPV_SCLR_F8_E4M3 AND ACLSPV_SCLR_F8_E5M2)

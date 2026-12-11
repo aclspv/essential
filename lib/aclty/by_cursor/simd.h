@@ -60,6 +60,13 @@ static enum CXChildVisitResult s_sclr_flt_alias(CXCursor c, ae2f_unused CXCursor
 			ret(ACLSPV_ID_BF16);
 #endif
 
+#if	__ACLSPV_SCLR_F4_E2M1
+		if(s_fltalias_is(TXT.data, "__f4_e2m1")
+				|| s_fltalias_is(TXT.data, "__fp4_e2m1")
+				|| s_fltalias_is(TXT.data, "__nv_fp4_e2m1"))
+			ret(ACLSPV_ID_F4_E2M1);
+#endif
+
 #if	__ACLSPV_SCLR_F8_E4M3
 		if(s_fltalias_is(TXT.data, "__f8_e4m3")
 				|| s_fltalias_is(TXT.data, "__fp8_e4m3")

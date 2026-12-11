@@ -32,6 +32,7 @@
 
 #include <acltrl/f16.h>
 #include <acltrl/bf16.h>
+#include <acltrl/f4.h>
 #include <acltrl/f8.h>
 
 #include <aclctx/id.h>
@@ -39,7 +40,7 @@
 
 #include <aclutil/emitx.h>
 
-/** decode a narrow float literal (16/8-bit, stored in the low bits of
+/** decode a narrow float literal (16/8/4-bit, stored in the low bits of
  * `m_u64`) into a host float. */
 static float s_literal_flt16_to_f32(
 		const aclty_id_t	c_ty,
@@ -58,6 +59,10 @@ static float s_literal_flt16_to_f32(
 		case ACLSPV_ID_BF16:
 			return acltrl_bf16_to_f32(BITS);
 #endif
+#if	__ACLSPV_SCLR_F4_E2M1
+		case ACLSPV_ID_F4_E2M1:
+			return acltrl_f4_e2m1_to_f32(BITS & 0xFu);
+#endif
 #if	__ACLSPV_SCLR_F8_E4M3
 		case ACLSPV_ID_F8_E4M3:
 			return acltrl_f8_e4m3_to_f32(BITS & 0xFFu);
@@ -75,7 +80,7 @@ static float s_literal_flt16_to_f32(
 	}
 }
 
-/** encode a host float as the narrow (16/8-bit) float encoding of `c_ty`. */
+/** encode a host float as the narrow (16/8/4-bit) float encoding of `c_ty`. */
 static aclspv_wrd2_t s_literal_flt16_from_f32(
 		const aclty_id_t	c_ty,
 		const float		c_val
@@ -90,6 +95,10 @@ static aclspv_wrd2_t s_literal_flt16_from_f32(
 #if	__ACLSPV_SCLR_BF16
 		case ACLSPV_ID_BF16:
 			return (aclspv_wrd2_t)acltrl_f32_to_bf16(c_val);
+#endif
+#if	__ACLSPV_SCLR_F4_E2M1
+		case ACLSPV_ID_F4_E2M1:
+			return (aclspv_wrd2_t)acltrl_f32_to_f4_e2m1(c_val);
 #endif
 #if	__ACLSPV_SCLR_F8_E4M3
 		case ACLSPV_ID_F8_E4M3:
@@ -421,6 +430,9 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast_literal(
 #if	__ACLSPV_SCLR_F8_E4M3 || __ACLSPV_SCLR_F8_E5M2 || __ACLSPV_SCLR_F8_E8M0
 			case 8:
 #endif
+#if	__ACLSPV_SCLR_F4_E2M1
+			case 4:
+#endif
 				{
 					const float FLT = s_literal_flt16_to_f32(
 							c_old_type
@@ -460,6 +472,9 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast_literal(
 #if	__ACLSPV_SCLR_F8_E4M3 || __ACLSPV_SCLR_F8_E5M2 || __ACLSPV_SCLR_F8_E8M0
 			case 8:
 #endif
+#if	__ACLSPV_SCLR_F4_E2M1
+			case 4:
+#endif
 				RESULT.m_u64 = s_literal_flt16_from_f32(
 						c_new_type
 						, (float)c_old_literal.m_api_intmax);
@@ -498,6 +513,9 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast_literal(
 #if	__ACLSPV_SCLR_F8_E4M3 || __ACLSPV_SCLR_F8_E5M2 || __ACLSPV_SCLR_F8_E8M0
 			case 8:
 #endif
+#if	__ACLSPV_SCLR_F4_E2M1
+			case 4:
+#endif
 				RESULT.m_u64 = s_literal_flt16_from_f32(c_new_type, OLD_F32);
 				break;
 
@@ -523,6 +541,13 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast_literal(
 				break;
 #if	__ACLSPV_SCLR_F8_E4M3 || __ACLSPV_SCLR_F8_E5M2 || __ACLSPV_SCLR_F8_E8M0
 			case 8:
+				RESULT.m_api_int = !!(i32_least)s_literal_flt16_to_f32(
+						c_old_type
+						, c_old_literal);
+				break;
+#endif
+#if	__ACLSPV_SCLR_F4_E2M1
+			case 4:
 				RESULT.m_api_int = !!(i32_least)s_literal_flt16_to_f32(
 						c_old_type
 						, c_old_literal);
@@ -595,6 +620,16 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast_literal(
 
 		*r_newid = ID_RET;
 		return ACLEXPR_RET_SUCCESS_LITERAL;
+
+#if	__ACLSPV_SCLR_F4_E2M1
+		case ACLSPV_ID_F4_E2M1:
+		ae2f_expected_but_else(ID_RET = aclval_cfg_f4_e2m1_bits(
+					(aclspv_wrd_t)(RESULT.m_u64 & 0xFu)
+					, h_ctx)) return ACLEXPR_RET_FAILURE;
+
+		*r_newid = ID_RET;
+		return ACLEXPR_RET_SUCCESS_LITERAL;
+#endif
 
 #if	__ACLSPV_SCLR_F8_E4M3
 		case ACLSPV_ID_F8_E4M3:
