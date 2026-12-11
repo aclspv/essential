@@ -56,6 +56,7 @@
 #include "./carve/op2/matmul.h"
 #include "./carve/op2/matadd.h"
 #include "./carve/op2/coopcoord.h"
+#include "./carve/op2/bitcast_extract.h"
 #include "./carve/opn/coopreduce.h"
 #include "./carve/opn/coopperelm.h"
 #include "./carve/op2/comma.h"
@@ -483,6 +484,16 @@ static aclspv_bool_t s_carve(
 
 		case ACLEXPR_OP2_COOPCOORD:
 			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve2_coopcoord(
+						rdwr_data
+						, rdwr_prv_idval
+						, rdwr_prv_extra
+						, LST_SCALE_BUF
+						, LST_EXTRA
+						, RET_LITERAL
+						));
+
+		case ACLEXPR_OP2_BITCASTEXTRACT:
+			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve2_bitcast_extract(
 						rdwr_data
 						, rdwr_prv_idval
 						, rdwr_prv_extra

@@ -27,57 +27,8 @@
 #include <aclctx/err.h>
 #include <aclmem.h>
 
+#include "../util.h"
 #include <util/log.h>
-
-/** one numeric scalar or vector: its component width and component count.
- *
- * OpBitcast's numeric rule is stated in these two numbers, not in the C
- * spelling, so the carve reads them once and compares totals. */
-struct s_num {
-	aclspv_wrd_t	m_width;
-	aclspv_wrd_t	m_dim;
-};
-
-static aclspv_bool_t s_num_info(
-		const aclspv_id_t	c_ty,
-		const h_aclspv_ctx_t	h_ctx,
-		struct s_num* ae2f_restrict r_info
-		) {
-	const aclty_t* ae2f_restrict P;
-
-	r_info->m_width = 0;
-	r_info->m_dim = 0;
-
-	if(!c_ty)
-		return 0;
-
-	/** a builtin scalar has no type node. */
-	if(c_ty < (aclspv_id_t)ACLSPV_ID_END) {
-		if(!aclty_is_sclr_num((aclty_sclr_t)c_ty))
-			return 0;
-
-		r_info->m_width = (aclspv_wrd_t)aclty_get_sclr_width(
-				(aclty_sclr_t)c_ty);
-		r_info->m_dim = 1;
-
-		return (aclspv_bool_t)(r_info->m_width != 0);
-	}
-
-	ae2f_ifezerr(P = aclty_find(c_ty, h_ctx))
-		return 0;
-
-	unless(P->m_class == ACLTY_VEC)
-		return 0;
-
-	if(!aclty_is_sclr_num(P->m_info.m_vec.m_type))
-		return 0;
-
-	r_info->m_width = (aclspv_wrd_t)aclty_get_sclr_width(
-			P->m_info.m_vec.m_type);
-	r_info->m_dim = P->m_info.m_vec.m_num;
-
-	return (aclspv_bool_t)(r_info->m_width && r_info->m_dim);
-}
 
 /** 1 when both are cooperative matrices OpBitcast may re-type.
  *
@@ -129,8 +80,8 @@ aclspv_bool_t aclexpr_carve1_bitcast(
 	const aclspv_id_t			X = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END];
 	const aclty_t* ae2f_restrict		P_DST;
 	const aclty_t* ae2f_restrict		P_SRC;
-	struct s_num				DST;
-	struct s_num				SRC;
+	struct aclexpr_carve_num		DST;
+	struct aclexpr_carve_num		SRC;
 	acltrl_t				LIT;
 	aclspv_id_t				ID;
 	enum ACLEXPR_RET_			R;
@@ -191,8 +142,8 @@ aclspv_bool_t aclexpr_carve1_bitcast(
 		return ACLEXPR_CARVE_OK;
 	}
 
-	unless(s_num_info(TY_DST, CTX, &DST)
-			&& s_num_info(TY_SRC, CTX, &SRC)) {
+	unless(aclexpr_carve_num_info(TY_DST, CTX, &DST)
+			&& aclexpr_carve_num_info(TY_SRC, CTX, &SRC)) {
 		err_puts("[carve1::bitcast] the types are not numeric scalars or vectors");
 		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;

@@ -41,6 +41,24 @@ aclspv_bool_t aclexpr_carve_cast_to_reg(
 		h_aclspv_ctx_t			h_ctx
 		);
 
+/** one numeric scalar or vector: its component width and component count.
+ *
+ * a bit-width rule is stated in these two numbers, not in the c spelling, so
+ * every lane that carries one — `OpBitcast`'s total-width rule,
+ * `OpBitcastExtractEXT`'s narrower-component rule — reads them once here
+ * instead of each restating what a numerical type is. */
+struct aclexpr_carve_num {
+	aclspv_wrd_t	m_width;
+	aclspv_wrd_t	m_dim;
+};
+
+/** read `c_ty` as one numeric scalar or vector. 0 when it is neither. */
+aclspv_bool_t aclexpr_carve_num_info(
+		aclspv_id_t			c_ty,
+		h_aclspv_ctx_t			h_ctx,
+		struct aclexpr_carve_num* ae2f_restrict r_info
+		);
+
 #define CTX(rdwr_data)			(rdwr_data)->m_ctx
 #define EXPRSTCK_COUNT(rdwr_data)	(rdwr_data)->m_exprcount
 #define	RET_LITERAL_REF(rdwr_data)	(rdwr_data)->m_ret_literal

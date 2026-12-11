@@ -18,6 +18,52 @@
 
 #include "./util.h"
 
+#include <aclty.h>
+
+/** read `c_ty` as one numeric scalar or vector.
+ *
+ * a builtin scalar has no type node, so it is recognised by its id; anything
+ * else must be an `OpTypeVector` of one. */
+aclspv_bool_t aclexpr_carve_num_info(
+		aclspv_id_t			c_ty,
+		h_aclspv_ctx_t			h_ctx,
+		struct aclexpr_carve_num* ae2f_restrict r_info
+		) {
+	const aclty_t* ae2f_restrict P;
+
+	r_info->m_width = 0;
+	r_info->m_dim = 0;
+
+	if(!c_ty)
+		return 0;
+
+	if(c_ty < (aclspv_id_t)ACLSPV_ID_END) {
+		if(!aclty_is_sclr_num((aclty_sclr_t)c_ty))
+			return 0;
+
+		r_info->m_width = (aclspv_wrd_t)aclty_get_sclr_width(
+				(aclty_sclr_t)c_ty);
+		r_info->m_dim = 1;
+
+		return (aclspv_bool_t)(r_info->m_width != 0);
+	}
+
+	ae2f_ifezerr(P = aclty_find(c_ty, h_ctx))
+		return 0;
+
+	unless(P->m_class == ACLTY_VEC)
+		return 0;
+
+	if(!aclty_is_sclr_num(P->m_info.m_vec.m_type))
+		return 0;
+
+	r_info->m_width = (aclspv_wrd_t)aclty_get_sclr_width(
+			P->m_info.m_vec.m_type);
+	r_info->m_dim = P->m_info.m_vec.m_num;
+
+	return (aclspv_bool_t)(r_info->m_width && r_info->m_dim);
+}
+
 /** cast the RHS value to `c_ty`.
  *
  * the store layer deliberately enforces exact type equality

@@ -49,6 +49,7 @@
 #include "./visit/op2/matmul.h"
 #include "./visit/op2/matadd.h"
 #include "./visit/op2/coopcoord.h"
+#include "./visit/op2/bitcast_extract.h"
 #include "./visit/opn/coopreduce.h"
 #include "./visit/opn/coopperelm.h"
 #include "./visit/op3/cond.h"
@@ -100,6 +101,9 @@ enum OP_ {
 	OPN_IMG_CL,
 	OPN_CALL,
 	OPN_COMPOSE,
+	/** MUST pass before OP1_BITCAST: `aclspv_bitcast_extract` carries the
+	 * `aclspv_bitcast` prefix, and that lane matches by prefix too. */
+	OP2_BITCASTEXTRACT,
 	OP1_BITCAST,
 	OPN_SHUFFLE,
 	OPN_INITLIST,
@@ -675,6 +679,16 @@ enum CXChildVisitResult aclexpr_visit(
 		cgcsdef(OPN_COMPOSE):
 		{
 			cgjmp(aclexpr_visit_opn_compose(
+						h_cur, rdwr_data
+						, cgcase(OP_DONE)
+						, cgcase(OP_FAIL)
+						, cgcase(OP2_BITCASTEXTRACT)
+						));
+		}
+
+		cgcsdef(OP2_BITCASTEXTRACT):
+		{
+			cgjmp(aclexpr_visit_op2_bitcast_extract(
 						h_cur, rdwr_data
 						, cgcase(OP_DONE)
 						, cgcase(OP_FAIL)

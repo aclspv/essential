@@ -34,6 +34,16 @@
 #define SpvCapabilityVectorImageOperationsQCOM	((enum SpvCapability_)4509)
 #endif
 
+/** `SPV_EXT_ocp_microscaling_types` is younger than most installed headers.
+ * `aclspv_bitcast_extract` is the only lane that needs its instruction, so the
+ * enumerants are spelled here as well. */
+#ifndef SpvOpBitcastExtractEXT
+#define SpvOpBitcastExtractEXT		((enum SpvOp_)4195)
+#endif
+#ifndef SpvCapabilityBitcastExtractEXT
+#define SpvCapabilityBitcastExtractEXT	((enum SpvCapability_)4232)
+#endif
+
 /** @file op.h
  *
  * THE SCALE RECORD. an expression's op lives in a "scale": one WORD vector,
@@ -196,6 +206,12 @@ enum ACLEXPR_OP_ {
 	/** cooperative matrix index-to-coordinate (`aclspv_mat_coop_get_coord`):
 	 * OpCooperativeMatrixGetCoordinateEXT. */
 	ACLEXPR_OP2_COOPCOORD,
+
+	/** bit-field extract with a re-type (`aclspv_bitcast_extract`):
+	 * OpBitcastExtractEXT, which reads the `Offset`-th bit of `Base` as the
+	 * result type (`SPV_EXT_ocp_microscaling_types`). two operands — the base
+	 * and the offset — so it dispatches through the op2 carve chain. */
+	ACLEXPR_OP2_BITCASTEXTRACT,
 
 	/** cooperative matrix reduction (`aclspv_mat_coop_reduce`):
 	 * OpCooperativeMatrixReduceEXT, whose combiner is a function ID. */

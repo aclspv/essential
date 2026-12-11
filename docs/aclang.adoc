@@ -179,6 +179,7 @@ A cast of a literal to a narrow float is folded on the host: the value is encode
 |===
 
 * `SPV_EXT_ocp_microscaling_types` defines no arithmetic and no comparison at all, and neither does `SPV_EXT_float8`, so an fp4, fp6 or fp8 operation is a hard compile error (`ACLSPV_COMPILE_UNHANDLED_CARVE`). It is rejected instead of being silently widened to `f32`, which would change the precision the type was chosen for.
+* the bits of a narrow type are read and written by <<aclspv_bitcast_extract,`aclspv_bitcast_extract`>>, which is the ONE instruction `SPV_EXT_ocp_microscaling_types` contributes beyond the types themselves. a conversion to or from `f32` is the ordinary `OpFConvert`, so a narrow value reaches arithmetic only by giving its precision up first.
 * bf16 arithmetic and comparison are native when `ACLSPV_BF16_ARITHMETIC` is on (default). The library then declares `SPV_EXT_bfloat16_arithmetic` and `BFloat16ArithmeticEXT` on first use. With the switch off, bf16 arithmetic and comparison are rejected exactly like fp4, fp6 and fp8.
 * f16 arithmetic needs only the `Float16` capability the type layer already added.
 
@@ -1598,6 +1599,7 @@ ____
 | <<aclspv_matdiag,`aclspv_matdiag`>> | a matrix whose diagonal is the operand
 | <<aclspv_compose,`aclspv_compose`>> | `OpCompositeConstruct`
 | <<aclspv_bitcast,`aclspv_bitcast`>> | `OpBitcast`
+| <<aclspv_bitcast_extract,`aclspv_bitcast_extract`>> | `OpBitcastExtractEXT` (`SPV_EXT_ocp_microscaling_types`)
 | <<aclspv_matadd,`aclspv_matadd`>> | column-wise `OpFAdd` assembled by `OpCompositeConstruct`
 | <<aclspv_matsub,`aclspv_matsub`>> | column-wise `OpFSub` assembled by `OpCompositeConstruct`
 | <<aclspv_matcvrt,`aclspv_matcvrt`>> | nothing: a re-type between one type's c spellings
@@ -1787,6 +1789,38 @@ __attribute__((overloadable)) u32x4 aclspv_bitcast_u32x4(f32x4 x);
 
 void write(f32x4 x, _Output u32x4* out) {
     *out = aclspv_bitcast_u32x4(x);
+}
+----
+
+[[aclspv_bitcast_extract]]
+=== aclspv_bitcast_extract
+
+[quote]
+`aclspv_bitcast_extract(base, offset)`
+
+* reads the bit field of `base` that begins at bit `offset` and re-types it with `OpBitcastExtractEXT`, the instruction `SPV_EXT_ocp_microscaling_types` adds. the name is matched by PREFIX, so `aclspv_bitcast_extract`, `aclspv_bitcast_extract_u8x4` and any other suffix are the same lowering.
+* this is how a value NARROWER than a byte is loaded — an fp4, an fp6, an fp8 element out of the word that packs it. `<<aclspv_bitcast,aclspv_bitcast>>` cannot: `OpBitcast` preserves the total width, and four bits are not a scalar.
+* the operand and result types come from the user's declaration, exactly as `aclspv_bitcast`'s do. the call's own type is the result, so a c declaration cannot select by it — give each result shape its own suffixed name, or declare the shapes `__attribute__((overloadable))` where the argument lists differ.
+* exactly two operands are required.
+* the rule is the one the instruction has:
+** the result is a scalar or vector of a numerical type with the SAME component count as `base`;
+** the base's components are WIDER than the result's;
+** the offset is a scalar integer, consumed as unsigned, so `u32` and `i32` are both admitted.
+* the capability `BitcastExtractEXT` and the extension `SPV_EXT_ocp_microscaling_types` are declared on first use, as the microscaling TYPES declare theirs.
+* an offset whose field runs past the end of the base is NOT a compile error: spir-v leaves that result UNDEFINED rather than making it invalid, so this lane emits the instruction and the value stays the caller's.
+* `aclspv_bitcast_extract` begins with `aclspv_bitcast`, which is a lowered name too. the extract lane is tried FIRST, so the shorter prefix does not shadow it — the operand count alone would have refused the call.
+
+[source,c]
+----
+typedef u32 __attribute__((ext_vector_type(4))) u32x4;
+typedef u8  __attribute__((ext_vector_type(4))) u8x4;
+
+__attribute__((overloadable)) u8   aclspv_bitcast_extract_u8(u32 base, u32 off);
+__attribute__((overloadable)) u8x4 aclspv_bitcast_extract_u8x4(u32x4 base, u32 off);
+
+void write(u32x4 x, _Output u8x4* out) {
+    /* the byte at bits 8..15 of each of the four words */
+    *out = aclspv_bitcast_extract_u8x4(x, 8u);
 }
 ----
 
