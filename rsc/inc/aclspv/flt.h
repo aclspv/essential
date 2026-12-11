@@ -22,6 +22,8 @@
 #include "./flt/custom.h"
 
 typedef __fltalias("__fp4_e2m1")	fp4_e2m1;
+typedef __fltalias("__fp6_e2m3")	fp6_e2m3;
+typedef __fltalias("__fp6_e3m2")	fp6_e3m2;
 typedef __fltalias("__fp8_e4m3")	fp8_e4m3;
 typedef __fltalias("__fp8_e5m2")	fp8_e5m2;
 typedef __fltalias("__fp8_e8m0")	fp8_e8m0;

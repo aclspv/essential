@@ -209,6 +209,32 @@ aclspv_id_t	aclval_cfg_f4_e2m1_bits(
 }
 #endif
 
+#if	__ACLSPV_SCLR_F6_E2M3
+aclspv_id_t	aclval_cfg_f6_e2m3_bits(
+		const aclspv_wrd_t c_bits,
+		h_aclspv_ctx_t h_ctx
+		) {
+	return aclval_cfg_by_enum(
+			(aclspv_wrd2_t)(c_bits & 0x3Fu)
+			, h_ctx
+			, ACLSPV_ID_F6_E2M3
+			);
+}
+#endif
+
+#if	__ACLSPV_SCLR_F6_E3M2
+aclspv_id_t	aclval_cfg_f6_e3m2_bits(
+		const aclspv_wrd_t c_bits,
+		h_aclspv_ctx_t h_ctx
+		) {
+	return aclval_cfg_by_enum(
+			(aclspv_wrd2_t)(c_bits & 0x3Fu)
+			, h_ctx
+			, ACLSPV_ID_F6_E3M2
+			);
+}
+#endif
+
 #if	__ACLSPV_SCLR_F8_E4M3
 aclspv_id_t	aclval_cfg_f8_e4m3_bits(
 		const aclspv_wrd_t c_bits,

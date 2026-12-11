@@ -220,6 +220,28 @@ A predef switch is a CMake variable that becomes one macro. +
 * it gates the compile tests in `test/comp-fp4/`.
 * it also gates the literal and type spelling recognition of <<ACLSPV_TYPE_FLOAT_ALIAS,ACLSPV_TYPE_FLOAT_ALIAS>>.
 
+=== ACLSPV_SCLR_F6_E2M3
+
+[quote]
+`ACLSPV_SCLR_F6_E2M3` : `1` | target `aclspv-common` | `INTERFACE`
+
+* allows the 6-bit float `ACLSPV_ID_F6_E2M3`, which is what `OpTypeFloat 6` with the `Float6E2M3EXT` encoding becomes.
+* it is an OCP MX FP6 format: one sign bit, a 2-bit exponent (bias 1) and a 3-bit mantissa. every bit pattern is finite; there is no infinity and no NaN.
+* with it off, an `aclspv_fltalias(__fp6_e2m3)` declaration is not a scalar this compiler knows, and a conversion that names it is refused.
+* it gates the compile tests in `test/comp-fp6/`, together with <<ACLSPV_SCLR_F6_E3M2,ACLSPV_SCLR_F6_E3M2>>.
+* it also gates the literal and type spelling recognition of <<ACLSPV_TYPE_FLOAT_ALIAS,ACLSPV_TYPE_FLOAT_ALIAS>>.
+
+=== ACLSPV_SCLR_F6_E3M2
+
+[quote]
+`ACLSPV_SCLR_F6_E3M2` : `1` | target `aclspv-common` | `INTERFACE`
+
+* allows the 6-bit float `ACLSPV_ID_F6_E3M2`, which is what `OpTypeFloat 6` with the `Float6E3M2EXT` encoding becomes.
+* it is the other OCP MX FP6 format: one sign bit, a 3-bit exponent (bias 3) and a 2-bit mantissa. every bit pattern is finite; there is no infinity and no NaN.
+* with it off, an `aclspv_fltalias(__fp6_e3m2)` declaration is not a scalar this compiler knows, and a conversion that names it is refused.
+* the two FP6 encodings are tested together: `test/comp-fp6/` is configured only when BOTH are on.
+* it also gates the literal and type spelling recognition of <<ACLSPV_TYPE_FLOAT_ALIAS,ACLSPV_TYPE_FLOAT_ALIAS>>.
+
 === ACLSPV_SCLR_F8_E4M3
 
 [quote]
@@ -372,9 +394,9 @@ it is kept so that the build flag a consumer may already pass keeps working; do 
 [quote]
 `ACLSPV_TYPE_FLOAT_ALIAS` : `1` | target `aclspv-aclty` | `PUBLIC`
 
-* recognises the FLOAT spellings a declaration may carry instead of the project's own typedef: `aclspv_fltalias(__bf16)`, `aclspv_fltalias(__nv_bfloat16)`, `aclspv_fltalias(__f4_e2m1)`, `aclspv_fltalias(__fp4_e2m1)`, `aclspv_fltalias(__nv_fp4_e2m1)`, `aclspv_fltalias(__f8_e4m3)`, `aclspv_fltalias(__fp8_e4m3)`, `aclspv_fltalias(__nv_fp8_e4m3)`, `aclspv_fltalias(__f8_e5m2)`, `aclspv_fltalias(__fp8_e5m2)`, `aclspv_fltalias(__nv_fp8_e5m2)`, `aclspv_fltalias(__f8_e8m0)`, `aclspv_fltalias(__fp8_e8m0)`, `aclspv_fltalias(__nv_fp8_e8m0)`.
-* each spelling is only recognised for a type its own switch enables, so this one does not grant a type: see <<ACLSPV_SCLR_BF16,ACLSPV_SCLR_BF16>>, <<ACLSPV_SCLR_F4_E2M1,ACLSPV_SCLR_F4_E2M1>>, <<ACLSPV_SCLR_F8_E4M3,ACLSPV_SCLR_F8_E4M3>>, <<ACLSPV_SCLR_F8_E5M2,ACLSPV_SCLR_F8_E5M2>> and <<ACLSPV_SCLR_F8_E8M0,ACLSPV_SCLR_F8_E8M0>>.
-* with it off, only the `f16` / `bf16` / `fp4` / `fp8` typedefs the caller writes reach the scalar table.
+* recognises the FLOAT spellings a declaration may carry instead of the project's own typedef: `aclspv_fltalias(__bf16)`, `aclspv_fltalias(__nv_bfloat16)`, `aclspv_fltalias(__f4_e2m1)`, `aclspv_fltalias(__fp4_e2m1)`, `aclspv_fltalias(__nv_fp4_e2m1)`, `aclspv_fltalias(__f6_e2m3)`, `aclspv_fltalias(__fp6_e2m3)`, `aclspv_fltalias(__nv_fp6_e2m3)`, `aclspv_fltalias(__f6_e3m2)`, `aclspv_fltalias(__fp6_e3m2)`, `aclspv_fltalias(__nv_fp6_e3m2)`, `aclspv_fltalias(__f8_e4m3)`, `aclspv_fltalias(__fp8_e4m3)`, `aclspv_fltalias(__nv_fp8_e4m3)`, `aclspv_fltalias(__f8_e5m2)`, `aclspv_fltalias(__fp8_e5m2)`, `aclspv_fltalias(__nv_fp8_e5m2)`, `aclspv_fltalias(__f8_e8m0)`, `aclspv_fltalias(__fp8_e8m0)`, `aclspv_fltalias(__nv_fp8_e8m0)`.
+* each spelling is only recognised for a type its own switch enables, so this one does not grant a type: see <<ACLSPV_SCLR_BF16,ACLSPV_SCLR_BF16>>, <<ACLSPV_SCLR_F4_E2M1,ACLSPV_SCLR_F4_E2M1>>, <<ACLSPV_SCLR_F6_E2M3,ACLSPV_SCLR_F6_E2M3>>, <<ACLSPV_SCLR_F6_E3M2,ACLSPV_SCLR_F6_E3M2>>, <<ACLSPV_SCLR_F8_E4M3,ACLSPV_SCLR_F8_E4M3>>, <<ACLSPV_SCLR_F8_E5M2,ACLSPV_SCLR_F8_E5M2>> and <<ACLSPV_SCLR_F8_E8M0,ACLSPV_SCLR_F8_E8M0>>.
+* with it off, only the `f16` / `bf16` / `fp4` / `fp6` / `fp8` typedefs the caller writes reach the scalar table.
 
 === ACLSPV_MATRIX
 

@@ -43,6 +43,14 @@ enum ACLSPV_ID_ {
 	ACLSPV_ID_F4_E2M1,
 #endif
 
+#if	__ACLSPV_SCLR_F6_E2M3
+	ACLSPV_ID_F6_E2M3,
+#endif
+
+#if	__ACLSPV_SCLR_F6_E3M2
+	ACLSPV_ID_F6_E3M2,
+#endif
+
 #if	__ACLSPV_SCLR_F8_E4M3
 	ACLSPV_ID_F8_E4M3,
 #endif

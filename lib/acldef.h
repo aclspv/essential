@@ -43,6 +43,14 @@ typedef unsigned int	aclspv_uiter_t;
 #define	ACLSPV_ID_F4_OR_Z	0
 #endif
 
+#if	__ACLSPV_SCLR_F6_E2M3
+#define	ACLSPV_ID_F6_OR_Z	ACLSPV_ID_F6_E2M3
+#elif	__ACLSPV_SCLR_F6_E3M2
+#define	ACLSPV_ID_F6_OR_Z	ACLSPV_ID_F6_E3M2
+#else
+#define	ACLSPV_ID_F6_OR_Z	0
+#endif
+
 #if	__ACLSPV_SCLR_F8_E4M3
 #define	ACLSPV_ID_F8_OR_Z	ACLSPV_ID_F8_E4M3
 #elif	__ACLSPV_SCLR_F8_E5M2

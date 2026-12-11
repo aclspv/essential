@@ -105,6 +105,14 @@ ae2f_inline_f static ae2f_ccpure aclspv_opcode_t s_cmp_to_spv(
 	if(ID == ACLSPV_ID_F4_E2M1)
 		return 0;
 #endif
+#if	__ACLSPV_SCLR_F6_E2M3
+	if(ID == ACLSPV_ID_F6_E2M3)
+		return 0;
+#endif
+#if	__ACLSPV_SCLR_F6_E3M2
+	if(ID == ACLSPV_ID_F6_E3M2)
+		return 0;
+#endif
 #if	__ACLSPV_SCLR_F8_E4M3
 	if(ID == ACLSPV_ID_F8_E4M3)
 		return 0;

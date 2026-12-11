@@ -140,6 +140,22 @@ aclspv_vid_t aclval_cfg_f4_e2m1_bits(
 		);
 #endif
 
+#if	__ACLSPV_SCLR_F6_E2M3
+/** `c_bits` is an FP6 E2M3 bit pattern, not a host float value. */
+aclspv_vid_t aclval_cfg_f6_e2m3_bits(
+		const aclspv_wrd_t c_bits,
+		h_aclspv_ctx_t h_ctx
+		);
+#endif
+
+#if	__ACLSPV_SCLR_F6_E3M2
+/** `c_bits` is an FP6 E3M2 bit pattern, not a host float value. */
+aclspv_vid_t aclval_cfg_f6_e3m2_bits(
+		const aclspv_wrd_t c_bits,
+		h_aclspv_ctx_t h_ctx
+		);
+#endif
+
 #if	__ACLSPV_SCLR_F8_E4M3
 /** `c_bits` is an FP8 E4M3 bit pattern, not a host float value. */
 aclspv_vid_t aclval_cfg_f8_e4m3_bits(
