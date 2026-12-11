@@ -429,6 +429,10 @@ ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/atomic-fail/)
 # checked before OpCompositeConstruct is emitted.
 ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/compose-fail/)
 
+# the bitcast rejections write no module either: the total bit width is
+# checked before OpBitcast is emitted.
+ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/bitcast-fail/)
+
 # init/build configuration rejections write no module either.
 ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/config-fail/)
 

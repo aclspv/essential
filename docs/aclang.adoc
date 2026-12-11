@@ -1583,6 +1583,7 @@ ____
 | <<aclspv_matmul,`aclspv_matmul`>> | `OpMatrixTimesMatrix` / `OpMatrixTimesVector` / `OpVectorTimesMatrix`
 | <<aclspv_matdiag,`aclspv_matdiag`>> | a matrix whose diagonal is the operand
 | <<aclspv_compose,`aclspv_compose`>> | `OpCompositeConstruct`
+| <<aclspv_bitcast,`aclspv_bitcast`>> | `OpBitcast`
 | <<aclspv_matadd,`aclspv_matadd`>> | column-wise `OpFAdd` assembled by `OpCompositeConstruct`
 | <<aclspv_matsub,`aclspv_matsub`>> | column-wise `OpFSub` assembled by `OpCompositeConstruct`
 | <<aclspv_matcvrt,`aclspv_matcvrt`>> | nothing: a re-type between one type's c spellings
@@ -1744,6 +1745,34 @@ __attribute__((overloadable)) f32x4 aclspv_compose_f32x4(f32 a, f32 b, f32 c, f3
 
 void write(f32x3 xyz, f32 w, _Output f32x4* out) {
     *out = aclspv_compose_f32x4(xyz, w);
+}
+----
+
+[[aclspv_bitcast]]
+=== aclspv_bitcast
+
+[quote]
+`aclspv_bitcast(x)`
+
+* re-types `x` with `OpBitcast`, preserving its bits. the name is matched by PREFIX, so `aclspv_bitcast`, `aclspv_bitcast_u32` and any other suffix are the same lowering.
+* the operand and result types come from the user's declaration: mark it `__attribute__((overloadable))` when one spelling serves several shapes, or give each shape its own suffixed name.
+* exactly one operand is required.
+* the numeric rule is the one `OpBitcast` has: both types are a scalar or vector of a numerical type, the total bit widths match, and when the component counts differ the larger count is a whole multiple of the smaller. that is what lets `f32x2 <-> u64` cross dimensions.
+* a cooperative matrix may be re-typed to another cooperative matrix with the same scope, shape and use; its component may change because the bits are preserved.
+* pointers and ordinary matrices are not lowered here: this lane has no storage-class or matrix-encoding rule for them.
+* `__bitcast` in `aclspv/bitcast.h` is a different, older spelling: it is an annotation on a variable declaration, not a call.
+
+[source,c]
+----
+typedef f32 __attribute__((ext_vector_type(2))) f32x2;
+typedef u32 __attribute__((ext_vector_type(4))) u32x4;
+
+__attribute__((overloadable)) u32   aclspv_bitcast_u32(f32 x);
+__attribute__((overloadable)) f32   aclspv_bitcast_f32(u32 x);
+__attribute__((overloadable)) u32x4 aclspv_bitcast_u32x4(f32x4 x);
+
+void write(f32x4 x, _Output u32x4* out) {
+    *out = aclspv_bitcast_u32x4(x);
 }
 ----
 

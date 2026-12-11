@@ -84,6 +84,9 @@ enum ACLEXPR_OPBINCFG_ {
 
 enum ACLEXPR_OP_ {
 	ACLEXPR_OP1_EXPLICIT_CAST,
+	/** `aclspv_bitcast...`: OpBitcast. one operand, and the call's own type is
+	 * the result type. the name is matched as a PREFIX. */
+	ACLEXPR_OP1_BITCAST,
 	ACLEXPR_OP1_POSTINC,
 	ACLEXPR_OP1_PREINC,
 	ACLEXPR_OP1_POSTDEC,

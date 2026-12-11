@@ -55,6 +55,7 @@
 #include "./visit/opn/glslmath.h"
 #include "./visit/opn/clmath.h"
 #include "./visit/op1/nbar_init.h"
+#include "./visit/op1/bitcast.h"
 #include "./visit/op1/matdiag.h"
 #include "./visit/op1/mattranspose.h"
 #include "./visit/op1/coopcvrtuse.h"
@@ -99,6 +100,7 @@ enum OP_ {
 	OPN_IMG_CL,
 	OPN_CALL,
 	OPN_COMPOSE,
+	OP1_BITCAST,
 	OPN_SHUFFLE,
 	OPN_INITLIST,
 	OP0_,
@@ -673,6 +675,16 @@ enum CXChildVisitResult aclexpr_visit(
 		cgcsdef(OPN_COMPOSE):
 		{
 			cgjmp(aclexpr_visit_opn_compose(
+						h_cur, rdwr_data
+						, cgcase(OP_DONE)
+						, cgcase(OP_FAIL)
+						, cgcase(OP1_BITCAST)
+						));
+		}
+
+		cgcsdef(OP1_BITCAST):
+		{
+			cgjmp(aclexpr_visit_op1_bitcast(
 						h_cur, rdwr_data
 						, cgcase(OP_DONE)
 						, cgcase(OP_FAIL)
