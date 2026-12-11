@@ -61,8 +61,12 @@ ae2f_unused ae2f_ccconst ae2f_inline_f static acltrl_f8_t acltrl_f32_to_f8_e5m2(
 	_ae2fnum_flt_cast(
 			acltrl_f8
 			, aclspv_wrd_t
-			, aclspv_wrd_t,  2, 5, 0x0f, 0x1f, 1, 0, 0
-			, aclspv_wrd_t, 23, 8, 0x7f, 0xff, 1, 0, 0
+			, _ae2fnum_flt_cast_dec_ieee
+			, _ae2fnum_flt_cast_enc_nan_ieee
+			, _ae2fnum_flt_cast_enc_inf_ieee
+			, _ae2fnum_flt_cast_enc_fin_ieee
+			, aclspv_wrd_t,  2, 5, 0x0f, 0x1f, 1, 0
+			, aclspv_wrd_t, 23, 8, 0x7f, 0xff, 1, 0
 			, dst, src, idx, exp);
 
 	return (acltrl_f8_t)(dst[0] & 0xFFu);
@@ -86,8 +90,12 @@ ae2f_unused ae2f_ccconst ae2f_inline_f static float acltrl_f8_e5m2_to_f32(
 	_ae2fnum_flt_cast(
 			acltrl_f8
 			, aclspv_wrd_t
-			, aclspv_wrd_t, 23, 8, 0x7f, 0xff, 1, 0, 0
-			, aclspv_wrd_t,  2, 5, 0x0f, 0x1f, 1, 0, 0
+			, _ae2fnum_flt_cast_dec_ieee
+			, _ae2fnum_flt_cast_enc_nan_ieee
+			, _ae2fnum_flt_cast_enc_inf_ieee
+			, _ae2fnum_flt_cast_enc_fin_ieee
+			, aclspv_wrd_t, 23, 8, 0x7f, 0xff, 1, 0
+			, aclspv_wrd_t,  2, 5, 0x0f, 0x1f, 1, 0
 			, dst, src, idx, exp);
 
 	CV.m_u32 = dst[0];
@@ -119,8 +127,12 @@ ae2f_unused ae2f_ccconst ae2f_inline_f static acltrl_f8_t acltrl_f32_to_f8_e4m3(
 	_ae2fnum_flt_cast(
 			acltrl_f8
 			, aclspv_wrd_t
-			, aclspv_wrd_t, 3, 4, 0x07, 0x0f, 1, 0, 1
-			, aclspv_wrd_t, 23, 8, 0x7f, 0xff, 1, 0, 0
+			, _ae2fnum_flt_cast_dec_ieee
+			, _ae2fnum_flt_cast_enc_nan_e4m3
+			, _ae2fnum_flt_cast_enc_inf_e4m3
+			, _ae2fnum_flt_cast_enc_fin_e4m3
+			, aclspv_wrd_t, 3, 4, 0x07, 0x0f, 1, 0
+			, aclspv_wrd_t, 23, 8, 0x7f, 0xff, 1, 0
 			, dst, src, idx, exp);
 
 	return (acltrl_f8_t)(dst[0] & 0xFFu);
@@ -144,8 +156,12 @@ ae2f_unused ae2f_ccconst ae2f_inline_f static float acltrl_f8_e4m3_to_f32(
 	_ae2fnum_flt_cast(
 			acltrl_f8
 			, aclspv_wrd_t
-			, aclspv_wrd_t, 23, 8, 0x7f, 0xff, 1, 0, 0
-			, aclspv_wrd_t, 3, 4, 0x07, 0x0f, 1, 0, 1
+			, _ae2fnum_flt_cast_dec_e4m3
+			, _ae2fnum_flt_cast_enc_nan_ieee
+			, _ae2fnum_flt_cast_enc_inf_ieee
+			, _ae2fnum_flt_cast_enc_fin_ieee
+			, aclspv_wrd_t, 23, 8, 0x7f, 0xff, 1, 0
+			, aclspv_wrd_t, 3, 4, 0x07, 0x0f, 1, 0
 			, dst, src, idx, exp);
 
 	CV.m_u32 = dst[0];
@@ -178,8 +194,12 @@ ae2f_unused ae2f_ccconst ae2f_inline_f static acltrl_f8_t acltrl_f32_to_f8_e8m0(
 	_ae2fnum_flt_cast(
 			acltrl_f8
 			, aclspv_wrd_t
-			, aclspv_wrd_t, 0, 8, 0x7F, 0xFF, 0, 0, 2
-			, aclspv_wrd_t, 23, 8, 0x7F, 0xFF, 1, 0, 0
+			, _ae2fnum_flt_cast_dec_ieee
+			, _ae2fnum_flt_cast_enc_nan_e8m0
+			, _ae2fnum_flt_cast_enc_inf_e8m0
+			, _ae2fnum_flt_cast_enc_fin_e8m0
+			, aclspv_wrd_t, 0, 8, 0x7F, 0xFF, 0, 0
+			, aclspv_wrd_t, 23, 8, 0x7F, 0xFF, 1, 0
 			, dst, src, idx, exp);
 
 	return (acltrl_f8_t)(dst[0] & 0xFFu);
@@ -203,8 +223,12 @@ ae2f_unused ae2f_ccconst ae2f_inline_f static float acltrl_f8_e8m0_to_f32(
 	_ae2fnum_flt_cast(
 			acltrl_f8
 			, aclspv_wrd_t
-			, aclspv_wrd_t, 23, 8, 0x7F, 0xFF, 1, 0, 0
-			, aclspv_wrd_t, 0, 8, 0x7F, 0xFF, 0, 0, 2
+			, _ae2fnum_flt_cast_dec_e8m0
+			, _ae2fnum_flt_cast_enc_nan_ieee
+			, _ae2fnum_flt_cast_enc_inf_ieee
+			, _ae2fnum_flt_cast_enc_fin_ieee
+			, aclspv_wrd_t, 23, 8, 0x7F, 0xFF, 1, 0
+			, aclspv_wrd_t, 0, 8, 0x7F, 0xFF, 0, 0
 			, dst, src, idx, exp);
 
 	CV.m_u32 = dst[0];
