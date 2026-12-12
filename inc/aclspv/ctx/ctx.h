@@ -207,9 +207,10 @@ struct a_aclspv_ctx {
 		x_aclspv_vec	m_blk;
 		aclspv_wrd_t	m_num_blk;
 
-		/** block index -> block id, and the open-addressed reverse map
-		 * (keys, then values). */
-		x_aclspv_vec	m_id;
+		/** block index -> CURSOR index (its position in m_cursors, so a
+		 * successor lookup never scans), and the open-addressed reverse map
+		 * id -> block index (keys, then values). */
+		x_aclspv_vec	m_cur;
 		x_aclspv_vec	m_idx;
 		aclspv_wrd_t	m_idx_cap;
 
@@ -218,6 +219,11 @@ struct a_aclspv_ctx {
 		 * idoms the intersection works in. one allocation, so no array can
 		 * outgrow another. */
 		x_aclspv_vec	m_work;
+
+		/** the predecessor table, built once: S_SUCC_CAP block indices per
+		 * block, then one count word per block. lets the fixpoints walk
+		 * "who branches here" instead of testing an edge per block. */
+		x_aclspv_vec	m_pred;
 
 		/** the cursor count this describes; a query compares it. only
 		 * meaningful when m_built is set, since 0 is a valid count (a

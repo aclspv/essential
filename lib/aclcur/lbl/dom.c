@@ -33,12 +33,18 @@
  * aclcur_dom_blk_t exposes the idom as an ID; the conversion happens once per
  * block when the build finishes.
  *
- * MEMORY. four slices of exactly m_num_blk words each, except the id map:
+ * MEMORY. one allocation per array, each sized exactly what it holds:
  *
- *   m_dom.m_blk   : m_num_blk x aclcur_dom_blk_t   the public result
- *   m_dom.m_id    : m_num_blk x word               block index -> block id
- *   m_dom.m_work  : 4 * m_num_blk x word           rpo[], stack[], colour[],
- *                                                  idom[]
+ *   m_dom.m_blk   : m_num_blk x aclcur_dom_blk_t   the public result (ids)
+ *   m_dom.m_cur   : m_num_blk x word               block index -> CURSOR
+ *                                                  index (the block's
+ *                                                  position in m_cursors,
+ *                                                  so successor lookup never
+ *                                                  scans)
+ *   m_dom.m_work  : 6 * m_num_blk x word           rpo[], stack[], colour[],
+ *                                                  idom[], stride[], mark[]
+ *   m_dom.m_pred  : m_num_blk * (8 + 1) x word     predecessors per block,
+ *                                                  then their counts
  *   m_dom.m_idx   : 2 * cap x word                 id -> block index
  * */
 
@@ -48,6 +54,9 @@
 
 #include <aclmem.h>
 #include <string.h>
+#ifdef ACLSPV_PREDDBG
+#include <stdio.h>
+#endif
 
 /** a block names at most two branch targets, two structured targets, and a
  * switch's default + merge; the case list is capped by the same bound. */
@@ -57,13 +66,21 @@
 /* accessors                                                          */
 /* ================================================================== */
 
+/** block index -> label id. the public record already carries it, so the id
+ * lives in exactly one place. */
 static aclspv_id_t s_id_of(aclspv_wrd_t c_blk, const x_aclspv_ctx* ae2f_restrict h_ctx) {
-	const aclspv_wrd_t* p = (const aclspv_wrd_t*)h_ctx->m_dom.m_id.m_p;
-
-	if(!p || c_blk >= h_ctx->m_dom.m_num_blk)
+	if(!h_ctx->m_dom.m_blk.m_p || c_blk >= h_ctx->m_dom.m_num_blk)
 		return ACLCUR_DOM_NIL;
 
-	return p[c_blk];
+	return ((const aclcur_dom_blk_t*)h_ctx->m_dom.m_blk.m_p)[c_blk].m_id;
+}
+
+/** block index -> its cursor-buffer index (cached: s_succ must not scan). */
+static aclspv_wrd_t s_cur_of(aclspv_wrd_t c_blk, const x_aclspv_ctx* ae2f_restrict h_ctx) {
+	unless(h_ctx->m_dom.m_cur.m_p && c_blk < h_ctx->m_dom.m_num_blk)
+		return ACLCUR_IDX_INVAL;
+
+	return ((const aclspv_wrd_t*)h_ctx->m_dom.m_cur.m_p)[c_blk];
 }
 
 /** id -> block index, or ACLCUR_DOM_NIL. open addressing over m_idx, whose
@@ -78,9 +95,6 @@ static aclspv_wrd_t s_blk_of(aclspv_id_t c_id, const x_aclspv_ctx* ae2f_restrict
 	if(!c_id)
 		return ACLCUR_DOM_NIL;
 
-	/** the capacity is recorded, not derived: m_sz is a byte count (the
-	 * mem helpers multiply by the element size), so deriving it from the
-	 * vector length is a needless source of disagreement with the writer. */
 	c_cap = h_ctx->m_dom.m_idx_cap;
 
 	if(!c_cap)
@@ -102,17 +116,6 @@ static aclspv_wrd_t s_blk_of(aclspv_id_t c_id, const x_aclspv_ctx* ae2f_restrict
 	return ACLCUR_DOM_NIL;
 }
 
-static aclspv_wrd_t s_cursor_of(aclspv_id_t c_lbl, const x_aclspv_ctx* ae2f_restrict h_ctx) {
-	const aclcur_t* p = s_get_buf_c(h_ctx);
-	aclspv_wrd_t	i;
-
-	for(i = 0; i < h_ctx->m_num_cursor; ++i)
-		if(p[i].m_class == ACLCUR_LBL && p[i].m_id == c_lbl)
-			return i;
-
-	return ACLCUR_IDX_INVAL;
-}
-
 /* ================================================================== */
 /* CFG                                                                */
 /* ================================================================== */
@@ -125,11 +128,13 @@ static aclspv_wrd_t s_cursor_of(aclspv_id_t c_lbl, const x_aclspv_ctx* ae2f_rest
  * merge / continue targets are edges too (EMIT_aclcur_jc branches to each),
  * and a target named twice is one edge. */
 static aclspv_wrd_t s_succ(
-		aclspv_id_t				c_lbl,
+		aclspv_wrd_t				c_blk,
 		aclspv_wrd_t				wr_out[],
 		const x_aclspv_ctx* ae2f_restrict	h_ctx
 		) {
-	const aclspv_wrd_t	c_idx = s_cursor_of(c_lbl, h_ctx);
+	/** cached at build time: resolving it here would scan the cursor buffer,
+	 * and s_succ runs inside the dominator fixpoint. */
+	const aclspv_wrd_t	c_idx = s_cur_of(c_blk, h_ctx);
 	const aclcur_t*		p_tail;
 	aclspv_id_t		cand[S_SUCC_CAP];
 	aclspv_wrd_t		n_cand = 0;
@@ -194,20 +199,54 @@ static aclspv_wrd_t s_succ(
 	return n_out;
 }
 
-static aclspv_bool_t s_has_edge(
-		aclspv_wrd_t		c_from,
-		aclspv_wrd_t		c_to,
-		const x_aclspv_ctx*	ae2f_restrict h_ctx
+/** does block c_a dominate block c_b? this is the idom relation read
+ * backwards: every block is on its own chain, and the root is its own idom. */
+static aclspv_bool_t s_dominates(
+		aclspv_wrd_t				c_a,
+		aclspv_wrd_t				c_b,
+		const aclspv_wrd_t* ae2f_restrict	rd_idom
 		) {
-	aclspv_wrd_t	succ[S_SUCC_CAP];
-	const aclspv_wrd_t c_n = s_succ(s_id_of(c_from, h_ctx), succ, h_ctx);
-	aclspv_wrd_t	k;
+	aclspv_wrd_t h;
 
-	for(k = 0; k < c_n; ++k)
-		if(succ[k] == c_to)
+	if(c_a == c_b)
+		return 1;
+
+	for(h = c_b; h != ACLCUR_DOM_NIL && rd_idom[h] != h; )
+		if((h = rd_idom[h]) == c_a)
 			return 1;
 
 	return 0;
+}
+
+/** fill wr_pred[b * S_SUCC_CAP ...] with b's predecessors, and wr_num[b] with
+ * how many. built ONCE per analysis: every "who branches here" question in
+ * the fixpoints below then walks a list instead of testing an edge against
+ * every block, which is the difference between O(E) and O(V * E) per pass.
+ *
+ * S_SUCC_CAP per block is the same bound a terminator's target list has. */
+static void s_pred_fill(
+		aclspv_wrd_t* ae2f_restrict	rw_pred,
+		aclspv_wrd_t* ae2f_restrict	rw_num,
+		const aclspv_wrd_t		c_n,
+		const x_aclspv_ctx* ae2f_restrict	h_ctx
+		) {
+	aclspv_wrd_t p;
+
+	memset(rw_pred, 0, (size_t)(c_n * S_SUCC_CAP) * sizeof(aclspv_wrd_t));
+	memset(rw_num, 0, (size_t)c_n * sizeof(aclspv_wrd_t));
+
+	for(p = 0; p < c_n; ++p) {
+		aclspv_wrd_t succ[S_SUCC_CAP];
+		const aclspv_wrd_t c_s = s_succ(p, succ, h_ctx);
+		aclspv_wrd_t k;
+
+		for(k = 0; k < c_s; ++k) {
+			const aclspv_wrd_t t = succ[k];
+
+			if(rw_num[t] < S_SUCC_CAP)
+				rw_pred[t * S_SUCC_CAP + rw_num[t]++] = p;
+		}
+	}
 }
 
 /* ================================================================== */
@@ -219,9 +258,10 @@ void aclcur_dom_free(h_aclspv_ctx_t h_ctx) {
 		return;
 
 	aclmem_fini(&h_ctx->m_dom.m_blk);
-	aclmem_fini(&h_ctx->m_dom.m_id);
+	aclmem_fini(&h_ctx->m_dom.m_cur);
 	aclmem_fini(&h_ctx->m_dom.m_idx);
 	aclmem_fini(&h_ctx->m_dom.m_work);
+	aclmem_fini(&h_ctx->m_dom.m_pred);
 
 	h_ctx->m_dom.m_num_blk		= 0;
 	h_ctx->m_dom.m_from_cursor	= 0;
@@ -258,6 +298,11 @@ static aclspv_compile_t s_analyse(h_aclspv_ctx_t h_ctx) {
 	 * stack that fills it. sized once, reused per loop. */
 	aclspv_wrd_t* ae2f_restrict	stride = rpo + 4u * c_n;
 	aclspv_wrd_t* ae2f_restrict	mark = rpo + 5u * c_n;
+
+	/** the predecessor table, S_SUCC_CAP slots per block, with one count word
+	 * per block at the end. */
+	aclspv_wrd_t* ae2f_restrict	pred = (aclspv_wrd_t*)h_ctx->m_dom.m_pred.m_p;
+	aclspv_wrd_t* ae2f_restrict	pnum = pred + c_n * S_SUCC_CAP;
 	aclspv_wrd_t			n_sp = 0;
 	aclspv_wrd_t			n_post = 0;
 	aclspv_wrd_t			c_root;
@@ -288,7 +333,7 @@ static aclspv_compile_t s_analyse(h_aclspv_ctx_t h_ctx) {
 	while(n_sp) {
 		const aclspv_wrd_t	c_blk = stack[n_sp - 1];
 		aclspv_wrd_t		succ[S_SUCC_CAP];
-		const aclspv_wrd_t	c_num = s_succ(s_id_of(c_blk, h_ctx), succ, h_ctx);
+		const aclspv_wrd_t	c_num = s_succ(c_blk, succ, h_ctx);
 		aclspv_wrd_t		k;
 		aclspv_bool_t		c_pushed = 0;
 
@@ -334,6 +379,12 @@ static aclspv_compile_t s_analyse(h_aclspv_ctx_t h_ctx) {
 				blk[rpo[i]].m_rpo = i;
 	}
 
+	/** the predecessor table, built once for both fixpoints below. */
+	s_pred_fill(pred, pnum, c_n, h_ctx);
+#ifdef ACLSPV_PREDDBG
+	{ aclspv_wrd_t z; for(z=0;z<c_n;z++){ aclspv_wrd_t y; fprintf(stderr,"pred[%u] n=%u:",(unsigned)z,(unsigned)pnum[z]); for(y=0;y<pnum[z];y++) fprintf(stderr," %u",(unsigned)pred[z*S_SUCC_CAP+y]); fprintf(stderr,"\n"); } }
+#endif
+
 	/** --- immediate dominators (Cooper-Harvey-Kennedy) --- */
 	{
 		aclspv_bool_t	c_changed;
@@ -349,25 +400,20 @@ static aclspv_compile_t s_analyse(h_aclspv_ctx_t h_ctx) {
 			for(i = 0; i < c_n; ++i) {
 				const aclspv_wrd_t	b = rpo[i];
 				aclspv_wrd_t		c_new = ACLCUR_DOM_NIL;
-				aclspv_wrd_t		q;
+				aclspv_wrd_t		k;
 
 				if(b == ACLCUR_DOM_NIL || b == c_root)
 					continue;
 
 				/** intersect the idoms of every processed predecessor. */
-				for(q = 0; q < c_n; ++q) {
+				for(k = 0; k < pnum[b]; ++k) {
+					const aclspv_wrd_t q = pred[b * S_SUCC_CAP + k];
 					aclspv_wrd_t a;
 					aclspv_wrd_t d;
-
-					if(q == b)
-						continue;
 
 					/** a predecessor that has no idom yet is not processed;
 					 * q == c_root is always processed (it is itself). */
 					if(q != c_root && idom[q] == ACLCUR_DOM_NIL)
-						continue;
-
-					unless(s_has_edge(q, b, h_ctx))
 						continue;
 
 					if(c_new == ACLCUR_DOM_NIL) {
@@ -409,31 +455,29 @@ static aclspv_compile_t s_analyse(h_aclspv_ctx_t h_ctx) {
 
 	/** --- natural loops. ---
 	 *
-	 * an edge q -> h is a BACK EDGE when h dominates q; h is the HEADER and q
-	 * the LATCH. the header's natural loop is
+	 * an edge q -> h is a BACK EDGE when h dominates q: h is the HEADER, q the
+	 * LATCH. the header's natural loop is
 	 *
 	 *     { h } u { b : h dominates b, and b reaches the latch }
 	 *
-	 * BOTH halves are needed. dominance alone over-approximates: in
+	 * BOTH halves are needed. dominance alone over-approximates — in
 	 * `h -> b, h -> x, b -> h` the exit `x` is reached from `h`, so `h`
-	 * dominates it, and it would be counted as a member — which is the
-	 * mistake this comment used to make. requiring that the block reaches the
-	 * LATCH excludes it, because `x` leads out of the loop and never back.
+	 * dominates it too. requiring that b reach the LATCH excludes it: `x`
+	 * leaves the loop and never comes back.
 	 *
-	 * the reachability half is a backward walk from the latch, so it is O(E)
-	 * per loop and happens ONCE here — the point of the bundle is that a
-	 * query afterwards costs nothing.
-	 *
-	 * `m_loop` records the header owning the block. a block in nested loops
-	 * keeps its INNERMOST header, so a nested body is not attributed to the
-	 * outer loop.
+	 * each half is one O(E) walk per loop, done once here so every later
+	 * query is free. `m_loop` keeps the INNERMOST header, so a nested body is
+	 * not attributed to its outer loop.
 	 */
 	{
 		aclspv_wrd_t i;
 
 		for(i = 0; i < c_n; ++i) {
 			blk[i].m_cycle = 0;
-			blk[i].m_loop  = 0;	/** 0: in no loop */
+
+			/** the header's BLOCK INDEX while the pass runs; the publish step
+			 * below converts it to an id. */
+			blk[i].m_loop  = ACLCUR_DOM_NIL;
 		}
 
 		for(i = 0; i < c_n; ++i) {
@@ -443,101 +487,90 @@ static aclspv_compile_t s_analyse(h_aclspv_ctx_t h_ctx) {
 			if(c_latch == ACLCUR_DOM_NIL)
 				continue;
 
-			for(q = 0; q < c_n; ++q) {
+			/** the LATCH branches to the HEADER: the edge runs
+			 * c_latch -> c_hdr, so the header is a SUCCESSOR of the latch.
+			 * (asking for its predecessors would reverse the edge and make
+			 * every forward entry into a loop look like a back edge). */
+			{
+				aclspv_wrd_t succ[S_SUCC_CAP];
+				const aclspv_wrd_t c_s = s_succ(c_latch, succ, h_ctx);
+
+				for(q = 0; q < c_s; ++q) {
+				const aclspv_wrd_t c_hdr = succ[q];
 				aclspv_wrd_t h;
-				aclspv_bool_t c_back = 0;
 
-				if(q == ACLCUR_DOM_NIL || !s_has_edge(c_latch, q, h_ctx))
+				/** the header dominates the latch, and the edge closes a
+				 * cycle. dominance alone is not enough: it also holds for the
+				 * forward edge out of the loop. */
+				if(c_hdr == c_root || c_hdr == c_latch)
 					continue;
 
-				/** q heads a loop when it dominates the latch. */
-				for(h = c_latch; h != ACLCUR_DOM_NIL; ) {
-					if(h == q) { c_back = 1; break; }
-
-					if(idom[h] == h || idom[h] == ACLCUR_DOM_NIL)
-						break;
-
-					h = idom[h];
-				}
-
-				unless(c_back)
+				unless(s_dominates(c_hdr, c_latch, idom))
 					continue;
 
-				/** the loop of q: blocks q dominates that reach the LATCH.
-				 * `stride` marks the reach-the-latch half, backward from the
-				 * latch over the edges, which is one pass per loop. */
+				/** q is a header: mark the latch, then every block heading
+				 * into it that q dominates — the backward walk is O(E), and the
+				 * dominance test is what keeps the exit out. */
 				memset(stride, 0, (size_t)c_n * sizeof(aclspv_wrd_t));
+				stride[c_latch] = 1;
 
 				{
 					aclspv_wrd_t n_bfs = 0;
 
-					stride[c_latch] = 1;
 					mark[n_bfs++] = c_latch;
 
 					while(n_bfs) {
 						const aclspv_wrd_t c_cur = mark[--n_bfs];
 						aclspv_wrd_t p;
 
-						/** every predecessor that can step here. */
-						for(p = 0; p < c_n; ++p) {
-							if(p == ACLCUR_DOM_NIL || stride[p])
+						for(p = 0; p < pnum[c_cur]; ++p) {
+							const aclspv_wrd_t c_p = pred[c_cur * S_SUCC_CAP + p];
+
+							if(stride[c_p])
 								continue;
 
-							if(!s_has_edge(p, c_cur, h_ctx))
-								continue;
-
-							stride[p] = 1;
-							mark[n_bfs++] = p;
+							stride[c_p] = 1;
+							mark[n_bfs++] = c_p;
 						}
 					}
 				}
 
 				for(h = 0; h < c_n; ++h) {
-					aclspv_wrd_t d;
-					aclspv_bool_t c_dom = 0;
-
-					/** on a path into the latch, or it is not on this loop. */
-					unless(stride[h])
-						continue;
-
-					for(d = h; d != ACLCUR_DOM_NIL; ) {
-						if(d == q) { c_dom = 1; break; }
-
-						if(idom[d] == d || idom[d] == ACLCUR_DOM_NIL)
-							break;
-
-						d = idom[d];
-					}
-
-					unless(c_dom)
+					if(!stride[h] || !s_dominates(c_hdr, h, idom))
 						continue;
 
 					blk[h].m_cycle = 1;
 
-					/** INNERMOST wins. a block can be in several loops at once
-					 * (nested), and the header with the LARGER rpo is the deeper
-					 * one: a dominator always has a smaller rpo than the blocks
-					 * it dominates, so a nested header comes after its enclosing
-					 * header. comparing rpo makes the choice independent of the
-					 * order the loops are visited in, which "first writer wins"
-					 * was not. */
-					if(!blk[h].m_loop
-							|| blk[s_blk_of(blk[h].m_loop, h_ctx)].m_rpo
-								< blk[q].m_rpo)
-						blk[h].m_loop = s_id_of(q, h_ctx);	/** index -> id */
+					/** INNERMOST wins: a nested header has a LARGER rpo than
+					 * the header enclosing it (a dominator always precedes the
+					 * blocks it dominates), so comparing rpo makes the choice
+					 * independent of the order loops are visited in.
+					 *
+					 * m_loop keeps the HEADER's block index until the
+					 * publish step turns it into an id, so this comparison
+					 * needs no id -> index lookup. */
+					if(blk[h].m_loop == ACLCUR_DOM_NIL
+							|| blk[blk[h].m_loop].m_rpo < blk[c_hdr].m_rpo)
+						blk[h].m_loop = c_hdr;
+				}
 				}
 			}
 		}
 	}
 
-	/** --- publish: the idom as an ID, so a caller compares labels --- */
 	{
 		aclspv_wrd_t b;
 
-		for(b = 0; b < c_n; ++b)
+		for(b = 0; b < c_n; ++b) {
 			blk[b].m_idom = (b == c_root || idom[b] == ACLCUR_DOM_NIL)
 				? 0
 				: s_id_of(idom[b], h_ctx);
+
+			/** the loop header went in as an index; 0 means "in no loop". */
+			blk[b].m_loop = (blk[b].m_loop == ACLCUR_DOM_NIL)
+				? 0
+				: s_id_of(blk[b].m_loop, h_ctx);
+		}
 	}
 
 	return ACLSPV_COMPILE_OK;
@@ -549,7 +582,7 @@ aclspv_wrd_t aclcur_dom_build(h_aclspv_ctx_t h_ctx) {
 	aclspv_wrd_t		c_cap = 8;
 	aclspv_wrd_t		i;
 	aclcur_dom_blk_t*	p_blk;
-	aclspv_wrd_t*		p_id;
+	aclspv_wrd_t*		p_cur;
 	aclspv_wrd_t*		p_idx;
 
 	ae2f_ifezerr(h_ctx)
@@ -590,23 +623,25 @@ aclspv_wrd_t aclcur_dom_build(h_aclspv_ctx_t h_ctx) {
 	h_ctx->m_dom.m_bad = 1;
 
 	aclmem_init(&h_ctx->m_dom.m_blk, h_ctx);
-	aclmem_init(&h_ctx->m_dom.m_id, h_ctx);
+	aclmem_init(&h_ctx->m_dom.m_cur, h_ctx);
 	aclmem_init(&h_ctx->m_dom.m_idx, h_ctx);
 	aclmem_init(&h_ctx->m_dom.m_work, h_ctx);
+	aclmem_init(&h_ctx->m_dom.m_pred, h_ctx);
 
 	while(c_cap < c_n * 2u)
 		c_cap <<= 1;
 
 	if(s_aclmem_calloc2(&h_ctx->m_dom.m_blk, c_n, sizeof(aclcur_dom_blk_t), ACLSPV_COMPILE_ALLOC_FAILED)
-			|| s_aclmem_calloc2(&h_ctx->m_dom.m_id, c_n, sizeof(aclspv_wrd_t), ACLSPV_COMPILE_ALLOC_FAILED)
+			|| s_aclmem_calloc2(&h_ctx->m_dom.m_cur, c_n, sizeof(aclspv_wrd_t), ACLSPV_COMPILE_ALLOC_FAILED)
 			|| s_aclmem_calloc2(&h_ctx->m_dom.m_work, c_n * 6u, sizeof(aclspv_wrd_t), ACLSPV_COMPILE_ALLOC_FAILED)
+			|| s_aclmem_calloc2(&h_ctx->m_dom.m_pred, c_n * (S_SUCC_CAP + 1u), sizeof(aclspv_wrd_t), ACLSPV_COMPILE_ALLOC_FAILED)
 			|| s_aclmem_calloc2(&h_ctx->m_dom.m_idx, c_cap * 2u, sizeof(aclspv_wrd_t), ACLSPV_COMPILE_ALLOC_FAILED))
 		return 0;
 
 	h_ctx->m_dom.m_idx_cap = c_cap;
 
 	p_blk	= (aclcur_dom_blk_t*)h_ctx->m_dom.m_blk.m_p;
-	p_id	= (aclspv_wrd_t*)h_ctx->m_dom.m_id.m_p;
+	p_cur	= (aclspv_wrd_t*)h_ctx->m_dom.m_cur.m_p;
 	p_idx	= (aclspv_wrd_t*)h_ctx->m_dom.m_idx.m_p;
 
 	/** fill the block table and the id map. */
@@ -622,7 +657,9 @@ aclspv_wrd_t aclcur_dom_build(h_aclspv_ctx_t h_ctx) {
 			p_blk[k].m_id	= buf[i].m_id;
 			p_blk[k].m_rpo	= ACLCUR_DOM_NIL;
 			p_blk[k].m_idom	= 0;
-			p_id[k]		= buf[i].m_id;
+			p_blk[k].m_cycle	= 0;
+			p_blk[k].m_loop	= 0;
+			p_cur[k]		= i;	/** the block's CURSOR index */
 
 			{
 				aclspv_wrd_t h = (aclspv_wrd_t)(buf[i].m_id * 2654435761u) & (c_cap - 1u);
