@@ -107,3 +107,27 @@ until then, treat the OpenCL 3.0 acceptance as a compiler-shape check only.
   `ACLSPV_SUPPORT_INTEL=1`.
 * VME has the waiting condition above: the validator does not accept
   `OpTypeVmeImageINTEL` yet.
+
+== register-allocation tests
+
+the `ra-*` family (`test/compile/ra-coal-same-block.1.0.c`,
+`test/compile/ra-coal-escape.1.0.c`) exercises the `lib/aclcur/ra/` pass stage.
+both are **validator-clean and registered with the normal SPIR-V fixture**, so by
+the rule at the top of this file they deliberately have **no row here**.
+
+they are worth naming anyway, because they assert something a validator cannot:
+each compiles its shader twice — with `ACLSPV_CTX_FLAG0_RA` clear and set — and
+requires the two modules to be byte-identical.
+
+* `ra-coal-same-block` — the positive case. coalescing kills the dead `STORE`
+  nodes left by SSA-unified copies; the assertion is that killing them moves
+  no emitted word (they carried no instruction), so the pass is output-
+  equivalent. a pass that removed a store which *did* emit would break it.
+* `ra-coal-escape` — the negative case. a variable whose address escapes
+  (`&t`) must keep its `OpVariable`, its stores and its reloads; the guard
+  refuses the copy and the module again does not move.
+
+the general lesson recorded in `LIST.md` §7 applies: byte-identity proves the
+module, not the analysis. these two pin the *module* half of that; the killed-
+copy count (3042 on `rsc/example/vk/logo.c`) pins the analysis half, and neither
+is a `spirv-val` question.
