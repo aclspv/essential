@@ -310,6 +310,7 @@ if(ae2f_TEST)
 			scale
 			lblpure
 			fnpure
+			dom
 			aclsym
 			)
 		target_link_libraries(Test-c-aclspv-essential-test-${prm_internal_test}

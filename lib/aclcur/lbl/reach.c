@@ -18,6 +18,7 @@
 
 #include "./dfs.h"
 #include "./reach.h"
+#include "./dom.h"
 #include "../util.h"
 
 typedef struct {
@@ -98,16 +99,28 @@ aclspv_bool_t aclcur_lbl_is_reachable_uc(
 
 /** true iff a successor of c_lbl can reach c_lbl back: the block
  * participates in a cycle (a loop block: header, body, or the continue
- * trampoline). */
+ * trampoline).
+ *
+ * the dominance bundle answers the two ends of a back edge (the header and
+ * the latch) without a walk — see aclcur_dom_in_cycle for why only those are
+ * proven there. everything else falls through to the walk below, which is
+ * exact. so the fast path can only turn a walk into a lookup, never change
+ * the answer. */
 aclspv_bool_t aclcur_lbl_in_cycle(
 		aclcur_lblid_t c_lbl,
 		h_aclspv_ctx_t h_ctx) {
-	h_aclcur_t p_lbl = aclcur_get_node(c_lbl, h_ctx);
+	h_aclcur_t p_lbl;
 	h_aclcur_t p_tail;
 	aclspv_wrd_t i;
 	aclspv_id_t succ[4];
 
-	ae2f_ifnezerr(!p_lbl || p_lbl->m_class != ACLCUR_LBL)
+	/** the proven half: a loop header or latch is in a cycle, and the bundle
+	 * decides that in O(1) once it is current. */
+	if(aclcur_dom_in_cycle(c_lbl, h_ctx))
+		return 1;
+
+	ae2f_ifnezerr(!(p_lbl = aclcur_get_node(c_lbl, h_ctx))
+			|| p_lbl->m_class != ACLCUR_LBL)
 		return 0;
 
 	p_tail = &p_lbl[p_lbl->m_d.m_lbl.m_nop - 1];

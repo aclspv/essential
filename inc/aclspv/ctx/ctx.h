@@ -197,6 +197,41 @@ struct a_aclspv_ctx {
 	 * chain). reset to 0 at each resolution root. */
 	aclspv_wrd_t		m_ssa_visit_num;
 
+	/** the dominance analysis of the current function (see
+	 * lib/aclcur/lbl/dom.h). built on demand by aclcur_dom_build; empty
+	 * (zeroed) until something asks, so a compile that never queries
+	 * dominance pays nothing. invalidated by aclcur_dom_free when the cursor
+	 * buffer is reset for the next function. */
+	struct {
+		/** per block, index-addressed: aclcur_dom_blk_t[] */
+		x_aclspv_vec	m_blk;
+		aclspv_wrd_t	m_num_blk;
+
+		/** block index -> block id, and the open-addressed reverse map
+		 * (keys, then values). */
+		x_aclspv_vec	m_id;
+		x_aclspv_vec	m_idx;
+		aclspv_wrd_t	m_idx_cap;
+
+		/** analysis scratch, all sized m_num_blk: the reverse-post-order
+		 * numbering, the DFS stack (and its colour), and the index-form
+		 * idoms the intersection works in. one allocation, so no array can
+		 * outgrow another. */
+		x_aclspv_vec	m_work;
+
+		/** the cursor count this describes; a query compares it. */
+		aclspv_wrd_t	m_from_cursor;
+
+		/** the build did not finish: queries stay conservative and the next
+		 * read retries. */
+		aclspv_bool_t	m_bad;
+
+		/** how many times the analysis pass has RUN (not merely been asked
+		 * for one), so a caller or a test can tell "the pipeline took the
+		 * fast path" from "every query fell back to its walk". */
+		aclspv_wrd_t	m_num_run;
+	} m_dom;
+
 	/** per-block instruction-dedup scratch (aclcur_opdedup_*): the signature
 	 * of every op minted in the CURRENT open block, so an equal op is reused
 	 * instead of rescanned over the cursor buffer. cleared on every label

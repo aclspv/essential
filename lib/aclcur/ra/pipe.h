@@ -45,7 +45,12 @@
  * m_rewrites: the pass replaces the cursor buffer itself (adds or removes
  * nodes), so the caller swaps m_cursors with m_cursors_out after it returns
  * and drops every derived index. clear for a pass that only edits node fields
- * in place. */
+ * in place.
+ *
+ * m_flag: the ACLSPV_CTX_FLAG0_ bit that enables this pass, or 0 for one that
+ * always runs. a row declares its own gate rather than inheriting the
+ * driver's, so an analysis and the transformation stage built on it can be
+ * switched independently. */
 typedef struct aclcur_ra_pass {
 	const char*		m_name;
 
@@ -55,7 +60,23 @@ typedef struct aclcur_ra_pass {
 	/** the pass rewrote the cursor buffer: swap and drop derived caches. */
 	aclspv_bool_t		m_rewrites;
 
+	/** ACLSPV_CTX_FLAG0_ gate, or 0 for "always run". */
+	aclspv_wrd_t		m_flag;
+
 	aclspv_compile_t	(*m_run)(h_aclspv_ctx_t h_ctx);
 } aclcur_ra_pass_t;
+
+/** run a null-terminated pass table in order, skipping a row whose m_flag is
+ * clear. the FIRST failure stops the run and is returned.
+ *
+ * the mutates / rewrites bookkeeping is the caller's, because it is defined
+ * against the register-allocation bundle: a table of pure analyses has no
+ * bundle to invalidate, and a table of transformations needs the swap after
+ * every rewriting row. this function therefore only decides WHICH rows run
+ * and in what order. */
+aclspv_compile_t	aclcur_pass_run_all(
+		const aclcur_ra_pass_t*		passes,
+		h_aclspv_ctx_t			h_ctx
+		);
 
 #endif
