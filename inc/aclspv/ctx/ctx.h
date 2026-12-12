@@ -219,8 +219,16 @@ struct a_aclspv_ctx {
 		 * outgrow another. */
 		x_aclspv_vec	m_work;
 
-		/** the cursor count this describes; a query compares it. */
+		/** the cursor count this describes; a query compares it. only
+		 * meaningful when m_built is set, since 0 is a valid count (a
+		 * fresh context, and the instant before aclcur_cfg_root). */
 		aclspv_wrd_t	m_from_cursor;
+
+		/** the build FINISHED for m_from_cursor — including the case where
+		 * it found no block at all. without this, "built against an empty
+		 * buffer" and "never built" are the same state (m_from_cursor == 0),
+		 * and an empty function would be re-scanned on every call. */
+		aclspv_bool_t	m_built;
 
 		/** the build did not finish: queries stay conservative and the next
 		 * read retries. */

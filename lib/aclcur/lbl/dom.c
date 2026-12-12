@@ -225,6 +225,7 @@ void aclcur_dom_free(h_aclspv_ctx_t h_ctx) {
 
 	h_ctx->m_dom.m_num_blk		= 0;
 	h_ctx->m_dom.m_from_cursor	= 0;
+	h_ctx->m_dom.m_built		= 0;
 	h_ctx->m_dom.m_bad		= 0;
 }
 
@@ -232,12 +233,14 @@ aclspv_bool_t aclcur_dom_ready(const x_aclspv_ctx* ae2f_restrict h_ctx) {
 	ae2f_ifezerr(h_ctx)
 		return 0;
 
-	unless(h_ctx->m_dom.m_from_cursor)
+	/** no finished build: nothing to report, whatever the counts say. */
+	unless(h_ctx->m_dom.m_built)
 		return 0;
 
 	unless(!h_ctx->m_dom.m_bad)
 		return 0;
 
+	/** a carve retires the bundle: it describes the graph it was built on. */
 	return h_ctx->m_dom.m_from_cursor == h_ctx->m_num_cursor;
 }
 
@@ -491,10 +494,27 @@ aclspv_wrd_t aclcur_dom_build(h_aclspv_ctx_t h_ctx) {
 		if(buf[i].m_class == ACLCUR_LBL)
 			++c_n;
 
-	unless(c_n)
-		return 0;
+	/** NO BLOCKS. this is a settled answer, not a failure: there is no graph
+	 * to analyse, and every query answers "unknown" because the bundle holds
+	 * no block — which is exactly what an empty block table means. saying so
+	 * explicitly is what keeps this branch independent of m_bad having been
+	 * cleared by the aclcur_dom_free above; relying on that would make the
+	 * answer a property of the call order rather than of the graph. */
+	unless(c_n) {
+		h_ctx->m_dom.m_bad = 0;
 
-	/** the bundle is marked current only once it is complete. */
+		/** a settled answer: this IS the analysis of an empty graph, so a
+		 * later call at the same cursor count returns without re-scanning.
+		 * m_built is what distinguishes it from "never built" — the count
+		 * itself cannot, because 0 is a real cursor count. */
+		h_ctx->m_dom.m_from_cursor	= h_ctx->m_num_cursor;
+		h_ctx->m_dom.m_built		= 1;
+
+		return 0;
+	}
+
+	/** from here the build can FAIL, and until it finishes it is not an
+	 * answer: m_bad keeps every query conservative meanwhile. */
 	h_ctx->m_dom.m_bad = 1;
 
 	aclmem_init(&h_ctx->m_dom.m_blk, h_ctx);
@@ -555,6 +575,7 @@ aclspv_wrd_t aclcur_dom_build(h_aclspv_ctx_t h_ctx) {
 		return 0;
 
 	h_ctx->m_dom.m_from_cursor	= h_ctx->m_num_cursor;
+	h_ctx->m_dom.m_built		= 1;
 	h_ctx->m_dom.m_bad		= 0;
 
 	return h_ctx->m_dom.m_num_blk;

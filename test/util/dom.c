@@ -330,6 +330,62 @@ static int s_agree(void) {
 	return 0;
 }
 
+/** 3c. an NO-BLOCK graph is a settled answer, not a failure.
+ *
+ * a fresh context has no cursor at all, so there is nothing to analyse. the
+ * build reports 0 blocks, and the state it leaves must be self-consistent:
+ * not "ready" (there is no bundle), and NOT marked bad (nothing failed) — so a
+ * later, real build on the same context is not poisoned by an earlier empty
+ * one. that ordering independence is the whole point of saying it explicitly
+ * rather than inheriting whatever aclcur_dom_free left behind. */
+static int s_empty(void) {
+	x_aclspv_ctx	ctx;
+	aclspv_usrcfg_t	cfg;
+	aclspv_id_t	c_root;
+
+	memset(&cfg, 0, sizeof(cfg));
+	CHECK(!aclspv_init_ctx(&ctx, &cfg));
+
+	/** no blocks at all. */
+	CHECK(aclcur_dom_build(&ctx) == 0);
+	CHECK(!ctx.m_dom.m_bad);
+
+	/** "built, and it holds no block" is a distinct state from "never
+	 * built" — that is what m_built records. the count alone cannot say it,
+	 * because 0 is a real cursor count. */
+	CHECK(ctx.m_dom.m_built);
+	CHECK(ctx.m_dom.m_from_cursor == ctx.m_num_cursor);
+	CHECK(ctx.m_dom.m_num_blk == 0);
+
+	/** ready() is TRUE: it means "the analysis describes this buffer, so a
+	 * query needs no rebuild" — it does not mean "the buffer has blocks". an
+	 * empty graph is described just as well as a non-empty one, and the
+	 * queries answer "unknown" because there is no record to find, not
+	 * because the bundle is stale. this is what makes the second build a
+	 * no-op instead of a re-scan. */
+	CHECK(aclcur_dom_ready(&ctx));
+
+	/** the cached answer: a second build neither rescans nor fails. */
+	CHECK(aclcur_dom_build(&ctx) == 0);
+	CHECK(aclcur_dom_ready(&ctx));
+
+	/** the pass agrees: an empty graph is not a failure. */
+	CHECK(aclcur_dom_pass(&ctx) == ACLSPV_COMPILE_OK);
+
+	/** a real graph on the SAME context still analyses, so the empty build
+	 * left nothing behind that stops the next one. */
+	CHECK(aclcur_cfg_root(ACLSPV_ID_VOID, &ctx));
+	c_root = aclcur_get_node_idx(ACLCUR_IDX_ROOT, &ctx)->m_id;
+
+	CHECK(aclcur_dom_build(&ctx) == 1);
+	CHECK(aclcur_dom_ready(&ctx));
+
+	if(s_check_idom(c_root, 0, "empty/root", &ctx)) return 1;
+
+	aclspv_fini_ctx(&ctx);
+	return 0;
+}
+
 /** 4. staleness: a carve after the build must retire the bundle. */
 static int s_stale(void) {
 	x_aclspv_ctx	ctx;
@@ -422,6 +478,7 @@ int main(void) {
 	if(s_diamond())	return 1;
 	if(s_loop())	return 1;
 	if(s_agree())	return 1;
+	if(s_empty())	return 1;
 	if(s_stale())	return 1;
 	if(s_pipeline())	return 1;
 
