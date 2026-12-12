@@ -20,6 +20,7 @@
 #include "./ra_i.h"
 #include "./live.h"
 #include "./int.h"
+#include "./coal.h"
 
 #include "../util.h"
 #include "../common.h"
@@ -136,6 +137,41 @@ aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx) {
 
 	{
 		aclspv_compile_t e = aclcur_ra_live_build(ra, h_ctx);
+
+		if(e)
+			return e;
+	}
+
+	/** only the first consumer runs here: copy coalescing mutates the graph
+	 * (it kills STORE nodes), so the bundle built above describes the
+	 * PRE-coalescing graph. rebuild it afterwards, so the queries and any
+	 * later consumer see the real one. */
+	{
+		aclspv_compile_t e = aclcur_ra_coal_run(h_ctx);
+
+		if(e)
+			return e;
+	}
+
+	/** rebuild from the post-coalescing graph. live_build re-inits every vec,
+	 * so the previous tables must be released first and the counters reset:
+	 * otherwise the second build appends onto a stale table. */
+	{
+		aclspv_compile_t e;
+
+		ra = (struct aclcur_ra* ae2f_restrict)h_ctx->m_ra.m_p;
+		ra->m_nval = 0;
+		ra->m_nblk = 0;
+
+		aclmem_fini(&ra->m_use);
+		aclmem_fini(&ra->m_def);
+		aclmem_fini(&ra->m_live_in);
+		aclmem_fini(&ra->m_live_out);
+		aclmem_fini(&ra->m_live);
+		aclmem_fini(&ra->m_val);
+		aclmem_fini(&ra->m_blk);
+
+		e = aclcur_ra_live_build(ra, h_ctx);
 
 		if(e)
 			return e;
