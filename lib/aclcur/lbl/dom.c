@@ -253,6 +253,11 @@ static aclspv_compile_t s_analyse(h_aclspv_ctx_t h_ctx) {
 	aclspv_wrd_t* ae2f_restrict	stack = rpo + c_n;
 	aclspv_wrd_t* ae2f_restrict	colour = rpo + 2u * c_n;
 	aclspv_wrd_t* ae2f_restrict	idom = rpo + 3u * c_n;
+
+	/** the loop pass scratch: the "reaches the latch" half, and the walk
+	 * stack that fills it. sized once, reused per loop. */
+	aclspv_wrd_t* ae2f_restrict	stride = rpo + 4u * c_n;
+	aclspv_wrd_t* ae2f_restrict	mark = rpo + 5u * c_n;
 	aclspv_wrd_t			n_sp = 0;
 	aclspv_wrd_t			n_post = 0;
 	aclspv_wrd_t			c_root;
@@ -402,26 +407,34 @@ static aclspv_compile_t s_analyse(h_aclspv_ctx_t h_ctx) {
 		} while(c_changed);
 	}
 
-	/** --- cycle membership. ---
+	/** --- natural loops. ---
 	 *
-	 * a block is inside a cycle exactly when one of its own successors
-	 * reaches it back. dominance alone cannot answer that: in
-	 * `h -> b, h -> x, b -> h` the exit `x` is dominated by `h` just as the
-	 * body `b` is, yet only `b` is on the loop. what separates them is
-	 * REACHABILITY, which the tree does not carry.
+	 * an edge q -> h is a BACK EDGE when h dominates q; h is the HEADER and q
+	 * the LATCH. the header's natural loop is
 	 *
-	 * so this fills the flags with the cheap, exact part it can prove —
-	 * the header and the latch of every back edge — and leaves a block it
-	 * cannot classify as UNKNOWN. aclcur_dom_in_cycle reports only the
-	 * proven ones (0 for unknown), and aclcur_lbl_in_cycle keeps its walk
-	 * for the rest. a wrong answer here is a miscompile; a missing one is
-	 * only a missed optimisation, so the flags stay conservative.
+	 *     { h } u { b : h dominates b, and b reaches the latch }
+	 *
+	 * BOTH halves are needed. dominance alone over-approximates: in
+	 * `h -> b, h -> x, b -> h` the exit `x` is reached from `h`, so `h`
+	 * dominates it, and it would be counted as a member — which is the
+	 * mistake this comment used to make. requiring that the block reaches the
+	 * LATCH excludes it, because `x` leads out of the loop and never back.
+	 *
+	 * the reachability half is a backward walk from the latch, so it is O(E)
+	 * per loop and happens ONCE here — the point of the bundle is that a
+	 * query afterwards costs nothing.
+	 *
+	 * `m_loop` records the header owning the block. a block in nested loops
+	 * keeps its INNERMOST header, so a nested body is not attributed to the
+	 * outer loop.
 	 */
 	{
 		aclspv_wrd_t i;
 
-		for(i = 0; i < c_n; ++i)
+		for(i = 0; i < c_n; ++i) {
 			blk[i].m_cycle = 0;
+			blk[i].m_loop  = 0;	/** 0: in no loop */
+		}
 
 		for(i = 0; i < c_n; ++i) {
 			const aclspv_wrd_t c_latch = rpo[i];
@@ -430,21 +443,16 @@ static aclspv_compile_t s_analyse(h_aclspv_ctx_t h_ctx) {
 			if(c_latch == ACLCUR_DOM_NIL)
 				continue;
 
-			/** does this block branch to a block that dominates it? */
 			for(q = 0; q < c_n; ++q) {
 				aclspv_wrd_t h;
+				aclspv_bool_t c_back = 0;
 
 				if(q == ACLCUR_DOM_NIL || !s_has_edge(c_latch, q, h_ctx))
 					continue;
 
-				/** q dominates the latch exactly when it is on the latch's
-				 * dominator chain. */
+				/** q heads a loop when it dominates the latch. */
 				for(h = c_latch; h != ACLCUR_DOM_NIL; ) {
-					if(h == q) {
-						blk[q].m_cycle = 1;	/** the header */
-						blk[c_latch].m_cycle = 1;	/** the latch */
-						break;
-					}
+					if(h == q) { c_back = 1; break; }
 
 					if(idom[h] == h || idom[h] == ACLCUR_DOM_NIL)
 						break;
@@ -452,8 +460,72 @@ static aclspv_compile_t s_analyse(h_aclspv_ctx_t h_ctx) {
 					h = idom[h];
 				}
 
-				if(blk[c_latch].m_cycle)
-					break;
+				unless(c_back)
+					continue;
+
+				/** the loop of q: blocks q dominates that reach the LATCH.
+				 * `stride` marks the reach-the-latch half, backward from the
+				 * latch over the edges, which is one pass per loop. */
+				memset(stride, 0, (size_t)c_n * sizeof(aclspv_wrd_t));
+
+				{
+					aclspv_wrd_t n_bfs = 0;
+
+					stride[c_latch] = 1;
+					mark[n_bfs++] = c_latch;
+
+					while(n_bfs) {
+						const aclspv_wrd_t c_cur = mark[--n_bfs];
+						aclspv_wrd_t p;
+
+						/** every predecessor that can step here. */
+						for(p = 0; p < c_n; ++p) {
+							if(p == ACLCUR_DOM_NIL || stride[p])
+								continue;
+
+							if(!s_has_edge(p, c_cur, h_ctx))
+								continue;
+
+							stride[p] = 1;
+							mark[n_bfs++] = p;
+						}
+					}
+				}
+
+				for(h = 0; h < c_n; ++h) {
+					aclspv_wrd_t d;
+					aclspv_bool_t c_dom = 0;
+
+					/** on a path into the latch, or it is not on this loop. */
+					unless(stride[h])
+						continue;
+
+					for(d = h; d != ACLCUR_DOM_NIL; ) {
+						if(d == q) { c_dom = 1; break; }
+
+						if(idom[d] == d || idom[d] == ACLCUR_DOM_NIL)
+							break;
+
+						d = idom[d];
+					}
+
+					unless(c_dom)
+						continue;
+
+					blk[h].m_cycle = 1;
+
+					/** INNERMOST wins. a block can be in several loops at once
+					 * (nested), and the header with the LARGER rpo is the deeper
+					 * one: a dominator always has a smaller rpo than the blocks
+					 * it dominates, so a nested header comes after its enclosing
+					 * header. comparing rpo makes the choice independent of the
+					 * order the loops are visited in, which "first writer wins"
+					 * was not. */
+					if(!blk[h].m_loop
+							|| blk[s_blk_of(blk[h].m_loop, h_ctx)].m_rpo
+								< blk[q].m_rpo)
+						blk[h].m_loop = s_id_of(q, h_ctx);	/** index -> id */
+				}
 			}
 		}
 	}
@@ -527,7 +599,7 @@ aclspv_wrd_t aclcur_dom_build(h_aclspv_ctx_t h_ctx) {
 
 	if(s_aclmem_calloc2(&h_ctx->m_dom.m_blk, c_n, sizeof(aclcur_dom_blk_t), ACLSPV_COMPILE_ALLOC_FAILED)
 			|| s_aclmem_calloc2(&h_ctx->m_dom.m_id, c_n, sizeof(aclspv_wrd_t), ACLSPV_COMPILE_ALLOC_FAILED)
-			|| s_aclmem_calloc2(&h_ctx->m_dom.m_work, c_n * 4u, sizeof(aclspv_wrd_t), ACLSPV_COMPILE_ALLOC_FAILED)
+			|| s_aclmem_calloc2(&h_ctx->m_dom.m_work, c_n * 6u, sizeof(aclspv_wrd_t), ACLSPV_COMPILE_ALLOC_FAILED)
 			|| s_aclmem_calloc2(&h_ctx->m_dom.m_idx, c_cap * 2u, sizeof(aclspv_wrd_t), ACLSPV_COMPILE_ALLOC_FAILED))
 		return 0;
 
@@ -668,4 +740,24 @@ aclspv_compile_t aclcur_dom_pass(h_aclspv_ctx_t h_ctx) {
 		return h_ctx->m_err;
 
 	return ACLSPV_COMPILE_OK;
+}
+
+aclcur_lblid_t aclcur_dom_loop_header(
+		aclcur_lblid_t		c_lbl,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	aclspv_wrd_t c_blk;
+
+	ae2f_ifezerr(h_ctx)
+		return 0;
+
+	unless(aclcur_dom_ready(h_ctx))
+		return 0;
+
+	c_blk = s_blk_of(c_lbl, h_ctx);
+
+	unless(c_blk != ACLCUR_DOM_NIL)
+		return 0;
+
+	return ((const aclcur_dom_blk_t*)h_ctx->m_dom.m_blk.m_p)[c_blk].m_loop;
 }

@@ -109,6 +109,27 @@ static int s_check_cycle(
 	return 0;
 }
 
+/** assert the innermost loop header of c_lbl is c_expect (0: in no loop). */
+static int s_check_loop(
+		aclspv_id_t	c_lbl,
+		aclspv_id_t	c_expect,
+		const char*	c_what,
+		h_aclspv_ctx_t	h_ctx
+		) {
+	const aclcur_lblid_t c_got = aclcur_dom_loop_header(c_lbl, h_ctx);
+
+	if(c_got != c_expect) {
+		fprintf(stderr, "%s: loop_header(%u) = %u, want %u\n"
+				, c_what
+				, (unsigned)c_lbl
+				, (unsigned)c_got
+				, (unsigned)c_expect);
+		return 1;
+	}
+
+	return 0;
+}
+
 /** assert the idom of c_lbl is c_expect_idom (0 meaning "the root"). */
 static int s_check_idom(
 		aclspv_id_t	c_lbl,
@@ -246,6 +267,16 @@ static int s_loop(void) {
 	if(s_check_cycle(c_b, 1, "loop/b", &ctx)) return 1;
 	if(s_check_cycle(c_x, 0, "loop/x", &ctx)) return 1;
 
+	/** the natural loop is { h, b }: the header and the body are members and
+	 * name h as their innermost header; the exit is in no loop at all. this
+	 * is the exactness claim — the body is settled by DOMINANCE (h dominates
+	 * b), not by a reachability walk, and the exit is excluded because h
+	 * does not dominate it. */
+	if(s_check_loop(c_h, c_h, "loop/h", &ctx)) return 1;
+	if(s_check_loop(c_b, c_h, "loop/b", &ctx)) return 1;
+	if(s_check_loop(c_x, 0, "loop/x", &ctx)) return 1;
+
+
 	aclspv_fini_ctx(&ctx);
 	return 0;
 }
@@ -325,6 +356,72 @@ static int s_agree(void) {
 			return 1;
 		}
 	}
+
+	aclspv_fini_ctx(&ctx);
+	return 0;
+}
+
+/** 2b. a NESTED loop names the innermost header.
+ *
+ *   r -> oh; oh ->> ob / ox ; ob -> ih ; ih ->> ib / ibx ; ib -> ih ; ibx -> ob
+ *
+ *   the inner header ih and body ib are dominated by BOTH oh and ih. the
+ *   bundle must report ih for them (the inner loop), not oh — otherwise an
+ *   inner loop's optimisation would be attributed to the outer one. */
+static int s_nested(void) {
+	x_aclspv_ctx	ctx;
+	aclspv_usrcfg_t	cfg;
+	aclspv_id_t	c_oh = 500, c_ob = 501, c_ox = 502;
+	aclspv_id_t	c_ih = 503, c_ib = 504, c_ibx = 505;
+
+	memset(&cfg, 0, sizeof(cfg));
+	CHECK(!aclspv_init_ctx(&ctx, &cfg));
+	CHECK(aclcur_cfg_root(ACLSPV_ID_VOID, &ctx));
+
+	/** r -> outer header. */
+	CHECK(s_open(c_oh, &ctx));
+
+	/** outer header: body or exit, loop merge at the exit. */
+	CHECK(s_jc(c_ob, c_ox, c_ox, c_oh, &ctx));
+
+	/** outer body: enters the inner loop. */
+	CHECK(aclcur_cfg_lbl(c_ob, &ctx) == c_ob);
+	CHECK(aclcur_cfg_jmp(c_ih, &ctx));
+
+	/** inner header: inner body or inner exit. */
+	CHECK(aclcur_cfg_lbl(c_ih, &ctx) == c_ih);
+	CHECK(s_jc(c_ib, c_ibx, c_ibx, c_ih, &ctx));
+
+	/** inner body: back edge to the inner header. */
+	CHECK(aclcur_cfg_lbl(c_ib, &ctx) == c_ib);
+	CHECK(aclcur_cfg_jmp(c_ih, &ctx));
+
+	/** inner exit: back to the OUTER HEADER — an edge to `ob` would make
+	 * `ob` the outer loop's header, since a back edge defines its target. */
+	CHECK(aclcur_cfg_lbl(c_ibx, &ctx) == c_ibx);
+	CHECK(aclcur_cfg_jmp(c_oh, &ctx));
+
+	/** outer exit. */
+	CHECK(aclcur_cfg_lbl(c_ox, &ctx) == c_ox);
+
+	CHECK(aclcur_dom_build(&ctx) >= 6);
+
+	/** the inner loop owns its own header and body. */
+	if(s_check_loop(c_ih, c_ih, "nested/ih", &ctx)) return 1;
+	if(s_check_loop(c_ib, c_ih, "nested/ib", &ctx)) return 1;
+
+	/** the outer body belongs to the outer loop (the inner loop's exit feeds
+	 * it, but it is not dominated by ih). */
+	if(s_check_loop(c_ob, c_oh, "nested/ob", &ctx)) return 1;
+
+	/** the inner exit is ALSO the outer latch: it carries the edge back to
+	 * oh. it therefore belongs to two loops at once — ih dominates it and it
+	 * reaches the inner latch, and oh dominates it and it reaches the outer
+	 * latch (itself). the innermost rule reports the inner header. */
+	if(s_check_loop(c_ibx, c_ih, "nested/ibx", &ctx)) return 1;
+
+	/** the OUTER exit is in no loop at all: nothing reaches it from behind. */
+	if(s_check_loop(c_ox, 0, "nested/ox", &ctx)) return 1;
 
 	aclspv_fini_ctx(&ctx);
 	return 0;
@@ -478,6 +575,7 @@ int main(void) {
 	if(s_diamond())	return 1;
 	if(s_loop())	return 1;
 	if(s_agree())	return 1;
+	if(s_nested())	return 1;
 	if(s_empty())	return 1;
 	if(s_stale())	return 1;
 	if(s_pipeline())	return 1;

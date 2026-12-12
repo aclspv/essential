@@ -60,10 +60,15 @@ typedef struct aclcur_dom_blk {
 	 * no dominator was found for. */
 	aclspv_id_t	m_idom;
 
-	/** the block is PROVEN to be inside a cycle — an end of a back edge (a
-	 * loop header or latch). see aclcur_dom_in_cycle for why the rest of a
-	 * loop body is not decided here. */
+	/** the block is inside a cycle. now EXACT for a reducible graph: the loop
+	 * is the set of blocks the header dominates, so the header, every body
+	 * block and the latch are members and the exit is not. see
+	 * aclcur_dom_in_cycle. */
 	aclspv_bool_t	m_cycle;
+
+	/** the header of the INNERMOST natural loop this block belongs to, as a
+	 * label id; 0 when the block is in no loop. */
+	aclspv_id_t	m_loop;
 } aclcur_dom_blk_t;
 
 /** the analysis as a PIPELINE PASS: build the bundle for the current graph
@@ -100,18 +105,26 @@ const aclcur_dom_blk_t* aclcur_dom_find(
 		const x_aclspv_ctx*	ae2f_restrict h_ctx
 		);
 
-/** is c_lbl PROVEN to be inside a cycle?
+/** is c_lbl inside a cycle (a loop block: header, body or latch)?
  *
- * the flags decide the two ends of every back edge — the loop header and the
- * latch — because dominance settles those without a walk. a block in between
- * (the rest of the body) and a block outside the loop both answer false here:
- * telling them apart needs reachability, which the tree does not carry.
+ * EXACT for a reducible graph — which is what the carve produces, since it
+ * only ever emits structured control flow. a natural loop is the set of
+ * blocks its header dominates, so an edge q -> h with h dominating q makes h
+ * a header and every block h dominates a member, the latch included, while
+ * the loop's exit is excluded because the header does not dominate it.
  *
- * so this is NOT a drop-in for aclcur_lbl_in_cycle, whose true answer is
- * exact. it is the cheap sufficient half: a caller that may skip work when
- * this says true, and must otherwise fall back to the walk, is correct. a
- * caller that treats false as "definitely not in a cycle" is not. */
+ * a caller may therefore treat false as "in no loop", not merely as "not
+ * proven". false is also returned when the block is unknown or the bundle is
+ * not current — check aclcur_dom_ready() when that matters. */
 aclspv_bool_t aclcur_dom_in_cycle(
+		aclcur_lblid_t		c_lbl,
+		h_aclspv_ctx_t		h_ctx
+		);
+
+/** the header of the innermost natural loop c_lbl belongs to, or 0 when it is
+ * in no loop (or unknown / no current bundle). a block nested in two loops
+ * answers with the inner one. */
+aclcur_lblid_t aclcur_dom_loop_header(
 		aclcur_lblid_t		c_lbl,
 		h_aclspv_ctx_t		h_ctx
 		);
