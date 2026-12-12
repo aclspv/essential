@@ -327,6 +327,24 @@ aclspv_id_t aclcur_reg_ptrval(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
  * independent of the order in which stores and address-of were carved. */
 aclspv_bool_t	aclcur_reg_needs_memory(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
 
+/** does this register OWN the storage it names — i.e. is it a register an
+ * OpVariable (or an interface variable) belongs to, rather than a view onto
+ * another register's storage?
+ *
+ * THIS IS THE OWNED/VIEW SPLIT, in one place. aclcur_reg_t currently carries
+ * both roles in flags (VAR / ALLOCATED / ADDRESS / SCOPED for the owned role,
+ * ALIAS / ALIAS2 / GHOST for the derived one); this predicate is the single
+ * reading of that split, so the flags can be replaced by a class later without
+ * touching a caller. new code must ask this, never the individual flags.
+ *
+ * a register is owned when it was created as one (ACLCUR_FLAG0_REG_VAR) and is
+ * not a derived view (ALIAS / ALIAS2 / GHOST). a ghost is excluded even when
+ * VAR is stale on it: it anchors a chain on a pointer VALUE it does not own.
+ * false when the node is not a register or cannot be resolved. */
+ae2f_ccpure aclspv_bool_t	aclcur_reg_owns_storage(
+		aclspv_id_t		c_reg,
+		h_aclspv_ctx_t	h_ctx);
+
 /** the VAR c_reg writes into (ACLCUR_FLAG0_REG_VAR), or 0 when it names none.
  *
  * a variable answers with itself, a view with its root, and a ghost with the
@@ -431,6 +449,16 @@ typedef struct aclcur_reg {
 			aclspv_id_t m_id;
 		} m_ref;
 	} m_d;
+
+	/** the value tracker of THIS register: a root tracker (ACLCUR_VTRACK) for
+	 * a register that owns storage, the sub-path tracker under its parent's
+	 * for an ALIAS2 view, 0 for a ghost or a register that owns nothing.
+	 *
+	 * stamped at CREATION (aclcur_cfg_reg1 / aclcur_reg_alias2), so
+	 * aclcur_reg_tracker is a pure field read: O(1), never allocates, and
+	 * therefore safe to call from inside a carve walk. the memo itself lives
+	 * on the tracker, never here. */
+	aclspv_id_t	m_id_tracker;
 
 	/** head of the singly-linked list of this register's ALIAS2 child views. */
 	aclspv_id_t	m_id_child_head;

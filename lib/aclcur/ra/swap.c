@@ -1,0 +1,109 @@
+/*
+ * Copyright 2026 dalmurii
+ * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ * See the LICENSE file, including LLVM Exceptions.
+ */
+
+/** @file aclcur/ra/swap.c
+ * the double-buffered cursor storage and the narrow cache invalidate.
+ *
+ * a pass that adds or removes nodes writes into m_cursors_out instead of the
+ * live graph, so the next pass never observes a half-written buffer and a
+ * failed pass rolls back by simply not swapping. the swap is a SHALLOW copy of
+ * the two vecs: the buffers trade places, nothing is duplicated.
+ *
+ * every derived index into the cursor buffer must be dropped by the swap — the
+ * id map, the SSA caches, the opdedup scratch. they are documented as
+ * rebuild-on-demand (reset per function, see aclcur/common.h), so dropping
+ * them is the same operation the function boundary already performs. the
+ * emitted sections, the type tables and the counts are NOT touched: they do not
+ * index the cursor buffer.
+ * */
+
+#include "./ra.h"
+#include "../util.h"
+#include "../common.h"
+
+#include <aclmem.h>
+
+/** drop one vec. */
+static void s_swap_vec(x_aclspv_vec* ae2f_restrict v) {
+	aclmem_fini(v);
+}
+
+aclspv_compile_t	aclcur_ra_swap_cursors(h_aclspv_ctx_t h_ctx) {
+	x_aclspv_vec tmp;
+
+	if(!h_ctx)
+		return ACLSPV_COMPILE_OK;
+
+	/** the buffers trade places. the vetro fields carry their own allocator
+	 * context, so a plain struct swap keeps each one paired with the
+	 * allocator that granted it. */
+	tmp		= h_ctx->m_cursors;
+	h_ctx->m_cursors	= h_ctx->m_cursors_out;
+	h_ctx->m_cursors_out	= tmp;
+
+	/** the node count is a property of the live buffer. */
+	h_ctx->m_num_cursor = (aclspv_wrd_t)(
+			h_ctx->m_cursors.m_sz / sizeof(aclcur_t));
+
+	/** every derived index into it is now wrong. narrow on purpose: only the
+	 * cursor-derived caches, never the emitted module state. */
+	h_ctx->m_cur_idmap.m_cap = 0;
+	h_ctx->m_cur_idmap.m_num = 0;
+	s_swap_vec(&h_ctx->m_cur_idmap.m_slot);
+
+	h_ctx->m_ssa_branch.m_num = 0;
+	s_swap_vec(&h_ctx->m_ssa_branch.m_idx);
+
+	h_ctx->m_ssa_pred_cache.m_num = 0;
+	s_swap_vec(&h_ctx->m_ssa_pred_cache.m_slot);
+	s_swap_vec(&h_ctx->m_ssa_pred_blk);
+	h_ctx->m_ssa_pred_cap = 0;
+
+	s_swap_vec(&h_ctx->m_ssa_live);
+	h_ctx->m_ssa_live_num = 0;
+
+	s_swap_vec(&h_ctx->m_ssa_preds);
+	h_ctx->m_ssa_preds_cap = 0;
+	h_ctx->m_ssa_preds_num = 0;
+
+	s_swap_vec(&h_ctx->m_ssa_mslot);
+	h_ctx->m_ssa_mslot_cap = 0;
+
+	s_swap_vec(&h_ctx->m_ssa_cov);
+
+	h_ctx->m_ssa_phi.m_num = 0;
+	s_swap_vec(&h_ctx->m_ssa_phi.m_slot);
+
+	h_ctx->m_ssa_entry.m_cap = 0;
+	h_ctx->m_ssa_entry.m_num = 0;
+	s_swap_vec(&h_ctx->m_ssa_entry.m_slot);
+
+	s_swap_vec(&h_ctx->m_ssa_visit);
+	h_ctx->m_ssa_visit_num = 0;
+
+	s_swap_vec(&h_ctx->m_opdedup);
+	h_ctx->m_opdedup_num = 0;
+
+	s_swap_vec(&h_ctx->m_cur_lbl_dfs);
+	s_swap_vec(&h_ctx->m_cur_lbl_dfs_visit);
+
+	/** the bundle describes the old buffer. */
+	aclcur_ra_invalidate(h_ctx);
+
+	return h_ctx->m_err;
+}

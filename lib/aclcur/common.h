@@ -69,6 +69,45 @@
  *
  * node 0 is always the root label, so no register is ever at index 0.
  * */
+/** the payload of an ACLCUR_VTRACK node: one storage object's memoized value,
+ * and the sub-path tree below it. see aclcur/vtrack.h.
+ *
+ * INVARIANT: only a tracker carries this. a register (owned or view) carries
+ * no memo of its own — an owned register views the root tracker, a view
+ * register reaches a sub-tracker through its own chain. */
+typedef struct aclcur_vtrack {
+	/** the tracker this one is a sub-path of; 0 for a root. */
+	aclspv_id_t	m_parent;
+
+	/** head of the child-tracker list (one per sub-path) and the next
+	 * sibling. mirrors the register graph's m_id_child_head shape, because
+	 * the tracker tree IS its memoization counterpart. */
+	aclspv_id_t	m_child_head;
+	aclspv_id_t	m_child_nxt;
+
+	/** the path hop this tracker represents relative to m_parent: the same
+	 * (m_step, m_id_idx) pair an ALIAS2 view register carries. */
+	aclspv_wrd_t	m_step;
+	aclspv_id_t	m_id_idx;
+
+	/** the memo. */
+	acltrl_t	m_lit;
+	aclspv_wrd_t	m_mask;
+	aclspv_wrd_t	m_gen;
+	aclspv_wrd_t	m_alias;
+	aclspv_bool_t	m_tracked;
+
+	/** the memo was taken but a write through an alias this compiler cannot
+	 * name may have landed in it: the next read must go to memory.
+	 *
+	 * NOTE: no setter exists yet — the field is cleared by every memo_clear and
+	 * never raised, so it is currently inert. the read path implements the same
+	 * decision through m_alias vs h_ctx->m_gen_alias instead. kept as the
+	 * intended home for that decision; remove it if it is still unset when the
+	 * next simplification pass lands. */
+	aclspv_bool_t	m_hidden;
+} aclcur_vtrack_t;
+
 struct aclcur {
 	union {
 		aclcur_lbl_t	m_lbl;
@@ -83,6 +122,7 @@ struct aclcur {
 		aclcur_op_t	m_op;
 		aclcur_opx_t	m_opx;
 		aclcur_opx_mbr_t	m_opx_mbr;
+		aclcur_vtrack_t		m_vtrack;
 	}		m_d;
 
 	CXCursor	m_cur;
@@ -137,18 +177,18 @@ struct aclcur {
 	 * this var is current only while the generation it recorded still
 	 * matches. */
 	aclspv_wrd_t	m_gen;
-
-	/** the var generation m_val was filled at (0 when the register names no
-	 * var: nothing to compare, the alias watermark decides). */
-	aclspv_wrd_t	m_val_gen;
-
-	/** the m_gen_alias m_val was filled at, and the point an untrack resyncs
-	 * to — so "an alias write happened since we last looked" is expressible
-	 * without walking anything. */
-	aclspv_wrd_t	m_val_alias;
 };
 
 aclcur_id_t aclcur_cfg_node2(aclspv_id_reserved_t c_newid, h_aclspv_ctx_t h_ctx, aclspv_bool_t c_toskip);
+
+/** append a value-tracker node under the supplied band id: everything
+ * aclcur_cfg_node2 does — depth, skip bookkeeping, label stamping (the
+ * tracker is a block member, counted in m_nop) — minus the RESERVED-tail
+ * claim and minus the newid draw. the claim is the whole point of the
+ * sibling: a claim would hand back a pending real node's slot and id,
+ * ignoring the band, and every emitted id after it would shift. see the
+ * definition for the full account. */
+aclcur_id_t aclcur_cfg_node_vtrack(aclcur_id_t c_id, h_aclspv_ctx_t h_ctx);
 
 /** 
  * this assigns new id
