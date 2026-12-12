@@ -184,6 +184,15 @@ struct aclcur {
 
 aclcur_id_t aclcur_cfg_node2(aclspv_id_reserved_t c_newid, h_aclspv_ctx_t h_ctx, aclspv_bool_t c_toskip);
 
+/** append a value-tracker node under the supplied band id: everything
+ * aclcur_cfg_node2 does — depth, skip bookkeeping, label stamping (the
+ * tracker is a block member, counted in m_nop) — minus the RESERVED-tail
+ * claim and minus the newid draw. the claim is the whole point of the
+ * sibling: a claim would hand back a pending real node's slot and id,
+ * ignoring the band, and every emitted id after it would shift. see the
+ * definition for the full account. */
+aclcur_id_t aclcur_cfg_node_vtrack(aclcur_id_t c_id, h_aclspv_ctx_t h_ctx);
+
 /** 
  * this assigns new id
  * assumes skipping is not happening

@@ -19,6 +19,7 @@
 #include "./coal.h"
 #include "./coal_i.h"
 #include "./int.h"
+#include "../vtrack.h"
 
 #include <stdio.h>
 
@@ -92,10 +93,14 @@ static aclspv_id_t s_coal_source(
 		if(p->m_id == c_dst)
 			continue;
 
-		if(!(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_TRACKED)))
+		/** the memo lives on the register's tracker, not on the register:
+		 * read it through the accessors (the TRACKED flag and m_val used to
+		 * sit on the register itself, and a source tracked through the
+		 * tracker was invisible to this scan). */
+		if(!aclcur_reg_memo_tracked(p->m_id, h_ctx))
 			continue;
 
-		if(p->m_val == c_val)
+		if(aclcur_reg_memo_val(p->m_id, h_ctx) == c_val)
 			return p->m_id;
 	}
 

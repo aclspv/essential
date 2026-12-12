@@ -51,7 +51,19 @@ aclspv_id_t	aclcur_vtrack_mint(
 
 	id = h_ctx->m_id_track++;
 
-	id = aclcur_cfg_node2(id, h_ctx, 0);
+	/** appended through the cfg_node_vtrack sibling of aclcur_cfg_node2:
+	 * full block bookkeeping — the tracker is stamped m_lbl and counted in
+	 * the open block's m_nop, so every block-tail computation (the SSA
+	 * loop-carry, lbl/dfs, lbl/reach, ra/live) still lands on the real
+	 * terminator — minus the two things cfg_node2 would get wrong here:
+	 * its RESERVED-tail claim would hand back a pending real node's id,
+	 * ignoring the band and shifting every emitted id after it, and its
+	 * newid draw is not wanted. the sibling takes a fresh slot with the
+	 * band id and nothing else differs. */
+	id = aclcur_cfg_node_vtrack(id, h_ctx);
+
+	if(!id)
+		return 0;
 
 	ae2f_ifezerr(p_new = aclcur_get_node(id, h_ctx))
 		return 0;
@@ -129,7 +141,94 @@ static void s_track_clear(aclspv_id_t c_track, h_aclspv_ctx_t h_ctx) {
 
 void	aclcur_reg_memo_clear(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	aclspv_id_t c_track = aclcur_reg_tracker(c_reg, h_ctx);
+	aclspv_wrd_t guard;
 
-	if(c_track)
-		s_track_clear(c_track, h_ctx);
+	if(!c_track)
+		return;
+
+	/** walk UP to the storage object's root tracker first. a write through a
+	 * sub-view invalidates the AGGREGATE it belongs to as well: the object as
+	 * a whole no longer matches memory, so every sub-view of it is stale, not
+	 * just the written one. this is exactly what the old ancestor walk did,
+	 * expressed once on the tree instead of once per register. */
+	guard = h_ctx ? h_ctx->m_num_cursor : 0;
+	for(;;) {
+		h_aclcur_t p = aclcur_get_node(c_track, h_ctx);
+		aclspv_id_t c_parent;
+
+		if(!p || !guard--)
+			break;
+
+		c_parent = p->m_d.m_vtrack.m_parent;
+
+		if(!c_parent)
+			break;
+
+		c_track = c_parent;
+	}
+
+	s_track_clear(c_track, h_ctx);
+}
+
+/* ================================================================== */
+/* the memo accessors                                                   */
+/* ================================================================== */
+
+/** the tracker holding c_reg's memo, or 0. */
+static aclspv_id_t s_track(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+	return aclcur_reg_tracker(c_reg, h_ctx);
+}
+
+aclspv_id_t	aclcur_reg_memo_val(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+	const h_aclcur_t p = aclcur_get_node(s_track(c_reg, h_ctx), h_ctx);
+
+	return p ? p->m_val : 0;
+}
+
+aclspv_bool_t	aclcur_reg_memo_tracked(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+	const h_aclcur_t p = aclcur_get_node(s_track(c_reg, h_ctx), h_ctx);
+
+	return (aclspv_bool_t)(p && p->m_d.m_vtrack.m_tracked);
+}
+
+aclspv_wrd_t	aclcur_reg_memo_alias(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+	const h_aclcur_t p = aclcur_get_node(s_track(c_reg, h_ctx), h_ctx);
+
+	return p ? p->m_d.m_vtrack.m_alias : 0;
+}
+
+void	aclcur_reg_memo_track(
+		aclspv_id_t	c_reg,
+		aclspv_id_t	c_val,
+		h_aclspv_ctx_t	h_ctx) {
+	h_aclcur_t p = aclcur_get_node(s_track(c_reg, h_ctx), h_ctx);
+	const aclspv_id_t c_var = aclcur_reg_var(c_reg, h_ctx);
+	h_aclcur_t p_var;
+
+	ae2f_ifezerr(p)
+		return;
+
+	p->m_val			= c_val;
+	p->m_d.m_vtrack.m_tracked	= 1;
+
+	p_var = c_var ? aclcur_get_node(c_var, h_ctx) : 0;
+
+	ae2f_ifezerr(p = aclcur_get_node(s_track(c_reg, h_ctx), h_ctx))
+		return;
+
+	p->m_d.m_vtrack.m_gen		= p_var ? p_var->m_gen : 0;
+	p->m_d.m_vtrack.m_alias		= h_ctx->m_gen_alias;
+}
+
+void	aclcur_reg_memo_untrack(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+	h_aclcur_t p = aclcur_get_node(s_track(c_reg, h_ctx), h_ctx);
+
+	ae2f_ifezerr(p)
+		return;
+
+	p->m_val			= 0;
+	p->m_d.m_vtrack.m_tracked	= 0;
+	p->m_d.m_vtrack.m_mask		= 0;
+	p->m_d.m_vtrack.m_lit.m_api_uintmax = 0;
+	p->m_d.m_vtrack.m_alias		= h_ctx ? h_ctx->m_gen_alias : 0;
 }

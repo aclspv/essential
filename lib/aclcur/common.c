@@ -99,6 +99,86 @@ aclspv_id_t	aclcur_cfg_node2(aclspv_id_reserved_t c_newid, h_aclspv_ctx_t h_ctx,
 	ae2f_unreachable();
 }
 
+/** append a tracker node under the supplied band id: everything
+ * aclcur_cfg_node2 does — depth inheritance, skip bookkeeping, label
+ * stamping — minus two things:
+ *
+ *  - the RESERVED-tail claim. a claim hands back a pending real node's
+ *    slot and id, ignoring the band id: the tracker would steal the slot
+ *    a real node was about to take, consuming one emitted id and shifting
+ *    every id after it. a tracker takes a fresh slot, always.
+ *  - the aclctx_newid draw: the caller supplies the band id.
+ *
+ * the label stamping is what makes a tracker a block member, and it is
+ * load-bearing: every block-tail computation is an offset into the buffer
+ * from the label node (p_lbl[m_nop - 1] — lbl/dfs.c, lbl/reach.c, the SSA
+ * loop-carry, ra/live.c), so a tracker that sits in the buffer without
+ * being counted shifts every tail of its block by one and the phi
+ * machinery reads the wrong node as the terminator. a counted tracker is
+ * harmless downstream — the emit pass and the liveness collectors both
+ * skip the class — which is why counting it is safe where restoring
+ * m_nop by hand after the append was not (see LIST.md, change 3a-3). */
+aclspv_id_t	aclcur_cfg_node_vtrack(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx) {
+	ae2f_ifezerr(h_ctx)
+		return 0;
+
+	ae2f_ifezerr(s_get_buf(h_ctx))
+		return 0;
+
+	ae2f_ifnezerr(s_aclmem_cgrow2(
+				&h_ctx->m_cursors
+				, ++h_ctx->m_num_cursor
+				, sizeof(aclcur_t)
+				, ACLSPV_COMPILE_ALLOC_FAILED
+				)) return 0;
+
+	{
+		const h_aclcur_t p = &s_get_buf(h_ctx)[h_ctx->m_num_cursor - 1];
+		aclmemzero(p, sizeof(*p));
+
+		if(h_ctx->m_num_cursor > 1) {
+			const h_aclcur_t p_prv = &p[-1];
+			p->m_depth = p_prv->m_depth;	/** true on most cases */
+		}
+
+		/** skip? — mirrors aclcur_cfg_node2's c == 0 path exactly: the
+		 * tracker is not a skipped node, and it adds nothing to any skip
+		 * run. the walk is a no-op at c == 0 and is kept byte-identical to
+		 * the sibling so the two append bodies cannot drift. */
+		if(h_ctx->m_num_cursor > 1) {
+			h_aclcur_t p1 = &p[-1];
+			p->m_num_skip_prv = 0;
+			p1 = &p1[-p1->m_num_skip_prv - 1];
+			for(; p1 < p; ++p1) {
+				p1->m_num_skip += 0;
+			}
+		}
+	}
+
+	{
+		/** the cached open-label index is O(1); fall back to the graph walk
+		 * only when it is not available (e.g. before the root exists). */
+		h_aclcur_t p_lbl_cur	= aclcur_get_lbl_cur1(h_ctx);
+		h_aclcur_t p = &s_get_buf(h_ctx)[h_ctx->m_num_cursor - 1];
+
+		unless(p_lbl_cur)
+			p_lbl_cur = aclcur_get_lbl_last1(h_ctx);
+
+		ae2f_ifezerr(p_lbl_cur) return 0;
+
+		if(p != p_lbl_cur) {
+			++p_lbl_cur->m_d.m_lbl.m_nop;
+			p->m_lbl = p_lbl_cur->m_id;
+		}
+
+		p->m_id = c_id;
+		if(aclcur_idmap_put(h_ctx, c_id, h_ctx->m_num_cursor - 1))
+			return 0;
+
+		return c_id;
+	}
+}
+
 aclspv_bool_t aclcur_cfg_branch_note(aclcur_idx_t c_idx, h_aclspv_ctx_t h_ctx) {
 	ae2f_ifezerr(h_ctx)
 		return 1;
