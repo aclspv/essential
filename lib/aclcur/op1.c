@@ -114,6 +114,136 @@ aclspv_id_t aclcur_cfg_op1n(
 
 /* ── per-block instruction dedup scratch ─────────────────────────────────── */
 
+/* ================================================================== */
+/* dominance of a record's block over the currently open block.         */
+/*                                                                      */
+/* derived from the TARGETING-BRANCH chain, not a push/pop LIFO: at      */
+/* carve time the branch that names a block has already been carved (it  */
+/* is what named it), so every block but the root has exactly one such   */
+/* branch and walking that chain up enumerates its ancestry. no          */
+/* bookkeeping is needed at the ~15 label-open sites.                     */
+/* ================================================================== */
+
+/** the block id of the first branch (in cursor order) that TARGETS c_lbl,
+ * i.e. the branch that named it. 0 when c_lbl is the root / unreferenced.
+ *
+ * NOTE the trap: a label node's `m_lbl` is its OWN id (aclcur_cfg_lbl ends
+ * with `return p->m_lbl = p->m_id`), NOT its lexical parent, so the parent
+ * cannot be read off the node. it has to be found by scanning for a branch
+ * whose target set contains c_lbl. */
+static aclspv_id_t s_lbl_parent(aclspv_id_t c_lbl, h_aclspv_ctx_t h_ctx) {
+	const aclcur_t* ae2f_restrict p_buf = s_get_buf(h_ctx);
+	aclspv_wrd_t i;
+	aclspv_wrd_t own = ACLCUR_IDX_INVAL;
+
+	if(!c_lbl)
+		return 0;
+
+	for(i = 0; i < h_ctx->m_num_cursor; ++i) {
+		const aclcur_t* q = &p_buf[i];
+		aclspv_bool_t hit = 0;
+
+		if(q->m_class == ACLCUR_LBL) {
+			if(q->m_id == c_lbl)
+				own = i;
+			continue;
+		}
+
+		switch(q->m_class) {
+			case ACLCUR_J:
+				hit = (q->m_d.m_j.m_lbl == c_lbl);
+				break;
+
+			case ACLCUR_JC:
+				hit = (q->m_d.m_jc.m_lbl_true == c_lbl
+						|| q->m_d.m_jc.m_lbl_false == c_lbl
+						|| q->m_d.m_jc.m_merge == c_lbl
+						|| q->m_d.m_jc.m_continue == c_lbl);
+				break;
+
+			default:
+				break;
+		}
+
+		/** the branch that NAMES a block precedes it. a branch after the
+		 * block is a back edge (a loop) and does not make it the parent. */
+		if(!hit || (own != ACLCUR_IDX_INVAL && i > own))
+			continue;
+
+		{
+			aclspv_wrd_t j = i;
+
+			while(j-- > 0) {
+				if(p_buf[j].m_class == ACLCUR_LBL)
+					return p_buf[j].m_id;
+			}
+		}
+
+		return 0;
+	}
+
+	return 0;
+}
+
+/** the depth of c_lbl along its targeting-branch chain: 0 for the root,
+ * 1 + (the depth of the block that branches to it) otherwise. */
+static aclspv_wrd_t s_lbl_depth(aclspv_id_t c_lbl, h_aclspv_ctx_t h_ctx) {
+	aclspv_wrd_t n = h_ctx ? h_ctx->m_num_cursor : 0;
+	aclspv_wrd_t d = 0;
+
+	while(c_lbl && n--) {
+		const aclspv_id_t c_par = s_lbl_parent(c_lbl, h_ctx);
+
+		if(!c_par || c_par == c_lbl)
+			break;
+
+		c_lbl = c_par;
+		(void)++d;
+	}
+
+	return d;
+}
+
+/** does the record's block dominate the currently open block?
+ *
+ * a same-block record dominates: it was minted earlier in the block, and the
+ * block's instructions keep their order. otherwise the record must be an
+ * ANCESTOR: the current block's chain at the record's depth must BE the
+ * record's block. a record from a sibling arm has the same depth but a
+ * different ancestor there, so it is refused — that is the miscompile this
+ * whole change is guarded against. */
+static aclspv_bool_t s_dominates(
+		aclspv_id_t		c_rec_lbl,
+		aclspv_wrd_t		c_rec_depth,
+		h_aclspv_ctx_t	h_ctx
+		) {
+	aclspv_id_t c_cur = aclcur_get_lbl_cur(h_ctx);
+	aclspv_wrd_t c_cur_d;
+	aclspv_wrd_t i;
+
+	if(!c_cur || !c_rec_lbl)
+		return 0;
+
+	if(c_cur == c_rec_lbl)
+		return 1;
+
+	c_cur_d = s_lbl_depth(c_cur, h_ctx);
+
+	/** a deeper (or equally deep) record cannot dominate a shallower block. */
+	if(c_rec_depth >= c_cur_d)
+		return 0;
+
+	/** climb the current block's chain to the record's depth and compare. */
+	for(i = 0; i < c_cur_d - c_rec_depth; ++i) {
+		c_cur = s_lbl_parent(c_cur, h_ctx);
+
+		if(!c_cur)
+			return 0;
+	}
+
+	return (aclspv_bool_t)(c_cur == c_rec_lbl);
+}
+
 static aclspv_bool_t s_opdedup_grow1(h_aclspv_ctx_t h_ctx) {
 	x_aclspv_vec* ae2f_restrict v = &h_ctx->m_opdedup;
 	const aclspv_wrd_t c_cap = v->m_sz / (aclspv_wrd_t)sizeof(aclcur_opdedup_t);
@@ -146,11 +276,17 @@ ae2f_ccpure aclspv_id_t aclcur_opdedup_find(
 		(const aclcur_opdedup_t* ae2f_restrict)h_ctx->m_opdedup.m_p;
 	aclspv_wrd_t i;
 
+	/** newest first: a deeper dominating record has the shorter live range,
+	 * so probing reverse order prefers it. order only picks among legal hits,
+	 * never correctness. */
 	for(i = h_ctx->m_opdedup_num; i --> 0; ) {
 		if(rec[i].m_cls != c_cls || rec[i].m_op != (aclspv_wrd_t)c_op) continue;
 		if(rec[i].m_ty != c_ty) continue;
 		if(rec[i].m_o0 != c_o0 || rec[i].m_o1 != c_o1 || rec[i].m_o2 != c_o2) continue;
-		return rec[i].m_id;
+
+		/** the signature matches; the producer must still DOMINATE the use. */
+		if(s_dominates(rec[i].m_lbl, rec[i].m_lbl_depth, h_ctx))
+			return rec[i].m_id;
 	}
 
 	return 0;
@@ -179,6 +315,13 @@ aclspv_bool_t aclcur_opdedup_add(
 	rec->m_o1	= c_o1;
 	rec->m_o2	= c_o2;
 	rec->m_id	= c_id;
+
+	/** the dominance key the finder compares against. the depth is a plain
+	 * word: a per-record vec would have no allocator inside this calloc'd
+	 * table and would deref NULL on first growth. */
+	rec->m_lbl	= aclcur_get_lbl_cur(h_ctx);
+	rec->m_lbl_depth = s_lbl_depth(rec->m_lbl, h_ctx);
+
 	(void)++h_ctx->m_opdedup_num;
 	return 1;
 }

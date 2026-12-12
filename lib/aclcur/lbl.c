@@ -298,10 +298,11 @@ aclspv_id_t aclcur_cfg_lbl(aclcur_lblid_t c, h_aclspv_ctx_t h_ctx) {
 	 * survives buffer realloc (it is an index, not a pointer). */
 	s_set_idx_lbl_cur((aclcur_idx_t)(p - s_get_buf(h_ctx)), h_ctx);
 
-	/** a new block starts a new instruction-dedup scope: an equal op of an
-	 * earlier block must not be reused here (dominance violation), so the
-	 * scratch is dropped. */
-	aclcur_opdedup_reset(h_ctx);
+	/** NO dedup reset here. it used to drop the scratch on every label open,
+	 * which capped reuse at one block. cross-block reuse is legal exactly when
+	 * the producer DOMINATES the use, and each record carries the block it was
+	 * minted in plus that block's depth, so aclcur_opdedup_find can decide that
+	 * per candidate. the table therefore outlives the block. */
 
 	/** a new block starts here: nothing of the register value cache carries
 	 * over. a value tracked in a previous block must not be reused inside

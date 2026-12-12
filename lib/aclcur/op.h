@@ -40,12 +40,21 @@ typedef struct {
 	aclspv_id_t	m_o1;
 	aclspv_id_t	m_o2;
 	aclspv_id_t	m_id;
+
+	/** the block this op was minted in, and that block's depth along the
+	 * targeting-branch chain. together these are the dominance key: the finder
+	 * reuses a record only when its block dominates the currently open one.
+	 * see aclcur_opdedup.c. */
+	aclspv_id_t	m_lbl;
+	aclspv_wrd_t	m_lbl_depth;
 } aclcur_opdedup_t;
 
-/** find an already-emitted instruction of this signature in the CURRENT open
- * block, so it can be reused; 0 when none. the scratch only ever holds the
- * current block's ops (cleared on every label open), so the scan is over the
- * block's own few instructions, not the whole cursor buffer. */
+/** find an already-emitted instruction of this signature whose block DOMINATES
+ * the current one, so it can be reused; 0 when none.
+ *
+ * dominance is checked against the record's stamped block and depth (see
+ * aclcur_opdedup_t). the scratch is no longer cleared per block, so a hit can
+ * come from any dominating block — that is the point of the change. */
 ae2f_ccpure aclspv_id_t aclcur_opdedup_find(
 		aclspv_wrd_t	c_cls,
 		enum SpvOp_		c_op,
@@ -68,7 +77,11 @@ aclspv_bool_t aclcur_opdedup_add(
 		h_aclspv_ctx_t		h_ctx
 		);
 
-/** drop every record: a new label starts a new dedup scope. */
+/** drop every record: a new FUNCTION starts a new dedup scope.
+ *
+ * NOTE: this is no longer called per block. it used to be called from
+ * aclcur_cfg_lbl on every label open, which capped dedup at one block;
+ * dominance now decides reuse, so the table has to outlive the block. */
 void aclcur_opdedup_reset(h_aclspv_ctx_t h_ctx);
 
 aclspv_vid_t aclcur_cfg_op1(
