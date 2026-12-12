@@ -170,14 +170,17 @@ static struct aclcur_ra* s_ra_ready(h_aclspv_ctx_t h_ctx) {
 	return s_ra_of(h_ctx);
 }
 
-/** the pass table. ONE ROW PER PASS, in execution order; the driver owns the
- * invalidate/re-analyze cycle. see ./pipe.h. */
-static const aclcur_ra_pass_t s_ra_passes[] = {
-	{ "coal", 1, 0, aclcur_ra_coal_run },
-	{ 0, 0, 0, 0 }
-};
-
 aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx) {
+	/** the pass table. ONE ROW PER PASS, in execution order; the driver owns
+	 * the invalidate/re-analyze cycle. see ./pipe.h.
+	 *
+	 * function-scoped, not file-scoped: a row is not compile-time constant
+	 * state, and keeping it in this scope is what lets a row be ordered
+	 * relative to this driver's own analysis instead of only after it. */
+	const aclcur_ra_pass_t ra_passes[] = {
+		{ "coal", 1, 0, aclcur_ra_coal_run },
+		{ 0, 0, 0, 0 }
+	};
 	struct aclcur_ra* ra;
 	const aclcur_ra_pass_t* pass;
 
@@ -215,7 +218,7 @@ aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx) {
 	/** run every registered pass. a mutating pass invalidates the bundle, and
 	 * the next consumer re-analyzes lazily — so a run of mutating passes with
 	 * no query between them costs one analysis, not one per pass. */
-	for(pass = s_ra_passes; pass->m_run; ++pass) {
+	for(pass = ra_passes; pass->m_run; ++pass) {
 		aclspv_compile_t e = pass->m_run(h_ctx);
 
 		if(e)
