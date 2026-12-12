@@ -223,7 +223,7 @@ aclspv_bool_t	aclcur_reg_val_current(
 	ae2f_ifezerr(p)		return 0;
 	ae2f_ifezerr(h_ctx)	return 0;
 
-	unless(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_TRACKED))
+	unless(aclcur_reg_memo_tracked(c_reg, (h_aclspv_ctx_t)h_ctx))
 		return 0;
 
 	/** its value is its own ADDRESS (an entry point's interface variable):
@@ -237,15 +237,24 @@ aclspv_bool_t	aclcur_reg_val_current(
 		ae2f_ifezerr(p_var) return 0;
 
 		/** the var was written since this value was taken? */
-		if(p->m_val_gen != p_var->m_gen)
-			return 0;
+		{
+			h_aclcur_t p_t = aclcur_get_node(
+					aclcur_reg_tracker(c_reg, (h_aclspv_ctx_t)h_ctx)
+					, h_ctx);
+
+			ae2f_ifezerr(p_t) return 0;
+
+			if(p_t->m_d.m_vtrack.m_gen != p_var->m_gen)
+				return 0;
+		}
 
 		/** a write this compiler could not attribute to any var may have
 		 * landed here — but only where memory is the authority: a plain SSA
 		 * local's value is the flow's, and no pointer can reach it. */
 		return (aclspv_bool_t)(
 				!aclcur_reg_needs_memory(c_reg, (h_aclspv_ctx_t)h_ctx)
-				|| p->m_val_alias == h_ctx->m_gen_alias);
+				|| aclcur_reg_memo_alias(c_reg, (h_aclspv_ctx_t)h_ctx)
+					== h_ctx->m_gen_alias);
 	}
 
 	/** names no var: nothing here can be compared, so the alias watermark the
@@ -255,17 +264,21 @@ aclspv_bool_t	aclcur_reg_val_current(
 
 void	aclcur_reg_val_mark(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	const aclspv_id_t c_var = aclcur_reg_var(c_reg, h_ctx);
-	h_aclcur_t p = aclcur_get_node(c_reg, h_ctx);
+	h_aclcur_t p_t = aclcur_get_node(
+			aclcur_reg_tracker(c_reg, h_ctx), h_ctx);
+	h_aclcur_t p_var;
 
-	ae2f_ifezerr(p) return;
+	ae2f_ifezerr(p_t) return;
 
-	if(c_var) {
-		const h_aclcur_t p_var = aclcur_get_node(c_var, h_ctx);
+	p_var = c_var ? aclcur_get_node(c_var, h_ctx) : 0;
 
-		p->m_val_gen = p_var ? p_var->m_gen : 0;
-	} else p->m_val_gen = 0;
+	/** re-fetch: resolving the var above may have grown the buffer. */
+	ae2f_ifezerr(p_t = aclcur_get_node(
+				aclcur_reg_tracker(c_reg, h_ctx), h_ctx))
+		return;
 
-	p->m_val_alias = h_ctx->m_gen_alias;
+	p_t->m_d.m_vtrack.m_gen		= p_var ? p_var->m_gen : 0;
+	p_t->m_d.m_vtrack.m_alias	= h_ctx->m_gen_alias;
 }
 
 /**
@@ -484,8 +497,6 @@ aclspv_id_t	aclcur_reg_alias2(
 void	aclcur_reg_untrack(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p;
 	aclspv_id_t c_self;
-	aclspv_id_t idc;
-	aclspv_wrd_t n;
 
 	c_self = aclcur_reg_resolve(c_reg, h_ctx);
 	ae2f_ifezerr(c_self)	return;
@@ -498,54 +509,15 @@ void	aclcur_reg_untrack(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	if(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_PARAM))
 		return;
 
-	/** 
-	 * the register itself and every ALIAS2 ancestor no longer match memory:
-	 * each hop resolves first, so a pure alias sitting between an ALIAS2
-	 * view and its parent is flattened as well. bounded by cursor count,
-	 * like aclcur_reg_resolve().
-	 * */
-	n = h_ctx ? h_ctx->m_num_cursor : 0;
-	c_reg = c_self;
-	while(c_reg && n--) {
-		c_reg = aclcur_reg_resolve(c_reg, h_ctx);
-		ae2f_ifezerr(c_reg)	break;
-		ae2f_ifezerr(p = aclcur_get_node(c_reg, h_ctx))
-			break;
-		ae2f_ifnezerr_strict(p->m_class != ACLCUR_REG)
-			break;
-
-		p->m_flag0 &= (aclspv_wrd_t)~aclcur_flag0_reg(ACLCUR_FLAG0_REG_TRACKED);
-		p->m_val	= 0;
-		p->m_val_mask	= 0;
-		p->m_val_lit.m_api_uintmax = 0;
-
-		/** forgetting is not staleness: everything written so far is folded
-		 * into the flow this block will resolve against, so resync the
-		 * watermark rather than claiming an alias write went unseen. */
-		p->m_val_alias	= h_ctx ? h_ctx->m_gen_alias : 0;
-
-		c_reg = (p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2))
-		      ? p->m_d.m_reg.m_d.m_ref.m_id
-		      : 0;
-	}
-
-	/** every ALIAS2 descendant is a sub-view of the written region. */
-	ae2f_ifezerr(p = aclcur_get_node(c_self, h_ctx))
-		return;
-	ae2f_ifnezerr_strict(p->m_class != ACLCUR_REG)
-		return;
-
-	idc = p->m_d.m_reg.m_id_child_head;
-	while(idc) {
-		h_aclcur_t pc = aclcur_get_node(idc, h_ctx);
-		c_reg = (pc && pc->m_class == ACLCUR_REG)
-		      ? pc->m_d.m_reg.m_id_child_nxt
-		      : 0;
-
-		/** children may have sub-views of their own. */
-		aclcur_reg_untrack(idc, h_ctx);
-		idc = c_reg;
-	}
+	/** the whole invalidation is ONE subtree clear over the TRACKER tree.
+	 *
+	 * it used to be two walks over the REGISTER graph — every ALIAS2
+	 * ancestor, then every ALIAS2 descendant recursively — because each
+	 * register carried its own copy of the memo and the copies had to be
+	 * kept coherent by hand. now there is one memo per storage object, and
+	 * the sub-views of it are the tracker's own children, so the relation
+	 * the old walk had to reconstruct is the tree's structure. */
+	aclcur_reg_memo_clear(c_self, h_ctx);
 }
 
 aclspv_id_t aclcur_cfg_reg1(
@@ -602,10 +574,19 @@ aclspv_id_t aclcur_cfg_reg1(
 	if(aclemit_inline_nested(h_ctx))
 		p->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_INLINE_SLICE);
 
-	/** a register that owns storage views its own root tracker. stamped here,
-	 * once, so aclcur_reg_tracker is a field read everywhere else. the mint
-	 * allocates, so the register pointer is re-fetched after it. */
-	if(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_VAR)) {
+	/** EVERY register views a root tracker, minted here, once, so
+	 * aclcur_reg_tracker is a field read everywhere else.
+	 *
+	 * not just the REG_VAR ones: the memo is per-register state, and a
+	 * register that owns nothing (a ghost, a plain SSA temporary, one whose
+	 * VAR flag is stamped later by an emitter) still has a value tracked on
+	 * it, still has stores that invalidate it, and must still be cleared by
+	 * aclcur_reg_untrack. leaving those without a tracker silently skipped
+	 * their invalidation. the VAR test decides whether the tracked object is
+	 * STORAGE, not whether it has a memo.
+	 *
+	 * the mint allocates, so the register is re-fetched after it. */
+	{
 		aclspv_id_t c_track = aclcur_vtrack_mint(0, 0, 0, h_ctx);
 
 		ae2f_ifezerr(p = aclcur_get_node(id, h_ctx))

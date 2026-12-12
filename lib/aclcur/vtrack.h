@@ -60,6 +60,28 @@ aclspv_id_t	aclcur_vtrack_mint(
  * register's value. */
 aclspv_id_t	aclcur_reg_tracker(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
 
+/** read the memoized VALUE of c_reg (0 when nothing is tracked). a view reads
+ * its owner's tracker, then the sub-tracker its chain names — never a tracker
+ * of its own. */
+aclspv_id_t	aclcur_reg_memo_val(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
+
+/** is c_reg's memo live (the old ACLCUR_FLAG0_REG_TRACKED, read through the
+ * tracker)? */
+aclspv_bool_t	aclcur_reg_memo_tracked(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
+
+/** the alias watermark the memo was taken at. */
+aclspv_wrd_t	aclcur_reg_memo_alias(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
+
+/** record value c_val in c_reg's tracker as tracked, at the current var
+ * generation and alias watermark. */
+void		aclcur_reg_memo_track(
+		aclspv_id_t	c_reg,
+		aclspv_id_t	c_val,
+		h_aclspv_ctx_t	h_ctx);
+
+/** record c_reg's memo as untracked (value 0). */
+void		aclcur_reg_memo_untrack(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
+
 /** the state a tracker memoizes. these were the aclcur_t fields a register
  * used to carry directly. */
 typedef struct aclcur_vtrack_state {

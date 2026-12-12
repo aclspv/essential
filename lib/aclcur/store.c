@@ -19,6 +19,8 @@
 #include "./store.h"
 #include "./load/get.h"
 #include "./common.h"
+#include "./reg.h"
+#include "./vtrack.h"
 
 #include <aclty.h>
 
@@ -144,12 +146,18 @@ aclspv_id_t	aclcur_store_reg(aclcur_regid_t c_reg, aclspv_vid_t c_val, h_aclspv_
 	if(c_mem) {
 		/** memory is authoritative for a non-scoped register: memory may
 		 * have changed under us, so no SSA value is tracked. */
-		p_reg->m_flag0 &= (aclspv_wrd_t)~aclcur_flag0_reg(ACLCUR_FLAG0_REG_TRACKED);
-		p_reg->m_val	= 0;
+		aclcur_reg_memo_untrack(c_reg, h_ctx);
+
+		ae2f_ifezerr(p_reg = aclcur_get_node(c_reg, h_ctx))
+			return 0;
+
 		p_reg->m_val_mask = ACLTRL_RT;
 	} else {
-		p_reg->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_TRACKED);
-		p_reg->m_val = c_val;
+		aclcur_reg_memo_track(c_reg, c_val, h_ctx);
+
+		ae2f_ifezerr(p_reg = aclcur_get_node(c_reg, h_ctx))
+			return 0;
+
 		p_reg->m_val_mask = p_val->m_val_mask;
 		p_reg->m_val_lit = p_val->m_val_lit;
 	}
@@ -195,8 +203,10 @@ aclspv_id_t	aclcur_store_reg_explicit(
 	ae2f_ifezerr(p)	return 0;
 
 	p->m_flag0 |= aclcur_flag0_store(ACLCUR_FLAG0_STORE_EXPLICIT);
-	p_reg->m_flag0 &= ~aclcur_flag0_reg(ACLCUR_FLAG0_REG_TRACKED);
-	p_reg->m_val = 0;
+	aclcur_reg_memo_untrack(c_reg, h_ctx);
+
+	ae2f_ifezerr(p_reg = aclcur_get_node(c_reg, h_ctx))
+		return 0;
 	p_reg->m_val_mask = ACLTRL_RT;
 
 	return store;

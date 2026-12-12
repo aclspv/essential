@@ -22,6 +22,8 @@
 #include "../op.h"
 #include "../util.h"
 #include "../load/get.h"
+#include "../reg.h"
+#include "../vtrack.h"
 
 #include <util/log.h>
 #include <aclty.h>
@@ -778,6 +780,19 @@ aclspv_id_t aclcur_reg_ghost(aclspv_id_t c_base, h_aclspv_ctx_t h_ctx) {
 	 * unreferenced op, and the chain is only emitted at the view's
 	 * load/store. */
 	(void)++p_base->m_num_ref;
+
+	/** a ghost owns no storage but still carries a tracked value, and a store
+	 * through it must still invalidate that value: it views a root tracker
+	 * like any other register. minted after the append above, so the node
+	 * handle is re-fetched. */
+	{
+		aclspv_id_t c_track = aclcur_vtrack_mint(0, 0, 0, h_ctx);
+
+		ae2f_ifezerr(p = aclcur_get_node(id, h_ctx))
+			return 0;
+
+		p->m_d.m_reg.m_id_tracker = c_track;
+	}
 
 	return id;
 }

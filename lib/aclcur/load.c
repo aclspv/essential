@@ -24,6 +24,7 @@
 #include "./lbl.h"
 #include "./common.h"
 #include "./reg.h"
+#include "./vtrack.h"
 #include "./ssa.h"
 
 #include <ae2f/pat/dbg.h>
@@ -1507,8 +1508,7 @@ static aclspv_id_t	s_load_without_phi(
 		return p->m_val;
 	}
 
-	if((p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_TRACKED))
-			&& !c_explicit) {
+	if(aclcur_reg_memo_tracked(c_reg, h_ctx) && !c_explicit) {
 		/** the cached value carries the write generations it was taken at: a
 		 * store to the same var — or any write through a pointer this
 		 * compiler cannot name — makes it stale without touching this node. */
@@ -1516,15 +1516,14 @@ static aclspv_id_t	s_load_without_phi(
 			if(r_lit_opt && p->m_val_mask & ACLTRL_MASK_LTRL)
 				*r_lit_opt = p->m_val_lit;
 
-			return p->m_val;
+			return aclcur_reg_memo_val(c_reg, h_ctx);
 		}
 
 		/** stale: drop it, and take the memory path where memory is the
 		 * authority for this register (a plain SSA local keeps the flow's
 		 * value: re-resolving it from memory would load storage that need
 		 * not exist). */
-		p->m_flag0 &= (aclspv_wrd_t)~aclcur_flag0_reg(ACLCUR_FLAG0_REG_TRACKED);
-		p->m_val = 0;
+		aclcur_reg_memo_untrack(c_reg, h_ctx);
 		p->m_val_mask = 0;
 
 		if(aclcur_reg_needs_memory(c_reg, h_ctx))
@@ -1538,7 +1537,7 @@ static aclspv_id_t	s_load_without_phi(
 	 * resolution. */
 	{
 		const aclspv_bool_t c_stale = (aclspv_bool_t)(
-				p->m_val_alias != h_ctx->m_gen_alias
+				aclcur_reg_memo_alias(c_reg, h_ctx) != h_ctx->m_gen_alias
 				&& aclcur_reg_needs_memory(c_reg, h_ctx));
 
 		if(c_stale)
@@ -1549,7 +1548,7 @@ static aclspv_id_t	s_load_without_phi(
 	 * loading is required to be marked in this stage.
 	 * that means in here, p->m_val SHOULD BE zero.
 	 * */
-	ae2f_ifnezerr(p->m_val) return 0;
+	ae2f_ifnezerr(aclcur_reg_memo_val(c_reg, h_ctx)) return 0;
 
 	/** non-explicit: the register's value is a property of the control
 	 * flow, not of its storage. resolve the value entering the current
@@ -1580,8 +1579,7 @@ static aclspv_id_t	s_load_without_phi(
 			p = aclcur_get_node(c_reg, h_ctx);
 			p_b = aclcur_get_node(id_ssa, h_ctx);
 
-			p->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_TRACKED);
-			p->m_val	= id_ssa;
+			aclcur_reg_memo_track(c_reg, id_ssa, h_ctx);
 			p->m_val_mask	= 0;
 
 			aclcur_reg_val_mark(c_reg, h_ctx);
