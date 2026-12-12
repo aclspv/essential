@@ -26,6 +26,7 @@
 #include <aclcur/common.h>
 #include <aclcur/ssa.h>
 #include <aclcur/lbl/pure.h>
+#include <aclcur/ra/ra.h>
 
 enum CXChildVisitResult	aclemit_fndecl_bodycfg(
 		CXCursor h_cur,
@@ -62,6 +63,13 @@ enum CXChildVisitResult	aclemit_fndecl_bodycfg(
 	 * the final-graph back-edge carries (the back edge is not part of
 	 * the graph while the header's reads resolve). */
 	aclctx_err_check2(h_ctx, aclcur_ssa_loop_carry_fill(h_ctx))
+		return CXChildVisit_Break;
+
+	/** register-allocation analysis: precise liveness + interference over the
+	 * final graph, flag-gated by ACLSPV_CTX_FLAG0_RA. read-only — it mutates
+	 * no node and emits nothing; the bundle it leaves at h_ctx->m_ra is what
+	 * the coalescing / packing consumers read. see LIST.md. */
+	aclctx_err_check2(h_ctx, aclcur_ra_run(h_ctx))
 		return CXChildVisit_Break;
 
 	/** the cursor graph is final here: carve is done and aclcur_emit has

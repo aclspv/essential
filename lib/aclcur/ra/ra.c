@@ -1,0 +1,254 @@
+/*
+ * Copyright 2026 dalmurii
+ * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ * See the LICENSE file for the full text, including LLVM Exceptions.
+ */
+
+#include "./ra.h"
+#include "./ra_i.h"
+#include "./live.h"
+#include "./int.h"
+
+#include "../util.h"
+#include "../common.h"
+
+#include <aclctx/err.h>
+#include <aclctx/id.h>
+#include <aclmem.h>
+#include <ae2f/cc/fnpretty.h>
+#include <ae2f/cc/qualifier.h>
+#include <util/log.h>
+
+#include <stdio.h>
+
+/** the bundle carried by h_ctx->m_ra, or 0 when none is built. */
+static struct aclcur_ra* s_ra_of(const x_aclspv_ctx* ae2f_restrict h_ctx) {
+	if(!h_ctx || !h_ctx->m_ra.m_p)
+		return 0;
+	return (struct aclcur_ra* ae2f_restrict)h_ctx->m_ra.m_p;
+}
+
+/* ================================================================== */
+/* the linear-scan finders                                            */
+/* ================================================================== */
+
+ae2f_ccpure aclspv_wrd_t	aclcur_ra_val_find(
+		const struct aclcur_ra* ae2f_restrict rd_ra,
+		aclspv_id_t c_vid) {
+	const aclcur_ra_val_t* p;
+	aclspv_wrd_t i;
+
+	if(!rd_ra)
+		return ACLCUR_RA_NIL;
+
+	p = (const aclcur_ra_val_t* ae2f_restrict)rd_ra->m_val.m_p;
+
+	/** ids are unique, so any hit is the hit; reversed. */
+	for(i = rd_ra->m_nval; i --> 0; )
+		if(p[i].m_vid == c_vid)
+			return i;
+
+	return ACLCUR_RA_NIL;
+}
+
+ae2f_ccpure aclspv_wrd_t	aclcur_ra_blk_find(
+		const struct aclcur_ra* ae2f_restrict rd_ra,
+		aclspv_id_t c_lbl) {
+	const aclspv_id_t* p;
+	aclspv_wrd_t i;
+
+	if(!rd_ra)
+		return ACLCUR_RA_NIL;
+
+	p = (const aclspv_id_t* ae2f_restrict)rd_ra->m_blk.m_p;
+
+	/** label ids are unique; reversed. */
+	for(i = rd_ra->m_nblk; i --> 0; )
+		if(p[i] == c_lbl)
+			return i;
+
+	return ACLCUR_RA_NIL;
+}
+
+/* ================================================================== */
+/* run / free                                                          */
+/* ================================================================== */
+
+void	aclcur_ra_free(h_aclspv_ctx_t h_ctx) {
+	struct aclcur_ra* ra;
+
+	ae2f_ifezerr(h_ctx)
+		return;
+
+	ra = s_ra_of(h_ctx);
+
+	if(ra) {
+		aclmem_fini(&ra->m_use);
+		aclmem_fini(&ra->m_def);
+		aclmem_fini(&ra->m_live_in);
+		aclmem_fini(&ra->m_live_out);
+		aclmem_fini(&ra->m_live);
+		aclmem_fini(&ra->m_val);
+		aclmem_fini(&ra->m_blk);
+	}
+
+	/** the bundle struct itself lives in m_ra's buffer. */
+	aclmem_fini(&h_ctx->m_ra);
+}
+
+aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx) {
+	struct aclcur_ra* ra;
+
+	ae2f_ifezerr(h_ctx)
+		return ACLSPV_COMPILE_OK;
+
+	/** the previous function's bundle, if any. idempotent on an empty m_ra. */
+	aclcur_ra_free(h_ctx);
+
+	/** flag-gated: off means no analysis, and the free above is all this
+	 * call did. */
+	if(!(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_RA))
+		return ACLSPV_COMPILE_OK;
+
+	aclmem_init(&h_ctx->m_ra, h_ctx);
+
+	ae2f_ifnezerr_strict(s_aclmem_calloc2(
+				&h_ctx->m_ra
+				, 1
+				, sizeof(struct aclcur_ra)
+				, ACLSPV_COMPILE_ALLOC_FAILED
+			       ))
+		return h_ctx->m_err;
+
+	ra = (struct aclcur_ra* ae2f_restrict)h_ctx->m_ra.m_p;
+
+	{
+		aclspv_compile_t e = aclcur_ra_live_build(ra, h_ctx);
+
+		if(e)
+			return e;
+	}
+
+	/** debugging: with DUMP_DIAGNOSTICS, dump the bundle to stderr. */
+	if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
+		aclcur_ra_dump(h_ctx);
+
+	return ACLSPV_COMPILE_OK;
+}
+
+/* ================================================================== */
+/* the public queries                                                  */
+/* ================================================================== */
+
+aclspv_bool_t	aclcur_ra_interferes(
+		aclspv_id_t		c_v1,
+		aclspv_id_t		c_v2,
+		h_aclspv_ctx_t	h_ctx) {
+	struct aclcur_ra* ra = s_ra_of(h_ctx);
+
+	if(!ra)
+		return 0;
+
+	return aclcur_ra_int_interferes(ra, c_v1, c_v2);
+}
+
+aclspv_bool_t	aclcur_ra_live_in(
+		aclspv_id_t		c_v,
+		aclspv_id_t		c_lbl,
+		h_aclspv_ctx_t	h_ctx) {
+	struct aclcur_ra* ra = s_ra_of(h_ctx);
+
+	if(!ra)
+		return 0;
+
+	return aclcur_ra_int_live_in(ra, c_v, c_lbl);
+}
+
+/* ================================================================== */
+/* the debug dump                                                      */
+/* ================================================================== */
+
+/** print the value ids whose bits are set in block c_blk's bitset v. */
+static void s_ra_dump_row(
+		const struct aclcur_ra* ae2f_restrict rd_ra,
+		const x_aclspv_vec* ae2f_restrict rd_v,
+		aclspv_wrd_t c_blk) {
+	const aclcur_ra_val_t* pval = (const aclcur_ra_val_t* ae2f_restrict)rd_ra->m_val.m_p;
+	const aclspv_wrd_t* row;
+	const aclcur_ra_val_t* pv;
+	aclspv_wrd_t w;
+	aclspv_wrd_t i;
+
+	row = aclcur_ra_bs(*rd_v, c_blk, rd_ra->m_words);
+
+	for(w = 0; w < rd_ra->m_words; ++w) {
+		aclspv_wrd_t word = row[w];
+
+		for(i = 0; i < 32u && i < rd_ra->m_nval; ++i) {
+			if(!(word & (1u << i)))
+				continue;
+
+			pv = &pval[w * 32u + i];
+
+			fprintf(stderr, "\t\t%s%lu"
+					, w == 0 && i == 0 ? "" : ", "
+					, (unsigned long)pv->m_vid);
+		}
+	}
+
+	fprintf(stderr, "\n");
+}
+
+void	aclcur_ra_dump(h_aclspv_ctx_t h_ctx) {
+	struct aclcur_ra* ra = s_ra_of(h_ctx);
+	aclspv_wrd_t b;
+	aclspv_wrd_t i;
+
+	if(!ra) {
+		fprintf(stderr, "[ra] no bundle\n");
+		return;
+	}
+
+	fprintf(stderr, "[ra] values=%lu blocks=%lu words=%lu\n"
+			, (unsigned long)ra->m_nval
+			, (unsigned long)ra->m_nblk
+			, (unsigned long)ra->m_words);
+
+	fprintf(stderr, "[ra] value table:\n");
+
+	for(i = 0; i < ra->m_nval; ++i) {
+		const aclcur_ra_val_t* pv
+			= &((const aclcur_ra_val_t* ae2f_restrict)ra->m_val.m_p)[i];
+
+		fprintf(stderr, "\t[%lu] vid=%lu def_idx=%lu def_lbl=%lu\n"
+				, (unsigned long)i
+				, (unsigned long)pv->m_vid
+				, (unsigned long)pv->m_def_idx
+				, (unsigned long)pv->m_def_lbl);
+	}
+
+	for(b = 0; b < ra->m_nblk; ++b) {
+		fprintf(stderr, "[ra] block %lu (lbl=%lu)\n"
+				, (unsigned long)b
+				, ra->m_blk.m_p
+					? (unsigned long)((const aclspv_id_t* ae2f_restrict)ra->m_blk.m_p)[b]
+					: 0UL);
+
+		fprintf(stderr, "\tuse :");	s_ra_dump_row(ra, &ra->m_use, b);
+		fprintf(stderr, "\tdef :");	s_ra_dump_row(ra, &ra->m_def, b);
+		fprintf(stderr, "\tin  :");	s_ra_dump_row(ra, &ra->m_live_in, b);
+		fprintf(stderr, "\tout :");	s_ra_dump_row(ra, &ra->m_live_out, b);
+	}
+}

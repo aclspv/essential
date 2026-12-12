@@ -45,7 +45,8 @@
 	_x(VENDOR_INTEL),			\
 	_x(VENDOR_AMD),			\
 	_x(VENDOR_NV),			\
-	_x(VENDOR_QCOM)
+	_x(VENDOR_QCOM),			\
+	_x(RA)
 
 #define	_x(A)	ACLSPV_CTX_FLAGPAD0_##A
 

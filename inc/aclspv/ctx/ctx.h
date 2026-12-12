@@ -88,6 +88,14 @@ struct a_aclspv_ctx {
 		aclspv_wrd_t	m_num;
 	}			m_ssa_branch;
 
+	/** the register-allocation analysis bundle of the current function
+	 * (see lib/aclcur/ra). built by aclcur_ra_run when
+	 * ACLSPV_CTX_FLAG0_RA is set; freed by aclcur_ra_free at the next
+	 * function's bootstrap. an empty (zeroed) vec when the flag is off or
+	 * no function has run the analysis yet — the bundle lives in this vec's
+	 * buffer as a single struct aclcur_ra. */
+	x_aclspv_vec		m_ra;
+
 	/** per-label predecessor cache (see aclcur/load.c). one fixed-width slot
 	 * per label that has been queried; each label node holds its slot index
 	 * in m_d.m_lbl.m_pred_slot. the predecessor array lives in m_ssa_pred_blk,
