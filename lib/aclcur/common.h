@@ -98,7 +98,13 @@ typedef struct aclcur_vtrack {
 	aclspv_bool_t	m_tracked;
 
 	/** the memo was taken but a write through an alias this compiler cannot
-	 * name may have landed in it: the next read must go to memory. */
+	 * name may have landed in it: the next read must go to memory.
+	 *
+	 * NOTE: no setter exists yet — the field is cleared by every memo_clear and
+	 * never raised, so it is currently inert. the read path implements the same
+	 * decision through m_alias vs h_ctx->m_gen_alias instead. kept as the
+	 * intended home for that decision; remove it if it is still unset when the
+	 * next simplification pass lands. */
 	aclspv_bool_t	m_hidden;
 } aclcur_vtrack_t;
 
@@ -171,15 +177,6 @@ struct aclcur {
 	 * this var is current only while the generation it recorded still
 	 * matches. */
 	aclspv_wrd_t	m_gen;
-
-	/** the var generation m_val was filled at (0 when the register names no
-	 * var: nothing to compare, the alias watermark decides). */
-	aclspv_wrd_t	m_val_gen;
-
-	/** the m_gen_alias m_val was filled at, and the point an untrack resyncs
-	 * to — so "an alias write happened since we last looked" is expressible
-	 * without walking anything. */
-	aclspv_wrd_t	m_val_alias;
 };
 
 aclcur_id_t aclcur_cfg_node2(aclspv_id_reserved_t c_newid, h_aclspv_ctx_t h_ctx, aclspv_bool_t c_toskip);
