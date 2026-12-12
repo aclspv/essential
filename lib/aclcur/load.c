@@ -865,7 +865,7 @@ static aclspv_id_t s_ssa_block_store(
 	 * (a dereference), a view or an interface variable has memory as its
 	 * authority: its last syntactic store may already have been overwritten
 	 * through an alias the SSA walk cannot name. */
-	if(!(p_reg->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_VAR))
+	if(!aclcur_reg_owns_storage(c_reg, h_ctx)
 			|| !(p_reg->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_SCOPED))
 			|| aclcur_reg_needs_memory(c_reg, h_ctx))
 		return 0;

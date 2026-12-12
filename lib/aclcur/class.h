@@ -61,7 +61,25 @@ enum ACLCUR_ {
 	/** SpvOpUnreachable: terminator of a block that is structurally
 	 * emitted (referenced as a merge block) but has no live incoming
 	 * edge. */
-	ACLCUR_UNREACHABLE
+	ACLCUR_UNREACHABLE,
+
+	/** a value tracker: the memoization node of one storage object, and of
+	 * every sub-object of it. NEVER emitted.
+	 *
+	 * a register does not cache its value. it names its OWNER, and the owner
+	 * views one tracker — the root of a tree whose children cover the
+	 * sub-paths of a complex type (struct member, array element, deref).
+	 * a view register reaches its sub-value by walking its own chain from
+	 * the owner's tracker, never by holding a tracker of its own.
+	 *
+	 * INVARIANT: a tracker is reachable only through an owner register. a
+	 * view that finds itself holding one is the bug this class exists to
+	 * make impossible.
+	 *
+	 * payload: m_d.m_vtrack.m_parent (the tracker this is a sub-path of, 0
+	 * for a root), .m_child_head / .m_child_nxt (the tree), .m_step /
+	 * .m_id_idx (the path hop this tracker represents). */
+	ACLCUR_VTRACK
 };
 
 /** `aclcur_t` is forward-declared in the public context header. */

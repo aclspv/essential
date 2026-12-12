@@ -69,6 +69,39 @@
  *
  * node 0 is always the root label, so no register is ever at index 0.
  * */
+/** the payload of an ACLCUR_VTRACK node: one storage object's memoized value,
+ * and the sub-path tree below it. see aclcur/vtrack.h.
+ *
+ * INVARIANT: only a tracker carries this. a register (owned or view) carries
+ * no memo of its own — an owned register views the root tracker, a view
+ * register reaches a sub-tracker through its own chain. */
+typedef struct aclcur_vtrack {
+	/** the tracker this one is a sub-path of; 0 for a root. */
+	aclspv_id_t	m_parent;
+
+	/** head of the child-tracker list (one per sub-path) and the next
+	 * sibling. mirrors the register graph's m_id_child_head shape, because
+	 * the tracker tree IS its memoization counterpart. */
+	aclspv_id_t	m_child_head;
+	aclspv_id_t	m_child_nxt;
+
+	/** the path hop this tracker represents relative to m_parent: the same
+	 * (m_step, m_id_idx) pair an ALIAS2 view register carries. */
+	aclspv_wrd_t	m_step;
+	aclspv_id_t	m_id_idx;
+
+	/** the memo. */
+	acltrl_t	m_lit;
+	aclspv_wrd_t	m_mask;
+	aclspv_wrd_t	m_gen;
+	aclspv_wrd_t	m_alias;
+	aclspv_bool_t	m_tracked;
+
+	/** the memo was taken but a write through an alias this compiler cannot
+	 * name may have landed in it: the next read must go to memory. */
+	aclspv_bool_t	m_hidden;
+} aclcur_vtrack_t;
+
 struct aclcur {
 	union {
 		aclcur_lbl_t	m_lbl;
@@ -83,6 +116,7 @@ struct aclcur {
 		aclcur_op_t	m_op;
 		aclcur_opx_t	m_opx;
 		aclcur_opx_mbr_t	m_opx_mbr;
+		aclcur_vtrack_t		m_vtrack;
 	}		m_d;
 
 	CXCursor	m_cur;

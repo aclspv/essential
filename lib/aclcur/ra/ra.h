@@ -67,6 +67,15 @@ aclspv_bool_t		aclcur_ra_live_in(
 		aclspv_id_t		c_lbl,
 		h_aclspv_ctx_t	h_ctx);
 
+/** mark the bundle stale after a pass mutated the graph. the next query
+ * re-analyzes. the pipeline calls this for every pass with m_mutates set. */
+void			aclcur_ra_invalidate(h_aclspv_ctx_t h_ctx);
+
+/** swap the live cursor buffer with the pass write buffer and drop every
+ * derived index (idmap, the ssa caches, the opdedup scratch). called by the
+ * pipeline after a pass with m_rewrites set. */
+aclspv_compile_t	aclcur_ra_swap_cursors(h_aclspv_ctx_t h_ctx);
+
 /** dump the bundle to stderr (value table, per-block live sets, the
  * interference pairs). for inspection only. */
 void			aclcur_ra_dump(h_aclspv_ctx_t h_ctx);

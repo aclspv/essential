@@ -138,6 +138,10 @@ aclspv_compile_t aclcur_emit(h_aclspv_ctx_t h_ctx) {
 
 			case ACLCUR_OPX_MBR: continue;
 
+			/** value trackers are memoization state of a register: they
+			 * own no emission. */
+			case ACLCUR_VTRACK: continue;
+
 			case ACLCUR_REG:
 					     /** aliases / member views own no storage. */
 					     unless(p->m_d.m_reg.m_in.m_emit_reg)

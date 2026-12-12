@@ -25,6 +25,7 @@ option(aclspv_essential_shared	"build aclspv::essential as shared object" ON)
 option(aclspv_example		"build examples" OFF)
 option(aclspv_example_vk		"build vulkan examples" OFF)
 option(aclspv_example_sdl	"build sdl examples" OFF)
+option(aclspv_example_glfw	"build glfw examples" OFF)
 option(aclspv_spv_head_from_source "it clones spirv-header without trying to find spir-v headers" ON)
 
 # what an uninitialised automatic variable holds when it is read. see the file.

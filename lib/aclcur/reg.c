@@ -17,6 +17,7 @@
  */
 
 #include "./reg.h"
+#include "./vtrack.h"
 
 #include <aclemit/inline.h>
 #include "./util.h"
@@ -90,6 +91,27 @@ aclspv_id_t	aclcur_reg_base(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 		: p->m_d.m_reg.m_id_addr;
 }
 
+aclspv_bool_t	aclcur_reg_owns_storage(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+	const h_aclcur_t p = aclcur_get_node(c_reg, h_ctx);
+
+	ae2f_ifezerr(p)
+		return 0;
+
+	ae2f_ifnezerr_strict(p->m_class != ACLCUR_REG)
+		return 0;
+
+	/** a derived node never owns: an alias is a compile-time indirection, a
+	 * view projects its parent's storage, a ghost anchors a chain on a
+	 * pointer VALUE it does not own. */
+	if(p->m_flag0 & (aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS)
+				| aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2)
+				| aclcur_flag0_reg(ACLCUR_FLAG0_REG_GHOST)))
+		return 0;
+
+	return (aclspv_bool_t)((p->m_flag0
+				& aclcur_flag0_reg(ACLCUR_FLAG0_REG_VAR)) != 0);
+}
+
 aclspv_bool_t	aclcur_reg_needs_memory(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	const aclspv_id_t c_var = aclcur_reg_var(c_reg, h_ctx);
 	h_aclcur_t p;
@@ -159,9 +181,10 @@ static aclspv_id_t s_reg_var_walk(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 		if(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_GHOST))
 			return s_value_var(aclcur_reg_base(c, h_ctx), h_ctx, 0);
 
-		/** a parameter is an SSA value, and anything else without the VAR
-		 * flag owns no object: neither is something a write can land in. */
-		return (p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_VAR)) ? c : 0;
+		/** a parameter is an SSA value, and anything else that owns no
+		 * storage names no object: neither is something a write can land
+		 * in. */
+		return aclcur_reg_owns_storage(c, h_ctx) ? c : 0;
 	}
 
 	return 0;
@@ -290,7 +313,7 @@ aclspv_id_t	aclcur_reg_of_addr(aclspv_id_t c_addr, h_aclspv_ctx_t h_ctx) {
 			continue;
 
 		/** the storage owner wins: several registers can name one address. */
-		if(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_VAR))
+		if(aclcur_reg_owns_storage(p->m_id, h_ctx))
 			return p->m_id;
 
 		if(!c_any)
@@ -432,6 +455,24 @@ aclspv_id_t	aclcur_reg_alias2(
 	p_reg->m_d.m_reg.m_id_child_nxt	= p_parent->m_d.m_reg.m_id_child_head;
 	p_parent->m_d.m_reg.m_id_child_head	= c_reg;
 
+	/** the view views the sub-tracker of its parent's tracker, describing the
+	 * hop it adds. minted here, at creation, so the lookup stays a field
+	 * read. the mint allocates, so both registers are re-fetched. */
+	{
+		const aclspv_wrd_t c_step = p_reg->m_d.m_reg.m_step;
+		const aclspv_id_t c_idx = p_reg->m_d.m_reg.m_id_idx;
+		const aclspv_id_t c_pa = p_parent->m_d.m_reg.m_id_tracker;
+		aclspv_id_t c_track = 0;
+
+		if(c_pa)
+			c_track = aclcur_vtrack_mint(c_pa, c_step, c_idx, h_ctx);
+
+		ae2f_ifezerr(p_reg = aclcur_get_node(c_reg, h_ctx))
+			return 0;
+
+		p_reg->m_d.m_reg.m_id_tracker = c_track;
+	}
+
 	/** NO eager ACLCUR_FLAG0_REG_ALLOCATED propagation: the parent is
 	 * materialized only when liveness asks for it (aclcur_regvar_emit_reg
 	 * follows ALIAS2 descendants) or when its address is taken
@@ -560,6 +601,18 @@ aclspv_id_t aclcur_cfg_reg1(
 	/** created inside an inlined body's loop scaffold: local to it. */
 	if(aclemit_inline_nested(h_ctx))
 		p->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_INLINE_SLICE);
+
+	/** a register that owns storage views its own root tracker. stamped here,
+	 * once, so aclcur_reg_tracker is a field read everywhere else. the mint
+	 * allocates, so the register pointer is re-fetched after it. */
+	if(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_VAR)) {
+		aclspv_id_t c_track = aclcur_vtrack_mint(0, 0, 0, h_ctx);
+
+		ae2f_ifezerr(p = aclcur_get_node(id, h_ctx))
+			return 0;
+
+		p->m_d.m_reg.m_id_tracker = c_track;
+	}
 
 	return id;
 }

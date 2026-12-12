@@ -1,0 +1,135 @@
+/*
+ * Copyright 2026 dalmurii
+ * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ * See the LICENSE file, including LLVM Exceptions.
+ */
+
+#include "./vtrack.h"
+#include "./common.h"
+#include "./class.h"
+#include "./reg.h"
+
+/** mint a tracker node under c_parent (0 for a root) and link it into the
+ * parent's child list. returns the new tracker id, or 0 on failure.
+ *
+ * called ONLY from the register/view creation sites, never from a lookup: that
+ * is what keeps aclcur_reg_tracker a pure field read. */
+/** the first id of the tracker band: the top quarter of the id space. real
+ * (emittable) ids grow from 1 upward and no module approaches 2^30 of them, so
+ * the two bands cannot meet. a tracker id is therefore recognisable by range
+ * alone, which is what keeps it out of every emitted-id comparison. */
+#define	ACLCUR_VTRACK_ID_BASE	0x40000000u
+
+aclspv_id_t	aclcur_vtrack_mint(
+		aclspv_id_t		c_parent,
+		aclspv_wrd_t		c_step,
+		aclspv_id_t		c_idx,
+		h_aclspv_ctx_t	h_ctx) {
+	aclspv_id_t id;
+	h_aclcur_t p_new;
+
+	/** draw from the TRACKER band: a tracker is never emitted, so it must
+	 * not advance the emission id counter (that would shift every SPIR-V id
+	 * after it and change output for nothing). */
+	if(!h_ctx)
+		return 0;
+
+	if(!h_ctx->m_id_track)
+		h_ctx->m_id_track = ACLCUR_VTRACK_ID_BASE;
+
+	id = h_ctx->m_id_track++;
+
+	id = aclcur_cfg_node2(id, h_ctx, 0);
+
+	ae2f_ifezerr(p_new = aclcur_get_node(id, h_ctx))
+		return 0;
+
+	p_new->m_class			= ACLCUR_VTRACK;
+	p_new->m_d.m_vtrack.m_parent	= c_parent;
+	p_new->m_d.m_vtrack.m_step	= c_step;
+	p_new->m_d.m_vtrack.m_id_idx	= c_idx;
+
+	if(c_parent) {
+		h_aclcur_t p_par = aclcur_get_node(c_parent, h_ctx);
+
+		ae2f_ifezerr(p_par)
+			return 0;
+
+		p_new = aclcur_get_node(id, h_ctx);
+		ae2f_ifezerr(p_new)
+			return 0;
+
+		p_new->m_d.m_vtrack.m_child_nxt = p_par->m_d.m_vtrack.m_child_head;
+
+		ae2f_ifezerr(p_par = aclcur_get_node(c_parent, h_ctx))
+			return 0;
+		p_par->m_d.m_vtrack.m_child_head = id;
+	}
+
+	return id;
+}
+
+aclspv_id_t	aclcur_reg_tracker(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+	const h_aclcur_t p = aclcur_get_node(c_reg, h_ctx);
+
+	ae2f_ifezerr(p)
+		return 0;
+
+	ae2f_ifnezerr_strict(p->m_class != ACLCUR_REG)
+		return 0;
+
+	/** stamped at creation: a root for an owned register, the sub-tracker for
+	 * a view. 0 for a ghost or a register that owns nothing. */
+	return p->m_d.m_reg.m_id_tracker;
+}
+
+/** clear the memo of tracker c_track and of every tracker below it. this is
+ * the whole invalidation of a storage object: one subtree walk over the
+ * TRACKER tree, replacing the ancestor + descendant walk over the register
+ * graph (see aclcur_reg_untrack). */
+static void s_track_clear(aclspv_id_t c_track, h_aclspv_ctx_t h_ctx) {
+	h_aclcur_t p = aclcur_get_node(c_track, h_ctx);
+	aclspv_id_t c_child;
+
+	ae2f_ifezerr(p)
+		return;
+
+	p->m_d.m_vtrack.m_tracked	= 0;
+	p->m_d.m_vtrack.m_hidden	= 0;
+	p->m_val			= 0;
+	p->m_d.m_vtrack.m_mask		= 0;
+	p->m_d.m_vtrack.m_lit.m_api_uintmax = 0;
+	p->m_d.m_vtrack.m_alias		= h_ctx->m_gen_alias;
+
+	c_child = p->m_d.m_vtrack.m_child_head;
+
+	while(c_child) {
+		aclspv_id_t nxt;
+
+		ae2f_ifezerr(p = aclcur_get_node(c_child, h_ctx))
+			return;
+
+		nxt = p->m_d.m_vtrack.m_child_nxt;
+		s_track_clear(c_child, h_ctx);
+		c_child = nxt;
+	}
+}
+
+void	aclcur_reg_memo_clear(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+	aclspv_id_t c_track = aclcur_reg_tracker(c_reg, h_ctx);
+
+	if(c_track)
+		s_track_clear(c_track, h_ctx);
+}

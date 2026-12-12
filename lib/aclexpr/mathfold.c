@@ -45,10 +45,10 @@
 #	include <math.h>
 
 #if	ae2f_stdc_v < 199900L
-#define	sinf(x)		((float)sin((double)x))
-#define	cosf(x)		((float)cos((double)x))
-#define	tanf(x)		((float)tan((double)x))
-#define	floorf(x)	((float)floor((double)x))
+#define	sinf(x)		((float)sin((double)(x)))
+#define	cosf(x)		((float)cos((double)(x)))
+#define	tanf(x)		((float)tan((double)(x)))
+#define	floorf(x)	((float)floor((double)(x)))
 #endif
 
 /** a float value split into its host bits. only used to inspect NaN and

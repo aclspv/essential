@@ -70,6 +70,13 @@ struct a_aclspv_ctx {
 	 * */
 	x_aclspv_vec		m_cursors;
 
+	/** the write buffer of a pass that adds or removes nodes (see
+	 * lib/aclcur/ra/swap.c). a rewriting pass fills this and the pipeline
+	 * shallow-swaps it with m_cursors, so the graph a pass reads is never a
+	 * half-written one and a failed pass rolls back by not swapping. unused
+	 * (and empty) when no rewriting pass has run. */
+	x_aclspv_vec		m_cursors_out;
+
 	/** id -> cursor-buffer index for O(1) node lookup (aclcur_get_node /
 	 * aclcur_idx_of). open addressing over a power-of-two slot array; key 0
 	 * is the empty sentinel (id 0 is never a valid lookup key). reset with
@@ -270,6 +277,15 @@ struct a_aclspv_ctx {
 	 * @brief	id
 	 * */
 	aclspv_id_t		m_id;
+
+	/** the id band of the VALUE TRACKERS (ACLCUR_VTRACK).
+	 *
+	 * a tracker is memoization state: it is never emitted, so it must not
+	 * draw from m_id — doing so would shift every SPIR-V id that follows and
+	 * change the module byte-for-byte for no reason. it gets its own counter
+	 * in a band no emitted id can reach, so the two never collide and
+	 * m_id is untouched by tracker creation. reset with m_id. */
+	aclspv_id_t		m_id_track;
 
 	/** write generations. a register's cached value carries the generations it
 	 * was filled at and is current only while they match — so a store

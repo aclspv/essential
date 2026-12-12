@@ -63,6 +63,11 @@ struct aclcur_ra {
 	/** bitset stride in words: ceil(upper_bound_value_count / 32). */
 	aclspv_wrd_t	m_words;
 
+	/** a transformation pass changed the graph since the tables were built.
+	 * the queries re-analyze on first touch (lazy invalidation), so N
+	 * mutating passes cost one analysis unless a query interleaves. */
+	aclspv_bool_t	m_stale;
+
 	/** per-block bitsets, each m_nblk * m_words words, zeroed. */
 	x_aclspv_vec	m_use;		/** values used by the block's instructions */
 	x_aclspv_vec	m_def;		/** values defined by the block's instructions */

@@ -21,6 +21,7 @@
 #include "./live.h"
 #include "./int.h"
 #include "./coal.h"
+#include "./pipe.h"
 
 #include "../util.h"
 #include "../common.h"
@@ -109,8 +110,76 @@ void	aclcur_ra_free(h_aclspv_ctx_t h_ctx) {
 	aclmem_fini(&h_ctx->m_ra);
 }
 
+/** release every table the bundle holds, keeping the struct itself. the
+ * analysis pass documents "the bundle must be empty on entry", so this is the
+ * primitive that makes that precondition true for a re-run. */
+static void s_ra_reset(struct aclcur_ra* ae2f_restrict wr_ra) {
+	if(!wr_ra)
+		return;
+
+	wr_ra->m_nval = 0;
+	wr_ra->m_nblk = 0;
+	wr_ra->m_words = 0;
+
+	aclmem_fini(&wr_ra->m_use);
+	aclmem_fini(&wr_ra->m_def);
+	aclmem_fini(&wr_ra->m_live_in);
+	aclmem_fini(&wr_ra->m_live_out);
+	aclmem_fini(&wr_ra->m_live);
+	aclmem_fini(&wr_ra->m_val);
+	aclmem_fini(&wr_ra->m_blk);
+}
+
+/** run the analysis over the current graph, resetting first. */
+static aclspv_compile_t s_ra_analyze(h_aclspv_ctx_t h_ctx) {
+	struct aclcur_ra* ra = s_ra_of(h_ctx);
+	aclspv_compile_t e;
+
+	if(!ra)
+		return ACLSPV_COMPILE_OK;
+
+	s_ra_reset(ra);
+	e = aclcur_ra_live_build(ra, h_ctx);
+
+	if(!e)
+		ra->m_stale = 0;
+
+	return e;
+}
+
+/** mark the bundle stale after a graph mutation. re-analysis is lazy: the next
+ * query rebuilds it. */
+void	aclcur_ra_invalidate(h_aclspv_ctx_t h_ctx) {
+	struct aclcur_ra* ra = s_ra_of(h_ctx);
+
+	if(ra)
+		ra->m_stale = 1;
+}
+
+/** re-analyze if stale, then hand back the bundle. every query goes through
+ * this, which is what makes the invalidation lazy. */
+static struct aclcur_ra* s_ra_ready(h_aclspv_ctx_t h_ctx) {
+	struct aclcur_ra* ra = s_ra_of(h_ctx);
+
+	if(!ra)
+		return 0;
+
+	if(ra->m_stale && s_ra_analyze(h_ctx))
+		return 0;
+
+	return s_ra_of(h_ctx);
+}
+
+/** the pass table. ONE ROW PER PASS, in execution order; the driver owns the
+ * invalidate/re-analyze cycle. see ./pipe.h. */
+static const aclcur_ra_pass_t s_ra_passes[] = {
+	{ "coal", 1, 0, aclcur_ra_coal_run },
+	{ 0, 0, 0, 0 }
+};
+
 aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx) {
 	struct aclcur_ra* ra;
+	const aclcur_ra_pass_t* pass;
 
 	ae2f_ifezerr(h_ctx)
 		return ACLSPV_COMPILE_OK;
@@ -134,50 +203,32 @@ aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx) {
 		return h_ctx->m_err;
 
 	ra = (struct aclcur_ra* ae2f_restrict)h_ctx->m_ra.m_p;
+	ra->m_stale = 0;
 
 	{
-		aclspv_compile_t e = aclcur_ra_live_build(ra, h_ctx);
+		aclspv_compile_t e = s_ra_analyze(h_ctx);
 
 		if(e)
 			return e;
 	}
 
-	/** only the first consumer runs here: copy coalescing mutates the graph
-	 * (it kills STORE nodes), so the bundle built above describes the
-	 * PRE-coalescing graph. rebuild it afterwards, so the queries and any
-	 * later consumer see the real one. */
-	{
-		aclspv_compile_t e = aclcur_ra_coal_run(h_ctx);
+	/** run every registered pass. a mutating pass invalidates the bundle, and
+	 * the next consumer re-analyzes lazily — so a run of mutating passes with
+	 * no query between them costs one analysis, not one per pass. */
+	for(pass = s_ra_passes; pass->m_run; ++pass) {
+		aclspv_compile_t e = pass->m_run(h_ctx);
 
 		if(e)
 			return e;
+
+		if(pass->m_rewrites)
+			aclcur_ra_swap_cursors(h_ctx);
+
+		if(pass->m_mutates)
+			aclcur_ra_invalidate(h_ctx);
 	}
 
-	/** rebuild from the post-coalescing graph. live_build re-inits every vec,
-	 * so the previous tables must be released first and the counters reset:
-	 * otherwise the second build appends onto a stale table. */
-	{
-		aclspv_compile_t e;
-
-		ra = (struct aclcur_ra* ae2f_restrict)h_ctx->m_ra.m_p;
-		ra->m_nval = 0;
-		ra->m_nblk = 0;
-
-		aclmem_fini(&ra->m_use);
-		aclmem_fini(&ra->m_def);
-		aclmem_fini(&ra->m_live_in);
-		aclmem_fini(&ra->m_live_out);
-		aclmem_fini(&ra->m_live);
-		aclmem_fini(&ra->m_val);
-		aclmem_fini(&ra->m_blk);
-
-		e = aclcur_ra_live_build(ra, h_ctx);
-
-		if(e)
-			return e;
-	}
-
-	/** debugging: with DUMP_DIAGNOSTICS, dump the bundle to stderr. */
+	/** debugging: with DUMP_DIAGNOSTICS, dump the final bundle to stderr. */
 	if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
 		aclcur_ra_dump(h_ctx);
 
@@ -192,7 +243,7 @@ aclspv_bool_t	aclcur_ra_interferes(
 		aclspv_id_t		c_v1,
 		aclspv_id_t		c_v2,
 		h_aclspv_ctx_t	h_ctx) {
-	struct aclcur_ra* ra = s_ra_of(h_ctx);
+	struct aclcur_ra* ra = s_ra_ready(h_ctx);
 
 	if(!ra)
 		return 0;
@@ -204,7 +255,7 @@ aclspv_bool_t	aclcur_ra_live_in(
 		aclspv_id_t		c_v,
 		aclspv_id_t		c_lbl,
 		h_aclspv_ctx_t	h_ctx) {
-	struct aclcur_ra* ra = s_ra_of(h_ctx);
+	struct aclcur_ra* ra = s_ra_ready(h_ctx);
 
 	if(!ra)
 		return 0;

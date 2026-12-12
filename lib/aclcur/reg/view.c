@@ -77,8 +77,7 @@ static aclspv_bool_t s_regview_value_root(h_aclcur_t p_root, h_aclspv_ctx_t h_ct
 
 	return (aclspv_bool_t)(p_ty && p_ty->m_class == ACLTY_PTR
 			&& (p_root->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_SCOPED))
-			&& (p_root->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_VAR))
-			&& !(p_root->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_GHOST)));
+			&& aclcur_reg_owns_storage(p_root->m_id, h_ctx));
 }
 
 static aclspv_id_t s_regview_base(h_aclcur_t p_root, h_aclspv_ctx_t h_ctx) {

@@ -186,15 +186,27 @@ static enum CXChildVisitResult s_memberwrite_cnt(
 								GHOST, rdwr_data->m_ctx))
 						return ACLEXPR_CARVE_NO;
 
-					ae2f_ifezerr(VIEW = aclcur_reg_view(
-								MREF
-								, GHOST
-								, TY_M
-								, IDX0
-								, p_ghost->m_d.m_reg.m_storage_class
-								, ACLCUR_REGVIEW_STEP_MEMBER
-								, rdwr_data->m_ctx))
-						return ACLEXPR_CARVE_NO;
+					{
+						/** read the storage class BEFORE the view is
+						 * carved: aclcur_reg_view appends nodes (and
+						 * mints a tracker), which may reallocate the
+						 * cursor buffer and leave p_ghost dangling. */
+						const aclspv_wrd_t c_sc
+							= p_ghost->m_d.m_reg.m_storage_class;
+
+						(void)p_ghost;
+						p_ghost = 0;
+
+						ae2f_ifezerr(VIEW = aclcur_reg_view(
+									MREF
+									, GHOST
+									, TY_M
+									, IDX0
+									, c_sc
+									, ACLCUR_REGVIEW_STEP_MEMBER
+									, rdwr_data->m_ctx))
+							return ACLEXPR_CARVE_NO;
+					}
 
 					X = X_RHS;
 
@@ -415,6 +427,8 @@ static enum CXChildVisitResult s_memberwrite_cnt(
 					ae2f_ifezerr(IDX_ID = aclexpr_elem_index_id(B, rdwr_data->m_ctx))
 						return ACLEXPR_CARVE_NO;
 
+					ae2f_ifezerr(p_arr = aclcur_get_node(ARR_REG, rdwr_data->m_ctx))
+						return ACLEXPR_CARVE_NO;
 
 					ae2f_ifezerr(ELM_VIEW = aclcur_reg_view(
 								clang_getNullCursor()
@@ -434,6 +448,9 @@ static enum CXChildVisitResult s_memberwrite_cnt(
 
 
 						ae2f_ifezerr(TY_M_VAL)
+							return ACLEXPR_CARVE_NO;
+
+						ae2f_ifezerr(p_arr = aclcur_get_node(ARR_REG, rdwr_data->m_ctx))
 							return ACLEXPR_CARVE_NO;
 
 						ae2f_ifezerr(MBR_VIEW = aclcur_reg_view(
