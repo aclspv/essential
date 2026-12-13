@@ -688,7 +688,7 @@ aclspv_id_t aclcur_reg_ghost(aclspv_id_t c_base, h_aclspv_ctx_t h_ctx) {
 	ae2f_ifezerr(p_base = aclcur_get_node(c_base, h_ctx)) {
 		/** the held value may be an ADDRESS or a parameter VALUE — a function
 		 * parameter's value IS its OpFunctionParameter id, which the register
-		 * carries as its ADDRESS (see aclcur_reg_t::m_id_addr). resolve it to
+		 * carries as its ADDRESS (see aclcur_box_t::m_id_addr). resolve it to
 		 * the register that names it, which is what carries the type. */
 		const aclspv_id_t c_reg = aclcur_reg_of_addr(c_base, h_ctx);
 
@@ -737,7 +737,7 @@ aclspv_id_t aclcur_reg_ghost(aclspv_id_t c_base, h_aclspv_ctx_t h_ctx) {
 				&& p_base->m_d.m_op.m_op == SpvOpCopyObject
 				&& p_inner
 				&& p_inner->m_class == ACLCUR_REG
-				&& p_inner->m_d.m_reg.m_id_addr
+				&& aclcur_reg_box_addr(p_inner->m_id, h_ctx)
 					== p_base->m_d.m_op.m_o[0])
 			c_anchor = p_base->m_d.m_op.m_o[0];
 	}

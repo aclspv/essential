@@ -235,7 +235,7 @@ static aclspv_compile_t	s_argv_emit_load(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx)
 
 		if(p_ty && p_ty->m_class == ACLTY_UNTYPED_PTR) {
 			const aclty_id_t DT = aclctx_untyped_dt_get(
-					h_ctx, p_reg->m_d.m_reg.m_id_addr);
+					h_ctx, aclcur_reg_box_addr(p_reg->m_id, h_ctx));
 
 
 			ae2f_ifezerr(h_ctx->m_count.m_fnimpl = aclutil_emitx_4(
@@ -244,7 +244,7 @@ static aclspv_compile_t	s_argv_emit_load(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx)
 						, SpvOpCopyObject
 						, p_reg->m_ty
 						, c_id
-						, p_reg->m_d.m_reg.m_id_addr))
+						, aclcur_reg_box_addr(p_reg->m_id, h_ctx)))
 				return ACLSPV_COMPILE_ALLOC_FAILED;
 
 			if(DT && aclctx_untyped_dt_set(h_ctx, c_id, DT))
@@ -263,7 +263,7 @@ static aclspv_compile_t	s_argv_emit_load(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx)
 					, SpvOpLoad
 					, p_reg->m_ty
 					, c_id
-					, p_reg->m_d.m_reg.m_id_addr))
+					, aclcur_reg_box_addr(p_reg->m_id, h_ctx)))
 			return ACLSPV_COMPILE_ALLOC_FAILED;
 
 		return ACLSPV_COMPILE_OK;
@@ -305,7 +305,7 @@ static aclspv_compile_t	s_argv_emit_load(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx)
 							, SpvOpAccessChain
 							, p_reg->m_ty
 							, c_id
-							, p_reg->m_d.m_reg.m_id_addr
+							, aclcur_reg_box_addr(p_reg->m_id, h_ctx)
 							, IDX0
 							, IDX0
 							)) return ACLSPV_COMPILE_ALLOC_FAILED;
@@ -316,7 +316,7 @@ static aclspv_compile_t	s_argv_emit_load(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx)
 							, SpvOpAccessChain
 							, p_reg->m_ty
 							, c_id
-							, p_reg->m_d.m_reg.m_id_addr
+							, aclcur_reg_box_addr(p_reg->m_id, h_ctx)
 							, IDX0
 							)) return ACLSPV_COMPILE_ALLOC_FAILED;
 			}
@@ -327,7 +327,7 @@ static aclspv_compile_t	s_argv_emit_load(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx)
 						, SpvOpCopyObject
 						, p_reg->m_ty
 						, c_id
-						, p_reg->m_d.m_reg.m_id_addr
+						, aclcur_reg_box_addr(p_reg->m_id, h_ctx)
 						)) return ACLSPV_COMPILE_ALLOC_FAILED;
 		}
 	}
@@ -1274,16 +1274,14 @@ static aclspv_compile_t s_arg_reg(
 
 				/** the register's ADDRESS is the OpVariable result id; its
 				 * identity is the node's own (an address can be shared — see
-				 * aclcur_reg_t::m_id_addr). */
+				 * aclcur_box_t::m_id_addr). */
 				ae2f_ifezerr(p_reg = aclcur_get_node(reg, CTX)) {
 					return ACLSPV_COMPILE_UNHANDLED;
 				}
-				p_reg->m_d.m_reg.m_id_addr = var_id;
-
 				/** its value is that variable's ADDRESS: s_argv_emit_load
 				 * copies the variable (or a view of it), it never loads data
-				 * out of it. see ACLCUR_FLAG0_REG_ADDRESS. */
-				p_reg->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_ADDRESS);
+				 * out of it. see ACLCUR_FLAG0_BOX_ADDR_VALUE. */
+				aclcur_reg_box_addr_value_set(p_reg->m_id, var_id, CTX);
 				/** the OpVariable's storage type, when it differs from the
 				 * register's logical var_type_id (wrapped-argument idiom):
 				 * the pointer value is member 0's address, so keep the
@@ -1317,7 +1315,7 @@ static aclspv_compile_t s_arg_reg(
 						 * aclcur_reg_view's dedup). */
 						/** the view's parent is the register, not the
 						 * OpVariable: var_id is the register's ADDRESS (see
-						 * aclcur_reg_t::m_id_addr). */
+						 * aclcur_box_t::m_id_addr). */
 						ae2f_ifezerr(id_nat = aclcur_reg_view(
 									clang_getNullCursor()
 									, reg

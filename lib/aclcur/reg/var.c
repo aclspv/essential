@@ -32,12 +32,12 @@ aclspv_id_t	aclcur_regvar_addr(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 
 	/** an OpVariable / OpFunctionParameter result id is already the pointer to
 	 * the storage it declares: taking the register's address is that id
-	 * passthrough, no opcode. it is the ADDRESS field, not the node's identity
-	 * — see aclcur_reg_t::m_id_addr. */
+	 * passthrough, no opcode. it is the OBJECT's ADDRESS, not the node's
+	 * identity — see aclcur_box_t::m_id_addr. */
 	ae2f_ifezerr(p = aclcur_get_node(c_reg, h_ctx))
 		return 0;
 
-	return p->m_d.m_reg.m_id_addr;
+	return aclcur_reg_box_addr(c_reg, h_ctx);
 }
 
 aclconst_specsz	aclcur_regvar_size(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
@@ -161,7 +161,7 @@ aclspv_compile_t	aclcur_regvar_emit_reg(aclcur_regid_root_t c_reg, h_aclspv_ctx_
 					, h_ctx->m_count.m_fndef
 					, SpvOpVariable
 					, ty
-					, p->m_d.m_reg.m_id_addr
+					, aclcur_reg_box_addr(c_reg, h_ctx)
 					, p->m_d.m_reg.m_storage_class
 					)) return ACLSPV_COMPILE_ALLOC_FAILED;
 	} else {
@@ -170,7 +170,7 @@ aclspv_compile_t	aclcur_regvar_emit_reg(aclcur_regid_root_t c_reg, h_aclspv_ctx_
 					, h_ctx->m_count.m_vars
 					, SpvOpVariable
 					, ty
-					, p->m_d.m_reg.m_id_addr
+					, aclcur_reg_box_addr(c_reg, h_ctx)
 					, p->m_d.m_reg.m_storage_class
 					)) return ACLSPV_COMPILE_ALLOC_FAILED;
 	}

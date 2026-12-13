@@ -68,10 +68,14 @@ enum ACLCUR_FLAG0_REG_ {
 	 * _PTR_VAR): "which storage does this name" is a fact about the object,
 	 * and a per-register copy let two views of one object disagree.
 	 *
+	 * the interface ADDRESS reading left as well
+	 * (ACLCUR_FLAG0_BOX_ADDR_VALUE): "this object IS a name for an address" is
+	 * a property of the storage, and it always travelled with the box address
+	 * that same setter wrote.
+	 *
 	 * what remains is genuinely per-projection: the destructor RESERVATION (a
 	 * subobject is a distinct destructible entity from the object it is part
-	 * of), the inline-slice locality marker, and the interface ADDRESS
-	 * reading. */
+	 * of) and the inline-slice locality marker. */
 
 	/** a destructor is reserved for this object. cleared when the object is
 	 * moved from or passed by value, so the scope exit does not destroy it
@@ -86,16 +90,6 @@ enum ACLCUR_FLAG0_REG_ {
 	 * must never be carried by a phi of an enclosing loop — memory holds
 	 * it, and memory is current. see aclemit_inline_is_local. */
 	ACLCUR_FLAG0_REG_INLINE_SLICE,
-
-	/** reading this register yields its OWN ADDRESS, not data stored in it:
-	 * the entry point's interface variable (its emitters copy the variable's
-	 * address instead of loading from it, see args.c).
-	 *
-	 * no write can invalidate such a value — the address of an object does
-	 * not change when the object is written through it — so the store
-	 * invalidation leaves it alone, which is what keeps a write through the
-	 * argument from being re-derived on every statement. */
-	ACLCUR_FLAG0_REG_ADDRESS,
 
 	ACLCUR_FLAG0_REG_MAX
 };
@@ -392,19 +386,14 @@ typedef struct aclcur_reg {
 	/** see enum SpvStorageClass_ */
 	aclspv_wrd_t m_storage_class;
 
-	/** the SPIR-V id of this register's ADDRESS: its OpVariable result id, the
-	 * OpFunctionParameter it was bound to, or (for a ghost) the held pointer
-	 * value. 0 for a register that owns no address of its own.
+	/** NOTE: the ADDRESS moved to the OBJECT (aclcur_box_t::m_id_addr). an
+	 * address names STORAGE, and every register projecting one object shares
+	 * it — an entry point's argument register and the parameter bound to the
+	 * same OpFunctionParameter name one address. ask
+	 * aclcur_reg_box_addr(); keep m_id for the node's identity, which is never
+	 * emitted.
 	 *
-	 * SEPARATE from m_id on purpose: m_id is the node's identity (unique in the
-	 * compile context, never emitted), while an ADDRESS is shared — an entry
-	 * point's argument register and the parameter bound to the same
-	 * OpFunctionParameter name one address, and a ghost's address is the
-	 * pointer value it holds. patching m_id to an address is only safe while no
-	 * two registers share one. */
-	aclspv_id_t	m_id_addr;
-
-	/** NOTE: the var / ptee caches moved to the OBJECT
+	 * the var / ptee caches moved there too
 	 * (aclcur_box_t::m_id_var / m_id_ptee, gated by
 	 * ACLCUR_FLAG0_BOX_VAR_RESOLVED / _PTR_VAR). both answer "which storage
 	 * does this name", which is a fact about the object, not about the

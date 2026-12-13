@@ -303,9 +303,9 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 			return CXChildVisit_Break;
 
 		/** the parameter's ADDRESS is the id the emitter produced; the node
-		 * keeps its own identity (an address may be shared — see
-		 * aclcur_reg_t::m_id_addr). */
-		p_reg->m_d.m_reg.m_id_addr = id_parm;
+		 * keeps its own identity, and the address lives on the OBJECT it
+		 * projects (an address may be shared — see aclcur_box_t::m_id_addr). */
+		aclcur_reg_box_addr_set(id_reg, id_parm, ctx);
 		p_reg->m_val = id_parm;
 		p_reg->m_flag0 |= aclcur_flag0(ACLCUR_FLAG0_VALUE);
 

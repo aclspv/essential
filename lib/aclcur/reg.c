@@ -82,12 +82,12 @@ aclspv_id_t	aclcur_reg_base(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	ae2f_ifnezerr_strict(p->m_class != ACLCUR_REG)
 		return 0;
 
-	/** m_base == 0 means "the register's own ADDRESS is its base", which is
-	 * m_id_addr — never m_id, that is the node's identity. a ghost carries its
-	 * held pointer value in m_base instead. */
+	/** m_base == 0 means "the register's own ADDRESS is its base", which is the
+	 * OBJECT's address — never m_id, that is the node's identity. a ghost
+	 * carries its held pointer value in m_base instead. */
 	return p->m_d.m_reg.m_base
 		? p->m_d.m_reg.m_base
-		: p->m_d.m_reg.m_id_addr;
+		: aclcur_reg_box_addr(c_reg, h_ctx);
 }
 
 aclspv_bool_t	aclcur_reg_owns_storage(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
@@ -222,7 +222,7 @@ aclspv_bool_t	aclcur_reg_val_current(
 
 	/** its value is its own ADDRESS (an entry point's interface variable):
 	 * no write changes that, so nothing can make it stale. */
-	if(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ADDRESS))
+	if(aclcur_reg_box_addr_value(c_reg, h_ctx))
 		return 1;
 
 	if(c_var) {
@@ -332,30 +332,14 @@ aclspv_id_t	aclcur_value_var(aclspv_id_t c_val, h_aclspv_ctx_t h_ctx) {
 }
 
 aclspv_id_t	aclcur_reg_of_addr(aclspv_id_t c_addr, h_aclspv_ctx_t h_ctx) {
-	aclspv_wrd_t		i;
-	aclspv_id_t		c_any = 0;
-	const aclspv_wrd_t	c_n = h_ctx ? h_ctx->m_num_cursor : 0;
-
 	if(!c_addr)
 		return 0;
 
-	for(i = 0; i < c_n; ++i) {
-		h_aclcur_t p = aclcur_get_node_idx(i, h_ctx);
-
-		if(!p || p->m_class != ACLCUR_REG)
-			continue;
-		if(p->m_d.m_reg.m_id_addr != c_addr)
-			continue;
-
-		/** the storage owner wins: several registers can name one address. */
-		if(aclcur_reg_owns_storage(p->m_id, h_ctx))
-			return p->m_id;
-
-		if(!c_any)
-			c_any = p->m_id;
-	}
-
-	return c_any;
+	/** the ADDRESS identifies the OBJECT, so the lookup is over boxes and the
+	 * answer is a register projecting the object found. this is what the
+	 * per-register field cost: a full scan of every register in the function
+	 * on each call, with "the owner wins" decided by a second predicate. */
+	return aclcur_box_reg(aclcur_box_of_addr(c_addr, h_ctx), h_ctx);
 }
 
 void	aclcur_reg_ptr_var_store(
@@ -420,8 +404,7 @@ static aclspv_id_t s_value_var(
 				if(!p_reg)
 					return 0;
 
-				if(p_reg->m_flag0
-						& aclcur_flag0_reg(ACLCUR_FLAG0_REG_ADDRESS))
+				if(aclcur_reg_box_addr_value(p->m_d.m_load.m_reg, h_ctx))
 					return aclcur_reg_var(
 							p->m_d.m_load.m_reg, h_ctx);
 
@@ -573,14 +556,8 @@ aclspv_id_t aclcur_cfg_reg1(
 	p->m_ty				= c_ty;
 	p->m_d.m_reg.m_storage_class	= c_storage_class;
 
-	if(c_in_opt) {
+	if(c_in_opt)
 		p->m_d.m_reg.m_in = c_in_opt->m_in;
-
-		/** a register that owns storage emits its own OpVariable, so its
-		 * identity doubles as the address. the entry-point argument and
-		 * function-parameter paths replace this with the id they emitted. */
-		p->m_d.m_reg.m_id_addr = id;
-	}
 
 	/** fresh identity: a real register's base is its own id (sentinel 0);
 	 * m_step only becomes meaningful once the register is an ALIAS2 view. */
@@ -615,6 +592,12 @@ aclspv_id_t aclcur_cfg_reg1(
 		return 0;
 
 	p->m_d.m_reg.m_id_box = idx_box;
+
+	/** a register that owns storage emits its own OpVariable, so its identity
+	 * doubles as the OBJECT's address. the entry-point argument and
+	 * function-parameter paths replace this with the id they emitted. */
+	if(c_in_opt)
+		aclcur_reg_box_addr_set(id, id, h_ctx);
 
 	/** the register caches its object's ROOT tracker, so aclcur_reg_tracker
 	 * stays the O(1) field read the whole layer depends on. the memo itself

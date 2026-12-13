@@ -401,7 +401,7 @@ static aclspv_compile_t s_builtin_load(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx) {
 				, SpvOpCopyObject
 				, aclty_type_id(p_reg->m_ty, h_ctx)
 				, c_id
-				, p_reg->m_d.m_reg.m_id_addr))
+				, aclcur_reg_box_addr(p_reg->m_id, h_ctx)))
 		return ACLSPV_COMPILE_ALLOC_FAILED;
 
 	return ACLSPV_COMPILE_OK;
@@ -500,8 +500,7 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg_ocl(
 			ae2f_ifezerr(p_breg = aclcur_get_node(id_breg, CTX))
 				return CXChildVisit_Break;
 
-			p_breg->m_d.m_reg.m_id_addr = c_var;
-			p_breg->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_ADDRESS);
+			aclcur_reg_box_addr_value_set(id_breg, c_var, CTX);
 			p_breg->m_d.m_reg.m_id_native = 0;
 
 			return CXChildVisit_Continue;
@@ -579,7 +578,7 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg_ocl(
 	ae2f_ifezerr(p_reg = aclcur_get_node(id_reg, CTX))
 		return CXChildVisit_Break;
 
-	p_reg->m_d.m_reg.m_id_addr = id_parm;
+	aclcur_reg_box_addr_set(id_reg, id_parm, CTX);
 	p_reg->m_val = id_parm;
 	p_reg->m_flag0 |= aclcur_flag0(ACLCUR_FLAG0_VALUE);
 

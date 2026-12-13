@@ -223,7 +223,7 @@ static aclspv_id_t s_img_load_ptr(
 		m = aclcur_get_node(p->m_d.m_load.m_reg, h_ctx);
 
 		return (m && m->m_class == ACLCUR_REG)
-			? m->m_d.m_reg.m_id_addr
+			? aclcur_reg_box_addr(m->m_id, h_ctx)
 			: 0;
 	}
 

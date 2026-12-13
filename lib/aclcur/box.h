@@ -116,6 +116,21 @@ enum ACLCUR_FLAG0_BOX_ {
 	 * type: an OpTypeMatrix carries no such operand. */
 	ACLCUR_FLAG0_BOX_MATMGR_ROW,
 
+	/** READING this object yields its OWN ADDRESS, not data stored in it: the
+	 * entry point's interface variable, whose loaders copy the variable (or a
+	 * view of it) rather than loading anything from behind it.
+	 *
+	 * this was ACLCUR_FLAG0_REG_ADDRESS. it is a property of the STORAGE —
+	 * "this object IS a name for an address" — and it is always set together
+	 * with aclcur_reg_box_addr_set() onto a variable the register did not mint,
+	 * which is exactly the situation it describes.
+	 *
+	 * no write can invalidate such a value — the address of an object does not
+	 * change when the object is written through it — so the store invalidation
+	 * leaves it alone. that is what keeps a write through the argument from
+	 * being re-derived on every statement. */
+	ACLCUR_FLAG0_BOX_ADDR_VALUE,
+
 	ACLCUR_FLAG0_BOX_MAX
 };
 
@@ -197,6 +212,43 @@ aclcur_idx_t	aclcur_box_mint(
 ae2f_ccpure aclspv_bool_t	aclcur_reg_box_scoped(
 		aclspv_id_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx);
+
+/** the SPIR-V id of the OBJECT's address: its OpVariable result id, the
+ * OpFunctionParameter it was bound to, or (for a ghost's anchor) the held
+ * pointer value. 0 when the object owns none.
+ *
+ * this is the ADDRESS OF THE STORAGE, which is a property of the object: an
+ * entry point's argument register and the parameter bound to the same
+ * OpFunctionParameter name ONE address, and so do every view of the object.
+ * keeping it per register is what made aclcur_reg_of_addr() a full-buffer scan.
+ *
+ * a register projecting no box answers 0. */
+ae2f_ccpure aclspv_id_t	aclcur_reg_box_addr(
+		aclspv_id_t			c_reg,
+		const x_aclspv_ctx* ae2f_restrict	h_ctx);
+
+/** set the object's address. a register projecting no box is a no-op. */
+void	aclcur_reg_box_addr_set(aclspv_id_t c_reg, aclspv_id_t c_addr, h_aclspv_ctx_t h_ctx);
+
+/** set the object's address AND record that reading it yields that address
+ * (ACLCUR_FLAG0_BOX_ADDR_VALUE). the two always travel together: an object
+ * whose address is a variable the register did not mint is one whose read is
+ * its address. spelling it once keeps the pair from drifting. */
+void	aclcur_reg_box_addr_value_set(aclspv_id_t c_reg, aclspv_id_t c_addr, h_aclspv_ctx_t h_ctx);
+
+/** does reading this object yield its own address? (see
+ * ACLCUR_FLAG0_BOX_ADDR_VALUE) */
+ae2f_ccpure aclspv_bool_t	aclcur_reg_box_addr_value(
+		aclspv_id_t			c_reg,
+		const x_aclspv_ctx* ae2f_restrict	h_ctx);
+
+/** the box whose address is c_addr, as a PHYSICAL INDEX, or
+ * ACLCUR_IDX_INVAL. the address identifies the object, so this is exact. */
+aclcur_idx_t	aclcur_box_of_addr(aclspv_id_t c_addr, const x_aclspv_ctx* ae2f_restrict h_ctx);
+
+/** a register projecting the box at c_idx, or 0. several may; this is a
+ * convenient representative, preferring an owning one. */
+aclspv_id_t	aclcur_box_reg(aclcur_idx_t c_idx, h_aclspv_ctx_t h_ctx);
 
 /** the cached aclcur_reg_var() answer for the object a register projects:
  * valid only with aclcur_reg_box_var_resolved(). 0 means "names no object". */

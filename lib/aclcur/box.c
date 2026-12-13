@@ -405,3 +405,97 @@ void	aclcur_reg_box_ptee_set(aclspv_id_t c_reg, aclspv_id_t c_ptee, h_aclspv_ctx
 	p_box->m_flag0 |= aclcur_flag0_box(ACLCUR_FLAG0_BOX_PTR_VAR);
 	p_box->m_d.m_box.m_id_ptee = c_ptee;
 }
+
+aclspv_id_t	aclcur_reg_box_addr(
+		aclspv_id_t			c_reg,
+		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
+	const aclcur_box_t* p_box = aclcur_reg_box(c_reg, h_ctx);
+
+	return p_box ? p_box->m_id_addr : 0;
+}
+
+void	aclcur_reg_box_addr_set(aclspv_id_t c_reg, aclspv_id_t c_addr, h_aclspv_ctx_t h_ctx) {
+	h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
+
+	if(p_box)
+		p_box->m_d.m_box.m_id_addr = c_addr;
+}
+
+aclcur_idx_t	aclcur_box_of_addr(aclspv_id_t c_addr, const x_aclspv_ctx* ae2f_restrict h_ctx) {
+	aclspv_wrd_t i;
+	const aclspv_wrd_t c_n = h_ctx ? h_ctx->m_num_cursor : 0;
+
+	if(!c_addr)
+		return ACLCUR_IDX_INVAL;
+
+	/** reversed: a later object shadows an earlier one naming the same address,
+	 * which is what the register-order scan did before. */
+	for(i = c_n; i --> 0; ) {
+		const h_aclcur_t p = aclcur_get_node_idx(i, h_ctx);
+
+		if(!p || p->m_class != ACLCUR_BOX)
+			continue;
+
+		if(p->m_d.m_box.m_id_addr == c_addr)
+			return (aclcur_idx_t)i;
+	}
+
+	return ACLCUR_IDX_INVAL;
+}
+
+aclspv_id_t	aclcur_box_reg(aclcur_idx_t c_idx, h_aclspv_ctx_t h_ctx) {
+	aclspv_wrd_t i;
+	h_aclcur_t p_box;
+	aclspv_id_t c_any = 0;
+
+	if(c_idx == ACLCUR_IDX_INVAL)
+		return 0;
+
+	ae2f_ifezerr(p_box = aclcur_get_node_idx(c_idx, h_ctx))
+		return 0;
+
+	if(p_box->m_class != ACLCUR_BOX)
+		return 0;
+
+	/** the box links its registers only through their m_id_box, so a scan is
+	 * needed to find one; the owning one wins, as before. */
+	for(i = 0; i < h_ctx->m_num_cursor; ++i) {
+		const h_aclcur_t p = aclcur_get_node_idx(i, h_ctx);
+
+		if(!p || p->m_class != ACLCUR_REG)
+			continue;
+
+		if(p->m_d.m_reg.m_id_box != c_idx)
+			continue;
+
+		if(aclcur_reg_owns_storage(p->m_id, h_ctx))
+			return p->m_id;
+
+		if(!c_any)
+			c_any = p->m_id;
+	}
+
+	return c_any;
+}
+
+void	aclcur_reg_box_addr_value_set(aclspv_id_t c_reg, aclspv_id_t c_addr, h_aclspv_ctx_t h_ctx) {
+	h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
+
+	if(!p_box)
+		return;
+
+	p_box->m_d.m_box.m_id_addr = c_addr;
+	p_box->m_flag0 |= aclcur_flag0_box(ACLCUR_FLAG0_BOX_ADDR_VALUE);
+}
+
+aclspv_bool_t	aclcur_reg_box_addr_value(
+		aclspv_id_t			c_reg,
+		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
+	const h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
+
+	if(!p_box)
+		return 0;
+
+	return (aclspv_bool_t)((p_box->m_flag0
+			& aclcur_flag0_box(ACLCUR_FLAG0_BOX_ADDR_VALUE)) != 0);
+}
