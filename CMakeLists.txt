@@ -311,6 +311,7 @@ if(ae2f_TEST)
 			lblpure
 			fnpure
 			dom
+			loopvec
 			aclsym
 			)
 		target_link_libraries(Test-c-aclspv-essential-test-${prm_internal_test}

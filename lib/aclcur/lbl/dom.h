@@ -109,13 +109,16 @@ const aclcur_dom_blk_t* aclcur_dom_find(
  *
  * EXACT for a reducible graph — which is what the carve produces, since it
  * only ever emits structured control flow. a natural loop is the set of
- * blocks its header dominates, so an edge q -> h with h dominating q makes h
- * a header and every block h dominates a member, the latch included, while
- * the loop's exit is excluded because the header does not dominate it.
+ * blocks its header dominates THAT ALSO REACH THE LATCH.
  *
- * a caller may therefore treat false as "in no loop", not merely as "not
- * proven". false is also returned when the block is unknown or the bundle is
- * not current — check aclcur_dom_ready() when that matters. */
+ * both halves are required, and dominance alone is not enough: in
+ * `h -> b, h -> x, b -> h` the exit `x` is reached from `h`, so `h` dominates
+ * it exactly as it dominates the body `b`. what separates them is that `x`
+ * never leads back to the latch. a caller may therefore treat false as "in no
+ * loop", not merely as "not proven".
+ *
+ * false is ALSO returned when the block is unknown or the bundle is not
+ * current — check aclcur_dom_ready() when that distinction matters. */
 aclspv_bool_t aclcur_dom_in_cycle(
 		aclcur_lblid_t		c_lbl,
 		h_aclspv_ctx_t		h_ctx

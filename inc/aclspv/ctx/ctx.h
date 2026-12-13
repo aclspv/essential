@@ -246,6 +246,21 @@ struct a_aclspv_ctx {
 		aclspv_wrd_t	m_num_run;
 	} m_dom;
 
+	/** the loop-vectorisation stage's TOTALS across the whole compile
+	 * (lib/aclcur/ra/loopvec.c). the candidate table itself is per function and
+	 * dies with the function's RA bundle; these counters outlive it, so a
+	 * caller or a test can tell what the stage did without the bundle. */
+	struct {
+		/** loops the analysis judged, and how many of those it accepted. */
+		aclspv_wrd_t	m_num_loop;
+		aclspv_wrd_t	m_num_cand;
+
+		/** loops each transformation pass actually rewrote. */
+		aclspv_wrd_t	m_num_split;
+		aclspv_wrd_t	m_num_guard;
+		aclspv_wrd_t	m_num_epilogue;
+	} m_vec;
+
 	/** per-block instruction-dedup scratch (aclcur_opdedup_*): the signature
 	 * of every op minted in the CURRENT open block, so an equal op is reused
 	 * instead of rescanned over the cursor buffer. cleared on every label

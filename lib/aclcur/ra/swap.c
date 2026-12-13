@@ -37,6 +37,7 @@
 #include "../common.h"
 
 #include <aclmem.h>
+#include <util/log.h>
 
 /** drop one vec. */
 static void s_swap_vec(x_aclspv_vec* ae2f_restrict v) {
@@ -48,6 +49,18 @@ aclspv_compile_t	aclcur_ra_swap_cursors(h_aclspv_ctx_t h_ctx) {
 
 	if(!h_ctx)
 		return ACLSPV_COMPILE_OK;
+
+	/** a rewriting pass is documented to FILL m_cursors_out. an empty write
+	 * buffer means the pass declared m_rewrites and then built nothing, and
+	 * swapping it in would replace the whole graph with an empty buffer — the
+	 * function would silently emit as nothing. refuse instead: the caller
+	 * sees the error and the graph it had is untouched. */
+	if(!h_ctx->m_cursors_out.m_sz) {
+		err_puts("[aclcur::ra::swap] a rewriting pass produced an empty cursor "
+				"buffer; refusing to swap it in");
+		h_ctx->m_err = ACLSPV_COMPILE_UNHANDLED;
+		return h_ctx->m_err;
+	}
 
 	/** the buffers trade places. the vetro fields carry their own allocator
 	 * context, so a plain struct swap keeps each one paired with the

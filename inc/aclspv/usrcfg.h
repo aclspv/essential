@@ -47,6 +47,7 @@
 	_x(VENDOR_NV),			\
 	_x(VENDOR_QCOM),			\
 	_x(RA),					\
+	_x(RA_LOOPVEC),				\
 	_x(DOM)
 
 #define	_x(A)	ACLSPV_CTX_FLAGPAD0_##A

@@ -101,11 +101,14 @@ aclspv_bool_t aclcur_lbl_is_reachable_uc(
  * participates in a cycle (a loop block: header, body, or the continue
  * trampoline).
  *
- * the dominance bundle answers the two ends of a back edge (the header and
- * the latch) without a walk — see aclcur_dom_in_cycle for why only those are
- * proven there. everything else falls through to the walk below, which is
- * exact. so the fast path can only turn a walk into a lookup, never change
- * the answer. */
+ * the dominance bundle answers this EXACTLY while it is current — a natural
+ * loop is the set of blocks its header dominates that also reach the latch,
+ * so the header, every body block and the latch are members and the loop's
+ * exit is not. a current bundle therefore settles the whole question in O(1).
+ *
+ * the walk below is for when it is NOT current: mid-carve the graph is
+ * incomplete, so there is nothing to answer from, and the walk is the only
+ * correct source. it is the same answer, computed the slow way. */
 aclspv_bool_t aclcur_lbl_in_cycle(
 		aclcur_lblid_t c_lbl,
 		h_aclspv_ctx_t h_ctx) {
@@ -114,8 +117,7 @@ aclspv_bool_t aclcur_lbl_in_cycle(
 	aclspv_wrd_t i;
 	aclspv_id_t succ[4];
 
-	/** the proven half: a loop header or latch is in a cycle, and the bundle
-	 * decides that in O(1) once it is current. */
+	/** a current bundle settles it; otherwise the walk below does. */
 	if(aclcur_dom_in_cycle(c_lbl, h_ctx))
 		return 1;
 

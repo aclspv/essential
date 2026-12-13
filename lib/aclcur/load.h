@@ -31,6 +31,14 @@ typedef struct aclcur_load {
 
 	/** memory operand, materialized at carve time (aclcur_reg_addr). */
 	aclspv_id_t	m_addr;
+
+	/** how many (value, label) entries this load's phi chain carries, and the
+	 * head of that chain; 0 / 0 when it has none.
+	 *
+	 * a chain is attached by aclcur_cfg_load_phi from the STOREs of the block
+	 * that precede this load, so it stays empty for any register whose value
+	 * lives in SSA (a Function-storage local, whose stores never become STORE
+	 * nodes) — and an empty chain is what makes the emitter read memory. */
 	aclspv_wrd_t	m_num_phi;
 	aclspv_id_t	m_phi;
 } aclcur_load_t;

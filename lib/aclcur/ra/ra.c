@@ -22,6 +22,7 @@
 #include "./int.h"
 #include "./coal.h"
 #include "./pipe.h"
+#include "./loopvec_i.h"
 #include "../lbl/dom.h"
 
 #include "../util.h"
@@ -105,6 +106,8 @@ void	aclcur_ra_free(h_aclspv_ctx_t h_ctx) {
 		aclmem_fini(&ra->m_live);
 		aclmem_fini(&ra->m_val);
 		aclmem_fini(&ra->m_blk);
+		aclcur_vec_ra_fini(ra);
+		aclmem_fini(&ra->m_vec);
 	}
 
 	/** the bundle struct itself lives in m_ra's buffer. */
@@ -129,6 +132,8 @@ static void s_ra_reset(struct aclcur_ra* ae2f_restrict wr_ra) {
 	aclmem_fini(&wr_ra->m_live);
 	aclmem_fini(&wr_ra->m_val);
 	aclmem_fini(&wr_ra->m_blk);
+	aclcur_vec_ra_fini(wr_ra);
+	aclmem_fini(&wr_ra->m_vec);
 }
 
 /** run the analysis over the current graph, resetting first. */
@@ -192,6 +197,15 @@ aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx) {
 	 * relative to this driver's own analysis instead of only after it. */
 	const aclcur_ra_pass_t ra_passes[] = {
 		{ "coal", 1, 0, ACLSPV_CTX_FLAG0_RA, aclcur_ra_coal_run },
+
+		/** loop vectorisation: one row per STEP, in order. the analysis
+		 * judges each loop and records the verdict; the transformations each
+		 * read the verdict, act only on the candidates they own, and rewrite
+		 * the buffer through m_cursors_out. see ./loopvec_i.h. */
+		{ "vec-prep",   0, 0, ACLSPV_CTX_FLAG0_RA_LOOPVEC, aclcur_vec_prep_run },
+		{ "vec-split",  0, 0, ACLSPV_CTX_FLAG0_RA_LOOPVEC, aclcur_vec_split_run },
+		{ "vec-guard",  0, 0, ACLSPV_CTX_FLAG0_RA_LOOPVEC, aclcur_vec_guard_run },
+		{ "vec-epilogue", 0, 0, ACLSPV_CTX_FLAG0_RA_LOOPVEC, aclcur_vec_epilogue_run },
 		{ 0, 0, 0, 0, 0 }
 	};
 	struct aclcur_ra* ra;
@@ -214,8 +228,12 @@ aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx) {
 	aclcur_ra_free(h_ctx);
 
 	/** flag-gated: off means no analysis, and the free above is all this
-	 * call did. */
-	if(!(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_RA))
+	 * call did.
+	 *
+	 * the BUNDLE exists when EITHER stage is on: the loop-vectorisation passes
+	 * keep their state in it, but do not need the liveness analysis the RA
+	 * stage builds. only the analysis itself is gated on RA. */
+	if(!(h_ctx->m_usrcfg.m_flag0 & (ACLSPV_CTX_FLAG0_RA | ACLSPV_CTX_FLAG0_RA_LOOPVEC)))
 		return ACLSPV_COMPILE_OK;
 
 	aclmem_init(&h_ctx->m_ra, h_ctx);
@@ -231,7 +249,9 @@ aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx) {
 	ra = (struct aclcur_ra* ae2f_restrict)h_ctx->m_ra.m_p;
 	ra->m_stale = 0;
 
-	{
+	/** the liveness analysis is the RA stage's own: the vectoriser reads the
+	 * graph and the dominance bundle, not the interference relation. */
+	if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_RA) {
 		aclspv_compile_t e = s_ra_analyze(h_ctx);
 
 		if(e)
