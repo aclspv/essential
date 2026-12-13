@@ -231,6 +231,28 @@ aclspv_compile_t	aclcur_vec_split_run(h_aclspv_ctx_t h_ctx);
  * is not a provable multiple of the width. */
 aclspv_compile_t	aclcur_vec_guard_run(h_aclspv_ctx_t h_ctx);
 
+/** mint the DESCRIPTOR ALIAS a vectorised object needs: one more OpVariable at
+ * the SAME DescriptorSet/Binding, typed `vec<N>[]` with ArrayStride N*sizeof(T).
+ *
+ * this is the Logical-addressing mechanism for a widened load: an
+ * OpAccessChain cannot yield a vector pointer into a scalar array, so the ARRAY
+ * has to be re-declared. Vulkan permits overlapping set/binding values outright
+ * ("an array of buffer descriptors can be used with multiple different block
+ * layouts"); see ./alias.c for the quoted text.
+ *
+ * the original type is never mutated — the widening only adds.
+ *
+ * @return the alias's OpVariable result id, or 0 when the object cannot be
+ * aliased (no recorded binding, not StorageBuffer, or an allocation failure).
+ * a 0 return means the caller keeps that loop SCALAR. */
+aclspv_id_t	aclcur_vec_alias_mint(
+		aclcur_idx_t	c_box,
+		aclspv_id_t	c_vec_ty,
+		aclspv_wrd_t	c_width,
+		aclspv_id_t	c_elm_ty,
+		aclspv_id_t* ae2f_restrict	wr_arr_ty,
+		h_aclspv_ctx_t	h_ctx);
+
 /** 4. TRANSFORM. the scalar remainder loop a guarded rewrite leaves behind. */
 aclspv_compile_t	aclcur_vec_epilogue_run(h_aclspv_ctx_t h_ctx);
 
