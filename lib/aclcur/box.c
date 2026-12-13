@@ -265,17 +265,24 @@ aclspv_bool_t	aclcur_reg_box_allocated(
 void	aclcur_reg_box_scoped_clear(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
 
-	if(p_box && p_box->m_class == ACLCUR_BOX) {
-		p_box->m_flag0 &= (aclspv_wrd_t)~aclcur_flag0_box(ACLCUR_FLAG0_BOX_SCOPED);
-		return;
-	}
+	/** SCOPED lives on the object only. a register projecting no box owns no
+	 * value that SSA can serve, which is the same answer an absent SCOPED bit
+	 * gives — so there is nothing to clear and no register-side copy to keep
+	 * in step. */
+	aclcur_reg_box_clr(c_reg, aclcur_flag0_box(ACLCUR_FLAG0_BOX_SCOPED), h_ctx);
+	(void)p_box;
+}
 
-	{
-		h_aclcur_t p = aclcur_get_node(c_reg, h_ctx);
+aclspv_bool_t	aclcur_reg_box_scoped(
+		aclspv_id_t			c_reg,
+		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
+	const h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
 
-		if(p && p->m_class == ACLCUR_REG)
-			p->m_flag0 &= (aclspv_wrd_t)~aclcur_flag0_reg(ACLCUR_FLAG0_REG_SCOPED);
-	}
+	if(!p_box)
+		return 0;
+
+	return (aclspv_bool_t)((p_box->m_flag0
+			& aclcur_flag0_box(ACLCUR_FLAG0_BOX_SCOPED)) != 0);
 }
 
 aclspv_wrd_t	aclcur_reg_box_kind(

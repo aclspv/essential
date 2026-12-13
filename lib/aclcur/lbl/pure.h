@@ -81,7 +81,7 @@ aclspv_bool_t aclcur_lbl_is_pure(aclcur_lblid_t c_lbl, h_aclspv_ctx_t h_ctx);
  * the cursor arena holds exactly one function: aclemit_root resets
  * m_num_cursor per function declaration, so the whole buffer is the scope.
  * a register is *owned by the function* when its storage root carries
- * ACLCUR_FLAG0_REG_SCOPED — set at register creation for Function storage
+ * ACLCUR_FLAG0_BOX_SCOPED — set when the object is created for Function storage
  * only. an ALIAS2 view copies no policy, so the chain is walked to the
  * storage owner (as aclcur_reg_needs_memory does). every other storage
  * class (Private, Workgroup, Uniform, StorageBuffer, UniformConstant,

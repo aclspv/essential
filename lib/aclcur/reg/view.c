@@ -65,7 +65,7 @@
  * pointer is the exception: its anchor is the address of the storage, i.e. a
  * pointer-to-pointer, while a chain over it names the pointee — so it roots on
  * the pointer VALUE the variable carries. a Function-storage register's value
- * lives in SSA (`ACLCUR_FLAG0_REG_SCOPED`), which is what makes the load free.
+ * lives in SSA (`ACLCUR_FLAG0_BOX_SCOPED`), which is what makes the load free.
  * */
 /** 1 when the chain roots on the pointer VALUE the register carries, rather
  * than on its storage. */
@@ -78,7 +78,7 @@ static aclspv_bool_t s_regview_value_root(h_aclcur_t p_root, h_aclspv_ctx_t h_ct
 	p_ty = aclty_find(p_root->m_ty, h_ctx);
 
 	return (aclspv_bool_t)(p_ty && p_ty->m_class == ACLTY_PTR
-			&& (p_root->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_SCOPED))
+			&& aclcur_reg_box_scoped(p_root->m_id, h_ctx)
 			&& aclcur_reg_owns_storage(p_root->m_id, h_ctx));
 }
 

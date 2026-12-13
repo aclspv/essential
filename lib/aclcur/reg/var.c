@@ -132,8 +132,7 @@ aclspv_compile_t	aclcur_regvar_emit_reg(aclcur_regid_root_t c_reg, h_aclspv_ctx_
 
 			c_ptr_value = (aclspv_bool_t)(p_ty_var
 					&& p_ty_var->m_class == ACLTY_PTR
-					&& (p->m_flag0
-						& aclcur_flag0_reg(ACLCUR_FLAG0_REG_SCOPED)));
+					&& aclcur_reg_box_scoped(c_reg, h_ctx));
 		}
 
 		unless(keep || c_ptr_value)

@@ -128,8 +128,7 @@ aclspv_bool_t	aclcur_reg_needs_memory(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 			= aclty_find(p->m_ty, h_ctx);
 
 		if(p_ty_var && p_ty_var->m_class == ACLTY_PTR
-				&& (p->m_flag0
-					& aclcur_flag0_reg(ACLCUR_FLAG0_REG_SCOPED)))
+				&& aclcur_reg_box_scoped(c_var, h_ctx))
 			return 0;
 	}
 
@@ -139,7 +138,7 @@ aclspv_bool_t	aclcur_reg_needs_memory(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	 * inlined body's single-iteration loop (its value returns on that loop's
 	 * own back edge, so memory holds it). any of these forces the store to
 	 * emit its OpStore. */
-	return (aclspv_bool_t)(!(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_SCOPED))
+	return (aclspv_bool_t)(!aclcur_reg_box_scoped(c_var, h_ctx)
 			|| aclcur_reg_box_allocated(c_var, h_ctx)
 			|| (p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_INLINE_SLICE)));
 }
@@ -602,9 +601,6 @@ aclspv_id_t aclcur_cfg_reg1(
 	 * memory; every other storage class is observable outside the SSA
 	 * scope, so its stores must reach memory. the store path reads the
 	 * flag uniformly (see aclcur_store_reg). */
-	if(c_storage_class == (aclspv_wrd_t)SpvStorageClassFunction)
-		p->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_SCOPED);
-
 	/** created inside an inlined body's loop scaffold: local to it. */
 	if(aclemit_inline_nested(h_ctx))
 		p->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_INLINE_SLICE);

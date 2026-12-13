@@ -59,23 +59,15 @@ enum ACLCUR_FLAG0_REG_ {
 	 * (ACLCUR_FLAG0_BOX_ALLOCATED) instead, and this bit stays clear. */
 	ACLCUR_FLAG0_REG_ALLOCATED	= ACLCUR_FLAG0_MAX,
 
-	/**
-	 * whether its value is scoped: it lives in SSA and needs no memory.
+	/** SCOPED and MATMGR_ROW also left this enum: both describe the OBJECT,
+	 * not the register. ask aclcur_reg_box_scoped() /
+	 * aclcur_flag0_box(ACLCUR_FLAG0_BOX_MATMGR_ROW) instead. keeping a
+	 * register-side copy is what let the two answers drift.
 	 *
-	 * SET at register initialisation for a Function-storage register, and
-	 * inherited by every ALIAS2 view of one. such a value is tracked
-	 * through the block-local SSA / phi graph, so a non-explicit store is
-	 * a pure definition and materialises no OpStore.
-	 *
-	 * CLEAR for every other register (interface / global / parameter /
-	 * workgroup / address-taken): its value is observable outside the SSA
-	 * scope, so a store MUST reach memory.
-	 *
-	 * the store path reads this flag uniformly (see aclcur_store_reg):
-	 * only the initialisation varies by register kind, the validation does
-	 * not.
-	 * */
-	ACLCUR_FLAG0_REG_SCOPED,
+	 * what remains here is genuinely per-projection: the destructor
+	 * RESERVATION (a subobject is a distinct destructible entity from the
+	 * object it is part of), the inline-slice locality marker, the interface
+	 * ADDRESS reading, and the memo caches. */
 
 	/** a destructor is reserved for this object. cleared when the object is
 	 * moved from or passed by value, so the scope exit does not destroy it
@@ -112,16 +104,6 @@ enum ACLCUR_FLAG0_REG_ {
 	 * stored — "one or none" is all the precision a single field buys, and
 	 * losing it only costs a conservative invalidation later. */
 	ACLCUR_FLAG0_REG_PTR_VAR,
-
-	/** the storage this register names holds its matrix in row-major order.
-	 *
-	 * clear means column-major, which is the default. the major order is a
-	 * property of the DECLARATION, not of the type: an `OpTypeMatrix` carries
-	 * no such operand and a value has no major order at all — it matters only
-	 * where the matrix meets memory, which is this register's own load and
-	 * store. the declaration's attribute sets this bit (see the VarDecl
-	 * emitter). */
-	ACLCUR_FLAG0_REG_MATMGR_ROW,
 
 	ACLCUR_FLAG0_REG_MAX
 };
@@ -244,7 +226,7 @@ aclspv_id_t aclcur_reg_ptrval(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
  * resolves the ALIAS2 chain to the register owning the storage: a view's
  * policy is its ROOT's, never a snapshot, so an address taken after the
  * view was created still counts. true when the root is not
- * ACLCUR_FLAG0_REG_SCOPED (its value is observable outside SSA) or is
+ * ACLCUR_FLAG0_BOX_SCOPED (its value is observable outside SSA) or is
  * ACLCUR_FLAG0_REG_ALLOCATED (its address escaped). conservative (true)
  * when the register or its root cannot be resolved.
  *

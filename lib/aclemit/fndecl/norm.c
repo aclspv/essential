@@ -361,13 +361,9 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 			/** the major order is the DECLARATION's: it is read here, at
 			 * the storage the parameter names — a pointer parameter names
 			 * the matrix it points at, so the scan sees the pointee too. */
-			if(aclattr_matmgr_row(c_parm, clang_getCursorType(c_parm))) {
-				h_aclcur_t p_var = aclcur_get_node(id_var, ctx);
-
-				if(p_var)
-					p_var->m_flag0
-						|= aclcur_flag0_reg(ACLCUR_FLAG0_REG_MATMGR_ROW);
-			}
+			if(aclattr_matmgr_row(c_parm, clang_getCursorType(c_parm)))
+				aclcur_reg_box_set(id_var
+						, aclcur_flag0_box(ACLCUR_FLAG0_BOX_MATMGR_ROW), ctx);
 
 			ae2f_ifezerr(aclcur_store_reg(id_var, id_parm, ctx))
 				return CXChildVisit_Break;

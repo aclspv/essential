@@ -127,7 +127,7 @@ aclspv_bool_t aclcur_lbl_is_pure(aclcur_lblid_t c_lbl, h_aclspv_ctx_t h_ctx) {
 
 /** the register's storage is owned by the current function: its storage
  * ROOT is Function storage, the only kind created with
- * ACLCUR_FLAG0_REG_SCOPED.
+ * ACLCUR_FLAG0_BOX_SCOPED.
  *
  * an ALIAS2 view copies no policy (see aclcur_reg_view), so the chain is
  * walked to the storage owner exactly like aclcur_reg_needs_memory does.
@@ -181,8 +181,7 @@ static aclspv_bool_t s_reg_owned(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 			return 0;
 	}
 
-	return (aclspv_bool_t)(p->m_flag0
-			& aclcur_flag0_reg(ACLCUR_FLAG0_REG_SCOPED));
+	return aclcur_reg_box_scoped(c, h_ctx);
 }
 
 /** a LOAD of an interface register that names no view is address

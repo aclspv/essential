@@ -189,6 +189,15 @@ aclcur_idx_t	aclcur_box_mint(
 		h_aclspv_ctx_t		h_ctx
 		);
 
+/** does the object a register projects live in SSA (ACLCUR_FLAG0_BOX_SCOPED)?
+ *
+ * SCOPED is an OBJECT fact, and this is its only reader: the store policy asks
+ * it instead of a per-register copy. a register projecting no box answers 0 —
+ * the conservative reading, since an unowned value is observable elsewhere. */
+ae2f_ccpure aclspv_bool_t	aclcur_reg_box_scoped(
+		aclspv_id_t			c_reg,
+		const x_aclspv_ctx* ae2f_restrict	h_ctx);
+
 /** the kind of the object a register projects, or ACLCUR_BOX_KIND_NONE when it
  * projects none. */
 ae2f_ccpure aclspv_wrd_t	aclcur_reg_box_kind(
