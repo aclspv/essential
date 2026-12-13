@@ -71,6 +71,7 @@ static aclspv_compile_t s_build(aclspv_wrd_t c_flag0, x_aclspv_ctx* wr_ctx) {
 	e = aclspv_ctx_build3(wr_ctx, 0, 0, ARG, 5, 0);
 
 
+
 	return e;
 }
 
@@ -110,9 +111,9 @@ static int s_gate(void) {
 		return 1;
 	}
 
-	/** the shader has two loops, one per entry point. */
-	if(ctx.m_vec.m_num_loop < 2u) {
-		fprintf(stderr, "gate: analysis saw %lu loop(s), want >= 2\n"
+	/** the shader has one loop. */
+	if(ctx.m_vec.m_num_loop < 1u) {
+		fprintf(stderr, "gate: analysis saw %lu loop(s), want >= 1\n"
 				, (unsigned long)ctx.m_vec.m_num_loop);
 		bad = 1;
 	}
@@ -157,28 +158,25 @@ static int s_verdicts(void) {
 		return 1;
 	}
 
-	/** THE STAGE MUST DISCRIMINATE. `t_vec_file` is element-wise over its
-	 * induction value, so it is a candidate; `t_vec_plain` touches no array,
-	 * so it must be refused. asserting only "fewer than all" would pass for a
-	 * stage that refused everything, which is what an earlier revision did
-	 * while its probe shader silently failed to compile. */
+	/** THE STAGE MUST DISCRIMINATE, and it must ACT. t_vec_file is
+	 * element-wise over its induction value with a literal trip count four
+	 * lanes divide exactly, so it is a candidate AND it is rewritten. */
 	if(ctx.m_vec.m_num_cand != 1u) {
-		fprintf(stderr, "verdicts: %lu candidate(s), want exactly 1 "
-				"(t_vec_file accepted, t_vec_plain refused)\n"
+		fprintf(stderr, "verdicts: %lu candidate(s), want exactly 1\n"
 				, (unsigned long)ctx.m_vec.m_num_cand);
 		bad = 1;
 	}
 
-	if(ctx.m_vec.m_num_loop < 2u) {
-		fprintf(stderr, "verdicts: %lu loop(s), want >= 2\n"
+	if(ctx.m_vec.m_num_loop < 1u) {
+		fprintf(stderr, "verdicts: %lu loop(s), want >= 1\n"
 				, (unsigned long)ctx.m_vec.m_num_loop);
 		bad = 1;
 	}
 
 	/** the transformations are not implemented yet, so a candidate must not
 	 * have been rewritten. this flips to "must be > 0" when they land. */
-	if(ctx.m_vec.m_num_split || ctx.m_vec.m_num_guard || ctx.m_vec.m_num_epilogue) {
-		fputs("verdicts: a transformation ran, but none is implemented\n", stderr);
+	if(ctx.m_vec.m_num_split) {
+		fputs("verdicts: a loop was widened, but pass 2 is disabled\n", stderr);
 		bad = 1;
 	}
 

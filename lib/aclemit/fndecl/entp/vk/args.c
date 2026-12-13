@@ -810,8 +810,12 @@ static aclspv_compile_t s_arg_var(
 	/** for bindables only */
 	aclspv_wrd_t bind_set = 0xFFFFFFFF;
 	aclspv_wrd_t bind_idx = 0xFFFFFFFF;
+
 	struct aclscan_wrd BSET;
 	struct aclscan_wrd BIDX;
+
+	DAT->m_bind_set = ACLCUR_BOX_BIND_NONE;
+	DAT->m_bind_idx = ACLCUR_BOX_BIND_NONE;
 
 	switch(storage_class) {
 		default:
@@ -937,6 +941,12 @@ static aclspv_compile_t s_arg_var(
 							)) {
 					return ACLSPV_COMPILE_UNHANDLED;
 				}
+
+				/** hand the coordinate to s_arg_reg: the vectorisation pass
+				 * re-binds the SAME descriptor with a wider pointee, and the
+				 * syntax it would re-derive from is gone by then. */
+				DAT->m_bind_set = bind_set;
+				DAT->m_bind_idx = bind_idx;
 
 				if(c_untyped) {
 					const aclspv_id_t data_type = aclty_mk_untyped_data_by_cursor(
@@ -1282,6 +1292,17 @@ static aclspv_compile_t s_arg_reg(
 				 * copies the variable (or a view of it), it never loads data
 				 * out of it. see ACLCUR_FLAG0_BOX_ADDR_VALUE. */
 				aclcur_reg_box_addr_value_set(p_reg->m_id, var_id, CTX);
+
+				/** the descriptor this object is bound to, for the alias a
+				 * vectorising pass mints later. */
+				{
+					aclcur_t* p_box = aclcur_reg_boxnode(p_reg->m_id, CTX);
+
+					if(p_box && p_box->m_class == ACLCUR_BOX) {
+						p_box->m_d.m_box.m_bind_set = DAT->m_bind_set;
+						p_box->m_d.m_box.m_bind_idx = DAT->m_bind_idx;
+					}
+				}
 				/** the OpVariable's storage type, when it differs from the
 				 * register's logical var_type_id (wrapped-argument idiom):
 				 * the pointer value is member 0's address, so keep the

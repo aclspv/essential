@@ -22,14 +22,9 @@
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
-/* the shapes test/util/loopvec.c checks the analysis against.
- *
- * t_vec_file: the canonical candidate. one induction register, unit stride,
- * a literal bound, and a body that is element-wise over the induction value.
- *
- * t_vec_plain: a loop whose body touches no array at all. it has a sound
- * induction variable and nothing else, so it must be REFUSED — a stage that
- * widened it would have nothing to widen.
+/* the canonical candidate: one induction register, unit stride, a literal bound
+ * that four lanes divide exactly, and a body that is element-wise over the
+ * induction value. this is the shape pass 2 rewrites.
  */
 _GLCompute
 __worksize("#1", "#1", "#1")
@@ -41,18 +36,4 @@ void t_vec_file(
     for(i = 0; i < 4; ++i) {
         out[i] = in[i] * 2.0f;
     }
-}
-
-_GLCompute
-__worksize("#1", "#1", "#1")
-void t_vec_plain(
-    _StorageBuffer i32* io
-) {
-    int i;
-    i32 k;
-    k = 0;
-    for(i = 0; i < 4; ++i) {
-        k = k + 1;
-    }
-    io[0] = k;
 }

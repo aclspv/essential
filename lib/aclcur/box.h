@@ -55,6 +55,9 @@
  * here needs an id. the index of a register's box is carried in
  * aclcur_reg_t::m_id_box. */
 
+/** a binding coordinate that names no descriptor. */
+#define	ACLCUR_BOX_BIND_NONE	0xFFFFFFFFu
+
 /** WHAT KIND OF OBJECT a box describes.
  *
  * these were four ACLCUR_FLAG0_REG_* bits (`_GHOST`, `_PARAM`, `_VAR`, and the
@@ -64,7 +67,7 @@
  * answers.
  *
  * `_RESERVED` was a fifth, and it was dead: no site ever set or tested it. */
-enum aclcur_box_kind {
+enum ACLCUR_BOX_KIND_ {
 	/** not yet classified. */
 	ACLCUR_BOX_KIND_NONE = 0,
 
@@ -159,6 +162,14 @@ typedef struct aclcur_box {
 
 	/** see enum SpvStorageClass_ */
 	aclspv_wrd_t	m_storage_class;
+
+	/** the DESCRIPTOR this object is bound to, or ACLCUR_BOX_BIND_NONE. a
+	 * vectorisation alias names the SAME binding with a wider pointee, so the
+	 * two descriptors address one storage — the identity has to be recorded
+	 * here, because the entry-point emitter derives it from syntax the pass no
+	 * longer has. */
+	aclspv_wrd_t	m_bind_set;
+	aclspv_wrd_t	m_bind_idx;
 
 	/** the SPIR-V id of this object's ADDRESS: its OpVariable result id, the
 	 * OpFunctionParameter it was bound to, or (for a ghost's anchor) the held
