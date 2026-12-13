@@ -602,16 +602,6 @@ static aclspv_bool_t s_split_one(
 	return 1;
 }
 
-/** PASS 2 IS PARKED. the rewrite, the splice and the descriptor alias all work
- * — spirv-val walks the module down to ONE defect: the widened multiply has a
- * scalar operand (`OpFMul %vec4 %float_2 %60`), which spir-v forbids because
- * both arithmetic operands must be the result type. the fix is a scalar-operand
- * policy: `OpVectorTimesScalar` when exactly one side is widened, two vectors
- * otherwise, and a refusal for any other mix. that is a design step of its own,
- * so the row is DISABLED in ra_passes[] and this guard keeps the body from
- * acting while it is. remove the guard when the policy lands. */
-#define	ACLCUR_VEC_SPLIT_PARKED		0
-
 aclspv_compile_t	aclcur_vec_split_run(h_aclspv_ctx_t h_ctx) {
 	aclcur_vec_ra_t* vec;
 	aclspv_wrd_t i;
@@ -621,10 +611,6 @@ aclspv_compile_t	aclcur_vec_split_run(h_aclspv_ctx_t h_ctx) {
 
 	if(!(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_RA_LOOPVEC))
 		return ACLSPV_COMPILE_OK;
-
-#if	ACLCUR_VEC_SPLIT_PARKED
-	return ACLSPV_COMPILE_OK;
-#endif
 
 	vec = aclcur_vec_ra(0, h_ctx);
 

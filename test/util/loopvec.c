@@ -16,22 +16,23 @@
  * See the LICENSE file, including LLVM Exceptions.
  */
 
-/** the loop-vectorisation stage, checked against the shapes it must judge.
+/** the loop-vectorisation stage: the gate, the verdict, and the rewrite.
  *
- * WHAT THIS PINS. the stage is split into passes (see
- * lib/aclcur/ra/loopvec_i.h), and the split is only worth anything if the
- * verdicts are observable independently of the rewrite. so this test drives the
- * PUBLIC compile and reads the totals the stage leaves on the context:
+ * WHAT THIS DRIVES. the stage is split into passes (see
+ * lib/aclcur/ra/loopvec_i.h), and the split is only worth anything if each step
+ * is observable on its own. so this test drives the PUBLIC compile and reads the
+ * totals the stage leaves on the context:
  *
- *   - with ACLSPV_CTX_FLAG0_RA_LOOPVEC clear, the stage must not run at all,
- *     and the module must be byte-identical to a build without it;
- *   - with it set, the analysis must see every loop in the shader;
- *   - the canonical candidate must be ACCEPTED, and the reduction must not be.
+ *   - with ACLSPV_CTX_FLAG0_RA_LOOPVEC clear the stage must not run at all:
+ *     no loop judged, and no pass acting;
+ *   - with it set the analysis must find the shader's loop;
+ *   - that loop must be ACCEPTED (it is element-wise over its induction value)
+ *     and must be REWRITTEN (its literal trip count divides by four exactly).
  *
- * the reduction is the load-bearing case: `sum = sum + i` carries a value
- * across iterations, so widening it would compute the sum of every lane and
- * drop all but one. a stage that accepted it would be silently wrong, which is
- * why it is checked by name rather than in aggregate.
+ * THE SHAPE of the emitted module is not asserted here — that belongs to
+ * test/compile/ra-loopvec.1.0.c, which reads the opcodes out of the module and
+ * is validated by spirv-val. this file answers "did each PASS run and agree",
+ * the other answers "is the code it produced correct".
  * */
 
 #include <aclspv.h>
@@ -125,27 +126,17 @@ static int s_gate(void) {
 	return bad;
 }
 
-/** the stage must be SOUND, and it must not claim more than the graph
- * supports.
+/** the stage must JUDGE and then ACT.
  *
- * WHAT IT CURRENTLY PROVES, and why the expectation is not "accepted":
+ * the shader's loop is element-wise over its induction value with a literal
+ * trip count of four, which four lanes divide exactly. so it must come out of
+ * the analysis as a candidate and out of pass 2 as a rewrite.
  *
- * the element access `a[i]` is NOT present in the carved graph for the
- * `_StorageBuffer T*` shapes these loops use. the subscript never reaches
- * `aclexpr_carve2_subscript` / `_subscriptwrite`, so neither an ALIAS2 view
- * register nor an owner tracker hop is ever created, and the access folds into
- * a standalone element register that names itself. the analysis therefore
- * refuses every loop — correctly, because there is nothing to widen — and the
- * reduction must be refused for its own reason.
- *
- * the invariant this test CAN pin today is the one that matters for safety:
- * a stage that accepted a loop it cannot rewrite, or that accepted the
- * reduction, would be silently wrong. so it is checked that the stage ran, saw
- * every loop, and claimed NO MORE than the graph supports.
- *
- * WHEN THE CARVE RETAINS ELEMENT ACCESS, this becomes "at least one candidate
- * accepted" and s_gate's >= 4 stays. the expectation is asserted from the
- * totals, so it moves with the carve and not with this file.
+ * WHY BOTH COUNTS AND NOT JUST "SOMETHING HAPPENED": a stage that accepted every
+ * loop would accept a reduction too, and a stage that rewrote nothing would
+ * still satisfy an assertion written as "no error". pinning the candidate count
+ * to exactly one and the rewrite count to exactly one is what makes this file
+ * detect a pass that silently stopped working.
  * */
 static int s_verdicts(void) {
 	x_aclspv_ctx	ctx;
@@ -175,9 +166,9 @@ static int s_verdicts(void) {
 		bad = 1;
 	}
 
-	/** the transformations are not implemented yet, so a candidate must not
-	 * have been rewritten. this flips to "must be > 0" when they land. */
-	/** PASS 2 MUST ACT on a loop whose trip count four lanes divide exactly. */
+	/** PASS 2 MUST ACT: the trip count is a literal the lane count divides
+	 * exactly, so leaving the loop scalar would mean the fast path never
+	 * fires. */
 	if(!ctx.m_vec.m_num_split) {
 		fputs("verdicts: no loop was widened, but t_vec_file divides "
 				"exactly by four\n", stderr);

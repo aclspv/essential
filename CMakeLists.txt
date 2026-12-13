@@ -312,6 +312,7 @@ if(ae2f_TEST)
 			fnpure
 			dom
 			loopvec
+			splice
 			aclsym
 			)
 		target_link_libraries(Test-c-aclspv-essential-test-${prm_internal_test}

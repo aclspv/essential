@@ -177,7 +177,6 @@ aclspv_compile_t	aclcur_splice_claim(
 		aclspv_id_t		c_id,
 		h_aclspv_ctx_t		h_ctx) {
 	aclcur_t*	slot;
-	h_aclcur_t	p;
 	aclspv_wrd_t	i;
 
 	if(!h_ctx || !c_id)
@@ -197,22 +196,32 @@ aclspv_compile_t	aclcur_splice_claim(
 
 	/** count the node into its block: every block-tail computation is an
 	 * offset from the label node (p_lbl[m_nop - 1]), so a member that is not
-	 * counted shifts every tail after it. */
+	 * counted shifts every tail after it.
+	 *
+	 * THE LABEL IS FOUND IN THE STAGED BUFFER, not the live one. the swap
+	 * REPLACES the live buffer with this staging copy, so an increment made on
+	 * a live node is discarded with it — the block would keep an extent one
+	 * short of its members, and every tail computation after it would read the
+	 * wrong node. aclcur_get_node_idx() reads the LIVE buffer, which is exactly
+	 * the wrong one here. */
 	if(!slot->m_lbl)
 		return h_ctx->m_err;
 
-	for(i = 0; i < h_ctx->m_num_cursor; ++i) {
-		ae2f_ifezerr(p = aclcur_get_node_idx(i, h_ctx))
-			return h_ctx->m_err;
+	{
+		const aclspv_wrd_t n
+			= (aclspv_wrd_t)(h_ctx->m_cursors_out.m_sz / sizeof(aclcur_t));
+		aclcur_t* p_staged = (aclcur_t*)h_ctx->m_cursors_out.m_p;
 
-		if(p->m_class != ACLCUR_LBL)
-			continue;
+		for(i = 0; i < n; ++i) {
+			if(p_staged[i].m_class != ACLCUR_LBL)
+				continue;
 
-		if(p->m_id != slot->m_lbl)
-			continue;
+			if(p_staged[i].m_id != slot->m_lbl)
+				continue;
 
-		++p->m_d.m_lbl.m_nop;
-		break;
+			++p_staged[i].m_d.m_lbl.m_nop;
+			break;
+		}
 	}
 
 	return h_ctx->m_err;
