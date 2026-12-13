@@ -314,7 +314,12 @@ static aclspv_bool_t s_split_one(
 		return 0;
 
 	/** STEP 1: the alias. an object with no descriptor to alias keeps its
-	 * loop SCALAR — the safe degradation. */
+	 * loop SCALAR — the safe degradation.
+	 *
+	 * NOTE this is a bare `unless`, not ae2f_ifezerr: a 0 here is NOT an error.
+	 * it means "this object cannot be aliased", which is an ordinary outcome
+	 * the caller handles by leaving the loop alone. reserving ae2f_ifezerr for
+	 * the genuine failure paths is what keeps its branch hint meaningful. */
 	c_alias = aclcur_vec_alias_mint(
 			c_box
 			, rdwr_c->m_vec_ty

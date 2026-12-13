@@ -20,6 +20,16 @@
  * inserting and removing nodes in a block: the primitive a rewriting pass
  * needs and the carve cannot provide.
  *
+ * ON READING A CALL RESULT. this layer's creators return an ID (non-zero on
+ * success, 0 on failure), and the house idiom is
+ *
+ *     ae2f_ifezerr(id = aclcur_cfg_node(0, h_ctx))
+ *             return 0;
+ *
+ * which expands to `if(__builtin_expect((long)(!(id = ...)), 0))` — `if(!result)`
+ * with the error edge marked unlikely. a bare `if(call())` therefore has the
+ * branches BACK TO FRONT. use the macro; it is not decoration.
+ *
  * the emit pass walks the cursor buffer POSITIONALLY, so a node's index IS its
  * position in the emitted block. aclcur_cfg_* only appends, which puts a new
  * instruction in the LAST block — and any use of it in an earlier block is a
