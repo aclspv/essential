@@ -54,6 +54,7 @@ enum CXChildVisitResult aclemit_fndecl_entp_vk(		CXCursor h_cur,
 	aclmemzero(&DATA, sizeof(DATA));
 	DATA.m_ctx = ctx;
 	DATA.m_idx_entp_buf_count = ctx->m_count.m_entp;
+	DATA.m_idx_entp_cnt = ctx->m_count.m_entp;
 
 	if(NPARAMS < 0) {
 		acldiag_reject_cursor_point(ctx, h_parent

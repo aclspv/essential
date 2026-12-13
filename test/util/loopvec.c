@@ -73,6 +73,7 @@ static aclspv_compile_t s_build(aclspv_wrd_t c_flag0, x_aclspv_ctx* wr_ctx) {
 
 
 
+
 	return e;
 }
 
@@ -176,12 +177,10 @@ static int s_verdicts(void) {
 
 	/** the transformations are not implemented yet, so a candidate must not
 	 * have been rewritten. this flips to "must be > 0" when they land. */
-	/** PASS 2 IS PARKED. it rewrites the loop and mints the descriptor alias,
-	 * but a scalar operand feeding the widened multiply needs its own opcode
-	 * (OpVectorTimesScalar), so the module is not yet valid. the row is off in
-	 * ra_passes[]; this asserts the stage stays quiet while it is. */
-	if(ctx.m_vec.m_num_split) {
-		fputs("verdicts: a loop was widened, but pass 2 is parked\n", stderr);
+	/** PASS 2 MUST ACT on a loop whose trip count four lanes divide exactly. */
+	if(!ctx.m_vec.m_num_split) {
+		fputs("verdicts: no loop was widened, but t_vec_file divides "
+				"exactly by four\n", stderr);
 		bad = 1;
 	}
 

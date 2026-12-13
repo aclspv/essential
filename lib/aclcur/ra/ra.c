@@ -203,7 +203,7 @@ aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx) {
 		 * read the verdict, act only on the candidates they own, and rewrite
 		 * the buffer through m_cursors_out. see ./loopvec_i.h. */
 		{ "vec-prep",   0, 0, ACLSPV_CTX_FLAG0_RA_LOOPVEC, aclcur_vec_prep_run },
-		{ "vec-split",  0, 0, ACLSPV_CTX_FLAG0_RA_LOOPVEC, aclcur_vec_split_run },
+		{ "vec-split",  1, 1, ACLSPV_CTX_FLAG0_RA_LOOPVEC, aclcur_vec_split_run },
 		{ "vec-guard",  0, 0, ACLSPV_CTX_FLAG0_RA_LOOPVEC, aclcur_vec_guard_run },
 		{ "vec-epilogue", 0, 0, ACLSPV_CTX_FLAG0_RA_LOOPVEC, aclcur_vec_epilogue_run },
 		{ 0, 0, 0, 0, 0 }

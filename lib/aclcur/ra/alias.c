@@ -61,6 +61,7 @@
 
 #include <aclty.h>
 #include <aclutil/emitx.h>
+#include <aclmem.h>
 
 #include <stdio.h>
 
@@ -197,6 +198,26 @@ aclspv_id_t	aclcur_vec_alias_mint(
 				, p_box->m_bind_idx))
 		return 0;
 
+
+	/** LIST IT IN THE ENTRY POINT. from spir-v 1.4 every global the entry point
+	 * uses is named in its OpEntryPoint interface, and spirv-val rejects a
+	 * listed variable the interface omits ("used by entry point ... but is not
+	 * listed as an interface"). the alias is minted after the arguments were
+	 * listed, so it appends itself and bumps the operand count. */
+	unless(p_box->m_idx_entp_cnt == ACLCUR_BOX_BIND_NONE) {
+		ae2f_ifnezerr_strict(s_aclmem_cgrow2(
+					&h_ctx->m_section.m_entp
+					, h_ctx->m_count.m_entp + 1u
+					, sizeof(aclspv_wrd_t)
+					, ACLSPV_COMPILE_ALLOC_FAILED))
+			return 0;
+
+		((aclspv_wrd_t*)h_ctx->m_section.m_entp.m_p)[h_ctx->m_count.m_entp++]
+			= c_var;
+
+		((aclspv_wrd_t*)h_ctx->m_section.m_entp.m_p)[p_box->m_idx_entp_cnt]
+			+= 0x10000u;
+	}
 
 	return c_var;
 }

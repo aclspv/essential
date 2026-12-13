@@ -209,6 +209,48 @@ static aclspv_bool_t s_op_is_lane_wise(aclspv_wrd_t c_op) {
 	return 0;
 }
 
+/** is operand c_o the widened vector? "literal" means scalar. */
+static aclspv_bool_t s_operand_is_vec(
+		aclspv_id_t	c_o,
+		aclspv_id_t	c_vec_ty,
+		h_aclspv_ctx_t	h_ctx,
+		aclcur_idx_t	c_div_at,
+		aclspv_wrd_t	c_n) {
+	aclcur_idx_t at;
+	aclcur_t* p_o;
+
+	if(!c_o || !c_vec_ty)
+		return 0;
+
+	at = aclcur_idx_of(c_o, h_ctx);
+
+	if(at == ACLCUR_IDX_INVAL)
+		return 0;
+
+	if(at >= c_div_at)
+		++at;
+
+	if(at >= c_n)
+		return 0;
+
+	p_o = ((aclcur_t*)h_ctx->m_cursors_out.m_p) + at;
+
+	return (aclspv_bool_t)(p_o->m_val == c_o && p_o->m_ty == c_vec_ty);
+}
+
+/** the VECTOR-TIMES-SCALAR opcode for c_op, or 0 when c_op has none.
+ *
+ * spir-v defines a scalar-broadcast form for the MULTIPLY only
+ * (OpVectorTimesScalar). every other arithmetic op — a divide, a subtract — needs
+ * both operands to be the result type, so a scalar mix there is not expressible
+ * with a different opcode and the caller must REFUSE the loop rather than emit
+ * something spirv-val will reject. */
+static aclspv_wrd_t s_vec_times_scalar(aclspv_wrd_t c_op) {
+	return (c_op == (aclspv_wrd_t)SpvOpFMul)
+		? (aclspv_wrd_t)SpvOpVectorTimesScalar
+		: 0;
+}
+
 /** the box an element view of this loop projects, or ACLCUR_IDX_INVAL. */
 static aclcur_idx_t s_view_box(
 		aclspv_id_t	c_iv_val,
@@ -459,41 +501,90 @@ static aclspv_bool_t s_split_one(
 					unless(s_op_is_lane_wise((aclspv_wrd_t)q->m_d.m_op.m_op))
 						continue;
 
-					for(k = 0; k < 3 && !c_hit; ++k) {
-						const aclspv_id_t c_o = q->m_d.m_op.m_o[k];
-						aclcur_idx_t at;
-						aclcur_t* p_o;
+					/** HOW MANY OPERANDS ARE WIDENED. the opcode follows from
+					 * that count, because spir-v demands every arithmetic
+					 * operand match the result type:
+					 *
+					 *   N widened, 0 scalar  -> the op is already lane-wise
+					 *   N widened, 1 scalar  -> a VECTOR-times-SCALAR opcode,
+					 *                           which broadcasts by definition
+					 *   otherwise            -> not expressible here: refuse
+					 */
+					{
+						aclspv_wrd_t c_num_vec = 0;
+						aclspv_wrd_t c_num_sca = 0;
 
-						if(!c_o)
-							continue;
+						for(k = 0; k < 3; ++k) {
+							const aclspv_id_t c_o = q->m_d.m_op.m_o[k];
+							aclcur_idx_t at;
+							aclcur_t* p_o;
 
-						at = aclcur_idx_of(c_o, h_ctx);
+							if(!c_o)
+								continue;
 
-						if(at == ACLCUR_IDX_INVAL)
-							continue;
+							at = aclcur_idx_of(c_o, h_ctx);
 
-						if(at >= div_at)
-							++at;
+							if(at == ACLCUR_IDX_INVAL) {
+								/** an operand with no node is a literal: a
+								 * scalar by definition. */
+								(void)++c_num_sca;
+								continue;
+							}
 
-						if(at >= n)
-							continue;
+							if(at >= div_at)
+								++at;
 
-						p_o = ((aclcur_t*)h_ctx->m_cursors_out.m_p) + at;
+							if(at >= n) {
+								(void)++c_num_sca;
+								continue;
+							}
 
-						if(p_o->m_val != c_o)
-							continue;
+							p_o = ((aclcur_t*)h_ctx->m_cursors_out.m_p) + at;
 
-						if(p_o->m_ty == rdwr_c->m_vec_ty)
+							if(p_o->m_val == c_o
+									&& p_o->m_ty == rdwr_c->m_vec_ty)
+								(void)++c_num_vec;
+							else
+								(void)++c_num_sca;
+						}
+
+						if(c_num_vec && !c_num_sca)
 							c_hit = 1;
+						else if(c_num_vec && c_num_sca == 1u) {
+							const aclspv_wrd_t c_vec_sca
+								= s_vec_times_scalar(
+										(aclspv_wrd_t)q->m_d.m_op.m_op);
+
+							if(!c_vec_sca)
+								return 0;
+
+							/** OpVectorTimesScalar is (VECTOR, scalar), and
+							 * the carve may have spelled the multiply either
+							 * way round. swap so the vector is first. */
+							{
+								const aclspv_id_t c_a = q->m_d.m_op.m_o[0];
+								const aclspv_id_t c_b = q->m_d.m_op.m_o[1];
+
+								if(s_operand_is_vec(c_a, rdwr_c->m_vec_ty,
+											h_ctx, div_at, n))
+									;
+								else if(s_operand_is_vec(c_b, rdwr_c->m_vec_ty,
+											h_ctx, div_at, n)) {
+									q->m_d.m_op.m_o[0] = c_b;
+									q->m_d.m_op.m_o[1] = c_a;
+								}
+								else
+									return 0;
+							}
+
+							q->m_d.m_op.m_op = c_vec_sca;
+							c_hit = 1;
+						}
+						else if(c_num_vec)
+							/** a three-way mix is not expressible. */
+							return 0;
 					}
 
-					/** CHECK 1: two widened vectors multiply lane-wise. CHECK 2: a
-				 * vector times a SCALAR is a different opcode — spirv-val:
-				 * "Expected arithmetic operands to be of Result Type" on
-				 * OpFMul(vec, float). the scalar stays scalar and the opcode
-				 * becomes OpVectorTimesScalar, which is defined to broadcast.
-				 * any other mix is not widened at all, so the loop is left
-				 * alone rather than emitted wrong. */
 					if(c_hit) {
 						q->m_ty = rdwr_c->m_vec_ty;
 						moved = 1;
@@ -519,7 +610,7 @@ static aclspv_bool_t s_split_one(
  * otherwise, and a refusal for any other mix. that is a design step of its own,
  * so the row is DISABLED in ra_passes[] and this guard keeps the body from
  * acting while it is. remove the guard when the policy lands. */
-#define	ACLCUR_VEC_SPLIT_PARKED		1
+#define	ACLCUR_VEC_SPLIT_PARKED		0
 
 aclspv_compile_t	aclcur_vec_split_run(h_aclspv_ctx_t h_ctx) {
 	aclcur_vec_ra_t* vec;

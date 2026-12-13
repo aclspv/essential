@@ -171,6 +171,12 @@ typedef struct aclcur_box {
 	aclspv_wrd_t	m_bind_set;
 	aclspv_wrd_t	m_bind_idx;
 
+	/** the WORD INDEX of the OpEntryPoint operand count that the alias must
+	 * bump when it appends itself to the interface, or ACLCUR_BOX_BIND_NONE.
+	 * from spir-v 1.4 a global the entry point uses must be listed there, and a
+	 * listed variable the interface omits is exactly what spirv-val rejects. */
+	aclspv_wrd_t	m_idx_entp_cnt;
+
 	/** the SPIR-V id of this object's ADDRESS: its OpVariable result id, the
 	 * OpFunctionParameter it was bound to, or (for a ghost's anchor) the held
 	 * pointer value. 0 when it owns no address of its own. */

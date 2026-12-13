@@ -149,6 +149,7 @@ aclcur_idx_t	aclcur_box_mint(
 	p->m_d.m_box.m_storage_class		= c_storage_class;
 	p->m_d.m_box.m_bind_set			= ACLCUR_BOX_BIND_NONE;
 	p->m_d.m_box.m_bind_idx			= ACLCUR_BOX_BIND_NONE;
+	p->m_d.m_box.m_idx_entp_cnt		= ACLCUR_BOX_BIND_NONE;
 
 	if(c_scoped)
 		p->m_flag0 |= aclcur_flag0_box(ACLCUR_FLAG0_BOX_SCOPED);

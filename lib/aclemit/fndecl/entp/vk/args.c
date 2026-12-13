@@ -1301,6 +1301,8 @@ static aclspv_compile_t s_arg_reg(
 					if(p_box && p_box->m_class == ACLCUR_BOX) {
 						p_box->m_d.m_box.m_bind_set = DAT->m_bind_set;
 						p_box->m_d.m_box.m_bind_idx = DAT->m_bind_idx;
+						p_box->m_d.m_box.m_idx_entp_cnt
+							= DAT->m_idx_entp_buf_count;
 					}
 				}
 				/** the OpVariable's storage type, when it differs from the

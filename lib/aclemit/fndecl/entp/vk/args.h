@@ -37,6 +37,10 @@ struct	aclemit_fndecl_entp_arg_data_vk {
 	 * so the pass needs it and the syntax it came from is gone by then. */
 	aclspv_wrd_t		m_bind_set;
 	aclspv_wrd_t		m_bind_idx;
+
+	/** the word index of the OpEntryPoint operand count, so a variable minted
+	 * later (a vectorisation alias) can list itself in the interface. */
+	aclspv_wrd_t		m_idx_entp_cnt;
 };
 
 
