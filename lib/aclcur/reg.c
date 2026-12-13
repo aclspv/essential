@@ -192,17 +192,17 @@ aclspv_id_t	aclcur_reg_var(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	ae2f_ifnezerr_strict(p->m_class != ACLCUR_REG) return 0;
 
 	/** a view's root and a ghost's held pointer value are fixed at creation:
-	 * resolve once, not on every store, read and needs_memory call. */
-	if(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_VAR_RESOLVED))
-		return p->m_d.m_reg.m_id_var;
+	 * resolve once, not on every store, read and needs_memory call.
+	 *
+	 * the cache lives on the OBJECT, so every register projecting it shares
+	 * one answer — which is the point: the answer is a property of the
+	 * storage, and a per-register copy let two views of it disagree. */
+	if(aclcur_reg_box_var_resolved(c_reg, h_ctx))
+		return aclcur_reg_box_var(c_reg, h_ctx);
 
 	c_var = s_reg_var_walk(c_reg, h_ctx);
 
-	ae2f_ifezerr(p = aclcur_get_node(c_reg, h_ctx))
-		return c_var;
-
-	p->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_VAR_RESOLVED);
-	p->m_d.m_reg.m_id_var = c_var;
+	aclcur_reg_box_var_set(c_reg, c_var, h_ctx);
 
 	return c_var;
 }
@@ -368,17 +368,9 @@ void	aclcur_reg_ptr_var_store(
 	ae2f_ifezerr(p) return;
 	ae2f_ifnezerr_strict(p->m_class != ACLCUR_REG) return;
 
-	if(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_PTR_VAR)) {
-		/** one field cannot hold a set: a second answer retires the record
-		 * (and so does the same var being stored again — it stays). */
-		if(p->m_d.m_reg.m_id_ptee != c_ptee)
-			p->m_d.m_reg.m_id_ptee = 0;
-
-		return;
-	}
-
-	p->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_PTR_VAR);
-	p->m_d.m_reg.m_id_ptee = c_ptee;
+	/** the record belongs to the OBJECT the value was stored into, so every
+	 * register projecting it sees the same answer. */
+	aclcur_reg_box_ptee_set(c_reg, c_ptee, h_ctx);
 }
 
 /** the var a pointer VALUE names, or 0 when it names none we can follow.
@@ -435,9 +427,8 @@ static aclspv_id_t s_value_var(
 
 				/** a pointer the program stored: the store recorded what it
 				 * pointed at. */
-				if(p_reg->m_flag0
-						& aclcur_flag0_reg(ACLCUR_FLAG0_REG_PTR_VAR))
-					return p_reg->m_d.m_reg.m_id_ptee;
+				if(aclcur_reg_box_ptee_recorded(p->m_d.m_load.m_reg, h_ctx))
+					return aclcur_reg_box_ptee(p->m_d.m_load.m_reg, h_ctx);
 
 				return 0;
 			}

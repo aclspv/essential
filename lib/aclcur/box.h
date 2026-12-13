@@ -198,6 +198,33 @@ ae2f_ccpure aclspv_bool_t	aclcur_reg_box_scoped(
 		aclspv_id_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx);
 
+/** the cached aclcur_reg_var() answer for the object a register projects:
+ * valid only with aclcur_reg_box_var_resolved(). 0 means "names no object". */
+ae2f_ccpure aclspv_id_t	aclcur_reg_box_var(
+		aclspv_id_t			c_reg,
+		const x_aclspv_ctx* ae2f_restrict	h_ctx);
+
+/** has the object's var answer been cached? */
+ae2f_ccpure aclspv_bool_t	aclcur_reg_box_var_resolved(
+		aclspv_id_t			c_reg,
+		const x_aclspv_ctx* ae2f_restrict	h_ctx);
+
+/** cache the object's var answer. */
+void	aclcur_reg_box_var_set(aclspv_id_t c_reg, aclspv_id_t c_var, h_aclspv_ctx_t h_ctx);
+
+/** the object a register's pointer VALUE was stored to name, or 0. */
+ae2f_ccpure aclspv_id_t	aclcur_reg_box_ptee(
+		aclspv_id_t			c_reg,
+		const x_aclspv_ctx* ae2f_restrict	h_ctx);
+
+/** has a pointer value been recorded into the object? */
+ae2f_ccpure aclspv_bool_t	aclcur_reg_box_ptee_recorded(
+		aclspv_id_t			c_reg,
+		const x_aclspv_ctx* ae2f_restrict	h_ctx);
+
+/** record (or retire) the object a stored pointer value names. */
+void	aclcur_reg_box_ptee_set(aclspv_id_t c_reg, aclspv_id_t c_ptee, h_aclspv_ctx_t h_ctx);
+
 /** the kind of the object a register projects, or ACLCUR_BOX_KIND_NONE when it
  * projects none. */
 ae2f_ccpure aclspv_wrd_t	aclcur_reg_box_kind(

@@ -273,6 +273,42 @@ void	aclcur_reg_box_scoped_clear(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	(void)p_box;
 }
 
+aclspv_id_t	aclcur_reg_box_var(
+		aclspv_id_t			c_reg,
+		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
+	h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
+
+	if(!p_box)
+		return 0;
+
+	return p_box->m_d.m_box.m_id_var;
+}
+
+aclspv_bool_t	aclcur_reg_box_var_resolved(
+		aclspv_id_t			c_reg,
+		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
+	const h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
+
+	if(!p_box)
+		return 0;
+
+	return (aclspv_bool_t)((p_box->m_flag0
+			& aclcur_flag0_box(ACLCUR_FLAG0_BOX_VAR_RESOLVED)) != 0);
+}
+
+void	aclcur_reg_box_var_set(
+		aclspv_id_t	c_reg,
+		aclspv_id_t	c_var,
+		h_aclspv_ctx_t	h_ctx) {
+	h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
+
+	if(!p_box)
+		return;
+
+	p_box->m_flag0 |= aclcur_flag0_box(ACLCUR_FLAG0_BOX_VAR_RESOLVED);
+	p_box->m_d.m_box.m_id_var = c_var;
+}
+
 aclspv_bool_t	aclcur_reg_box_scoped(
 		aclspv_id_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
@@ -326,4 +362,46 @@ void	aclcur_reg_box_reclass(aclspv_id_t c_reg, aclspv_wrd_t c_kind, h_aclspv_ctx
 		return;
 
 	p_box->m_d.m_box.m_kind = c_kind;
+}
+
+aclspv_id_t	aclcur_reg_box_ptee(
+		aclspv_id_t			c_reg,
+		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
+	const h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
+
+	if(!p_box)
+		return 0;
+
+	return p_box->m_d.m_box.m_id_ptee;
+}
+
+aclspv_bool_t	aclcur_reg_box_ptee_recorded(
+		aclspv_id_t			c_reg,
+		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
+	const h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
+
+	if(!p_box)
+		return 0;
+
+	return (aclspv_bool_t)((p_box->m_flag0
+			& aclcur_flag0_box(ACLCUR_FLAG0_BOX_PTR_VAR)) != 0);
+}
+
+void	aclcur_reg_box_ptee_set(aclspv_id_t c_reg, aclspv_id_t c_ptee, h_aclspv_ctx_t h_ctx) {
+	h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
+
+	if(!p_box)
+		return;
+
+	if(p_box->m_flag0 & aclcur_flag0_box(ACLCUR_FLAG0_BOX_PTR_VAR)) {
+		/** one field cannot hold a set: a second answer retires the record
+		 * (and so does the same object being stored again — it stays). */
+		if(p_box->m_d.m_box.m_id_ptee != c_ptee)
+			p_box->m_d.m_box.m_id_ptee = 0;
+
+		return;
+	}
+
+	p_box->m_flag0 |= aclcur_flag0_box(ACLCUR_FLAG0_BOX_PTR_VAR);
+	p_box->m_d.m_box.m_id_ptee = c_ptee;
 }

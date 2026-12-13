@@ -64,10 +64,14 @@ enum ACLCUR_FLAG0_REG_ {
 	 * aclcur_flag0_box(ACLCUR_FLAG0_BOX_MATMGR_ROW) instead. keeping a
 	 * register-side copy is what let the two answers drift.
 	 *
-	 * what remains here is genuinely per-projection: the destructor
-	 * RESERVATION (a subobject is a distinct destructible entity from the
-	 * object it is part of), the inline-slice locality marker, the interface
-	 * ADDRESS reading, and the memo caches. */
+	 * the var / ptee memo caches left too (ACLCUR_FLAG0_BOX_VAR_RESOLVED /
+	 * _PTR_VAR): "which storage does this name" is a fact about the object,
+	 * and a per-register copy let two views of one object disagree.
+	 *
+	 * what remains is genuinely per-projection: the destructor RESERVATION (a
+	 * subobject is a distinct destructible entity from the object it is part
+	 * of), the inline-slice locality marker, and the interface ADDRESS
+	 * reading. */
 
 	/** a destructor is reserved for this object. cleared when the object is
 	 * moved from or passed by value, so the scope exit does not destroy it
@@ -92,18 +96,6 @@ enum ACLCUR_FLAG0_REG_ {
 	 * invalidation leaves it alone, which is what keeps a write through the
 	 * argument from being re-derived on every statement. */
 	ACLCUR_FLAG0_REG_ADDRESS,
-
-	/** m_d.m_reg.m_id_var has been computed for this register (it may be 0:
-	 * "names no var"). a view's root and a ghost's held pointer value never
-	 * change, so the answer is stable and the chain walk happens once. */
-	ACLCUR_FLAG0_REG_VAR_RESOLVED,
-
-	/** m_d.m_reg.m_id_ptee has been recorded: this register has had a pointer
-	 * value stored into it at least once. the field names the var that value
-	 * points at, or is 0 when more than one (or one we cannot name) was
-	 * stored — "one or none" is all the precision a single field buys, and
-	 * losing it only costs a conservative invalidation later. */
-	ACLCUR_FLAG0_REG_PTR_VAR,
 
 	ACLCUR_FLAG0_REG_MAX
 };
@@ -412,15 +404,12 @@ typedef struct aclcur_reg {
 	 * two registers share one. */
 	aclspv_id_t	m_id_addr;
 
-	/** cached aclcur_reg_var() answer; valid only with
-	 * ACLCUR_FLAG0_REG_VAR_RESOLVED. 0 means "names no var". */
-	aclspv_id_t	m_id_var;
-
-	/** the var the POINTER VALUE held in this register points at, valid only
-	 * with ACLCUR_FLAG0_REG_PTR_VAR; 0 means "unknown, or more than one".
-	 * reading the register as a pointer value names that var, which is what
-	 * lets `i32* q = &t; *q = 1;` invalidate `t` and nothing else. */
-	aclspv_id_t	m_id_ptee;
+	/** NOTE: the var / ptee caches moved to the OBJECT
+	 * (aclcur_box_t::m_id_var / m_id_ptee, gated by
+	 * ACLCUR_FLAG0_BOX_VAR_RESOLVED / _PTR_VAR). both answer "which storage
+	 * does this name", which is a fact about the object, not about the
+	 * register projecting it — and a per-register copy let two views of one
+	 * object disagree. ask aclcur_reg_box_var() / aclcur_reg_box_ptee(). */
 
 	/** the ALIAS2 view of member 0 of the storage the register's m_id
 	 * OpVariable was declared with, when that storage is the frontend's
