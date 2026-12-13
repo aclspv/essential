@@ -752,7 +752,7 @@ aclspv_id_t aclcur_reg_ghost(aclspv_id_t c_base, h_aclspv_ctx_t h_ctx) {
 
 		if(!pc || !pc->m_id || pc->m_class != ACLCUR_REG)
 			continue;
-		if(!(pc->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_GHOST)))
+		if(aclcur_reg_box_kind(pc->m_id, h_ctx) != (aclspv_wrd_t)ACLCUR_BOX_KIND_GHOST)
 			continue;
 		if(pc->m_d.m_reg.m_base == c_anchor && pc->m_ty == c_poi)
 			return pc->m_id;
@@ -769,7 +769,6 @@ aclspv_id_t aclcur_reg_ghost(aclspv_id_t c_base, h_aclspv_ctx_t h_ctx) {
 	p->m_d.m_reg.m_in		= aclcur_regghost_in().m_in;
 	p->m_d.m_reg.m_base		= c_base;
 	p->m_d.m_reg.m_step		= ACLCUR_REGVIEW_STEP_DEREF;
-	p->m_flag0			|= aclcur_flag0_reg(ACLCUR_FLAG0_REG_GHOST);
 
 	/** aclcur_cfg_node2 above may have grown the cursor buffer and moved it,
 	 * so the node handle taken at entry is stale: re-fetch it before use.
@@ -784,16 +783,31 @@ aclspv_id_t aclcur_reg_ghost(aclspv_id_t c_base, h_aclspv_ctx_t h_ctx) {
 	(void)++p_base->m_num_ref;
 
 	/** a ghost owns no storage but still carries a tracked value, and a store
-	 * through it must still invalidate that value: it views a root tracker
-	 * like any other register. minted after the append above, so the node
-	 * handle is re-fetched. */
+	 * through it must still invalidate that value. it therefore projects an
+	 * OBJECT like any other register — one of kind GHOST — whose root tracker
+	 * holds the memo. that is what lets the ghost keep up with the box model
+	 * without pretending to own storage. */
 	{
-		aclspv_id_t c_track = aclcur_vtrack_mint(0, 0, 0, h_ctx);
+		const aclcur_idx_t idx_box = aclcur_box_mint(
+				(aclspv_wrd_t)ACLCUR_BOX_KIND_GHOST
+				, c_storage, 0, h_ctx);
+
+		ae2f_ifnezerr_strict(idx_box == ACLCUR_IDX_INVAL)
+			return 0;
 
 		ae2f_ifezerr(p = aclcur_get_node(id, h_ctx))
 			return 0;
 
-		p->m_d.m_reg.m_id_tracker = c_track;
+		p->m_d.m_reg.m_id_box = idx_box;
+
+		{
+			const aclcur_box_t* p_box = aclcur_box_at(idx_box, h_ctx);
+
+			ae2f_ifezerr(p_box)
+				return 0;
+
+			p->m_d.m_reg.m_id_tracker = p_box->m_id_tracker;
+		}
 	}
 
 	return id;
@@ -813,7 +827,7 @@ aclspv_id_t	aclcur_reg_ptrval(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 				? p->m_d.m_reg.m_in.m_addr(c_reg, h_ctx)
 				: 0;
 
-	if(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_GHOST))
+	if(aclcur_reg_box_kind(c_reg, h_ctx) == (aclspv_wrd_t)ACLCUR_BOX_KIND_GHOST)
 		return aclcur_reg_base(c_reg, h_ctx);
 
 	return aclcur_load_reg(c_reg, h_ctx, 0);

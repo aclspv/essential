@@ -167,13 +167,14 @@ static aclspv_bool_t s_reg_owned(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 		return 0;
 
 	/** an access through a view of a parameter reaches the caller's storage. */
-	if(c_view && (p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_PARAM)))
+	if(c_view && aclcur_reg_box_kind(c, h_ctx) == (aclspv_wrd_t)ACLCUR_BOX_KIND_PARAM)
 		return 0;
 
 	/** a POINTER parameter is an owned SSA value, but storing through it
 	 * (the register itself is the address) reaches the caller's storage. a
 	 * scalar parameter stays owned. */
-	if(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_PARAM)) {
+	if(!aclcur_reg_is_view(c, h_ctx)
+			&& aclcur_reg_box_kind(c, h_ctx) == (aclspv_wrd_t)ACLCUR_BOX_KIND_PARAM) {
 		aclty_t* ae2f_restrict p_ty = aclty_find(p->m_ty, h_ctx);
 
 		if(p_ty && p_ty->m_class == ACLTY_PTR)
@@ -198,7 +199,7 @@ static aclspv_bool_t s_load_is_addr(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 		return 0;
 
 	return (aclspv_bool_t)!(
-			(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_GHOST))
+			aclcur_reg_box_kind(c_reg, h_ctx) == (aclspv_wrd_t)ACLCUR_BOX_KIND_GHOST
 			|| aclcur_reg_is_view(p->m_id, h_ctx)
 			);
 }

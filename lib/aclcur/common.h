@@ -103,7 +103,8 @@ struct aclcur {
 	 * */
 	aclspv_wrd_t	m_val_mask;
 
-	/** this VAR's write generation (meaningful on ACLCUR_FLAG0_REG_VAR): the
+	/** FALLBACK write generation for a register projecting no box (see
+	 * aclcur_box_t::m_gen, which owns it for a storage object): the
 	 * count of stores that landed in it. a cached value of any register naming
 	 * this var is current only while the generation it recorded still
 	 * matches. */

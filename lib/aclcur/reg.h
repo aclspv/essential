@@ -27,22 +27,6 @@
 
 /** extention of ACLCUR_FLAG0_OFF_ */
 enum ACLCUR_FLAG0_REG_ {
-	/** 
-	 * its value is tracked for current branch.
-	 * no actaul "loading" is required.
-	 * */
-	ACLCUR_FLAG0_REG_TRACKED	= ACLCUR_FLAG0_MAX,
-
-	/** 
-	 * it has history to be used before, but currently not used at all.
-	 * which is not visible 
-	 *
-	 * { int something_like_that; } // so from here i can't see a thing.
-	 *
-	 * having this flag on should mean its ownership is safe and harmless to move.
-	 * */
-	ACLCUR_FLAG0_REG_RESERVED,
-
 	/**
 	 * MIGRATION NOTE. this enum used to carry three flags that are now gone,
 	 * because each restated something the graph already said:
@@ -73,7 +57,7 @@ enum ACLCUR_FLAG0_REG_ {
 	 * NO box — see the migration note above and aclcur_reg_box_alloc. a register
 	 * that does project one carries the request on its box
 	 * (ACLCUR_FLAG0_BOX_ALLOCATED) instead, and this bit stays clear. */
-	ACLCUR_FLAG0_REG_ALLOCATED,
+	ACLCUR_FLAG0_REG_ALLOCATED	= ACLCUR_FLAG0_MAX,
 
 	/**
 	 * whether its value is scoped: it lives in SSA and needs no memory.
@@ -93,25 +77,6 @@ enum ACLCUR_FLAG0_REG_ {
 	 * */
 	ACLCUR_FLAG0_REG_SCOPED,
 
-	/**
-	 * this register is a ghost: it anchors a view chain on a pointer VALUE
-	 * (m_base) whose referenced storage the register does not own.
-	 *
-	 * it never emits storage (m_emit_reg == 0, like a view); its m_id is a
-	 * fresh compile-time handle, distinct from m_base. all address work is
-	 * forwarded through m_base.
-	 * */
-	ACLCUR_FLAG0_REG_GHOST,
-
-	/**
-	 * a function parameter: its m_id IS the value (an SSA value, never a
-	 * pointer to load from), and it is valid in every block.
-	 *
-	 * the load path hands the id back instead of creating a LOAD node — a
-	 * parameter is not storage and must never become an OpLoad operand.
-	 * */
-	ACLCUR_FLAG0_REG_PARAM,
-
 	/** a destructor is reserved for this object. cleared when the object is
 	 * moved from or passed by value, so the scope exit does not destroy it
 	 * again. */
@@ -125,16 +90,6 @@ enum ACLCUR_FLAG0_REG_ {
 	 * must never be carried by a phi of an enclosing loop — memory holds
 	 * it, and memory is current. see aclemit_inline_is_local. */
 	ACLCUR_FLAG0_REG_INLINE_SLICE,
-
-	/** this register OWNS storage: its id is the pointer to an object the
-	 * function can name (an OpVariable, or an entry point's interface
-	 * variable).
-	 *
-	 * the value flow needs that split: a VAR can be written through any
-	 * pointer that names it, while a register that only HOLDS a value (a
-	 * view, a ghost, a parameter) names nothing to write. see
-	 * aclcur_reg_var. */
-	ACLCUR_FLAG0_REG_VAR,
 
 	/** reading this register yields its OWN ADDRESS, not data stored in it:
 	 * the entry point's interface variable (its emitters copy the variable's

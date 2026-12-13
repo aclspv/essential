@@ -99,17 +99,12 @@ aclspv_bool_t	aclcur_reg_owns_storage(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	ae2f_ifnezerr_strict(p->m_class != ACLCUR_REG)
 		return 0;
 
-	/** a derived node never owns: a ghost anchors a chain on a pointer VALUE
-	 * it does not own, and a node that projects no object of its own projects
-	 * nothing it could own. */
-	if(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_GHOST))
-		return 0;
-
-	if(p->m_d.m_reg.m_id_box == ACLCUR_IDX_INVAL)
-		return 0;
-
-	return (aclspv_bool_t)((p->m_flag0
-				& aclcur_flag0_reg(ACLCUR_FLAG0_REG_VAR)) != 0);
+	/** ownership is the OBJECT's kind, asked once: a ghost anchors a chain on a
+	 * pointer VALUE it does not own, a parameter holds an SSA value rather
+	 * than storage, and a view projects its parent's object rather than one of
+	 * its own. what is left is an owned variable. */
+	return (aclspv_bool_t)(aclcur_reg_box_kind(c_reg, h_ctx)
+			== (aclspv_wrd_t)ACLCUR_BOX_KIND_VAR);
 }
 
 aclspv_bool_t	aclcur_reg_needs_memory(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
@@ -178,7 +173,7 @@ static aclspv_id_t s_reg_var_walk(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 		}
 
 		/** a ghost names whatever its held pointer value names. */
-		if(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_GHOST))
+		if(aclcur_reg_box_kind(c, h_ctx) == (aclspv_wrd_t)ACLCUR_BOX_KIND_GHOST)
 			return s_value_var(aclcur_reg_base(c, h_ctx), h_ctx, 0);
 
 		/** a parameter is an SSA value, and anything else that owns no
@@ -551,7 +546,7 @@ void	aclcur_reg_untrack(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	ae2f_ifezerr(p = aclcur_get_node(c_self, h_ctx))
 		return;
 
-	if(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_PARAM))
+	if(aclcur_reg_box_kind(c_reg, h_ctx) == (aclspv_wrd_t)ACLCUR_BOX_KIND_PARAM)
 		return;
 
 	/** the whole invalidation is ONE subtree clear over the TRACKER tree.
@@ -610,12 +605,6 @@ aclspv_id_t aclcur_cfg_reg1(
 	if(c_storage_class == (aclspv_wrd_t)SpvStorageClassFunction)
 		p->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_SCOPED);
 
-	/** a register created here OWNS storage: the substrate may drop its
-	 * OpVariable as dead, but the object exists and a pointer can name it.
-	 * (a view, a ghost and an emitted function's parameter are built
-	 * elsewhere and carry no such claim.) */
-	p->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_VAR);
-
 	/** created inside an inlined body's loop scaffold: local to it. */
 	if(aclemit_inline_nested(h_ctx))
 		p->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_INLINE_SLICE);
@@ -626,7 +615,8 @@ aclspv_id_t aclcur_cfg_reg1(
 	 * any one register that views it: the storage class, the root value
 	 * tracker, and the write generation. */
 	idx_box = aclcur_box_mint(
-			c_storage_class
+			(aclspv_wrd_t)ACLCUR_BOX_KIND_VAR
+			, c_storage_class
 			, (aclspv_bool_t)(c_storage_class == (aclspv_wrd_t)SpvStorageClassFunction)
 			, h_ctx);
 

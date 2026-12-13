@@ -506,10 +506,8 @@ aclspv_bool_t aclemit_inline_fn(
 			p->m_val	= c_args[i];
 			p->m_val_mask	= b_arg.m_val_mask;
 			p->m_val_lit	= b_arg.m_val_lit;
-			p->m_flag0	|= aclcur_flag0(ACLCUR_FLAG0_VALUE)
-				| aclcur_flag0_reg(ACLCUR_FLAG0_REG_PARAM);
-			p->m_flag0	&= (aclspv_wrd_t)~aclcur_flag0_reg(
-					ACLCUR_FLAG0_REG_VAR);
+			p->m_flag0	|= aclcur_flag0(ACLCUR_FLAG0_VALUE);
+			aclcur_reg_box_reclass(p->m_id, ACLCUR_BOX_KIND_PARAM, h_ctx);
 
 			if(!aclemit_dtor_reserve(c_parm, id_reg, ty_arg, h_ctx)) return 0;
 			continue;

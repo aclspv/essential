@@ -55,6 +55,34 @@
  * here needs an id. the index of a register's box is carried in
  * aclcur_reg_t::m_id_box. */
 
+/** WHAT KIND OF OBJECT a box describes.
+ *
+ * these were four ACLCUR_FLAG0_REG_* bits (`_GHOST`, `_PARAM`, `_VAR`, and the
+ * `_DTOR` reservation) that all answered the same question — "what is this
+ * register, as storage?" — from a per-register flag. an object has exactly ONE
+ * kind, so a single field states it once and cannot hold two contradictory
+ * answers.
+ *
+ * `_RESERVED` was a fifth, and it was dead: no site ever set or tested it. */
+enum aclcur_box_kind {
+	/** not yet classified. */
+	ACLCUR_BOX_KIND_NONE = 0,
+
+	/** OWNS storage the function can name: an OpVariable, or an entry point's
+	 * interface variable. this was ACLCUR_FLAG0_REG_VAR. */
+	ACLCUR_BOX_KIND_VAR,
+
+	/** a chain anchor on a pointer VALUE whose storage this function does not
+	 * own: `p.member` / `*p` through a pointer it merely holds. emits no
+	 * storage of its own. this was ACLCUR_FLAG0_REG_GHOST. */
+	ACLCUR_BOX_KIND_GHOST,
+
+	/** a function parameter: its id IS the value, it is an SSA value valid in
+	 * every block, and it must never become an OpLoad operand. this was
+	 * ACLCUR_FLAG0_REG_PARAM. */
+	ACLCUR_BOX_KIND_PARAM
+};
+
 enum ACLCUR_FLAG0_BOX_ {
 	/** this storage was requested to exist in memory: the address of the
 	 * object is taken, so an OpVariable must be materialized even though no
@@ -73,13 +101,6 @@ enum ACLCUR_FLAG0_BOX_ {
 	 * value is observable outside the SSA scope and so must reach memory.
 	 * inherited by construction by every register projecting the box. */
 	ACLCUR_FLAG0_BOX_SCOPED,
-
-	/** this object OWNS storage: its id is the pointer to something the
-	 * function can name (an OpVariable, or an entry point's interface
-	 * variable). the value flow needs the split: an owned object can be
-	 * written through any pointer naming it, while a register that only
-	 * HOLDS a value names nothing to write. */
-	ACLCUR_FLAG0_BOX_VAR,
 
 	/** m_id_var has been computed for this object (it may be 0: "names no
 	 * object"). stable, so the chain walk happens once. */
@@ -117,6 +138,9 @@ typedef struct aclcur_box {
 
 	/** head of the singly-linked list of registers projecting this object. */
 	aclspv_id_t	m_reg_head;
+
+	/** enum aclcur_box_kind: what this object IS as storage. */
+	aclspv_wrd_t	m_kind;
 
 	/** see enum SpvStorageClass_ */
 	aclspv_wrd_t	m_storage_class;
@@ -159,10 +183,35 @@ aclspv_id_t	aclcur_cfg_node_box(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx);
  * whether it must be materialized. returns its PHYSICAL INDEX, or
  * ACLCUR_IDX_INVAL. */
 aclcur_idx_t	aclcur_box_mint(
+		aclspv_wrd_t		c_kind,
 		aclspv_wrd_t		c_storage_class,
 		aclspv_bool_t		c_scoped,
 		h_aclspv_ctx_t		h_ctx
 		);
+
+/** the kind of the object a register projects, or ACLCUR_BOX_KIND_NONE when it
+ * projects none. */
+ae2f_ccpure aclspv_wrd_t	aclcur_reg_box_kind(
+		aclspv_id_t			c_reg,
+		const x_aclspv_ctx* ae2f_restrict	h_ctx);
+
+/** does the object a register projects carry flag bit c_flag
+ * (an ACLCUR_FLAG0_BOX_ bit)? false when there is no box. */
+ae2f_ccpure aclspv_bool_t	aclcur_reg_box_has(
+		aclspv_id_t			c_reg,
+		aclspv_wrd_t			c_flag,
+		const x_aclspv_ctx* ae2f_restrict	h_ctx);
+
+/** set / clear flag bit c_flag on the object a register projects. a register
+ * projecting no box is a no-op, which every caller here wants: the flags these
+ * replace were only ever meaningful on an object. */
+/** reclassify the object a register projects (enum aclcur_box_kind). one
+ * assignment instead of a flag set plus a flag clear, so the object can never
+ * be two kinds at once. */
+void	aclcur_reg_box_reclass(aclspv_id_t c_reg, aclspv_wrd_t c_kind, h_aclspv_ctx_t h_ctx);
+
+void	aclcur_reg_box_set(aclspv_id_t c_reg, aclspv_wrd_t c_flag, h_aclspv_ctx_t h_ctx);
+void	aclcur_reg_box_clr(aclspv_id_t c_reg, aclspv_wrd_t c_flag, h_aclspv_ctx_t h_ctx);
 
 /** the box at physical index c_idx, or 0 when the index does not name one. */
 ae2f_ccpure aclcur_box_t* aclcur_box_at(

@@ -581,9 +581,12 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg_ocl(
 
 	p_reg->m_d.m_reg.m_id_addr = id_parm;
 	p_reg->m_val = id_parm;
-	p_reg->m_flag0 |= aclcur_flag0(ACLCUR_FLAG0_VALUE)
-		| aclcur_flag0_reg(ACLCUR_FLAG0_REG_PARAM);
-	p_reg->m_flag0 &= (aclspv_wrd_t)~aclcur_flag0_reg(ACLCUR_FLAG0_REG_VAR);
+	p_reg->m_flag0 |= aclcur_flag0(ACLCUR_FLAG0_VALUE);
+
+	/** the object this register projects is a PARAMETER, not a variable:
+	 * one kind, so the VAR claim it was created with is replaced rather than
+	 * shadowed by a second flag. */
+	aclcur_reg_box_reclass(p_reg->m_id, ACLCUR_BOX_KIND_PARAM, CTX);
 
 	/** a pointer into storage this function does not own, or an opaque handle,
 	 * is the parameter value itself. a by-value scalar / vector / struct is a

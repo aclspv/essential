@@ -116,6 +116,7 @@ aclspv_id_t	aclcur_cfg_node_box(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx) {
 }
 
 aclcur_idx_t	aclcur_box_mint(
+		aclspv_wrd_t		c_kind,
 		aclspv_wrd_t		c_storage_class,
 		aclspv_bool_t		c_scoped,
 		h_aclspv_ctx_t		h_ctx) {
@@ -144,9 +145,8 @@ aclcur_idx_t	aclcur_box_mint(
 		return ACLCUR_IDX_INVAL;
 
 	p->m_class				= ACLCUR_BOX;
+	p->m_d.m_box.m_kind			= c_kind;
 	p->m_d.m_box.m_storage_class		= c_storage_class;
-
-	p->m_flag0 |= aclcur_flag0_box(ACLCUR_FLAG0_BOX_VAR);
 
 	if(c_scoped)
 		p->m_flag0 |= aclcur_flag0_box(ACLCUR_FLAG0_BOX_SCOPED);
@@ -276,4 +276,47 @@ void	aclcur_reg_box_scoped_clear(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 		if(p && p->m_class == ACLCUR_REG)
 			p->m_flag0 &= (aclspv_wrd_t)~aclcur_flag0_reg(ACLCUR_FLAG0_REG_SCOPED);
 	}
+}
+
+aclspv_wrd_t	aclcur_reg_box_kind(
+		aclspv_id_t			c_reg,
+		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
+	const aclcur_box_t* p_box = aclcur_reg_box(c_reg, h_ctx);
+
+	return p_box ? p_box->m_kind : ACLCUR_BOX_KIND_NONE;
+}
+
+aclspv_bool_t	aclcur_reg_box_has(
+		aclspv_id_t			c_reg,
+		aclspv_wrd_t			c_flag,
+		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
+	const h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
+
+	if(!p_box)
+		return 0;
+
+	return (aclspv_bool_t)((p_box->m_flag0 & c_flag) != 0);
+}
+
+void	aclcur_reg_box_set(aclspv_id_t c_reg, aclspv_wrd_t c_flag, h_aclspv_ctx_t h_ctx) {
+	h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
+
+	if(p_box)
+		p_box->m_flag0 |= c_flag;
+}
+
+void	aclcur_reg_box_clr(aclspv_id_t c_reg, aclspv_wrd_t c_flag, h_aclspv_ctx_t h_ctx) {
+	h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
+
+	if(p_box)
+		p_box->m_flag0 &= (aclspv_wrd_t)~c_flag;
+}
+
+void	aclcur_reg_box_reclass(aclspv_id_t c_reg, aclspv_wrd_t c_kind, h_aclspv_ctx_t h_ctx) {
+	h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
+
+	if(!p_box)
+		return;
+
+	p_box->m_d.m_box.m_kind = c_kind;
 }
