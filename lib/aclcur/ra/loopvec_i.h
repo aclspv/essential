@@ -36,7 +36,7 @@
  * MONOTONIC STATE and not a set of independent flags.
  *
  * WHAT VECTORISATION CAN AND CANNOT SEE. the element access is not a LOAD /
- * STORE operand: `a[i]` is an ACLCUR_FLAG0_REG_ALIAS2 register carrying
+ * STORE operand: `a[i]` is a VIEW register (a parent link, formerly ACLCUR_FLAG0_REG_ALIAS2) carrying
  * m_step == ACLCUR_REGVIEW_STEP_ELEMENT and m_id_idx == <i>. that is what this
  * stage reads, and it is the ONLY thing that survives the carve. a step whose
  * landing type is not an aggregate (a scalar pointee stepped by pointer

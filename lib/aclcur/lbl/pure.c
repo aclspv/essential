@@ -152,7 +152,7 @@ static aclspv_bool_t s_reg_owned(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 		ae2f_ifnezerr_strict(p->m_class != ACLCUR_REG)
 			return 0;
 
-		if(!(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2)))
+		if(!aclcur_reg_is_view(p->m_id, h_ctx))
 			break;
 
 		c_view = 1;
@@ -199,7 +199,7 @@ static aclspv_bool_t s_load_is_addr(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 
 	return (aclspv_bool_t)!(
 			(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_GHOST))
-			|| (p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2))
+			|| aclcur_reg_is_view(p->m_id, h_ctx)
 			);
 }
 

@@ -94,7 +94,7 @@ aclspv_id_t aclcur_reg_ghost(aclspv_id_t c_base, h_aclspv_ctx_t h_ctx);
  * stock "view" register interface: parent-relative access.
  *
  * - m_addr: aclcur_regview_addr, the emit-time OpAccessChain node append
- *   (see its contract in reg.h, ACLCUR_FLAG0_REG_ALIAS2);
+ *   (see its contract in reg.h, ACLCUR_FLAG0_REG_ALIAS2, now a parent link);
  * - m_size: aclcur_regview_size, the byte size of the view's own type;
  * - no m_emit_reg: a view owns no storage of its own, it is
  *   materialized lazily by its m_addr.
@@ -132,7 +132,8 @@ ae2f_inline_f static ae2f_ccconst aclcur_reg_t aclcur_regghost_in(void) {
 	const aclcur_reg_t in = {
 		{ 0, 0, aclcur_regghost_addr, aclcur_regview_size, 0, aclcur_regghost_emit_load, aclcur_regghost_emit_load_explicit, aclcur_regghost_emit_store, aclcur_regghost_emit_store_explicit },
 		{ { 0 } },
-		0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+		0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+		ACLCUR_IDX_INVAL
 	};
 	return in;
 }
@@ -141,7 +142,8 @@ ae2f_inline_f static ae2f_ccconst aclcur_reg_t aclcur_regview_in(void) {
 	const aclcur_reg_t in = {
 		{ 0, 0, aclcur_regview_addr, aclcur_regview_size, 0, aclcur_regview_emit_load, aclcur_regview_emit_load_explicit, aclcur_regview_emit_store, aclcur_regview_emit_store_explicit },
 		{ { 0 } },
-		0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+		0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+		ACLCUR_IDX_INVAL
 	};
 	return in;
 }

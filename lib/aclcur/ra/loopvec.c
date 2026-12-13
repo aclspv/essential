@@ -600,7 +600,7 @@ static aclspv_bool_t s_has_element_access(
 			continue;
 
 		/** 1. the view REGISTER spelling. */
-		if((q->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2))
+		if(aclcur_reg_is_view(q->m_id, h_ctx)
 				&& q->m_d.m_reg.m_step == (aclspv_wrd_t)ACLCUR_REGVIEW_STEP_ELEMENT
 				&& s_idx_is_iv(q->m_d.m_reg.m_id_idx, c_iv_val, h_ctx))
 			return 1;

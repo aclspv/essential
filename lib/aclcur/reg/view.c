@@ -140,7 +140,10 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 
 		/** the root register (the var / parameter owning the storage) has
 		 * no ALIAS2 flag: its m_addr is the pure-identity passthrough. */
-		unless(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2))
+		/** read the parent ONCE, from the node already in hand: the walk must
+		 * not re-resolve by id, because nothing below may allocate and a
+		 * re-fetch would ask a question this level has already answered. */
+		if(!p->m_d.m_reg.m_d.m_ref.m_id)
 			break;
 
 		idxs[nidx]	= p->m_d.m_reg.m_id_idx;
@@ -157,7 +160,7 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 	 * ACLCUR_REGVIEW_CHAIN_MAX) is a failure. */
 	ae2f_ifezerr(p)
 		return 0;
-	ae2f_ifnezerr_strict(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2))
+	ae2f_ifnezerr_strict(p->m_d.m_reg.m_d.m_ref.m_id != 0)
 		return 0;
 
 	/** the chain roots on the root register's ANCHOR, not its own id: m_base
@@ -186,8 +189,7 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 			/** a chain over the pointer VALUE it carries names no storage,
 			 * so the VARIABLE is not demoted to memory by it. */
 			unless(s_regview_value_root(p_root, h_ctx))
-				p_root->m_flag0
-					|= aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALLOCATED);
+				aclcur_reg_box_alloc(id_cur, h_ctx);
 
 			id_native = p_root->m_d.m_reg.m_id_native;
 		}
@@ -454,7 +456,7 @@ static aclspv_compile_t	s_regview_chain(
 		ae2f_ifnezerr_strict(p->m_class != ACLCUR_REG)
 			return ACLSPV_COMPILE_UNHANDLED;
 
-		unless(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2))
+		if(!p->m_d.m_reg.m_d.m_ref.m_id)
 			break;
 
 		idxs[nidx]	= p->m_d.m_reg.m_id_idx;
@@ -466,7 +468,7 @@ static aclspv_compile_t	s_regview_chain(
 
 	ae2f_ifezerr(p)
 		return ACLSPV_COMPILE_UNHANDLED;
-	ae2f_ifnezerr_strict(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2))
+	ae2f_ifnezerr_strict(p->m_d.m_reg.m_d.m_ref.m_id != 0)
 		return ACLSPV_COMPILE_UNHANDLED;
 
 	/** the chain roots on the root register's ANCHOR: m_base for a ghost,
@@ -565,7 +567,7 @@ aclspv_id_t aclcur_reg_view(
 		/** read before the next re-fetch, so the walk survives any move. */
 		id_nxt = pc->m_d.m_reg.m_id_child_nxt;
 
-		if((pc->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2))
+		if(aclcur_reg_is_view(idc, h_ctx)
 		&& pc->m_d.m_reg.m_step == c_step
 		&& pc->m_d.m_reg.m_id_idx == c_idx
 		&& pc->m_ty == c_ty) {
@@ -806,7 +808,7 @@ aclspv_id_t	aclcur_reg_ptrval(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	ae2f_ifnezerr_strict(p->m_class != ACLCUR_REG)	return 0;
 
 	/** D7: the register KIND decides, never `m_ty == ACLTY_PTR`. */
-	if(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2))
+	if(aclcur_reg_is_view(c_reg, h_ctx))
 		return p->m_d.m_reg.m_in.m_addr
 				? p->m_d.m_reg.m_in.m_addr(c_reg, h_ctx)
 				: 0;

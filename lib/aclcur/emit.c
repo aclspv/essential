@@ -142,6 +142,12 @@ aclspv_compile_t aclcur_emit(h_aclspv_ctx_t h_ctx) {
 			 * own no emission. */
 			case ACLCUR_VTRACK: continue;
 
+			/** storage objects are the OWNING half of a register: the
+			 * storage they describe is emitted through the register that
+			 * views them (see the ACLCUR_REG case), so the box itself owns
+			 * no emission. */
+			case ACLCUR_BOX: continue;
+
 			case ACLCUR_REG:
 					     /** aliases / member views own no storage. */
 					     unless(p->m_d.m_reg.m_in.m_emit_reg)

@@ -555,8 +555,8 @@ aclspv_bool_t aclemit_inline_fn(
 			h_aclcur_t p = aclcur_get_node(id_ret, h_ctx);
 
 			if(p) {
-				p->m_flag0 &= (aclspv_wrd_t)~aclcur_flag0_reg(ACLCUR_FLAG0_REG_SCOPED);
-				p->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALLOCATED);
+				aclcur_reg_box_scoped_clear(id_ret, h_ctx);
+				aclcur_reg_box_alloc(id_ret, h_ctx);
 			}
 		}
 	}

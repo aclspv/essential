@@ -82,7 +82,7 @@ static aclspv_bool_t	s_reg_is_view_of(
 		if(c == c_root)
 			return 1;
 
-		if(!(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2)))
+		if(!aclcur_reg_is_view(c, h_ctx))
 			return 0;
 
 		c = p->m_d.m_reg.m_d.m_ref.m_id;
@@ -114,12 +114,12 @@ aclspv_compile_t	aclcur_regvar_emit_reg(aclcur_regid_root_t c_reg, h_aclspv_ctx_
 		 * explicit (call-boundary) store, an access through an ALIAS2
 		 * view of it (a LOAD / STORE records the view, see
 		 * s_reg_is_view_of), or the register being marked
-		 * ACLCUR_FLAG0_REG_ALLOCATED — its address is taken, so the
+		 * ACLCUR_FLAG0_BOX_ALLOCATED — its address is taken, so the
 		 * storage must exist even with no live access. value-flow
 		 * registers carry their values in SSA and never touch memory, so
 		 * their variables would be dead weight — and a reference whose
 		 * block is powered off at emission would dangle. */
-		keep = (aclspv_bool_t)(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALLOCATED));
+		keep = aclcur_reg_box_allocated(c_reg, h_ctx);
 		c_ptr_value = 0;
 
 		/** a SCOPED POINTER register is a VALUE: a chain over it roots on the

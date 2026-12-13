@@ -29,8 +29,20 @@ enum ACLCUR_ {
 	ACLCUR_LBL,
 	/** SpvOpBranchConditional */
 	ACLCUR_JC,
-	/** literal register. */
+
+	/** a VIEW over a storage object. it carries the path hop it adds
+	 * (m_id_idx, m_step) and the PHYSICAL INDEX of the box it projects
+	 * (m_id_box, ACLCUR_IDX_INVAL when it projects nothing of its own — which
+	 * is what "an alias" means). it owns no storage: a view emits no
+	 * OpVariable, and its value is memoized on the box's tracker. */
 	ACLCUR_REG,
+
+	/** a STORAGE OBJECT: the half of a register that OWNS memory, shared by
+	 * every register viewing it (see aclcur/box.h). it carries the root value
+	 * tracker, the emission interface, the address and the allocation
+	 * request. NEVER emitted directly. */
+	ACLCUR_BOX,
+
 	ACLCUR_RET,
 	/** load unpredicted register */
 	ACLCUR_LOAD,

@@ -24,24 +24,23 @@
 
 
 ae2f_ccpure aclspv_id_t	aclcur_reg_resolve(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
-	aclspv_wrd_t n = h_ctx ? h_ctx->m_num_cursor : 0;
-	h_aclcur_t p;
+	const h_aclcur_t p = aclcur_get_node(c_reg, h_ctx);
 
-	/** alias chain can never be longer than the cursor count. */
-	while(n--) {
-		ae2f_ifezerr(c_reg) return 0;
-		ae2f_ifezerr(p = aclcur_get_node(c_reg, h_ctx)) return 0;
+	ae2f_ifezerr(c_reg) return 0;
+	ae2f_ifezerr(p) return 0;
 
-		ae2f_ifnezerr_strict(p->m_class != ACLCUR_REG) return 0;
+	if(p->m_class != ACLCUR_REG)
+		return 0;
 
-		unless(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS))
-			return c_reg;
-
-		c_reg = p->m_d.m_reg.m_d.m_ref.m_id;
-	}
-
-	/** cyclic or too long alias chain */
-	return 0;
+	/** A REGISTER IS ITS OWN OPERATION SUBJECT. there is no alias chain to
+	 * follow: a register that projects nothing of its own (m_id_box ==
+	 * ACLCUR_IDX_INVAL) is still the operand its LOAD / STORE names, and a
+	 * register that projects an object projects it directly.
+	 *
+	 * the former ACLCUR_FLAG0_REG_ALIAS was never set anywhere in the tree, so
+	 * this walk was already the identity; the flag is gone and the contract is
+	 * now stated instead of encoded. */
+	return c_reg;
 }
 
 aclspv_id_t	aclcur_reg_addr(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
@@ -100,12 +99,13 @@ aclspv_bool_t	aclcur_reg_owns_storage(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	ae2f_ifnezerr_strict(p->m_class != ACLCUR_REG)
 		return 0;
 
-	/** a derived node never owns: an alias is a compile-time indirection, a
-	 * view projects its parent's storage, a ghost anchors a chain on a
-	 * pointer VALUE it does not own. */
-	if(p->m_flag0 & (aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS)
-				| aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2)
-				| aclcur_flag0_reg(ACLCUR_FLAG0_REG_GHOST)))
+	/** a derived node never owns: a ghost anchors a chain on a pointer VALUE
+	 * it does not own, and a node that projects no object of its own projects
+	 * nothing it could own. */
+	if(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_GHOST))
+		return 0;
+
+	if(p->m_d.m_reg.m_id_box == ACLCUR_IDX_INVAL)
 		return 0;
 
 	return (aclspv_bool_t)((p->m_flag0
@@ -145,7 +145,7 @@ aclspv_bool_t	aclcur_reg_needs_memory(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	 * own back edge, so memory holds it). any of these forces the store to
 	 * emit its OpStore. */
 	return (aclspv_bool_t)(!(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_SCOPED))
-			|| (p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALLOCATED))
+			|| aclcur_reg_box_allocated(c_var, h_ctx)
 			|| (p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_INLINE_SLICE)));
 }
 
@@ -172,7 +172,7 @@ static aclspv_id_t s_reg_var_walk(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 			return 0;
 
 		/** a view is a PART of its root: the var is the root's. */
-		if(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2)) {
+		if(aclcur_reg_is_view(c, h_ctx)) {
 			c = p->m_d.m_reg.m_d.m_ref.m_id;
 			continue;
 		}
@@ -244,8 +244,16 @@ aclspv_bool_t	aclcur_reg_val_current(
 
 			ae2f_ifezerr(p_t) return 0;
 
-			if(p_t->m_d.m_vtrack.m_gen != p_var->m_gen)
-				return 0;
+			{
+				const aclcur_box_t* ae2f_restrict p_box
+					= aclcur_box_at(p_var->m_d.m_reg.m_id_box, h_ctx);
+				const aclspv_wrd_t c_gen = p_box
+					? p_box->m_gen
+					: p_var->m_gen;
+
+				if(p_t->m_d.m_vtrack.m_gen != c_gen)
+					return 0;
+			}
 		}
 
 		/** a write this compiler could not attribute to any var may have
@@ -277,7 +285,15 @@ void	aclcur_reg_val_mark(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 				aclcur_reg_tracker(c_reg, h_ctx), h_ctx))
 		return;
 
-	p_t->m_d.m_vtrack.m_gen		= p_var ? p_var->m_gen : 0;
+	{
+		const aclcur_box_t* ae2f_restrict p_box = p_var
+			? aclcur_box_at(p_var->m_d.m_reg.m_id_box, h_ctx)
+			: 0;
+
+		p_t->m_d.m_vtrack.m_gen	= p_box
+			? p_box->m_gen
+			: (p_var ? p_var->m_gen : 0);
+	}
 	p_t->m_d.m_vtrack.m_alias	= h_ctx->m_gen_alias;
 }
 
@@ -294,10 +310,22 @@ void	aclcur_reg_gen_wrote(aclspv_id_t c_var, h_aclspv_ctx_t h_ctx) {
 	ae2f_ifezerr(h_ctx) return;
 
 	if(c_var) {
+		aclcur_box_t* p_box;
+
 		ae2f_ifezerr(p_var = aclcur_get_node(c_var, h_ctx))
 			return;
 
-		(void)++p_var->m_gen;
+		/** the write lands in the OBJECT, so the object's generation is what
+		 * moves — every register viewing it then sees a count it did not
+		 * record. bump the box when the var names one, and fall back to the
+		 * register for a var that names no box (a parameter, a ghost). */
+		p_box = aclcur_box_at(p_var->m_d.m_reg.m_id_box, h_ctx);
+
+		if(p_box)
+			(void)++p_box->m_gen;
+		else
+			(void)++p_var->m_gen;
+
 		return;
 	}
 
@@ -441,6 +469,17 @@ static aclspv_id_t s_value_var(
 	}
 }
 
+aclspv_bool_t	aclcur_reg_is_view(
+		aclspv_id_t			c_reg,
+		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
+	const h_aclcur_t p = aclcur_get_node(c_reg, h_ctx);
+
+	if(!p || p->m_class != ACLCUR_REG)
+		return 0;
+
+	return (aclspv_bool_t)(p->m_d.m_reg.m_d.m_ref.m_id != 0);
+}
+
 aclspv_id_t	aclcur_reg_alias2(
 		aclspv_id_t c_reg,
 		aclspv_id_t c_parent,
@@ -463,7 +502,13 @@ aclspv_id_t	aclcur_reg_alias2(
 	ae2f_ifnezerr_strict(c_reg == c_parent)
 		return 0;
 
-	p_reg->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2);
+	/** THE VIEW PROJECTS ITS PARENT'S OBJECT. this one assignment is what the
+	 * old ACLCUR_FLAG0_REG_ALIAS2 bit stood for: a view is not a flag on a
+	 * register, it is a register sharing another's box. the parent link is
+	 * kept for the child list (the chain walk and the invalidation sweep read
+	 * it), and the box index is what every "is this the same storage" question
+	 * now reads. */
+	p_reg->m_d.m_reg.m_id_box	= p_parent->m_d.m_reg.m_id_box;
 	p_reg->m_d.m_reg.m_d.m_ref.m_id	= c_parent;
 	p_reg->m_d.m_reg.m_id_child_nxt	= p_parent->m_d.m_reg.m_id_child_head;
 	p_parent->m_d.m_reg.m_id_child_head	= c_reg;
@@ -529,6 +574,7 @@ aclspv_id_t aclcur_cfg_reg1(
 		h_aclspv_ctx_t		h_ctx
 		) {
 	aclspv_id_t id;
+	aclcur_idx_t idx_box = ACLCUR_IDX_INVAL;
 	h_aclcur_t p;
 
 	ae2f_ifezerr(id = aclcur_cfg_node(c_varid_opt, h_ctx))
@@ -574,25 +620,36 @@ aclspv_id_t aclcur_cfg_reg1(
 	if(aclemit_inline_nested(h_ctx))
 		p->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_INLINE_SLICE);
 
-	/** EVERY register views a root tracker, minted here, once, so
-	 * aclcur_reg_tracker is a field read everywhere else.
-	 *
-	 * not just the REG_VAR ones: the memo is per-register state, and a
-	 * register that owns nothing (a ghost, a plain SSA temporary, one whose
-	 * VAR flag is stamped later by an emitter) still has a value tracked on
-	 * it, still has stores that invalidate it, and must still be cleared by
-	 * aclcur_reg_untrack. leaving those without a tracker silently skipped
-	 * their invalidation. the VAR test decides whether the tracked object is
-	 * STORAGE, not whether it has a memo.
-	 *
-	 * the mint allocates, so the register is re-fetched after it. */
-	{
-		aclspv_id_t c_track = aclcur_vtrack_mint(0, 0, 0, h_ctx);
+	/** THE STORAGE OBJECT. this creator is the one that OWNS storage, so it is
+	 * the one that mints the box; a view (aclcur_reg_view) projects an existing
+	 * one instead. the box carries what belongs to the OBJECT rather than to
+	 * any one register that views it: the storage class, the root value
+	 * tracker, and the write generation. */
+	idx_box = aclcur_box_mint(
+			c_storage_class
+			, (aclspv_bool_t)(c_storage_class == (aclspv_wrd_t)SpvStorageClassFunction)
+			, h_ctx);
 
-		ae2f_ifezerr(p = aclcur_get_node(id, h_ctx))
+	ae2f_ifnezerr_strict(idx_box == ACLCUR_IDX_INVAL)
+		return 0;
+
+	/** the box mint allocated: re-fetch before writing to the register. */
+	ae2f_ifezerr(p = aclcur_get_node(id, h_ctx))
+		return 0;
+
+	p->m_d.m_reg.m_id_box = idx_box;
+
+	/** the register caches its object's ROOT tracker, so aclcur_reg_tracker
+	 * stays the O(1) field read the whole layer depends on. the memo itself
+	 * lives on that tracker; a view caches the SUB-tracker its own chain
+	 * names. */
+	{
+		const aclcur_box_t* p_box = aclcur_box_at(idx_box, h_ctx);
+
+		ae2f_ifezerr(p_box)
 			return 0;
 
-		p->m_d.m_reg.m_id_tracker = c_track;
+		p->m_d.m_reg.m_id_tracker = p_box->m_id_tracker;
 	}
 
 	return id;

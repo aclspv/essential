@@ -121,7 +121,7 @@ static aclspv_bool_t s_emit_one(const acldtor_t* c_rec, h_aclspv_ctx_t h_ctx) {
 	 * carved; `noinline` is a hard rejection, since the required pointer
 	 * argument cannot be formed. a destructor declared neither way cannot be
 	 * carved, and so cannot be used on a subobject. */
-	if(p_reg->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2)) {
+	if(aclcur_reg_is_view(c_rec->m_reg, h_ctx)) {
 		if(aclattr_is_noinline(c_rec->m_cur)
 				|| !(aclattr_is_always_inline(c_rec->m_cur)
 					|| clang_Cursor_isFunctionInlined(c_rec->m_cur))) {
