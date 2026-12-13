@@ -250,10 +250,57 @@ static int s_kill(void) {
 	return 0;
 }
 
+/** every entry point REFUSES a slot outside the staged buffer.
+ *
+ * a caller can hold a stale index — one it took before an insertion shifted the
+ * tail — or pass the ACLCUR_IDX_INVAL sentinel straight through. claim() writes
+ * through its slot, so an unchecked index is a heap write past the buffer; open()
+ * writes a whole copied buffer. both must refuse rather than trust the caller.
+ * */
+static int s_bounds(void) {
+	x_aclspv_ctx	ctx;
+	aclspv_usrcfg_t	cfg;
+	aclspv_id_t	L = 600;
+	aclspv_wrd_t	n;
+
+	memset(&cfg, 0, sizeof(cfg));
+	CHECK(!aclspv_init_ctx(&ctx, &cfg));
+
+	CHECK(aclcur_cfg_root(ACLSPV_ID_VOID, &ctx));
+	CHECK(s_open(L, &ctx) == L);
+	CHECK(s_node(&ctx));
+
+	/** open() rejects a point past the tail, and the sentinel. */
+	CHECK(aclcur_splice_open(ACLCUR_IDX_INVAL, 1u, &ctx));
+	CHECK(aclcur_splice_open(ctx.m_num_cursor + 1u, 1u, &ctx));
+	/** and a zero-node splice is not a splice. */
+	CHECK(aclcur_splice_open(0, 0u, &ctx));
+
+	/** a valid open, so claim() has a staged buffer to index. */
+	CHECK(!aclcur_splice_open(1u, 1u, &ctx));
+	CHECK(!aclcur_splice_claim(1u, 903, &ctx));
+
+	/** claim() rejects the sentinel and anything at or past the end. */
+	n = (aclspv_wrd_t)(ctx.m_cursors_out.m_sz / sizeof(aclcur_t));
+
+	CHECK(aclcur_splice_claim(ACLCUR_IDX_INVAL, 904, &ctx)
+			== ACLSPV_COMPILE_UNHANDLED);
+	CHECK(aclcur_splice_claim(n, 905, &ctx) == ACLSPV_COMPILE_UNHANDLED);
+	CHECK(aclcur_splice_claim(n + 64u, 906, &ctx) == ACLSPV_COMPILE_UNHANDLED);
+
+	/** kill() is a no-op there, not a write. */
+	aclcur_splice_kill(n, &ctx);
+	aclcur_splice_kill(ACLCUR_IDX_INVAL, &ctx);
+
+	aclspv_fini_ctx(&ctx);
+	return 0;
+}
+
 int main(void) {
 	if(s_insert())		return 1;
 	if(s_insert_head())	return 1;
 	if(s_kill())		return 1;
+	if(s_bounds())		return 1;
 
 	puts("[splice] ok");
 	return 0;

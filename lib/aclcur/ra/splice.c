@@ -95,7 +95,15 @@ aclspv_bool_t	aclcur_splice_open(
 
 	nold = (aclspv_wrd_t)(h_ctx->m_cursors.m_sz / sizeof(aclcur_t));
 
-	if(c_at > nold)
+	/** c_at may name the tail (an append), so `>` not `>=`. ACLCUR_IDX_INVAL is
+	 * 0xFFFFFFFF, which this rejects on its own. */
+	if(c_at == ACLCUR_IDX_INVAL || c_at > nold)
+		return 1;
+
+	/** the staged count must stay addressable: it is a word count here and a
+	 * BYTE count at the allocation. */
+	if(c_n > (aclspv_wrd_t)0xFFFFFFFFu / sizeof(aclcur_t)
+			|| nold > (aclspv_wrd_t)0xFFFFFFFFu / sizeof(aclcur_t) - c_n)
 		return 1;
 
 	nnew = nold + c_n;
@@ -184,6 +192,18 @@ aclspv_compile_t	aclcur_splice_claim(
 
 	if(!h_ctx->m_cursors_out.m_p)
 		return ACLSPV_COMPILE_UNHANDLED;
+
+	/** BOUNDS BEFORE THE WRITE. c_slot names a slot in the STAGED buffer, and
+	 * a caller that kept an index across an insertion — or passed the
+	 * ACLCUR_IDX_INVAL sentinel straight through — would otherwise write past
+	 * the end of it. aclcur_splice_kill() has always checked; this did not. */
+	{
+		const aclspv_wrd_t n
+			= (aclspv_wrd_t)(h_ctx->m_cursors_out.m_sz / sizeof(aclcur_t));
+
+		if(c_slot == ACLCUR_IDX_INVAL || c_slot >= n)
+			return ACLSPV_COMPILE_UNHANDLED;
+	}
 
 	slot = ((aclcur_t*)h_ctx->m_cursors_out.m_p) + c_slot;
 	slot->m_id = c_id;
