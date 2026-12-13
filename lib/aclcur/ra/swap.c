@@ -34,6 +34,7 @@
 
 #include "./ra.h"
 #include "../util.h"
+#include "../idmap.h"
 #include "../common.h"
 
 #include <aclmem.h>
@@ -114,6 +115,28 @@ aclspv_compile_t	aclcur_ra_swap_cursors(h_aclspv_ctx_t h_ctx) {
 
 	s_swap_vec(&h_ctx->m_cur_lbl_dfs);
 	s_swap_vec(&h_ctx->m_cur_lbl_dfs_visit);
+
+	/** REBUILD THE ID MAP. it was just dropped, and it is NOT rebuilt on
+	 * demand: aclcur_get_node resolves an id through it and answers "no such
+	 * node" while the map is empty (idmap.c: a zero capacity is a miss). every
+	 * reader after the swap — the emit pass above all — would then fail to find
+	 * nodes that are present. one pass over the buffer restores it.
+	 *
+	 * a slot with id 0 belongs to nothing (an unclaimed tail), so it is left
+	 * out; key 0 is the map's empty sentinel. */
+	{
+		aclspv_wrd_t i;
+
+		for(i = 0; i < h_ctx->m_num_cursor; ++i) {
+			h_aclcur_t p = &((aclcur_t*)h_ctx->m_cursors.m_p)[i];
+
+			if(!p->m_id)
+				continue;
+
+			if(aclcur_idmap_put(h_ctx, p->m_id, i))
+				return h_ctx->m_err;
+		}
+	}
 
 	/** the bundle describes the old buffer. */
 	aclcur_ra_invalidate(h_ctx);

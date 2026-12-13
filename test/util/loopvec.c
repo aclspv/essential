@@ -55,6 +55,8 @@ static aclspv_compile_t s_build(aclspv_wrd_t c_flag0, x_aclspv_ctx* wr_ctx) {
 	aclspv_usrcfg_t		cfg;
 	const char*		ARG[] = {
 		__ACLSPV_RSC_DIR "/test/compile/loopvec.1.0.c"
+		, "-I", __ACLSPV_RSC_DIR "/inc"
+		, "-I", __ACLSPV_BUILD_DIR "/3rdinc"
 	};
 	aclspv_compile_t	e;
 
@@ -66,7 +68,8 @@ static aclspv_compile_t s_build(aclspv_wrd_t c_flag0, x_aclspv_ctx* wr_ctx) {
 	if(aclspv_init_ctx(wr_ctx, &cfg))
 		return ACLSPV_COMPILE_UNHANDLED;
 
-	e = aclspv_ctx_build3(wr_ctx, 0, 0, ARG, 1, 0);
+	e = aclspv_ctx_build3(wr_ctx, 0, 0, ARG, 5, 0);
+
 
 	return e;
 }
@@ -107,9 +110,9 @@ static int s_gate(void) {
 		return 1;
 	}
 
-	/** the shader has four loops, one per entry point. */
-	if(ctx.m_vec.m_num_loop < 4u) {
-		fprintf(stderr, "gate: analysis saw %lu loop(s), want >= 4\n"
+	/** the shader has two loops, one per entry point. */
+	if(ctx.m_vec.m_num_loop < 2u) {
+		fprintf(stderr, "gate: analysis saw %lu loop(s), want >= 2\n"
 				, (unsigned long)ctx.m_vec.m_num_loop);
 		bad = 1;
 	}
@@ -154,20 +157,28 @@ static int s_verdicts(void) {
 		return 1;
 	}
 
-	/** the load-bearing safety property: never accept a loop the graph does
-	 * not expose an element access for. today that is ALL of them. */
-	if(ctx.m_vec.m_num_cand >= ctx.m_vec.m_num_loop) {
-		fprintf(stderr, "verdicts: accepted %lu of %lu loops — the reduction "
-				"or the plain loop must be refused\n"
-				, (unsigned long)ctx.m_vec.m_num_cand
+	/** THE STAGE MUST DISCRIMINATE. `t_vec_file` is element-wise over its
+	 * induction value, so it is a candidate; `t_vec_plain` touches no array,
+	 * so it must be refused. asserting only "fewer than all" would pass for a
+	 * stage that refused everything, which is what an earlier revision did
+	 * while its probe shader silently failed to compile. */
+	if(ctx.m_vec.m_num_cand != 1u) {
+		fprintf(stderr, "verdicts: %lu candidate(s), want exactly 1 "
+				"(t_vec_file accepted, t_vec_plain refused)\n"
+				, (unsigned long)ctx.m_vec.m_num_cand);
+		bad = 1;
+	}
+
+	if(ctx.m_vec.m_num_loop < 2u) {
+		fprintf(stderr, "verdicts: %lu loop(s), want >= 2\n"
 				, (unsigned long)ctx.m_vec.m_num_loop);
 		bad = 1;
 	}
 
-	/** and no transformation may have run: nothing is a candidate, so no
-	 * pass owns a loop to rewrite. */
+	/** the transformations are not implemented yet, so a candidate must not
+	 * have been rewritten. this flips to "must be > 0" when they land. */
 	if(ctx.m_vec.m_num_split || ctx.m_vec.m_num_guard || ctx.m_vec.m_num_epilogue) {
-		fputs("verdicts: a transformation ran with no accepted candidate\n", stderr);
+		fputs("verdicts: a transformation ran, but none is implemented\n", stderr);
 		bad = 1;
 	}
 

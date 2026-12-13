@@ -672,6 +672,46 @@ static aclspv_bool_t s_body_elementwise(
 	return 1;
 }
 
+
+/** the element type the loop's element views land on, or 0 when there is not
+ * exactly one distinct one.
+ *
+ * `out[i] = in[i] * s` views two different arrays, and both must have the same
+ * element type for one lane vector to serve them. a loop mixing element types
+ * is refused by answering 0, which the callers treat as "cannot widen". */
+static aclspv_id_t s_element_ty(
+		aclspv_id_t	c_header,
+		aclspv_id_t	c_iv_val,
+		h_aclspv_ctx_t	h_ctx) {
+	const aclcur_t* p = s_get_buf_c(h_ctx);
+	aclspv_id_t found = 0;
+	aclspv_wrd_t i;
+
+	for(i = h_ctx->m_num_cursor; i --> 0; ) {
+		const aclcur_t* q = &p[i];
+
+		if(q->m_class != ACLCUR_REG)
+			continue;
+
+		unless(aclcur_reg_is_view(q->m_id, h_ctx))
+			continue;
+
+		if(q->m_d.m_reg.m_step != (aclspv_wrd_t)ACLCUR_REGVIEW_STEP_ELEMENT)
+			continue;
+
+		unless(s_idx_is_iv(q->m_d.m_reg.m_id_idx, c_iv_val, h_ctx))
+			continue;
+
+		if(found && found != q->m_ty)
+			return 0;
+
+		found = q->m_ty;
+	}
+
+	(void)c_header;
+	return found;
+}
+
 /* ================================================================== */
 /* pass 1: the analysis                                                */
 /* ================================================================== */
@@ -725,6 +765,25 @@ static void s_judge(
 		rdwr_c->m_why = why ? why : ACLCUR_VEC_WHY_NOT_ELEMENTWISE;
 		return;
 	}
+
+	/** THE TRIP COUNT, when the bound is a literal. this is what lets a
+	 * transformation be EXACT instead of guarded: `i < 16` with step 1 is
+	 * sixteen iterations, which four lanes cover in four.
+	 *
+	 * a runtime bound leaves m_trip_literal clear, and the guard pass owns it.
+	 * a literal bound that is not a multiple of the step is not a count this
+	 * stage can state, so it is left unset rather than guessed. */
+	{
+		aclspv_wrd_t bound_lit = 0;
+
+		if(s_lit_of(rdwr_c->m_bound, &bound_lit, h_ctx) && step) {
+			rdwr_c->m_trip		= bound_lit / step;
+			rdwr_c->m_trip_literal	= 1;
+		}
+	}
+
+	/** the ELEMENT type the lanes carry: the type the element views land on. */
+	rdwr_c->m_elm_ty = s_element_ty(rdwr_c->m_header, iv_val, h_ctx);
 
 	/** the candidate is SOUND. the width and the remainder strategy are the
 	 * transformation passes' business; the analysis only answers "may this
