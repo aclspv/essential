@@ -70,6 +70,10 @@
 #define	_VertexIndex		_BuiltIn("42")
 #define	_InstanceIndex		_BuiltIn("43")
 
+/** the geometry stage. */
+#define	_PrimitiveId		_BuiltIn("7")
+#define	_InvocationId		_BuiltIn("8")
+
 /** tessellation. */
 #define	_TessLevelOuter		_BuiltIn("11")
 #define	_TessLevelInner		_BuiltIn("12")

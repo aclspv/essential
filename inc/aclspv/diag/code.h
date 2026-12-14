@@ -100,6 +100,22 @@ enum ACLSPV_DIAG_CODE_ {
 	/** a GLCompute/WorkgroupSize entry point states no workgroup size. */
 	ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING,
 
+	/** a geometry entry point states no input topology, no output topology,
+	 * or no output vertex count. */
+	ACLSPV_DIAG_CODE_GEOMETRY_MODE_MISSING,
+
+	/** a tessellation evaluation entry point states no primitive or no
+	 * spacing. */
+	ACLSPV_DIAG_CODE_TESS_MODE_MISSING,
+
+	/** an `OutputVertices`-carrying stage (`_OutVertices(n)`) declares no
+	 * output vertex count. */
+	ACLSPV_DIAG_CODE_GEOMETRY_OUT_VTX_INVAL,
+
+	/** a tessellation control entry point declares no `_OutVertices(n)`
+	 * patch size. */
+	ACLSPV_DIAG_CODE_TESS_PATCH_SIZE_INVAL,
+
 	/** a physical pointer step the addressing model/storage class cannot spell. */
 	ACLSPV_DIAG_CODE_PHYSICAL_PTR_ARITH_UNSUPPORTED,
 

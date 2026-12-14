@@ -463,6 +463,10 @@ ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/ocl-fail/)
 # does not allow, refused before anything is emitted.
 ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/group-fail/)
 
+# the geometry / tessellation stage rejections write no module either: the
+# mode a stage cannot run without is checked before OpEntryPoint is emitted.
+ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/geom-fail/)
+
 # the image rejections write no module either: the type or the call is refused
 # before the module is written.
 ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/img-fail/)
