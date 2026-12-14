@@ -23,6 +23,9 @@
 
 #include <aclattr/wrkgroup.h>
 #include <aclattr/execmodel.h>
+#include <aclattr/geomode.h>
+
+#include <aclctx/capability.h>
 
 #include <aclspv.h>
 #include <aclspv/diag.h>
@@ -39,10 +42,13 @@
 
 #include <string.h>
 
-
 typedef struct {
 	h_aclspv_ctx_t	m_ctx;
 	aclspv_id_t	m_entp;
+
+	/** the entry point's execution model, so a mode resolves the capability
+	 * its own annotation implies. */
+	aclspv_wrd_t	m_exec;
 
 	/** a LocalSize mode was already declared: the workgroup-size default
 	 * below must not emit a second one. */
@@ -73,6 +79,56 @@ static enum CXChildVisitResult s_execmode(CXCursor c, ae2f_unused CXCursor u0, C
 	src = clang_getCString(attr);
 
 	if(!src) goto END;
+
+	/**
+	 * the three modes whose whole grammar is one bare integer, as their own
+	 * annotations: `aclspv_num_outvtx`, `aclspv_num_invtx`,
+	 * `aclspv_hint_vec_ty`. spir-v defines no id form for any of them, so
+	 * the operand is a `LiteralInteger` and the instruction is a plain
+	 * `OpExecutionMode` — never `OpExecutionModeId`.
+	 *
+	 * a malformed one already carried its diagnostic out of the scanner;
+	 * it is simply not emitted, and the caller's error check stops the
+	 * entry point.
+	 * */
+	{
+		static const char TAG_OUTVTX[] = "aclspv_num_outvtx";
+		static const char TAG_INVTX[] = "aclspv_num_invtx";
+		static const char TAG_VECTY[] = "aclspv_hint_vec_ty";
+		const char* const	R_TAG[3] = { TAG_OUTVTX, TAG_INVTX, TAG_VECTY };
+		const aclspv_wrd_t	R_LEN[3] = {
+			(aclspv_wrd_t)(sizeof(TAG_OUTVTX) - 1u),
+			(aclspv_wrd_t)(sizeof(TAG_INVTX) - 1u),
+			(aclspv_wrd_t)(sizeof(TAG_VECTY) - 1u)
+		};
+		const aclspv_wrd_t	R_MODE[3] = {
+			(aclspv_wrd_t)SpvExecutionModeOutputVertices,
+			(aclspv_wrd_t)SpvExecutionModeInvocations,
+			(aclspv_wrd_t)SpvExecutionModeVecTypeHint
+		};
+		aclspv_wrd_t n;
+
+		for(n = 0; n < (aclspv_wrd_t)3; ++n) {
+			aclspv_wrd_t v = 0;
+
+			if(aclscan_tag_u32_at(p->m_ctx, c, src
+						, (aclspv_wrd_t)strlen(src)
+						, R_TAG[n], R_LEN[n], &v) != ACLSCAN_OK)
+				continue;
+
+			/** OpExecutionMode %entp <mode> <literal> */
+			ae2f_ifezerr(p->m_ctx->m_count.m_execmode = aclutil_emitx_4(
+						&p->m_ctx->m_section.m_execmode
+						, p->m_ctx->m_count.m_execmode
+						, SpvOpExecutionMode
+						, p->m_entp
+						, R_MODE[n]
+						, v))
+				goto ERR;
+
+			goto END;
+		}
+	}
 
 	R = aclscan_tag_u64_marked_n_at(p->m_ctx, c, src, (aclspv_wrd_t)strlen(src)
 				, "aclspv_execmode0"
@@ -128,6 +184,26 @@ static enum CXChildVisitResult s_execmode(CXCursor c, ae2f_unused CXCursor u0, C
 	/** LocalSize with id operands is LocalSizeId. */
 	if(needs_id && execmode == (aclspv_wrd_t)SpvExecutionModeLocalSize)
 		execmode = (aclspv_wrd_t)SpvExecutionModeLocalSizeId;
+
+	/**
+	 * the topology modes state the capability they need, the same way the
+	 * integer annotations do: `Triangles`(22) selects `Geometry` for a
+	 * geometry stage and `Tessellation` for an evaluation stage, and the two
+	 * adjacency inputs are geometry-only.
+	 *
+	 * the attribute is re-visited here rather than the stage block above so a
+	 * mode states what it needs regardless of where it is written.
+	 * */
+	{
+		const enum SpvCapability_ cap = aclattr_geomode_cap_for(
+				execmode, p->m_exec);
+
+		if(cap) {
+			ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+						p->m_ctx, cap, c))
+				goto ERR;
+		}
+	}
 
 	buf[0] = needs_id ? SpvOpExecutionModeId : SpvOpExecutionMode;
 	buf[0] = aclspv_opcode_to_wrd(buf[0], 2 + num_operands);
@@ -246,6 +322,95 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) 
 	if(EXEC_MODEL == SpvExecutionModelMax)
 		EXEC_MODEL = SpvExecutionModelGLCompute;	/** fallback */
 
+	/**
+	 * the geometry and tessellation stages.
+	 *
+	 * each one has its own capability, and each one must state the modes the
+	 * stage cannot run without: spir-v rejects a module that leaves them out,
+	 * so the module is refused here with a diagnostic that names the missing
+	 * annotation instead of letting spirv-val report it later.
+	 *
+	 * the modes are read before the entry point's id exists, so the rule is
+	 * checked and the failure carries a source cursor.
+	 * */
+	if(EXEC_MODEL == SpvExecutionModelGeometry
+			|| EXEC_MODEL == SpvExecutionModelTessellationControl
+			|| EXEC_MODEL == SpvExecutionModelTessellationEvaluation) {
+		struct aclattr_geomode_t GM;
+
+		/** the stage is handed in so an integer mode resolves its own
+		 * capability from the annotation that states it. */
+		aclattr_geomode2(h_parent, &GM, CTX, (aclspv_wrd_t)EXEC_MODEL);
+
+		if(GM.m_flag_malformed || aclspv_compile_is_abort(CTX->m_err))
+			goto LBL_ABRT;
+
+		if(EXEC_MODEL == SpvExecutionModelGeometry) {
+			if(!aclattr_geomode_has_input_topology(&GM)) {
+				acldiag_reject_cursor_point(CTX, h_parent
+						, ACLSPV_DIAG_CODE_GEOMETRY_MODE_MISSING
+						, "a geometry entry point must name its input topology"
+						, (aclspv_wrd_t)(sizeof(
+								"a geometry entry point must name its input topology") - 1u));
+				goto LBL_ABRT;
+			}
+
+			if(!aclattr_geomode_has_output_topology(&GM)) {
+				acldiag_reject_cursor_point(CTX, h_parent
+						, ACLSPV_DIAG_CODE_GEOMETRY_MODE_MISSING
+						, "a geometry entry point must name its output topology"
+						, (aclspv_wrd_t)(sizeof(
+								"a geometry entry point must name its output topology") - 1u));
+				goto LBL_ABRT;
+			}
+
+			if(!GM.m_flag_out_vertices) {
+				acldiag_reject_cursor_point(CTX, h_parent
+						, ACLSPV_DIAG_CODE_GEOMETRY_OUT_VTX_INVAL
+						, "a geometry entry point must declare _OutVertices(n)"
+						, (aclspv_wrd_t)(sizeof(
+								"a geometry entry point must declare _OutVertices(n)") - 1u));
+				goto LBL_ABRT;
+			}
+		}
+
+		if(EXEC_MODEL == SpvExecutionModelTessellationEvaluation) {
+			if(!aclattr_geomode_has_primitive(&GM)) {
+				acldiag_reject_cursor_point(CTX, h_parent
+						, ACLSPV_DIAG_CODE_TESS_MODE_MISSING
+						, "a tessellation evaluation entry point must name its primitive"
+						, (aclspv_wrd_t)(sizeof(
+								"a tessellation evaluation entry point must name its primitive") - 1u));
+				goto LBL_ABRT;
+			}
+
+			if(!aclattr_geomode_has_spacing(&GM)) {
+				acldiag_reject_cursor_point(CTX, h_parent
+						, ACLSPV_DIAG_CODE_TESS_MODE_MISSING
+						, "a tessellation evaluation entry point must name its spacing"
+						, (aclspv_wrd_t)(sizeof(
+								"a tessellation evaluation entry point must name its spacing") - 1u));
+				goto LBL_ABRT;
+			}
+		}
+
+		/** a control stage states the patch size, and spir-v wants it to be
+		 * the workgroup size as well: one invocation per patch vertex. */
+		if(EXEC_MODEL == SpvExecutionModelTessellationControl
+				&& !GM.m_flag_out_vertices) {
+			acldiag_reject_cursor_point(CTX, h_parent
+					, ACLSPV_DIAG_CODE_TESS_PATCH_SIZE_INVAL
+					, "a tessellation control entry point must declare _OutVertices(n)"
+					, (aclspv_wrd_t)(sizeof(
+							"a tessellation control entry point must declare _OutVertices(n)") - 1u));
+			goto LBL_ABRT;
+		}
+
+		if(aclspv_compile_is_abort(CTX->m_err))
+			goto LBL_ABRT;
+
+	}
+
 	if(EXEC_MODEL == SpvExecutionModelGLCompute || EXEC_MODEL == SpvExecutionModelKernel) {
 		XYZ.m_0  = 0;
 		XYZ.m_1  = 0;
@@ -304,6 +469,7 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) 
 		s_execmode_t ex;
 		ex.m_ctx = CTX;
 		ex.m_entp = THIS_ENTRY_POINT.m_id;
+		ex.m_exec = (aclspv_wrd_t)EXEC_MODEL;
 		ex.m_flag_localsize = 0;
 		clang_visitChildren(h_parent, s_execmode, &ex);
 		c_localsize = ex.m_flag_localsize;

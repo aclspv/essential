@@ -659,6 +659,101 @@ for local size might be resolved specifically. see below:
 * possible inputs are defined as enum `SpvExecutionModel_` on spirv-header.
 * Requirement: in the OpenCL Kernel lane, `model` must be `Kernel(6)`.
 * Requirement: in the Vulkan lane, the shader execution models are valid.
+* Requirement: `model` of `Geometry(3)` needs the `Geometry` capability;
+  `TessellationControl(1)` and `TessellationEvaluation(2)` need
+  `Tessellation`. the compiler resolves the capability itself, so a shader
+  never declares it.
+* Requirement: each of the three stages states the execution modes spir-v has
+  no default for. missing one is a compile error, reported at the entry point.
+  see <<stage-modes>>.
+
+[[stage-modes]]
+===== geometry and tessellation stage modes
+
+[quote]
+____
+`Geometry(3)`: MUST state one INPUT topology, one OUTPUT topology and
+`OutputVertices(n)`. +
+`TessellationControl(1)`: MUST state `OutputVertices(n)`, the patch size. +
+`OutputVertices`, `Invocations` and `VecTypeHint` state their own capability; see
+<<geomode-int>>.
+`TessellationEvaluation(2)`: MUST state one PRIMITIVE and one SPACING.
+____
+
+[cols="2,2,2",options="header"]
+|===
+| stage | MUST state | refused with
+| `Geometry` | one of `InputPoints` / `InputLines` / `InputLinesAdjacency` / `Triangles` / `InputTrianglesAdjacency` | `GEOMETRY_MODE_MISSING`
+| `Geometry` | one of `OutputPoints` / `OutputLineStrip` / `OutputTriangleStrip` | `GEOMETRY_MODE_MISSING`
+| `Geometry` | `OutputVertices(n)` | `GEOMETRY_OUT_VTX_INVAL`
+| `TessellationControl` | `OutputVertices(n)` | `TESS_PATCH_SIZE_INVAL`
+| `TessellationEvaluation` | one of `Triangles` / `Quads` / `Isolines` | `TESS_MODE_MISSING`
+| `TessellationEvaluation` | one of `SpacingEqual` / `SpacingFractionalEven` / `SpacingFractionalOdd` | `TESS_MODE_MISSING`
+|===
+
+`Triangles(22)` is the one mode number a geometry stage and a tessellation
+evaluation stage both use: an input topology for the first, the domain for the
+second. the compiler reads it per stage, so one name serves both.
+
+`VertexOrderCw` / `VertexOrderCcw` and `PointMode` are optional; spir-v has a
+default (counter-clockwise, no point output) and the compiler states nothing
+when the source does not.
+
+the modes are named by `aclspv/geomode.h` — see
+the link:headers.adoc#geomode[device headers] — and they sit next to the
+`aclspv_execmodel` that names the stage, above the function declaration:
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#c58ba4">__attribute__</span><span style="color:#857780">((</span><span style="color:#7ba9c4">annotate</span><span style="color:#857780">(</span><span style="color:#8fbf91">"aclspv_execmode0(22)"</span><span style="color:#857780">)))</span>       <span style="color:#a99ba3;font-style:italic">/** Triangles        */</span>
+<span style="color:#c58ba4">__attribute__</span><span style="color:#857780">((</span><span style="color:#7ba9c4">annotate</span><span style="color:#857780">(</span><span style="color:#8fbf91">"aclspv_execmode0(29)"</span><span style="color:#857780">)))</span>       <span style="color:#a99ba3;font-style:italic">/** OutputTriangleStrip */</span>
+<span style="color:#c58ba4">__attribute__</span><span style="color:#857780">((</span><span style="color:#7ba9c4">annotate</span><span style="color:#857780">(</span><span style="color:#8fbf91">"aclspv_num_outvtx(3)"</span><span style="color:#857780">)))</span>   <span style="color:#a99ba3;font-style:italic">/** OutputVertices(3) */</span>
+<span style="color:#c58ba4">__attribute__</span><span style="color:#857780">((</span><span style="color:#7ba9c4">annotate</span><span style="color:#857780">(</span><span style="color:#8fbf91">"aclspv_execmodel(3)"</span><span style="color:#857780">)))</span>      <span style="color:#a99ba3;font-style:italic">/** Geometry         */</span>
+<span style="color:#d0aa68;font-weight:bold">void</span> <span style="color:#7ba9c4;font-weight:bold">gs_main</span><span style="color:#857780">(</span><span style="color:#d0aa68">void</span><span style="color:#857780">)</span> <span style="color:#857780">{</span> <span style="color:#c47791;font-weight:bold">return</span><span style="color:#857780">;</span> <span style="color:#857780">}</span></pre>
+</div>
+++++
+
+[[geomode-int]]
+===== the integer modes and their capabilities
+
+`OutputVertices`, `Invocations` and `VecTypeHint` take one `LiteralInteger`,
+so they are `aclspv_num_outvtx`, `aclspv_num_invtx` and `aclspv_hint_vec_ty`
+rather than the marked `aclspv_execmodeN`. the operand carries NO sigil: an id
+is not merely unsupported, it has no instruction to travel in, because SPIR-V
+gives an `…Id` companion mode to `LocalSize`, `LocalSizeHint` and
+`SubgroupsPerWorkgroup` only.
+
+[WARNING]
+====
+`aclspv_num_outvtx("&1")` and `aclspv_num_outvtx("#3")` are MALFORMED and the
+module is refused. the annotation is removed by its own fix.
+====
+
+the capability is the annotation's business, not the shader's. it is resolved
+from the SPIR-V capability SET the mode declares, narrowed by the entry point's
+execution model:
+
+[cols="2,3",options="header"]
+|===
+| mode | capability stated
+| `OutputVertices` | `Geometry` for `Geometry(3)`, `Tessellation` for `TessellationControl(1)`/`TessellationEvaluation(2)`, `MeshShadingEXT`/`MeshShadingNV` for the mesh stages
+| `Invocations` | `Geometry`
+| `Triangles`(22) | `Geometry` for a geometry stage, `Tessellation` for an evaluation stage
+| the other topology, spacing, order and point modes | the one capability the grammar gives them
+|===
+
+so one source line may state a different capability in two shaders, and no
+shader ever writes `OpCapability` itself.
+
+[NOTE]
+====
+the built-ins these stages read are ordinary interface variables, so
+`aclspv_bltin` places them like any other: `PrimitiveId(7)` and
+`InvocationId(8)` for a geometry stage, `InvocationId(8)`, `PatchVertices(14)`
+and `TessCoord(13)` for the tessellation ones. SPIR-V defines no `BuiltIn`
+named `InputVertices` or `OutputVertices` — `OutputVertices` is an EXECUTION
+MODE only — so a stage that needs the count declares the constant itself.
+====
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">

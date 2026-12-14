@@ -343,6 +343,26 @@ An identifier directly after the tag, such as `aclspv_specidgarbage`, is still
 | `lib/aclemit/fndecl/entp/ocl/args.c`, `lib/aclemit/fndecl/entp/vk/cfg.c`
 | insert `aclspv_wrkgroup_size(1,1,1)` (`ACLSPV_DIAG_FIX_INSERT_ANNOTATION`)
 
+| `ACLSPV_DIAG_CODE_GEOMETRY_MODE_MISSING`
+| a geometry entry point states no input topology or no output topology
+| `lib/aclemit/fndecl/entp/vk/cfg.c`
+| none; the topology is the shader author's choice
+
+| `ACLSPV_DIAG_CODE_TESS_MODE_MISSING`
+| a tessellation evaluation entry point states no primitive or no spacing
+| `lib/aclemit/fndecl/entp/vk/cfg.c`
+| none; the domain is the shader author's choice
+
+| `ACLSPV_DIAG_CODE_GEOMETRY_OUT_VTX_INVAL`
+| a geometry entry point states no `OutputVertices(n)`
+| `lib/aclemit/fndecl/entp/vk/cfg.c`
+| none; the count is the shader author's choice
+
+| `ACLSPV_DIAG_CODE_TESS_PATCH_SIZE_INVAL`
+| a tessellation control entry point states no `OutputVertices(n)` patch size
+| `lib/aclemit/fndecl/entp/vk/cfg.c`
+| none; the patch size is the shader author's choice
+
 | `ACLSPV_DIAG_CODE_MET_INVAL`
 | a malformed compile input the old `MET_INVAL` status named
 | `lib/aclcur/barrier.c`, `src/lib/body/vardecl.cc`

@@ -41,6 +41,7 @@ is spelled with — a `SpvStorageClass_*`, a `SpvScope_*`, a
 | `aclspv/img.h` | the image, sampler and sampled-image markers; see <<img>> below
 | `aclspv/worksize.h` | `__worksize(x, y, z)`; see <<worksize>> below
 | `aclspv/execmode.h` | `__execmode0` … `__execmode3`; see <<execmode>> below
+| `aclspv/geomode.h` | the geometry / tessellation execution modes; see <<geomode>> below
 | `aclspv/mat.h` | the matrix markers; see <<mat>> below
 | `aclspv/specid.h` | `__specid(id)`
 | `aclspv/bitcast.h` | `__bitcast`
@@ -215,6 +216,8 @@ with more hand-numbered locations than that should name its own constant.
 | `_TessLevelInner` | `_BuiltIn("12")`
 | `_TessCoord` | `_BuiltIn("13")`
 | `_PatchVertices` | `_BuiltIn("14")`
+| `_PrimitiveId` | `_BuiltIn("7")`
+| `_InvocationId` | `_BuiltIn("8")`
 | `_FragCoord` | `_BuiltIn("15")`
 | `_PointCoord` | `_BuiltIn("16")`
 | `_FrontFacing` | `_BuiltIn("17")`
@@ -525,6 +528,146 @@ and extension are the AUTHOR's to declare — this header resolves neither. an i
 operand should also be given a value somewhere else in the module. see the
 `aclspv_execmode` rule in link:aclang.adoc[aclang].
 ====
+
+[[geomode]]
+== `aclspv/geomode.h`
+
+the execution modes the GEOMETRY and TESSELLATION stages cannot be written
+without. every name here is a shorthand for an `__execmodeN` of
+`aclspv/execmode.h`, so the two spellings are the same attribute and a shader
+may mix them.
+
+=== geometry
+
+a geometry entry point names one INPUT topology, one OUTPUT topology and the
+output vertex count.
+
+[cols="2,1",options="header"]
+|===
+| reserved name | expands to
+| `_InputPoints` | `__execmode0("19")`
+| `_InputLines` | `__execmode0("20")`
+| `_InputLinesAdjacency` | `__execmode0("21")`
+| `_Triangles` | `__execmode0("22")`
+| `_InputTrianglesAdjacency` | `__execmode0("23")`
+| `_OutputPoints` | `__execmode0("27")`
+| `_OutputLineStrip` | `__execmode0("28")`
+| `_OutputTriangleStrip` | `__execmode0("29")`
+|===
+
+=== the integer modes
+
+three execution modes take one `LiteralInteger` and nothing else:
+`OutputVertices`(26), `Invocations`(0) and `VecTypeHint`(30). they are
+ANNOTATIONS OF THEIR OWN — `aclspv_num_outvtx`, `aclspv_num_invtx`,
+`aclspv_hint_vec_ty` — rather than a spelling of `__execmodeN`, because their
+whole grammar is one number.
+
+[cols="2,2,1",options="header"]
+|===
+| reserved name | expands to | mode
+| `_OutVertices(n)` | `aclspv_num_outvtx(n)` | `OutputVertices`(26)
+| `_Invocations(n)` | `aclspv_num_invtx(n)` | `Invocations`(0)
+| `_VecTypeHint(n)` | `aclspv_hint_vec_ty(n)` | `VecTypeHint`(30)
+|===
+
+the operand is TEXT with NO SIGIL — `_OutVertices("3")`, the way every other
+declaration marker takes its number. that is the opposite of
+`__execmodeN`/`__worksize`, whose operands carry `#` for a literal and `&` for
+a specialization-constant id, and the reason is that these three modes have no
+id form at all: SPIR-V defines `OutputVertices`, `Invocations` and
+`VecTypeHint` over a `LiteralInteger`, and gives an `…Id` companion mode only
+to `LocalSize`, `LocalSizeHint` and `SubgroupsPerWorkgroup`. so `&1` and `#3`
+are both MALFORMED here, and the annotation is rejected rather than quietly
+lowered to something the instruction cannot carry.
+
+each annotation also states the CAPABILITY its mode needs, resolved against the
+stage that writes it. `OutputVertices` names four capabilities in the SPIR-V
+grammar (`Geometry`, `Tessellation`, `MeshShadingNV`, `MeshShadingEXT`) and a
+module declares only the one its execution model selects; `Invocations` is
+`Geometry`; `VecTypeHint` is `Kernel`. a shader never spells the capability.
+
+[source,c]
+----
+#include <aclspv/decor.h>
+#include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
+#include <aclspv/geomode.h>
+#include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
+
+typedef __vec(f32, 4) f32x4;
+
+_Triangles
+_OutputTriangleStrip
+_OutVertices("3")
+_Geometry
+void gs(_Input _Position f32x4* in_pos, _Output _Position f32x4* out_pos) {
+    *out_pos = *in_pos;
+}
+----
+
+=== tessellation
+
+a tessellation EVALUATION entry point names one PRIMITIVE and one SPACING. a
+CONTROL entry point names its patch size with `_OutVertices(n)`.
+
+[cols="2,1",options="header"]
+|===
+| reserved name | expands to
+| `_Triangles` | `__execmode0("22")`
+| `_Quads` | `__execmode0("24")`
+| `_Isolines` | `__execmode0("25")`
+| `_SpacingEqual` | `__execmode0("1")`
+| `_SpacingFractionalEven` | `__execmode0("2")`
+| `_SpacingFractionalOdd` | `__execmode0("3")`
+| `_VertexOrderCw` | `__execmode0("4")`
+| `_VertexOrderCcw` | `__execmode0("5")`
+| `_PointMode` | `__execmode0("10")`
+|===
+
+`_Triangles` is the one name two stages share: for a geometry entry point it is
+an input topology, and for a tessellation evaluation entry point it is the
+domain. the number is the same (`22`) and the compiler reads it per stage.
+
+[source,c]
+----
+#include <aclspv/decor.h>
+#include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
+#include <aclspv/geomode.h>
+#include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
+#include <aclspv/worksize.h>
+
+typedef __vec(f32, 3) f32x3;
+typedef __vec(f32, 4) f32x4;
+
+_Triangles
+_OutVertices("3")
+_TessellationControl
+__worksize("#3", "#1", "#1")
+void tcs(_Output _TessLevelOuter f32* lvl, _Input _InvocationId i32* inv) {
+    *lvl = (f32)*inv;
+}
+
+_Quads
+_SpacingFractionalOdd
+_TessellationEvaluation
+void tes(_Input _TessCoord f32x3* c, _Output _Position f32x4* pos) {
+    f32x3 v = *c;
+    f32x4 p = {0.0f, 0.0f, 0.0f, 1.0f};
+
+    p[0] = v[0];
+    p[1] = v[1];
+
+    *pos = p;
+}
+----
+
+the modes go above the entry-point name, next to the `aclspv_execmodel` that
+names the stage. the compiler's rule — which of these each stage must state —
+is the `aclspv_execmodel` entry in link:aclang.adoc[aclang].
 
 [[mat]]
 == `aclspv/mat.h`
