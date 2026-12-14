@@ -27,120 +27,55 @@
 
 /** extention of ACLCUR_FLAG0_OFF_ */
 enum ACLCUR_FLAG0_REG_ {
-	/** 
-	 * its value is tracked for current branch.
-	 * no actaul "loading" is required.
-	 * */
-	ACLCUR_FLAG0_REG_TRACKED	= ACLCUR_FLAG0_MAX,
-
-	/** 
-	 * it has history to be used before, but currently not used at all.
-	 * which is not visible 
-	 *
-	 * { int something_like_that; } // so from here i can't see a thing.
-	 *
-	 * having this flag on should mean its ownership is safe and harmless to move.
-	 * */
-	ACLCUR_FLAG0_REG_RESERVED,
-
 	/**
-	 * this register is an alias of another register.
+	 * MIGRATION NOTE. this enum used to carry three flags that are now gone,
+	 * because each restated something the graph already said:
 	 *
-	 * the register it aliases is stored at m_d.m_reg.m_d.m_ref.m_id.
-	 * it does not own this memory-register really:
+	 *   ACLCUR_FLAG0_REG_ALIAS   — "this register resolves to another one".
+	 *       It was never set anywhere in the tree, so aclcur_reg_resolve() was
+	 *       already the identity. Removed; a register that projects no object
+	 *       of its own is simply one whose m_id_box is ACLCUR_IDX_INVAL.
 	 *
-	 * - an alias register is a compile-time indirection only.
-	 *   it is never emitted / allocated, and its own value tracking
-	 *   (m_val, TRACKED, CHANGED, ALLOCATED, ...) is never consulted.
+	 *   ACLCUR_FLAG0_REG_ALIAS2  — "this register is a typed view of another's
+	 *       storage". A view is now identified by its PARENT LINK
+	 *       (m_d.m_ref.m_id), which aclcur_reg_alias2 is the only writer of;
+	 *       ask aclcur_reg_is_view(). The storage object it projects is named
+	 *       by m_id_box, an index into this buffer, shared with every other
+	 *       register viewing the same object.
 	 *
-	 * - it IS reference-tracked: a STORE/LOAD node created through it
-	 *   increments the alias's m_num_ref alongside the resolved
-	 *   owner's, so the emission layer sees the alias itself is used.
+	 *   ACLCUR_FLAG0_REG_ALLOCATED — moved to ACLCUR_FLAG0_BOX_ALLOCATED
+	 *       (lib/aclcur/box.h): the request belongs to the storage OBJECT, not
+	 *       to any one register viewing it, so no view has to propagate it. It
+	 *       survives here ONLY as the fallback for a register that projects no
+	 *       box (an alias, a ghost, a parameter), which aclcur_reg_box_alloc
+	 *       and aclcur_reg_box_allocated handle on the caller's behalf.
 	 *
-	 * - all operations targeting it are redirected to the register it
-	 *   resolves to, see aclcur_reg_resolve().
-	 *   therefore, no LOAD/STORE node ever references an alias register.
-	 *
-	 * - the resolved owner is allocated, as any other register, through
-	 *   its own interface by the emission layer — the owner's kind
-	 *   decides the emitted form (variable, parameter, pointee, ...).
+	 * see lib/aclcur/box.h for the owning/viewing split this settles.
 	 * */
-	ACLCUR_FLAG0_REG_ALIAS,
 
-	/**
-	 * this register is a typed view of another register's storage.
-	 * things could be:
-	 * - member of a struct/union
-	 * - element of an array
-	 * - dereference of a pointer with smaller types than original
-	 *
-	 * unlike ACLCUR_FLAG0_REG_ALIAS, a view IS an operation subject:
-	 * it has its own type (m_ty) and its own interface callbacks
-	 * (m_in.m_addr, m_in.m_load, m_in.m_store, ...) which compute
-	 * parent-relative access. LOAD/STORE/PHI nodes may reference a
-	 * view directly, and aclcur_reg_resolve() stops at it.
-	 *
-	 * the storage is owned by the register at m_d.m_reg.m_d.m_ref.m_id,
-	 * linked via aclcur_reg_alias2().
-	 *
-	 * tracking rules:
-	 * - operations on a view respect the parent's storage interface;
-	 * - writing a view invalidates the tracking of the view itself,
-	 *   of every ALIAS2 ancestor (aggregate no longer matches memory)
-	 *   and of every ALIAS2 descendant (sub-view of the written region),
-	 *   see aclcur_reg_untrack();
-	 * - writing the parent invalidates every descendant view likewise.
-	 * */
-	ACLCUR_FLAG0_REG_ALIAS2,
+	/** the fallback home of the allocation request for a register that projects
+	 * NO box — see the migration note above and aclcur_reg_box_alloc. a register
+	 * that does project one carries the request on its box
+	 * (ACLCUR_FLAG0_BOX_ALLOCATED) instead, and this bit stays clear. */
+	ACLCUR_FLAG0_REG_ALLOCATED	= ACLCUR_FLAG0_MAX,
 
-	/**
-	 * whether its value is scoped: it lives in SSA and needs no memory.
+	/** SCOPED and MATMGR_ROW also left this enum: both describe the OBJECT,
+	 * not the register. ask aclcur_reg_box_scoped() /
+	 * aclcur_flag0_box(ACLCUR_FLAG0_BOX_MATMGR_ROW) instead. keeping a
+	 * register-side copy is what let the two answers drift.
 	 *
-	 * SET at register initialisation for a Function-storage register, and
-	 * inherited by every ALIAS2 view of one. such a value is tracked
-	 * through the block-local SSA / phi graph, so a non-explicit store is
-	 * a pure definition and materialises no OpStore.
+	 * the var / ptee memo caches left too (ACLCUR_FLAG0_BOX_VAR_RESOLVED /
+	 * _PTR_VAR): "which storage does this name" is a fact about the object,
+	 * and a per-register copy let two views of one object disagree.
 	 *
-	 * CLEAR for every other register (interface / global / parameter /
-	 * workgroup / address-taken): its value is observable outside the SSA
-	 * scope, so a store MUST reach memory.
+	 * the interface ADDRESS reading left as well
+	 * (ACLCUR_FLAG0_BOX_ADDR_VALUE): "this object IS a name for an address" is
+	 * a property of the storage, and it always travelled with the box address
+	 * that same setter wrote.
 	 *
-	 * the store path reads this flag uniformly (see aclcur_store_reg):
-	 * only the initialisation varies by register kind, the validation does
-	 * not.
-	 * */
-	ACLCUR_FLAG0_REG_SCOPED,
-
-	/** 
-	 * this register is referenced as memory: it should be allocated
-	 * (emitted) even though nothing else in the frontend mandates it,
-	 * e.g. the address of one's variable is taken.
-	 *
-	 * allocation is performed by the register's own interface during
-	 * emission, which decides the emitted form by the register kind
-	 * (variable, parameter, reference pointee, composite member view).
-	 * the frontend sets this flag to request the materialization.
-	 * */
-	ACLCUR_FLAG0_REG_ALLOCATED,
-
-	/**
-	 * this register is a ghost: it anchors a view chain on a pointer VALUE
-	 * (m_base) whose referenced storage the register does not own.
-	 *
-	 * it never emits storage (m_emit_reg == 0, like a view); its m_id is a
-	 * fresh compile-time handle, distinct from m_base. all address work is
-	 * forwarded through m_base.
-	 * */
-	ACLCUR_FLAG0_REG_GHOST,
-
-	/**
-	 * a function parameter: its m_id IS the value (an SSA value, never a
-	 * pointer to load from), and it is valid in every block.
-	 *
-	 * the load path hands the id back instead of creating a LOAD node — a
-	 * parameter is not storage and must never become an OpLoad operand.
-	 * */
-	ACLCUR_FLAG0_REG_PARAM,
+	 * what remains is genuinely per-projection: the destructor RESERVATION (a
+	 * subobject is a distinct destructible entity from the object it is part
+	 * of) and the inline-slice locality marker. */
 
 	/** a destructor is reserved for this object. cleared when the object is
 	 * moved from or passed by value, so the scope exit does not destroy it
@@ -155,48 +90,6 @@ enum ACLCUR_FLAG0_REG_ {
 	 * must never be carried by a phi of an enclosing loop — memory holds
 	 * it, and memory is current. see aclemit_inline_is_local. */
 	ACLCUR_FLAG0_REG_INLINE_SLICE,
-
-	/** this register OWNS storage: its id is the pointer to an object the
-	 * function can name (an OpVariable, or an entry point's interface
-	 * variable).
-	 *
-	 * the value flow needs that split: a VAR can be written through any
-	 * pointer that names it, while a register that only HOLDS a value (a
-	 * view, a ghost, a parameter) names nothing to write. see
-	 * aclcur_reg_var. */
-	ACLCUR_FLAG0_REG_VAR,
-
-	/** reading this register yields its OWN ADDRESS, not data stored in it:
-	 * the entry point's interface variable (its emitters copy the variable's
-	 * address instead of loading from it, see args.c).
-	 *
-	 * no write can invalidate such a value — the address of an object does
-	 * not change when the object is written through it — so the store
-	 * invalidation leaves it alone, which is what keeps a write through the
-	 * argument from being re-derived on every statement. */
-	ACLCUR_FLAG0_REG_ADDRESS,
-
-	/** m_d.m_reg.m_id_var has been computed for this register (it may be 0:
-	 * "names no var"). a view's root and a ghost's held pointer value never
-	 * change, so the answer is stable and the chain walk happens once. */
-	ACLCUR_FLAG0_REG_VAR_RESOLVED,
-
-	/** m_d.m_reg.m_id_ptee has been recorded: this register has had a pointer
-	 * value stored into it at least once. the field names the var that value
-	 * points at, or is 0 when more than one (or one we cannot name) was
-	 * stored — "one or none" is all the precision a single field buys, and
-	 * losing it only costs a conservative invalidation later. */
-	ACLCUR_FLAG0_REG_PTR_VAR,
-
-	/** the storage this register names holds its matrix in row-major order.
-	 *
-	 * clear means column-major, which is the default. the major order is a
-	 * property of the DECLARATION, not of the type: an `OpTypeMatrix` carries
-	 * no such operand and a value has no major order at all — it matters only
-	 * where the matrix meets memory, which is this register's own load and
-	 * store. the declaration's attribute sets this bit (see the VarDecl
-	 * emitter). */
-	ACLCUR_FLAG0_REG_MATMGR_ROW,
 
 	ACLCUR_FLAG0_REG_MAX
 };
@@ -239,28 +132,28 @@ typedef aclconst_specsz	aclcur_reg_size_t(aclspv_id_t c_reg, h_aclspv_ctx_t h_ct
 typedef aclspv_compile_t	aclcur_reg_emit_t(aclspv_id_t c, h_aclspv_ctx_t h_ctx);
 
 /**
- * resolve the register id to the register id which actually owns
- * the memory-register.
+ * validate a register id and hand it back.
  *
- * follows ACLCUR_FLAG0_REG_ALIAS chain transitively, until a register
- * without that flag is found. c_reg itself is returned when it is not
- * a pure alias.
+ * A REGISTER IS ITS OWN OPERATION SUBJECT: there is no alias chain to flatten,
+ * because a register that projects no storage of its own still names the
+ * operand its LOAD / STORE references, and a register that projects one
+ * projects it directly. what used to be ACLCUR_FLAG0_REG_ALIAS — a flag no site
+ * ever set — is now simply "m_id_box == ACLCUR_IDX_INVAL", and nothing needs to
+ * walk it.
  *
- * note: an ACLCUR_FLAG0_REG_ALIAS2 view is an operation subject on its
- * own, so it is never flattened through: a pure alias of a view
- * resolves to the view, and the view resolves to itself.
- *
- * returns 0 when c_reg is invalid, not a register, or the alias chain
- * is cyclic / too long.
+ * returns 0 when c_reg is invalid or names a node that is not a register.
  * */
 ae2f_ccpure aclspv_id_t aclcur_reg_resolve(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
 
 /**
- * configure c_reg as an ACLCUR_FLAG0_REG_ALIAS2 typed view of the
- * storage owned by c_parent.
+ * configure c_reg as a typed VIEW of the storage object owned by c_parent.
  *
- * sets the flag, m_d.m_reg.m_d.m_ref.m_id = c_parent, and links c_reg
- * into c_parent's child-view list (m_id_child_head / m_id_child_nxt).
+ * sets the parent link (m_d.m_reg.m_d.m_ref.m_id = c_parent), makes c_reg
+ * PROJECT the same object as its parent (m_id_box = c_parent->m_id_box), and
+ * links c_reg into c_parent's child-view list (m_id_child_head /
+ * m_id_child_nxt). "is this a view" is then aclcur_reg_is_view(), which reads
+ * that parent link — the old ACLCUR_FLAG0_REG_ALIAS2 bit said the same thing
+ * twice and is gone.
  *
  * it does NOT force c_parent to be materialized: materialization is
  * liveness-driven (see aclcur_regvar_emit_reg, which keeps a register
@@ -319,7 +212,7 @@ aclspv_id_t aclcur_reg_ptrval(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
  * resolves the ALIAS2 chain to the register owning the storage: a view's
  * policy is its ROOT's, never a snapshot, so an address taken after the
  * view was created still counts. true when the root is not
- * ACLCUR_FLAG0_REG_SCOPED (its value is observable outside SSA) or is
+ * ACLCUR_FLAG0_BOX_SCOPED (its value is observable outside SSA) or is
  * ACLCUR_FLAG0_REG_ALLOCATED (its address escaped). conservative (true)
  * when the register or its root cannot be resolved.
  *
@@ -344,6 +237,19 @@ aclspv_bool_t	aclcur_reg_needs_memory(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
 ae2f_ccpure aclspv_bool_t	aclcur_reg_owns_storage(
 		aclspv_id_t		c_reg,
 		h_aclspv_ctx_t	h_ctx);
+
+/** is c_reg a VIEW of another register's object — a member/element/deref step
+ * laid over storage someone else owns?
+ *
+ * the answer is its PARENT LINK, not a flag: aclcur_reg_alias2 is the only
+ * producer of a view, and it always records the parent. this replaces
+ * ACLCUR_FLAG0_REG_ALIAS2, which existed only to say the same thing twice.
+ *
+ * false for an owner (no parent) and for a ghost (a chain anchor on a pointer
+ * VALUE, which has no parent register either). */
+ae2f_ccpure aclspv_bool_t	aclcur_reg_is_view(
+		aclspv_id_t			c_reg,
+		const x_aclspv_ctx* ae2f_restrict	h_ctx);
 
 /** the VAR c_reg writes into (ACLCUR_FLAG0_REG_VAR), or 0 when it names none.
  *
@@ -480,27 +386,19 @@ typedef struct aclcur_reg {
 	/** see enum SpvStorageClass_ */
 	aclspv_wrd_t m_storage_class;
 
-	/** the SPIR-V id of this register's ADDRESS: its OpVariable result id, the
-	 * OpFunctionParameter it was bound to, or (for a ghost) the held pointer
-	 * value. 0 for a register that owns no address of its own.
+	/** NOTE: the ADDRESS moved to the OBJECT (aclcur_box_t::m_id_addr). an
+	 * address names STORAGE, and every register projecting one object shares
+	 * it — an entry point's argument register and the parameter bound to the
+	 * same OpFunctionParameter name one address. ask
+	 * aclcur_reg_box_addr(); keep m_id for the node's identity, which is never
+	 * emitted.
 	 *
-	 * SEPARATE from m_id on purpose: m_id is the node's identity (unique in the
-	 * compile context, never emitted), while an ADDRESS is shared — an entry
-	 * point's argument register and the parameter bound to the same
-	 * OpFunctionParameter name one address, and a ghost's address is the
-	 * pointer value it holds. patching m_id to an address is only safe while no
-	 * two registers share one. */
-	aclspv_id_t	m_id_addr;
-
-	/** cached aclcur_reg_var() answer; valid only with
-	 * ACLCUR_FLAG0_REG_VAR_RESOLVED. 0 means "names no var". */
-	aclspv_id_t	m_id_var;
-
-	/** the var the POINTER VALUE held in this register points at, valid only
-	 * with ACLCUR_FLAG0_REG_PTR_VAR; 0 means "unknown, or more than one".
-	 * reading the register as a pointer value names that var, which is what
-	 * lets `i32* q = &t; *q = 1;` invalidate `t` and nothing else. */
-	aclspv_id_t	m_id_ptee;
+	 * the var / ptee caches moved there too
+	 * (aclcur_box_t::m_id_var / m_id_ptee, gated by
+	 * ACLCUR_FLAG0_BOX_VAR_RESOLVED / _PTR_VAR). both answer "which storage
+	 * does this name", which is a fact about the object, not about the
+	 * register projecting it — and a per-register copy let two views of one
+	 * object disagree. ask aclcur_reg_box_var() / aclcur_reg_box_ptee(). */
 
 	/** the ALIAS2 view of member 0 of the storage the register's m_id
 	 * OpVariable was declared with, when that storage is the frontend's
@@ -534,6 +432,17 @@ typedef struct aclcur_reg {
 	 *
 	 * see aclcur_reg_base(). */
 	aclspv_id_t	m_base;
+
+	/** the PHYSICAL INDEX of the storage object this register views, or
+	 * ACLCUR_IDX_INVAL when it views nothing of its own (an alias: a
+	 * compile-time indirection to another register, which owns the object).
+	 *
+	 * an INDEX, not an id: the box is a node of this same cursor buffer, and
+	 * the buffer is append-only for a function's lifetime, so an index is a
+	 * stable identity that needs no hash probe to resolve. every register
+	 * viewing one object names the same index, which is exactly the sharing
+	 * the old ACLCUR_FLAG0_REG_ALIAS2 tree had to encode in a parent link. */
+	aclcur_idx_t	m_id_box;
 } aclcur_reg_t;
 
 /**

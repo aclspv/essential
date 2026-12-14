@@ -18,6 +18,7 @@
 
 #include "./dfs.h"
 #include "./reach.h"
+#include "./dom.h"
 #include "../util.h"
 
 typedef struct {
@@ -98,16 +99,30 @@ aclspv_bool_t aclcur_lbl_is_reachable_uc(
 
 /** true iff a successor of c_lbl can reach c_lbl back: the block
  * participates in a cycle (a loop block: header, body, or the continue
- * trampoline). */
+ * trampoline).
+ *
+ * the dominance bundle answers this EXACTLY while it is current — a natural
+ * loop is the set of blocks its header dominates that also reach the latch,
+ * so the header, every body block and the latch are members and the loop's
+ * exit is not. a current bundle therefore settles the whole question in O(1).
+ *
+ * the walk below is for when it is NOT current: mid-carve the graph is
+ * incomplete, so there is nothing to answer from, and the walk is the only
+ * correct source. it is the same answer, computed the slow way. */
 aclspv_bool_t aclcur_lbl_in_cycle(
 		aclcur_lblid_t c_lbl,
 		h_aclspv_ctx_t h_ctx) {
-	h_aclcur_t p_lbl = aclcur_get_node(c_lbl, h_ctx);
+	h_aclcur_t p_lbl;
 	h_aclcur_t p_tail;
 	aclspv_wrd_t i;
 	aclspv_id_t succ[4];
 
-	ae2f_ifnezerr(!p_lbl || p_lbl->m_class != ACLCUR_LBL)
+	/** a current bundle settles it; otherwise the walk below does. */
+	if(aclcur_dom_in_cycle(c_lbl, h_ctx))
+		return 1;
+
+	ae2f_ifnezerr(!(p_lbl = aclcur_get_node(c_lbl, h_ctx))
+			|| p_lbl->m_class != ACLCUR_LBL)
 		return 0;
 
 	p_tail = &p_lbl[p_lbl->m_d.m_lbl.m_nop - 1];

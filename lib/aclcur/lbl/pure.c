@@ -127,7 +127,7 @@ aclspv_bool_t aclcur_lbl_is_pure(aclcur_lblid_t c_lbl, h_aclspv_ctx_t h_ctx) {
 
 /** the register's storage is owned by the current function: its storage
  * ROOT is Function storage, the only kind created with
- * ACLCUR_FLAG0_REG_SCOPED.
+ * ACLCUR_FLAG0_BOX_SCOPED.
  *
  * an ALIAS2 view copies no policy (see aclcur_reg_view), so the chain is
  * walked to the storage owner exactly like aclcur_reg_needs_memory does.
@@ -152,7 +152,7 @@ static aclspv_bool_t s_reg_owned(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 		ae2f_ifnezerr_strict(p->m_class != ACLCUR_REG)
 			return 0;
 
-		if(!(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2)))
+		if(!aclcur_reg_is_view(p->m_id, h_ctx))
 			break;
 
 		c_view = 1;
@@ -167,21 +167,21 @@ static aclspv_bool_t s_reg_owned(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 		return 0;
 
 	/** an access through a view of a parameter reaches the caller's storage. */
-	if(c_view && (p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_PARAM)))
+	if(c_view && aclcur_reg_box_kind(c, h_ctx) == (aclspv_wrd_t)ACLCUR_BOX_KIND_PARAM)
 		return 0;
 
 	/** a POINTER parameter is an owned SSA value, but storing through it
 	 * (the register itself is the address) reaches the caller's storage. a
 	 * scalar parameter stays owned. */
-	if(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_PARAM)) {
+	if(!aclcur_reg_is_view(c, h_ctx)
+			&& aclcur_reg_box_kind(c, h_ctx) == (aclspv_wrd_t)ACLCUR_BOX_KIND_PARAM) {
 		aclty_t* ae2f_restrict p_ty = aclty_find(p->m_ty, h_ctx);
 
 		if(p_ty && p_ty->m_class == ACLTY_PTR)
 			return 0;
 	}
 
-	return (aclspv_bool_t)(p->m_flag0
-			& aclcur_flag0_reg(ACLCUR_FLAG0_REG_SCOPED));
+	return aclcur_reg_box_scoped(c, h_ctx);
 }
 
 /** a LOAD of an interface register that names no view is address
@@ -198,8 +198,8 @@ static aclspv_bool_t s_load_is_addr(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 		return 0;
 
 	return (aclspv_bool_t)!(
-			(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_GHOST))
-			|| (p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2))
+			aclcur_reg_box_kind(c_reg, h_ctx) == (aclspv_wrd_t)ACLCUR_BOX_KIND_GHOST
+			|| aclcur_reg_is_view(p->m_id, h_ctx)
 			);
 }
 

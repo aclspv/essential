@@ -65,7 +65,7 @@
  * pointer is the exception: its anchor is the address of the storage, i.e. a
  * pointer-to-pointer, while a chain over it names the pointee — so it roots on
  * the pointer VALUE the variable carries. a Function-storage register's value
- * lives in SSA (`ACLCUR_FLAG0_REG_SCOPED`), which is what makes the load free.
+ * lives in SSA (`ACLCUR_FLAG0_BOX_SCOPED`), which is what makes the load free.
  * */
 /** 1 when the chain roots on the pointer VALUE the register carries, rather
  * than on its storage. */
@@ -78,7 +78,7 @@ static aclspv_bool_t s_regview_value_root(h_aclcur_t p_root, h_aclspv_ctx_t h_ct
 	p_ty = aclty_find(p_root->m_ty, h_ctx);
 
 	return (aclspv_bool_t)(p_ty && p_ty->m_class == ACLTY_PTR
-			&& (p_root->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_SCOPED))
+			&& aclcur_reg_box_scoped(p_root->m_id, h_ctx)
 			&& aclcur_reg_owns_storage(p_root->m_id, h_ctx));
 }
 
@@ -140,7 +140,10 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 
 		/** the root register (the var / parameter owning the storage) has
 		 * no ALIAS2 flag: its m_addr is the pure-identity passthrough. */
-		unless(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2))
+		/** read the parent ONCE, from the node already in hand: the walk must
+		 * not re-resolve by id, because nothing below may allocate and a
+		 * re-fetch would ask a question this level has already answered. */
+		if(!p->m_d.m_reg.m_d.m_ref.m_id)
 			break;
 
 		idxs[nidx]	= p->m_d.m_reg.m_id_idx;
@@ -157,7 +160,7 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 	 * ACLCUR_REGVIEW_CHAIN_MAX) is a failure. */
 	ae2f_ifezerr(p)
 		return 0;
-	ae2f_ifnezerr_strict(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2))
+	ae2f_ifnezerr_strict(p->m_d.m_reg.m_d.m_ref.m_id != 0)
 		return 0;
 
 	/** the chain roots on the root register's ANCHOR, not its own id: m_base
@@ -186,8 +189,7 @@ aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ct
 			/** a chain over the pointer VALUE it carries names no storage,
 			 * so the VARIABLE is not demoted to memory by it. */
 			unless(s_regview_value_root(p_root, h_ctx))
-				p_root->m_flag0
-					|= aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALLOCATED);
+				aclcur_reg_box_alloc(id_cur, h_ctx);
 
 			id_native = p_root->m_d.m_reg.m_id_native;
 		}
@@ -454,7 +456,7 @@ static aclspv_compile_t	s_regview_chain(
 		ae2f_ifnezerr_strict(p->m_class != ACLCUR_REG)
 			return ACLSPV_COMPILE_UNHANDLED;
 
-		unless(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2))
+		if(!p->m_d.m_reg.m_d.m_ref.m_id)
 			break;
 
 		idxs[nidx]	= p->m_d.m_reg.m_id_idx;
@@ -466,7 +468,7 @@ static aclspv_compile_t	s_regview_chain(
 
 	ae2f_ifezerr(p)
 		return ACLSPV_COMPILE_UNHANDLED;
-	ae2f_ifnezerr_strict(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2))
+	ae2f_ifnezerr_strict(p->m_d.m_reg.m_d.m_ref.m_id != 0)
 		return ACLSPV_COMPILE_UNHANDLED;
 
 	/** the chain roots on the root register's ANCHOR: m_base for a ghost,
@@ -565,7 +567,7 @@ aclspv_id_t aclcur_reg_view(
 		/** read before the next re-fetch, so the walk survives any move. */
 		id_nxt = pc->m_d.m_reg.m_id_child_nxt;
 
-		if((pc->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2))
+		if(aclcur_reg_is_view(idc, h_ctx)
 		&& pc->m_d.m_reg.m_step == c_step
 		&& pc->m_d.m_reg.m_id_idx == c_idx
 		&& pc->m_ty == c_ty) {
@@ -686,7 +688,7 @@ aclspv_id_t aclcur_reg_ghost(aclspv_id_t c_base, h_aclspv_ctx_t h_ctx) {
 	ae2f_ifezerr(p_base = aclcur_get_node(c_base, h_ctx)) {
 		/** the held value may be an ADDRESS or a parameter VALUE — a function
 		 * parameter's value IS its OpFunctionParameter id, which the register
-		 * carries as its ADDRESS (see aclcur_reg_t::m_id_addr). resolve it to
+		 * carries as its ADDRESS (see aclcur_box_t::m_id_addr). resolve it to
 		 * the register that names it, which is what carries the type. */
 		const aclspv_id_t c_reg = aclcur_reg_of_addr(c_base, h_ctx);
 
@@ -735,7 +737,7 @@ aclspv_id_t aclcur_reg_ghost(aclspv_id_t c_base, h_aclspv_ctx_t h_ctx) {
 				&& p_base->m_d.m_op.m_op == SpvOpCopyObject
 				&& p_inner
 				&& p_inner->m_class == ACLCUR_REG
-				&& p_inner->m_d.m_reg.m_id_addr
+				&& aclcur_reg_box_addr(p_inner->m_id, h_ctx)
 					== p_base->m_d.m_op.m_o[0])
 			c_anchor = p_base->m_d.m_op.m_o[0];
 	}
@@ -750,7 +752,7 @@ aclspv_id_t aclcur_reg_ghost(aclspv_id_t c_base, h_aclspv_ctx_t h_ctx) {
 
 		if(!pc || !pc->m_id || pc->m_class != ACLCUR_REG)
 			continue;
-		if(!(pc->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_GHOST)))
+		if(aclcur_reg_box_kind(pc->m_id, h_ctx) != (aclspv_wrd_t)ACLCUR_BOX_KIND_GHOST)
 			continue;
 		if(pc->m_d.m_reg.m_base == c_anchor && pc->m_ty == c_poi)
 			return pc->m_id;
@@ -767,7 +769,6 @@ aclspv_id_t aclcur_reg_ghost(aclspv_id_t c_base, h_aclspv_ctx_t h_ctx) {
 	p->m_d.m_reg.m_in		= aclcur_regghost_in().m_in;
 	p->m_d.m_reg.m_base		= c_base;
 	p->m_d.m_reg.m_step		= ACLCUR_REGVIEW_STEP_DEREF;
-	p->m_flag0			|= aclcur_flag0_reg(ACLCUR_FLAG0_REG_GHOST);
 
 	/** aclcur_cfg_node2 above may have grown the cursor buffer and moved it,
 	 * so the node handle taken at entry is stale: re-fetch it before use.
@@ -782,16 +783,31 @@ aclspv_id_t aclcur_reg_ghost(aclspv_id_t c_base, h_aclspv_ctx_t h_ctx) {
 	(void)++p_base->m_num_ref;
 
 	/** a ghost owns no storage but still carries a tracked value, and a store
-	 * through it must still invalidate that value: it views a root tracker
-	 * like any other register. minted after the append above, so the node
-	 * handle is re-fetched. */
+	 * through it must still invalidate that value. it therefore projects an
+	 * OBJECT like any other register — one of kind GHOST — whose root tracker
+	 * holds the memo. that is what lets the ghost keep up with the box model
+	 * without pretending to own storage. */
 	{
-		aclspv_id_t c_track = aclcur_vtrack_mint(0, 0, 0, h_ctx);
+		const aclcur_idx_t idx_box = aclcur_box_mint(
+				(aclspv_wrd_t)ACLCUR_BOX_KIND_GHOST
+				, c_storage, 0, h_ctx);
+
+		ae2f_ifnezerr_strict(idx_box == ACLCUR_IDX_INVAL)
+			return 0;
 
 		ae2f_ifezerr(p = aclcur_get_node(id, h_ctx))
 			return 0;
 
-		p->m_d.m_reg.m_id_tracker = c_track;
+		p->m_d.m_reg.m_id_box = idx_box;
+
+		{
+			const aclcur_box_t* p_box = aclcur_box_at(idx_box, h_ctx);
+
+			ae2f_ifezerr(p_box)
+				return 0;
+
+			p->m_d.m_reg.m_id_tracker = p_box->m_id_tracker;
+		}
 	}
 
 	return id;
@@ -806,12 +822,12 @@ aclspv_id_t	aclcur_reg_ptrval(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	ae2f_ifnezerr_strict(p->m_class != ACLCUR_REG)	return 0;
 
 	/** D7: the register KIND decides, never `m_ty == ACLTY_PTR`. */
-	if(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2))
+	if(aclcur_reg_is_view(c_reg, h_ctx))
 		return p->m_d.m_reg.m_in.m_addr
 				? p->m_d.m_reg.m_in.m_addr(c_reg, h_ctx)
 				: 0;
 
-	if(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_GHOST))
+	if(aclcur_reg_box_kind(c_reg, h_ctx) == (aclspv_wrd_t)ACLCUR_BOX_KIND_GHOST)
 		return aclcur_reg_base(c_reg, h_ctx);
 
 	return aclcur_load_reg(c_reg, h_ctx, 0);

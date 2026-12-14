@@ -303,17 +303,17 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 			return CXChildVisit_Break;
 
 		/** the parameter's ADDRESS is the id the emitter produced; the node
-		 * keeps its own identity (an address may be shared — see
-		 * aclcur_reg_t::m_id_addr). */
-		p_reg->m_d.m_reg.m_id_addr = id_parm;
+		 * keeps its own identity, and the address lives on the OBJECT it
+		 * projects (an address may be shared — see aclcur_box_t::m_id_addr). */
+		aclcur_reg_box_addr_set(id_reg, id_parm, ctx);
 		p_reg->m_val = id_parm;
-		p_reg->m_flag0 |= aclcur_flag0(ACLCUR_FLAG0_VALUE)
-			| aclcur_flag0_reg(ACLCUR_FLAG0_REG_PARAM);
+		p_reg->m_flag0 |= aclcur_flag0(ACLCUR_FLAG0_VALUE);
 
 		/** a parameter is the callee's VALUE, not its variable: no write of
 		 * this function lands in storage it owns (the caller's object does,
-		 * and that is the caller's var to invalidate). */
-		p_reg->m_flag0 &= (aclspv_wrd_t)~aclcur_flag0_reg(ACLCUR_FLAG0_REG_VAR);
+		 * and that is the caller's var to invalidate). the object's KIND says
+		 * so once, instead of a set bit and a cleared bit that could drift. */
+		aclcur_reg_box_reclass(p_reg->m_id, ACLCUR_BOX_KIND_PARAM, ctx);
 
 		/** the implicit object pointer has no ParmDecl to bind: keep the
 		 * parameter value register as the method context. */
@@ -361,13 +361,9 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 			/** the major order is the DECLARATION's: it is read here, at
 			 * the storage the parameter names — a pointer parameter names
 			 * the matrix it points at, so the scan sees the pointee too. */
-			if(aclattr_matmgr_row(c_parm, clang_getCursorType(c_parm))) {
-				h_aclcur_t p_var = aclcur_get_node(id_var, ctx);
-
-				if(p_var)
-					p_var->m_flag0
-						|= aclcur_flag0_reg(ACLCUR_FLAG0_REG_MATMGR_ROW);
-			}
+			if(aclattr_matmgr_row(c_parm, clang_getCursorType(c_parm)))
+				aclcur_reg_box_set(id_var
+						, aclcur_flag0_box(ACLCUR_FLAG0_BOX_MATMGR_ROW), ctx);
 
 			ae2f_ifezerr(aclcur_store_reg(id_var, id_parm, ctx))
 				return CXChildVisit_Break;

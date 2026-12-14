@@ -43,6 +43,88 @@
 #include <aclspv.h>
 #include <acltrl/common.h>
 
+/** the first id of the NON-EMITTED band: the top quarter of the id space. real
+ * (emittable) ids grow from 1 upward and no module approaches 2^30 of them, so
+ * the two bands cannot meet. a node drawn from here is therefore recognisable
+ * by range alone, which is what keeps it out of every emitted-id comparison.
+ *
+ * BOTH non-emitted classes draw from this one counter — a value tracker and a
+ * storage object (aclcur/box.h). the node's m_class says which it is, so a
+ * second band would buy nothing and cost a second allocator to keep in step. */
+#define	ACLCUR_VTRACK_ID_BASE	0x40000000u
+
+/**
+ * one node of the per-function cursor buffer.
+ *
+ * APPEND-ONLY. a node is only ever appended (aclcur_cfg_node2), at the end of
+ * the buffer, and nothing is removed, moved or reordered afterwards. the two
+ * things that look like shrinking are not:
+ *
+ *  - m_num_cursor is reset to 0 when a function's emission is bootstrapped
+ *    (aclemit/root.c, aclemit/bodies.c) and aclcur_cfg_root then appends the
+ *    root label as node 0. the buffer therefore describes ONE function, and an
+ *    index is meaningless outside it.
+ *  - m_num_skip / m_num_skip_prv are word counts over the EMITTED SPIR-V
+ *    stream: they say how many words the next/previous node's instruction
+ *    occupies, so a node whose instruction was dropped can be walked past. no
+ *    node is deleted and no slot is reused.
+ *
+ * what that buys: the physical index is an immutable identity for the lifetime
+ * of the function's cursor scope, and aclcur_get_node_idx() resolves one in
+ * O(1) — where aclcur_get_node() has to scan for the id.
+ *
+ * two caveats, both load-bearing:
+ *
+ *  - a POINTER into the buffer (h_aclcur_t) is invalidated when the buffer
+ *    grows, because growth reallocates it. only indices stay put; re-fetch by
+ *    id/index after anything that may append (every aclcur_cfg_* call).
+ *  - a node appended for a RESERVED id is claimed later: aclcur_cfg_node2 hands
+ *    back the id of a node still classified ACLCUR_RESERVED and the caller
+ *    then configures it. so an index means one node only from the moment its
+ *    class is set — do not stamp an identity onto a slot that is still
+ *    reserved.
+ *
+ * node 0 is always the root label, so no register is ever at index 0.
+ * */
+/** the payload of an ACLCUR_VTRACK node: one storage object's memoized value,
+ * and the sub-path tree below it. see aclcur/vtrack.h.
+ *
+ * INVARIANT: only a tracker carries this. a register (owned or view) carries
+ * no memo of its own — an owned register views the root tracker, a view
+ * register reaches a sub-tracker through its own chain. */
+typedef struct aclcur_vtrack {
+	/** the tracker this one is a sub-path of; 0 for a root. */
+	aclspv_id_t	m_parent;
+
+	/** head of the child-tracker list (one per sub-path) and the next
+	 * sibling. mirrors the register graph's m_id_child_head shape, because
+	 * the tracker tree IS its memoization counterpart. */
+	aclspv_id_t	m_child_head;
+	aclspv_id_t	m_child_nxt;
+
+	/** the path hop this tracker represents relative to m_parent: the same
+	 * (m_step, m_id_idx) pair an ALIAS2 view register carries. */
+	aclspv_wrd_t	m_step;
+	aclspv_id_t	m_id_idx;
+
+	/** the memo. */
+	acltrl_t	m_lit;
+	aclspv_wrd_t	m_mask;
+	aclspv_wrd_t	m_gen;
+	aclspv_wrd_t	m_alias;
+	aclspv_bool_t	m_tracked;
+
+	/** the memo was taken but a write through an alias this compiler cannot
+	 * name may have landed in it: the next read must go to memory.
+	 *
+	 * NOTE: no setter exists yet — the field is cleared by every memo_clear and
+	 * never raised, so it is currently inert. the read path implements the same
+	 * decision through m_alias vs h_ctx->m_gen_alias instead. kept as the
+	 * intended home for that decision; remove it if it is still unset when the
+	 * next simplification pass lands. */
+	aclspv_bool_t	m_hidden;
+} aclcur_vtrack_t;
+
 /** mint a tracker node under c_parent (0 for a storage object's root) and link
  * it into the parent's child list. called ONLY from the register/view creation
  * sites. */

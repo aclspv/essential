@@ -26,12 +26,6 @@
  *
  * called ONLY from the register/view creation sites, never from a lookup: that
  * is what keeps aclcur_reg_tracker a pure field read. */
-/** the first id of the tracker band: the top quarter of the id space. real
- * (emittable) ids grow from 1 upward and no module approaches 2^30 of them, so
- * the two bands cannot meet. a tracker id is therefore recognisable by range
- * alone, which is what keeps it out of every emitted-id comparison. */
-#define	ACLCUR_VTRACK_ID_BASE	0x40000000u
-
 aclspv_id_t	aclcur_vtrack_mint(
 		aclspv_id_t		c_parent,
 		aclspv_wrd_t		c_step,
@@ -216,7 +210,18 @@ void	aclcur_reg_memo_track(
 	ae2f_ifezerr(p = aclcur_get_node(s_track(c_reg, h_ctx), h_ctx))
 		return;
 
-	p->m_d.m_vtrack.m_gen		= p_var ? p_var->m_gen : 0;
+	/** the generation belongs to the OBJECT a write lands in, so it is read
+	 * from the var's box when it has one; a var that names no box (a parameter,
+	 * a ghost) keeps its own count. same rule as aclcur_reg_gen_wrote. */
+	{
+		const aclcur_box_t* ae2f_restrict p_box = p_var
+			? aclcur_box_at(p_var->m_d.m_reg.m_id_box, h_ctx)
+			: 0;
+
+		p->m_d.m_vtrack.m_gen	= p_box
+			? p_box->m_gen
+			: (p_var ? p_var->m_gen : 0);
+	}
 	p->m_d.m_vtrack.m_alias		= h_ctx->m_gen_alias;
 }
 

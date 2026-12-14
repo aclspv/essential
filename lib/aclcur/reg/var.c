@@ -32,12 +32,12 @@ aclspv_id_t	aclcur_regvar_addr(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 
 	/** an OpVariable / OpFunctionParameter result id is already the pointer to
 	 * the storage it declares: taking the register's address is that id
-	 * passthrough, no opcode. it is the ADDRESS field, not the node's identity
-	 * — see aclcur_reg_t::m_id_addr. */
+	 * passthrough, no opcode. it is the OBJECT's ADDRESS, not the node's
+	 * identity — see aclcur_box_t::m_id_addr. */
 	ae2f_ifezerr(p = aclcur_get_node(c_reg, h_ctx))
 		return 0;
 
-	return p->m_d.m_reg.m_id_addr;
+	return aclcur_reg_box_addr(c_reg, h_ctx);
 }
 
 aclconst_specsz	aclcur_regvar_size(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
@@ -82,7 +82,7 @@ static aclspv_bool_t	s_reg_is_view_of(
 		if(c == c_root)
 			return 1;
 
-		if(!(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALIAS2)))
+		if(!aclcur_reg_is_view(c, h_ctx))
 			return 0;
 
 		c = p->m_d.m_reg.m_d.m_ref.m_id;
@@ -114,12 +114,12 @@ aclspv_compile_t	aclcur_regvar_emit_reg(aclcur_regid_root_t c_reg, h_aclspv_ctx_
 		 * explicit (call-boundary) store, an access through an ALIAS2
 		 * view of it (a LOAD / STORE records the view, see
 		 * s_reg_is_view_of), or the register being marked
-		 * ACLCUR_FLAG0_REG_ALLOCATED — its address is taken, so the
+		 * ACLCUR_FLAG0_BOX_ALLOCATED — its address is taken, so the
 		 * storage must exist even with no live access. value-flow
 		 * registers carry their values in SSA and never touch memory, so
 		 * their variables would be dead weight — and a reference whose
 		 * block is powered off at emission would dangle. */
-		keep = (aclspv_bool_t)(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALLOCATED));
+		keep = aclcur_reg_box_allocated(c_reg, h_ctx);
 		c_ptr_value = 0;
 
 		/** a SCOPED POINTER register is a VALUE: a chain over it roots on the
@@ -132,8 +132,7 @@ aclspv_compile_t	aclcur_regvar_emit_reg(aclcur_regid_root_t c_reg, h_aclspv_ctx_
 
 			c_ptr_value = (aclspv_bool_t)(p_ty_var
 					&& p_ty_var->m_class == ACLTY_PTR
-					&& (p->m_flag0
-						& aclcur_flag0_reg(ACLCUR_FLAG0_REG_SCOPED)));
+					&& aclcur_reg_box_scoped(c_reg, h_ctx));
 		}
 
 		unless(keep || c_ptr_value)
@@ -162,7 +161,7 @@ aclspv_compile_t	aclcur_regvar_emit_reg(aclcur_regid_root_t c_reg, h_aclspv_ctx_
 					, h_ctx->m_count.m_fndef
 					, SpvOpVariable
 					, ty
-					, p->m_d.m_reg.m_id_addr
+					, aclcur_reg_box_addr(c_reg, h_ctx)
 					, p->m_d.m_reg.m_storage_class
 					)) return ACLSPV_COMPILE_ALLOC_FAILED;
 	} else {
@@ -171,7 +170,7 @@ aclspv_compile_t	aclcur_regvar_emit_reg(aclcur_regid_root_t c_reg, h_aclspv_ctx_
 					, h_ctx->m_count.m_vars
 					, SpvOpVariable
 					, ty
-					, p->m_d.m_reg.m_id_addr
+					, aclcur_reg_box_addr(c_reg, h_ctx)
 					, p->m_d.m_reg.m_storage_class
 					)) return ACLSPV_COMPILE_ALLOC_FAILED;
 	}
@@ -219,11 +218,23 @@ static aclspv_id_t	s_phi_block_lbl(aclspv_wrd_t idx, h_aclspv_ctx_t h_ctx) {
 
 /** decide whether p_load may be emitted as OpPhi instead of OpLoad.
  *
- * passes iff: the load's block has at least one immediate predecessor,
- * every immediate predecessor carries a phi entry (entries whose label is
- * not a predecessor are DFS artifacts and are dropped), each entry's store
- * resolves to a real value, and nothing that emits into the function body
- * precedes the load inside its block (OpPhi must be the first instruction).
+ * WHEN THIS RUNS. only for a load whose register still goes to memory. a
+ * Function-storage local does not: aclcur_store_reg records the stored value
+ * in SSA (aclcur_reg_memo_track) and the merge reads it back as a value, so no
+ * OpLoad of such a register is ever carved and no phi is ever attached to one.
+ * the registers that DO keep a memory load — and so can carry a phi chain —
+ * are the ones aclcur_reg_needs_memory reports true for, reached through
+ * aclcur_regvar_emit_loadof with c_volatile clear.
+ *
+ * passes iff: the load's block has at least one immediate predecessor, every
+ * immediate predecessor carries a phi entry (entries whose label is not a
+ * predecessor are DFS artifacts and are dropped), each entry's STORE resolves
+ * to a real value — a phi operand is a value, and for this path the value is
+ * what memory holds — and nothing that emits into the function body precedes
+ * the load inside its block (OpPhi must be the first instruction).
+ *
+ * a loop's load is refused outright: the phi's back-edge operand would be
+ * defined in a block that does not dominate the merge.
  *
  * on success, rdwr_keeps[] holds (value, label) pairs and *rdwr_n the count.
  * */
@@ -245,7 +256,9 @@ static aclspv_bool_t	s_phi_emit_ready(
 
 	/** a loop block's memory load stays a plain OpLoad: the phi's
 	 * back-edge operand would be defined in a block that does not
-	 * dominate the merge. */
+	 * dominate the merge. this is what keeps the transform from firing on a
+	 * phi chain that spans a loop, and it is the one place a loop question is
+	 * asked on this path. */
 	if(aclcur_lbl_in_cycle(c_lbl, h_ctx))
 		return 0;
 

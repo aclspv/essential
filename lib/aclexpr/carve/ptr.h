@@ -97,7 +97,8 @@ ae2f_inline_f static aclspv_id_t aclexpr_opnd_reg(
 /** the storage of a register whose ADDRESS is taken must exist.
  *
  * the keep scan materialises a variable's OpVariable only when the register
- * is live (a load or an explicit store) or ACLCUR_FLAG0_REG_ALLOCATED.
+ * is live (a load or an explicit store) or carries the object's
+ * ACLCUR_FLAG0_BOX_ALLOCATED request.
  * taking its address is neither: without this the OpVariable is dropped and
  * the address ends up referencing an id nothing defines.
  * */
@@ -105,10 +106,7 @@ ae2f_inline_f static void aclexpr_ptr_taken(
 		aclspv_id_t	c_reg,
 		h_aclspv_ctx_t	h_ctx
 		) {
-	h_aclcur_t p_reg = aclcur_get_node(c_reg, h_ctx);
-
-	if(p_reg && p_reg->m_class == ACLCUR_REG)
-		p_reg->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALLOCATED);
+	aclcur_reg_box_alloc(c_reg, h_ctx);
 }
 
 /** the element type of an ARRAY-typed register, 0 when it is not an array.

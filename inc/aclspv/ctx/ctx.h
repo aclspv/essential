@@ -197,12 +197,84 @@ struct a_aclspv_ctx {
 	 * chain). reset to 0 at each resolution root. */
 	aclspv_wrd_t		m_ssa_visit_num;
 
+	/** the dominance analysis of the current function (see
+	 * lib/aclcur/lbl/dom.h). built on demand by aclcur_dom_build; empty
+	 * (zeroed) until something asks, so a compile that never queries
+	 * dominance pays nothing. invalidated by aclcur_dom_free when the cursor
+	 * buffer is reset for the next function. */
+	struct {
+		/** per block, index-addressed: aclcur_dom_blk_t[] */
+		x_aclspv_vec	m_blk;
+		aclspv_wrd_t	m_num_blk;
+
+		/** block index -> CURSOR index (its position in m_cursors, so a
+		 * successor lookup never scans), and the open-addressed reverse map
+		 * id -> block index (keys, then values). */
+		x_aclspv_vec	m_cur;
+		x_aclspv_vec	m_idx;
+		aclspv_wrd_t	m_idx_cap;
+
+		/** analysis scratch, all sized m_num_blk: the reverse-post-order
+		 * numbering, the DFS stack (and its colour), and the index-form
+		 * idoms the intersection works in. one allocation, so no array can
+		 * outgrow another. */
+		x_aclspv_vec	m_work;
+
+		/** the predecessor table, built once: S_SUCC_CAP block indices per
+		 * block, then one count word per block. lets the fixpoints walk
+		 * "who branches here" instead of testing an edge per block. */
+		x_aclspv_vec	m_pred;
+
+		/** the cursor count this describes; a query compares it. only
+		 * meaningful when m_built is set, since 0 is a valid count (a
+		 * fresh context, and the instant before aclcur_cfg_root). */
+		aclspv_wrd_t	m_from_cursor;
+
+		/** the build FINISHED for m_from_cursor — including the case where
+		 * it found no block at all. without this, "built against an empty
+		 * buffer" and "never built" are the same state (m_from_cursor == 0),
+		 * and an empty function would be re-scanned on every call. */
+		aclspv_bool_t	m_built;
+
+		/** the build did not finish: queries stay conservative and the next
+		 * read retries. */
+		aclspv_bool_t	m_bad;
+
+		/** how many times the analysis pass has RUN (not merely been asked
+		 * for one), so a caller or a test can tell "the pipeline took the
+		 * fast path" from "every query fell back to its walk". */
+		aclspv_wrd_t	m_num_run;
+	} m_dom;
+
+	/** the loop-vectorisation stage's TOTALS across the whole compile
+	 * (lib/aclcur/ra/loopvec.c). the candidate table itself is per function and
+	 * dies with the function's RA bundle; these counters outlive it, so a
+	 * caller or a test can tell what the stage did without the bundle. */
+	struct {
+		/** loops the analysis judged, and how many of those it accepted. */
+		aclspv_wrd_t	m_num_loop;
+		aclspv_wrd_t	m_num_cand;
+
+		/** loops each transformation pass actually rewrote. */
+		aclspv_wrd_t	m_num_split;
+		aclspv_wrd_t	m_num_guard;
+		aclspv_wrd_t	m_num_epilogue;
+	} m_vec;
+
 	/** per-block instruction-dedup scratch (aclcur_opdedup_*): the signature
 	 * of every op minted in the CURRENT open block, so an equal op is reused
 	 * instead of rescanned over the cursor buffer. cleared on every label
 	 * open, so it is tiny; the underlying buffer keeps its high-water mark. */
 	x_aclspv_vec		m_opdedup;
 	aclspv_wrd_t		m_opdedup_num;
+
+	/** the op-dedup HASH INDEX: m_opdedup.m_p holds one bucket head (an
+	 * m_opdedup index, or ACLCUR_OPDEDUP_NIL) per signature, and
+	 * m_opdedup_bkt_cap is that bucket count (a power of two, 0 before the
+	 * first add). it exists so aclcur_opdedup_find walks one signature's
+	 * records instead of every record — see aclcur_opdedup_t::m_bkt_next. */
+	x_aclspv_vec		m_opdedup_bkt;
+	aclspv_wrd_t		m_opdedup_bkt_cap;
 
 	x_aclspv_vec		m_cur_lbl_dfs;
 	x_aclspv_vec		m_cur_lbl_dfs_visit;

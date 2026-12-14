@@ -867,7 +867,7 @@ static aclspv_id_t s_ssa_block_store(
 	 * authority: its last syntactic store may already have been overwritten
 	 * through an alias the SSA walk cannot name. */
 	if(!aclcur_reg_owns_storage(c_reg, h_ctx)
-			|| !(p_reg->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_SCOPED))
+			|| !aclcur_reg_box_scoped(c_reg, h_ctx)
 			|| aclcur_reg_needs_memory(c_reg, h_ctx))
 		return 0;
 
@@ -1498,8 +1498,13 @@ static aclspv_id_t	s_load_without_phi(
 	ae2fpat_assertassume_strict(p->m_class == ACLCUR_REG);
 
 	/** a function parameter is an SSA value: its value id is the value, and
-	 * it stays valid across labels. no LOAD node, no OpLoad. */
-	if(p->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_PARAM)) {
+	 * it stays valid across labels. no LOAD node, no OpLoad.
+	 *
+	 * the KIND lives on the object, which a view shares — so the test also
+	 * insists this register is not a view of it. a view projects a REGION of
+	 * the parameter, and its own value is what a load must resolve. */
+	if(!aclcur_reg_is_view(c_reg, h_ctx)
+			&& aclcur_reg_box_kind(c_reg, h_ctx) == (aclspv_wrd_t)ACLCUR_BOX_KIND_PARAM) {
 		/** a parameter holds a value, and that value may be a literal (an
 		 * inlined body's argument): report it, so the body keeps folding. */
 		if(r_lit_opt && (p->m_val_mask & ACLTRL_MASK_LTRL))

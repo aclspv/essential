@@ -22,6 +22,8 @@
 #include "./int.h"
 #include "./coal.h"
 #include "./pipe.h"
+#include "./loopvec_i.h"
+#include "../lbl/dom.h"
 
 #include "../util.h"
 #include "../common.h"
@@ -104,6 +106,8 @@ void	aclcur_ra_free(h_aclspv_ctx_t h_ctx) {
 		aclmem_fini(&ra->m_live);
 		aclmem_fini(&ra->m_val);
 		aclmem_fini(&ra->m_blk);
+		aclcur_vec_ra_fini(ra);
+		aclmem_fini(&ra->m_vec);
 	}
 
 	/** the bundle struct itself lives in m_ra's buffer. */
@@ -128,6 +132,8 @@ static void s_ra_reset(struct aclcur_ra* ae2f_restrict wr_ra) {
 	aclmem_fini(&wr_ra->m_live);
 	aclmem_fini(&wr_ra->m_val);
 	aclmem_fini(&wr_ra->m_blk);
+	aclcur_vec_ra_fini(wr_ra);
+	aclmem_fini(&wr_ra->m_vec);
 }
 
 /** run the analysis over the current graph, resetting first. */
@@ -170,26 +176,64 @@ static struct aclcur_ra* s_ra_ready(h_aclspv_ctx_t h_ctx) {
 	return s_ra_of(h_ctx);
 }
 
-/** the pass table. ONE ROW PER PASS, in execution order; the driver owns the
- * invalidate/re-analyze cycle. see ./pipe.h. */
-static const aclcur_ra_pass_t s_ra_passes[] = {
-	{ "coal", 1, 0, aclcur_ra_coal_run },
-	{ 0, 0, 0, 0 }
-};
-
 aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx) {
+	/** the ANALYSIS table. built before this driver's own gate and before the
+	 * transformations, so an analysis is available to anything that precedes
+	 * the register-allocation stage. each row declares its own flag: an
+	 * analysis does not run because RA does.
+	 *
+	 * m_mutates / m_rewrites are 0 for every row by definition — an analysis
+	 * leaves the graph as it found it. */
+	const aclcur_ra_pass_t analyses[] = {
+		{ "dom", 0, 0, ACLSPV_CTX_FLAG0_DOM, aclcur_dom_pass },
+		{ 0, 0, 0, 0, 0 }
+	};
+
+	/** the pass table. ONE ROW PER PASS, in execution order; the driver owns
+	 * the invalidate/re-analyze cycle. see ./pipe.h.
+	 *
+	 * function-scoped, not file-scoped: a row is not compile-time constant
+	 * state, and keeping it in this scope is what lets a row be ordered
+	 * relative to this driver's own analysis instead of only after it. */
+	const aclcur_ra_pass_t ra_passes[] = {
+		{ "coal", 1, 0, ACLSPV_CTX_FLAG0_RA, aclcur_ra_coal_run },
+
+		/** loop vectorisation: one row per STEP, in order. the analysis
+		 * judges each loop and records the verdict; the transformations each
+		 * read the verdict, act only on the candidates they own, and rewrite
+		 * the buffer through m_cursors_out. see ./loopvec_i.h. */
+		{ "vec-prep",   0, 0, ACLSPV_CTX_FLAG0_RA_LOOPVEC, aclcur_vec_prep_run },
+		{ "vec-split",  1, 1, ACLSPV_CTX_FLAG0_RA_LOOPVEC, aclcur_vec_split_run },
+		{ "vec-guard",  0, 0, ACLSPV_CTX_FLAG0_RA_LOOPVEC, aclcur_vec_guard_run },
+		{ "vec-epilogue", 0, 0, ACLSPV_CTX_FLAG0_RA_LOOPVEC, aclcur_vec_epilogue_run },
+		{ 0, 0, 0, 0, 0 }
+	};
 	struct aclcur_ra* ra;
-	const aclcur_ra_pass_t* pass;
 
 	ae2f_ifezerr(h_ctx)
 		return ACLSPV_COMPILE_OK;
+
+	/** the analyses run FIRST, and independently of the RA flag below: a
+	 * consumer that precedes register allocation must be able to read them
+	 * whether or not RA is enabled. */
+	{
+		aclspv_compile_t e;
+		e = aclcur_pass_run_all(analyses, h_ctx);
+
+		if(e)
+			return e;
+	}
 
 	/** the previous function's bundle, if any. idempotent on an empty m_ra. */
 	aclcur_ra_free(h_ctx);
 
 	/** flag-gated: off means no analysis, and the free above is all this
-	 * call did. */
-	if(!(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_RA))
+	 * call did.
+	 *
+	 * the BUNDLE exists when EITHER stage is on: the loop-vectorisation passes
+	 * keep their state in it, but do not need the liveness analysis the RA
+	 * stage builds. only the analysis itself is gated on RA. */
+	if(!(h_ctx->m_usrcfg.m_flag0 & (ACLSPV_CTX_FLAG0_RA | ACLSPV_CTX_FLAG0_RA_LOOPVEC)))
 		return ACLSPV_COMPILE_OK;
 
 	aclmem_init(&h_ctx->m_ra, h_ctx);
@@ -205,7 +249,9 @@ aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx) {
 	ra = (struct aclcur_ra* ae2f_restrict)h_ctx->m_ra.m_p;
 	ra->m_stale = 0;
 
-	{
+	/** the liveness analysis is the RA stage's own: the vectoriser reads the
+	 * graph and the dominance bundle, not the interference relation. */
+	if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_RA) {
 		aclspv_compile_t e = s_ra_analyze(h_ctx);
 
 		if(e)
@@ -215,17 +261,11 @@ aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx) {
 	/** run every registered pass. a mutating pass invalidates the bundle, and
 	 * the next consumer re-analyzes lazily — so a run of mutating passes with
 	 * no query between them costs one analysis, not one per pass. */
-	for(pass = s_ra_passes; pass->m_run; ++pass) {
-		aclspv_compile_t e = pass->m_run(h_ctx);
+	{
+		aclspv_compile_t e = aclcur_pass_run_all(ra_passes, h_ctx);
 
 		if(e)
 			return e;
-
-		if(pass->m_rewrites)
-			aclcur_ra_swap_cursors(h_ctx);
-
-		if(pass->m_mutates)
-			aclcur_ra_invalidate(h_ctx);
 	}
 
 	/** debugging: with DUMP_DIAGNOSTICS, dump the final bundle to stderr. */
@@ -338,4 +378,40 @@ void	aclcur_ra_dump(h_aclspv_ctx_t h_ctx) {
 		fprintf(stderr, "\tin  :");	s_ra_dump_row(ra, &ra->m_live_in, b);
 		fprintf(stderr, "\tout :");	s_ra_dump_row(ra, &ra->m_live_out, b);
 	}
+}
+
+aclspv_compile_t	aclcur_pass_run_all(
+		const aclcur_ra_pass_t*		passes,
+		h_aclspv_ctx_t			h_ctx
+		) {
+	const aclcur_ra_pass_t* pass;
+
+	ae2f_ifnezerr(!passes || !h_ctx)
+		return ACLSPV_COMPILE_OK;
+
+	for(pass = passes; pass->m_run; ++pass) {
+		/** a row with a flag runs only when that bit is set. a row with no
+		 * flag always runs. */
+		if(pass->m_flag
+				&& !(h_ctx->m_usrcfg.m_flag0 & pass->m_flag))
+			continue;
+
+		{
+			const aclspv_compile_t e = pass->m_run(h_ctx);
+
+			if(e)
+				return e;
+		}
+
+		/** the bundle describes the graph the pass was handed: a rewriting
+		 * row replaces the buffer, a mutating one changes what it means, and
+		 * both leave the bundle stale. */
+		if(pass->m_rewrites)
+			(void)aclcur_ra_swap_cursors(h_ctx);
+
+		if(pass->m_mutates)
+			aclcur_ra_invalidate(h_ctx);
+	}
+
+	return ACLSPV_COMPILE_OK;
 }

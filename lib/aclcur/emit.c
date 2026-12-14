@@ -142,6 +142,12 @@ aclspv_compile_t aclcur_emit(h_aclspv_ctx_t h_ctx) {
 			 * own no emission. */
 			case ACLCUR_VTRACK: continue;
 
+			/** storage objects are the OWNING half of a register: the
+			 * storage they describe is emitted through the register that
+			 * views them (see the ACLCUR_REG case), so the box itself owns
+			 * no emission. */
+			case ACLCUR_BOX: continue;
+
 			case ACLCUR_REG:
 					     /** aliases / member views own no storage. */
 					     unless(p->m_d.m_reg.m_in.m_emit_reg)
@@ -260,8 +266,8 @@ aclspv_compile_t aclcur_emit(h_aclspv_ctx_t h_ctx) {
 
 			/** a register emits its ADDRESS; every other node emits m_id. */
 			_aclutil_mkname_dbg(L
-					, (p->m_class == ACLCUR_REG && p->m_d.m_reg.m_id_addr)
-						? p->m_d.m_reg.m_id_addr : p->m_id
+					, (p->m_class == ACLCUR_REG && aclcur_reg_box_addr(p->m_id, h_ctx))
+						? aclcur_reg_box_addr(p->m_id, h_ctx) : p->m_id
 					, strbuf, (*h_ctx), (h_ctx->m_section.m_name));
 			clang_disposeString(str);
 		}

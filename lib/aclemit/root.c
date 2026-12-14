@@ -23,6 +23,7 @@
 
 #include <aclspv.h>
 #include <aclcur/common.h>
+#include <aclcur/lbl/dom.h>
 
 #include <ae2f/pat/dbg.h>
 #include <aclattr/execmodel.h>
@@ -53,7 +54,9 @@ ae2f_extern enum CXChildVisitResult aclemit_root(
 	 * aclemit/bodies.c. reaching here means the body is being emitted now. */
 
 	/** per-function aclcur bootstrap: the root label occupies node 0 and
-	 * becomes the current label for the argument + body walk. */
+	 * becomes the current label for the argument + body walk. the previous
+	 * function's dominance bundle goes with the buffer it described. */
+	aclcur_dom_free(CTX);
 	CTX->m_num_cursor = 0;
 
 	ae2f_ifezerr(aclcur_cfg_root(ACLSPV_ID_VOID, CTX)) {

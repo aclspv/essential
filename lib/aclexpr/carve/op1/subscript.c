@@ -2075,7 +2075,7 @@ aclspv_bool_t aclexpr_carve2_subscriptwrite(
 	}
 
 	/** store through the view: aclcur_store_reg validates the SSA-scope
-	 * policy (ACLCUR_FLAG0_REG_SCOPED) uniformly — a non-scoped view's
+	 * policy (ACLCUR_FLAG0_BOX_SCOPED) uniformly — a non-scoped view's
 	 * store is explicit and reaches memory, through a chain the view's
 	 * own emit hook mints. no PTR is needed here. */
 	ae2f_ifezerr(aclcur_store_reg(

@@ -214,42 +214,57 @@ ae2f_ccpure aclspv_id_t aclcur_get_retty(const x_aclspv_ctx* ae2f_restrict h_ctx
  * power-off sweep (lbl/emit.c) decrements the target of every edge it
  * elides, so each edge must be counted exactly once at creation for the
  * live/dead accounting to balance. */
+/** count the incoming edges to c_lbl, and report the FIRST branch (in cursor
+ * order) that names it — which is the block c_lbl sits in lexically.
+ *
+ * one scan serves both because the block-extent bookkeeping already needs the
+ * edge count, and the parent is the block the first naming branch belongs to.
+ * aclcur_opdedup_* used to rediscover it per op with a full scan of its own,
+ * which made a long straight-line body quadratic. */
 static aclspv_wrd_t s_fndjmp_count(
 		aclspv_id_t		c_lbl,
+		aclspv_id_t* ae2f_restrict	wr_parent,
 		h_aclspv_ctx_t		h_ctx
 		) {
 	aclspv_wrd_t c_num_ref = 0;
 	aclspv_wrd_t i;
 
+	unless(wr_parent)
+		return 0;
+
+	*wr_parent = 0;
+
 	for(i = 0; i < h_ctx->m_num_cursor; ++i) {
 		h_aclcur_t p_edge = &s_get_buf(h_ctx)[i];
+		aclspv_bool_t c_hit = 0;
 
 		switch(p_edge->m_class) {
 			case ACLCUR_J:
-				if(p_edge->m_d.m_j.m_lbl == c_lbl)
-					++c_num_ref;
+				if(p_edge->m_d.m_j.m_lbl == c_lbl) { ++c_num_ref; c_hit = 1; }
 				break;
 
 			case ACLCUR_JC:
-				if(p_edge->m_d.m_jc.m_lbl_false == c_lbl) ++c_num_ref;
-				if(p_edge->m_d.m_jc.m_lbl_true == c_lbl) ++c_num_ref;
-				if(p_edge->m_d.m_jc.m_merge == c_lbl) ++c_num_ref;
-				if(p_edge->m_d.m_jc.m_continue == c_lbl) ++c_num_ref;
+				if(p_edge->m_d.m_jc.m_lbl_false == c_lbl) { ++c_num_ref; c_hit = 1; }
+				if(p_edge->m_d.m_jc.m_lbl_true == c_lbl) { ++c_num_ref; c_hit = 1; }
+				if(p_edge->m_d.m_jc.m_merge == c_lbl) { ++c_num_ref; c_hit = 1; }
+				if(p_edge->m_d.m_jc.m_continue == c_lbl) { ++c_num_ref; c_hit = 1; }
 				break;
 
 			case ACLCUR_SW: {
 				aclspv_wrd_t idx = p_edge->m_d.m_sw.m_cases_head;
 
-				if(p_edge->m_d.m_sw.m_default == c_lbl) ++c_num_ref;
-				if(p_edge->m_d.m_sw.m_merge == c_lbl) ++c_num_ref;
+				if(p_edge->m_d.m_sw.m_default == c_lbl) { ++c_num_ref; c_hit = 1; }
+				if(p_edge->m_d.m_sw.m_merge == c_lbl) { ++c_num_ref; c_hit = 1; }
 
 				while(idx) {
 					h_aclcur_t p_case = aclcur_get_node_idx(idx, h_ctx);
 
 					if(!p_case || p_case->m_class != ACLCUR_SW_CASE)
 						break;
-					if(p_case->m_d.m_sw_case.m_lbl == c_lbl)
+					if(p_case->m_d.m_sw_case.m_lbl == c_lbl) {
 						++c_num_ref;
+						c_hit = 1;
+					}
 					idx = p_case->m_d.m_sw_case.m_nxt;
 				}
 				break;
@@ -258,6 +273,11 @@ static aclspv_wrd_t s_fndjmp_count(
 			default:
 				break;
 		}
+
+		/** the FIRST naming branch decides the parent: the branch precedes
+		 * the block it names, and a later one is a back edge. */
+		if(c_hit && !*wr_parent && p_edge->m_lbl && p_edge->m_lbl != c_lbl)
+			*wr_parent = p_edge->m_lbl;
 	}
 
 	return c_num_ref;
@@ -267,6 +287,8 @@ aclspv_id_t aclcur_cfg_lbl(aclcur_lblid_t c, h_aclspv_ctx_t h_ctx) {
 	aclspv_id_t p_lbl		= aclcur_cfg_node(c, h_ctx);
 	h_aclcur_t p		= aclcur_get_node(p_lbl, h_ctx);
 	h_aclcur_t lbl_prv;
+	aclspv_id_t PARENT		= 0;
+	aclspv_wrd_t DEPTH		= 0;
 
 	ae2f_ifezerr(p)		return 0;
 	ae2f_ifezerr(p_lbl)	return 0;
@@ -289,8 +311,38 @@ aclspv_id_t aclcur_cfg_lbl(aclcur_lblid_t c, h_aclspv_ctx_t h_ctx) {
 		return 0;
 	p->m_d.m_lbl.m_root = lbl_prv->m_d.m_lbl.m_root;
 
-	/** count the incoming edges to the new label. */
-	p->m_num_ref += s_fndjmp_count(p_lbl, h_ctx);
+	/** count the incoming edges to the new label, and stamp its lexical
+	 * parent — one scan, used by every later dominance query instead of one
+	 * scan per query. */
+	p->m_num_ref += s_fndjmp_count(p_lbl, &PARENT, h_ctx);
+
+	/** STAMP THE LEXICAL PARENT AND DEPTH. the naming branch is in the buffer
+	 * now, so this is the once-and-only time the answer is both available and
+	 * cheap: the scan above already found the first branch naming this block.
+	 * the depth is its parent's depth plus one, which is why a block can only
+	 * be stamped after the block that branches to it. */
+	if(PARENT) {
+		const h_aclcur_t p_par = aclcur_get_node(PARENT, h_ctx);
+
+		if(p_par && p_par->m_class == ACLCUR_LBL) {
+			DEPTH = p_par->m_d.m_lbl.m_depth + 1u;
+
+			if(!p_par->m_d.m_lbl.m_parent_ready) {
+				/** the parent's own parent is unknown: fall back to 0 rather
+				 * than invent a depth. the accessor recomputes in that case. */
+				DEPTH = 0;
+			}
+		}
+		else
+			PARENT = 0;
+	}
+
+	ae2f_ifezerr(p = aclcur_get_node(p_lbl, h_ctx))
+		return 0;
+
+	p->m_d.m_lbl.m_parent		= PARENT;
+	p->m_d.m_lbl.m_depth		= DEPTH;
+	p->m_d.m_lbl.m_parent_ready	= 1;
 
 	--lbl_prv->m_d.m_lbl.m_nop;
 

@@ -68,7 +68,21 @@ aclspv_id_t aclcur_phi_head(aclspv_id_t c_phi, h_aclspv_ctx_t h_ctx);
 /** emit the whole chain headed by c_head as one OpPhi instruction. */
 aclspv_compile_t aclcur_phi_emit(aclspv_id_t c_head, h_aclspv_ctx_t h_ctx);
 
-/** 1 on failure */
+/** attach one (value, label) entry to c_load's phi chain: the value c_lbl's
+ * STORE of the load's register leaves in memory.
+ *
+ * REQUIRES A STORE. the entry is looked up with aclcur_get_node_store, so a
+ * register whose value lives in SSA has no entry to attach — and that is the
+ * normal case for a Function-storage local, whose stores never become STORE
+ * nodes at all (see aclcur_reg_needs_memory). this is therefore only reached
+ * for a register that must reach memory: one whose value is observable
+ * outside the SSA scope, or whose address escaped.
+ *
+ * idempotent by label: the same block attaches at most one entry.
+ *
+ * @return 1 on failure (allocation), 0 otherwise — including the ordinary
+ * "there is nothing to attach" case, which is not an error.
+ * */
 aclspv_bool_t aclcur_cfg_load_phi(
 		aclspv_id_t c_load,
 		aclspv_id_t c_lbl,

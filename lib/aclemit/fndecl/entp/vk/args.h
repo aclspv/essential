@@ -30,6 +30,17 @@ struct	aclemit_fndecl_entp_arg_data_vk {
 	h_aclspv_ctx_t		m_ctx;
 
 	aclsym_entp_t		m_entp;
+
+	/** the DESCRIPTOR the variable of THIS argument is bound to, filled by
+	 * s_arg_var and read by s_arg_reg when it records the address on the box.
+	 * a vectorisation alias re-binds the same coordinate with a wider pointee,
+	 * so the pass needs it and the syntax it came from is gone by then. */
+	aclspv_wrd_t		m_bind_set;
+	aclspv_wrd_t		m_bind_idx;
+
+	/** the word index of the OpEntryPoint operand count, so a variable minted
+	 * later (a vectorisation alias) can list itself in the interface. */
+	aclspv_wrd_t		m_idx_entp_cnt;
 };
 
 

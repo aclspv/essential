@@ -75,6 +75,11 @@ struct aclcur_ra {
 	x_aclspv_vec	m_live_out;	/** values live on exit from the block */
 	x_aclspv_vec	m_live;		/** live_in | live_out | use | def (the
 					 * interference membership set) */
+
+	/** the loop-vectorisation stage's state (an aclcur_vec_ra_t), allocated on
+	 * the first pass that needs it. empty when the stage never ran. see
+	 * ./loopvec_i.h. */
+	x_aclspv_vec	m_vec;
 };
 
 /** words needed to hold c_n bits. */
