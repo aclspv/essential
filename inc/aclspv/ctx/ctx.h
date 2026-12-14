@@ -268,6 +268,14 @@ struct a_aclspv_ctx {
 	x_aclspv_vec		m_opdedup;
 	aclspv_wrd_t		m_opdedup_num;
 
+	/** the op-dedup HASH INDEX: m_opdedup.m_p holds one bucket head (an
+	 * m_opdedup index, or ACLCUR_OPDEDUP_NIL) per signature, and
+	 * m_opdedup_bkt_cap is that bucket count (a power of two, 0 before the
+	 * first add). it exists so aclcur_opdedup_find walks one signature's
+	 * records instead of every record — see aclcur_opdedup_t::m_bkt_next. */
+	x_aclspv_vec		m_opdedup_bkt;
+	aclspv_wrd_t		m_opdedup_bkt_cap;
+
 	x_aclspv_vec		m_cur_lbl_dfs;
 	x_aclspv_vec		m_cur_lbl_dfs_visit;
 

@@ -73,6 +73,10 @@ static void s_clear_module(h_aclspv_ctx_t h_ctx) {
 	s_clear_vec(&h_ctx->m_ssa_visit);
 	s_clear_vec(&h_ctx->m_opdedup);
 	h_ctx->m_opdedup_num = 0;
+	/** the bucket index holds RECORD indices: it is meaningless once the
+	 * records are gone, so it is dropped with them. */
+	s_clear_vec(&h_ctx->m_opdedup_bkt);
+	h_ctx->m_opdedup_bkt_cap = 0;
 	s_clear_vec(&h_ctx->m_cur_lbl_dfs);
 	s_clear_vec(&h_ctx->m_cur_lbl_dfs_visit);
 	s_clear_vec(&h_ctx->m_type_uniques);

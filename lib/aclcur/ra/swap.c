@@ -112,6 +112,9 @@ aclspv_compile_t	aclcur_ra_swap_cursors(h_aclspv_ctx_t h_ctx) {
 
 	s_swap_vec(&h_ctx->m_opdedup);
 	h_ctx->m_opdedup_num = 0;
+	/** drops the bucket index built over those records. */
+	s_swap_vec(&h_ctx->m_opdedup_bkt);
+	h_ctx->m_opdedup_bkt_cap = 0;
 
 	s_swap_vec(&h_ctx->m_cur_lbl_dfs);
 	s_swap_vec(&h_ctx->m_cur_lbl_dfs_visit);

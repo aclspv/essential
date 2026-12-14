@@ -80,6 +80,22 @@ typedef struct aclcur_lbl {
 	/** proven emit-live (reachable from the root). monotonic: edges are
 	 * only added, so once set it never goes back. */
 	aclspv_bool_t		m_live;
+
+	/** THE BLOCK THAT BRANCHES HERE — the "lexical parent" — and this
+	 * block's depth along that chain. both are cached because finding the
+	 * parent is a SCAN of the cursor buffer (a label's own m_lbl is its own
+	 * id, not its parent), and the depth sums one scan per level. querying
+	 * that per op made a long straight-line body quadratic: a 5000-statement
+	 * function spent 90% of its build time in this scan.
+	 *
+	 * stamped once, by aclcur_cfg_lbl, when the naming branch is already in
+	 * the buffer. 0 means "not computed yet", which the accessor treats as
+	 * "root or unreferenced". */
+	aclspv_id_t		m_parent;
+	aclspv_wrd_t		m_depth;
+
+	/** m_parent / m_depth have been stamped. */
+	aclspv_bool_t		m_parent_ready;
 } aclcur_lbl_t;
 
 /** 

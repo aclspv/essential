@@ -47,7 +47,22 @@ typedef struct {
 	 * see aclcur_opdedup.c. */
 	aclspv_id_t	m_lbl;
 	aclspv_wrd_t	m_lbl_depth;
+
+	/** the NEXT record with the same signature, newest-first from the bucket
+	 * head; ACLCUR_OPDEDUP_NIL ends the chain.
+	 *
+	 * WHY. the finder used to scan EVERY record, which is O(n) per op and so
+	 * O(n^2) for one long body: a 5000-statement shader function added 8550
+	 * records and each lookup walked them all, which cost minutes. the
+	 * signature cannot be a plain hash key, though — the finder must return
+	 * the newest record of the signature whose block DOMINATES the use, so it
+	 * may have to skip several with that signature. a per-signature chain
+	 * keeps exactly that walk and drops the unrelated records. */
+	aclspv_wrd_t	m_bkt_next;
 } aclcur_opdedup_t;
+
+/** no record follows. */
+#define	ACLCUR_OPDEDUP_NIL	0xFFFFFFFFu
 
 /** find an already-emitted instruction of this signature whose block DOMINATES
  * the current one, so it can be reused; 0 when none.

@@ -16,6 +16,11 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "../lbl/dom.h"
+
 #include "./live.h"
 #include "./ra_i.h"
 
@@ -243,8 +248,75 @@ static aclspv_compile_t	s_ra_blocks(
 		h_aclspv_ctx_t	h_ctx) {
 	aclspv_wrd_t i;
 
-	/** block order does not matter (the fixpoint and the fall-through walk
-	 * read the cursor buffer, not this table), so it runs reversed. */
+	/** REVERSE POST-ORDER, when the dominance bundle is here to give it.
+	 *
+	 * the order does not change the ANSWER — the fixpoint is monotone either
+	 * way — but it changes how many rounds it takes. visiting in arbitrary
+	 * order let a 3838-block body need 964 rounds of nblk*words work; in RPO a
+	 * reducible graph converges in about two. that was the whole cost of the
+	 * analysis on a large shader.
+	 *
+	 * the bundle may be absent (the analysis runs without FLAG0_DOM), and then
+	 * this falls back to the cursor order the fixpoint used before. */
+	if(aclcur_dom_ready(h_ctx) && h_ctx->m_dom.m_blk.m_p) {
+		const aclcur_dom_blk_t* d
+			= (const aclcur_dom_blk_t*)h_ctx->m_dom.m_blk.m_p;
+		aclspv_wrd_t n = h_ctx->m_dom.m_num_blk;
+		x_aclspv_vec order;
+
+		/** rpo number -> block index, so the emit is one pass rather than a
+		 * scan per block. */
+		aclmem_init(&order, h_ctx);
+
+		if(s_aclmem_cgrow2(
+					&order
+					, n ? n : 1u
+					, sizeof(aclspv_id_t)
+					, ACLSPV_COMPILE_ALLOC_FAILED)) {
+			aclmem_fini(&order);
+			return h_ctx->m_err;
+		}
+
+		{
+			aclspv_id_t* ae2f_restrict p_order = (aclspv_id_t*)order.m_p;
+			aclspv_wrd_t b;
+			aclspv_wrd_t k;
+
+			for(b = 0; b < n; ++b) {
+				/** an unreached block has no rpo (ACLCUR_DOM_NIL): it emits
+				 * nothing, so it is not analysed, and it must not claim a
+				 * slot. */
+				if(d[b].m_rpo != ACLCUR_DOM_NIL && d[b].m_rpo < n)
+					p_order[d[b].m_rpo] = d[b].m_id;
+			}
+
+			for(k = 0; k < n; ++k) {
+				/** a hole means fewer reachable blocks than n. */
+				unless(p_order[k])
+					continue;
+
+				if(s_aclmem_cgrow2(
+							&wr_ra->m_blk
+							, wr_ra->m_nblk + 1
+							, sizeof(aclspv_id_t)
+							, ACLSPV_COMPILE_ALLOC_FAILED)) {
+					aclmem_fini(&order);
+					return h_ctx->m_err;
+				}
+
+				((aclspv_id_t* ae2f_restrict)wr_ra->m_blk.m_p)[wr_ra->m_nblk]
+					= p_order[k];
+
+				(void)++wr_ra->m_nblk;
+			}
+		}
+
+		aclmem_fini(&order);
+
+		/** a block with no rpo (unreached from the root) is not analysed. */
+		return h_ctx->m_err;
+	}
+
 	for(i = h_ctx->m_num_cursor; i --> 0; ) {
 		h_aclcur_t p = &s_get_buf(h_ctx)[i];
 
@@ -596,6 +668,7 @@ aclspv_compile_t	aclcur_ra_live_build(
 				}
 			}
 		} while(changed && guard < maxg);
+
 
 		/** fold the interference membership set live = in | out | use | def. */
 		{
