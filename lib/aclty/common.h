@@ -50,6 +50,10 @@ enum ACLTY_ {
 	 * abstract value: zero size, and it lives only in SSA — never in memory. */
 	ACLTY_NBAR,
 
+	/** an OPAQUE event object (`OpTypeEvent`). it is an abstract value: zero
+	 * size, and it lives only in SSA — never in memory. */
+	ACLTY_EVENT,
+
 	/** an OPAQUE image type (`OpTypeImage`). its sampled type and literals
 	 * are part of the type identity; the type has no memory layout. */
 	ACLTY_IMG,

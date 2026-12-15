@@ -31,6 +31,16 @@
  * */
 typedef __attribute__((annotate("aclspv_nbar"))) void* __named_barrier_t;
 
+/** the event object.
+ *
+ * `OpTypeEvent` has no C spelling, so it is a `void*` carrier whose MARKER
+ * makes the type — the pointer shape is not it, and any other bearer is
+ * refused. it is ABSTRACT: zero size, and it never lives in memory. it is
+ * the result of `aclspv_grp_async_copy` and the operand of
+ * `aclspv_grp_wait_events`, a Kernel-only pair.
+ * */
+typedef __attribute__((annotate("aclspv_event"))) void* __event_t;
+
 /**
  * @name synchronisation builtins
  *

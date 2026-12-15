@@ -72,6 +72,9 @@ static aclspv_bool_t s_is_opaque_size_type(
 	if(p->m_class == ACLTY_NBAR)
 		return 1;
 
+	if(p->m_class == ACLTY_EVENT)
+		return 1;
+
 	if((p->m_class == ACLTY_ARR || p->m_class == ACLTY_MAT)
 			&& aclty_is_nopod(c_ty, h_ctx))
 		return 1;

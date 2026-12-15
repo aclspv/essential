@@ -235,6 +235,7 @@ static aclspv_bool_t s_compose_check(
 		case ACLTY_STRUCT_MBR:
 		case ACLTY_DCR:
 		case ACLTY_NBAR:
+		case ACLTY_EVENT:
 		case ACLTY_IMG:
 		case ACLTY_IMG_CL:
 		case ACLTY_SAMPLER:

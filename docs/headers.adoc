@@ -825,6 +825,11 @@ STATEMENT, not an expression.
 | `aclspv_membar(scope_mem, mem_sem)` | `OpMemoryBarrier`
 |===
 
+the header also declares the two opaque carriers a Kernel-only instruction
+needs: `__named_barrier_t` (the `OpTypeNamedBarrier` object, `aclspv_nbar_init`
+/ `aclspv_nmembar`) and `__event_t` (the `OpTypeEvent` object, the result of
+`aclspv_grp_async_copy` and the operand of `aclspv_grp_wait_events`).
+
 `scope/mem.h` types the two words (`_Scope_t`, `_MemorySementicsMask_t`), and
 `<spirv/unified1/spirv.h>` names the values:
 

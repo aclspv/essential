@@ -25,6 +25,7 @@
 
 #include "./simd.h"
 #include "./nbar.h"
+#include "./event.h"
 #include "./img.h"
 
 #include <aclty.h>
@@ -162,6 +163,13 @@ static aclspv_id_t s_helper2(
 	{
 		const aclspv_id_t N = s_nbar(TYPE, c_cursor, h_ctx);
 		if(N) return N;
+	}
+
+	/** an `aclspv_event` declaration is opaque: it is the event type, not the
+	 * void pointer c spells it as. */
+	{
+		const aclspv_id_t E = s_event(TYPE, c_cursor, h_ctx);
+		if(E) return E;
 	}
 
 	/** an `aclspv_untyped_ptr(storage)` carrier is an untyped pointer; it

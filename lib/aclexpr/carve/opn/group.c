@@ -26,6 +26,7 @@
 #include <aclcur/opX.h>
 
 #include <aclval.h>
+#include <aclval/nil.h>
 #include <aclty.h>
 
 #include <aclctx/capability.h>
@@ -176,6 +177,46 @@ static aclspv_bool_t s_group_amd_cap(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
 }
 #endif
 
+#if	__ACLSPV_SUPPORT_INTEL
+/** require the INTEL vendor subgroup shuffle extension and capability.
+ *
+ * a VENDOR capability is NEVER added implicitly: the caller owns the vendor
+ * extension and declares it, and a missing one is a hard rejection. the check
+ * is by name / id, so the caller must have declared both before the build.
+ *
+ * @return 0 on success.
+ * */
+static aclspv_bool_t s_group_intel_cap(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
+	if(aclctx_vendor_require_cursor(h_ctx
+						, (aclspv_wrd_t)ACLSPV_CTX_FLAG0_VENDOR_INTEL
+						, c_cur))
+		return 1;
+
+	unless(aclspv_chck_extension_from_ctx(h_ctx, "SPV_INTEL_subgroups")) {
+		const char MSG[] =
+			"[carve::opn::group] the Intel subgroup shuffle extension "
+			"SPV_INTEL_subgroups was not declared by the caller";
+
+		acldiag_config_cursor(h_ctx, c_cur, ACLSPV_DIAG_CODE_NOIMPL_EXTENSION
+				, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+		return 1;
+	}
+
+	unless(aclspv_chck_capability_from_ctx(
+				h_ctx, SpvCapabilitySubgroupShuffleINTEL)) {
+		const char MSG[] =
+			"[carve::opn::group] the Intel subgroup shuffle capability "
+			"SubgroupShuffleINTEL was not declared by the caller";
+
+		acldiag_config_cursor(h_ctx, c_cur, ACLSPV_DIAG_CODE_NOIMPL_CAPABILITY
+				, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+		return 1;
+	}
+
+	return 0;
+}
+#endif
+
 /** add whatever capability and extension the instruction needs.
  *
  * @param[out] r_needs13 whether the instruction needs spir-v 1.3. the answer
@@ -212,6 +253,80 @@ static aclspv_bool_t s_group_caps(
 				return 1;
 
 			return 0;
+
+		/** the Kernel async copy and wait-events pair: `Kernel` only. */
+		case (aclspv_wrd_t)SpvOpGroupAsyncCopy:
+		case (aclspv_wrd_t)SpvOpGroupWaitEvents:
+			*r_needs13 = 0;
+
+			ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+						h_ctx, SpvCapabilityKernel, c_cur))
+				return 1;
+
+			return 0;
+
+		/** the KHR uniform arithmetic: `GroupUniformArithmeticKHR` +
+		 * `SPV_KHR_uniform_group_instructions`, added implicitly. its
+		 * `Operation` operand still needs one of `Kernel`,
+		 * `GroupNonUniformArithmetic` or `GroupNonUniformBallot` — the KHR
+		 * capability alone does not enable the `GroupOperation` enumerants,
+		 * so the shader route adds `GroupNonUniformArithmetic` (and with it
+		 * `GroupNonUniform`, SPIR-V 1.3) exactly as the plain `OpGroupIAdd`
+		 * form does. */
+		case (aclspv_wrd_t)SpvOpGroupIMulKHR:
+		case (aclspv_wrd_t)SpvOpGroupFMulKHR:
+		case (aclspv_wrd_t)SpvOpGroupBitwiseAndKHR:
+		case (aclspv_wrd_t)SpvOpGroupBitwiseOrKHR:
+		case (aclspv_wrd_t)SpvOpGroupBitwiseXorKHR:
+		case (aclspv_wrd_t)SpvOpGroupLogicalAndKHR:
+		case (aclspv_wrd_t)SpvOpGroupLogicalOrKHR:
+		case (aclspv_wrd_t)SpvOpGroupLogicalXorKHR:
+			if(s_group_khr_cap(
+						"SPV_KHR_uniform_group_instructions"
+						, SpvCapabilityGroupUniformArithmeticKHR
+						, c_cur, h_ctx))
+				return 1;
+
+			if(aclspv_chck_capability_from_ctx(h_ctx, SpvCapabilityKernel)) {
+				*r_needs13 = 0;
+				return 0;
+			}
+
+			return s_group_nu_cap(
+					SpvCapabilityGroupNonUniformArithmetic, c_cur, h_ctx);
+
+		/** the legacy KHR subgroup ballot family: no execution scope. */
+		case (aclspv_wrd_t)SpvOpSubgroupBallotKHR:
+		case (aclspv_wrd_t)SpvOpSubgroupFirstInvocationKHR:
+		case (aclspv_wrd_t)SpvOpSubgroupReadInvocationKHR:
+			*r_needs13 = 0;
+
+			return s_group_khr_cap(
+					"SPV_KHR_shader_ballot"
+					, SpvCapabilitySubgroupBallotKHR
+					, c_cur, h_ctx);
+
+		/** the legacy KHR subgroup vote family: no execution scope. */
+		case (aclspv_wrd_t)SpvOpSubgroupAllKHR:
+		case (aclspv_wrd_t)SpvOpSubgroupAnyKHR:
+		case (aclspv_wrd_t)SpvOpSubgroupAllEqualKHR:
+			*r_needs13 = 0;
+
+			return s_group_khr_cap(
+					"SPV_KHR_subgroup_vote"
+					, SpvCapabilitySubgroupVoteKHR
+					, c_cur, h_ctx);
+
+#if	__ACLSPV_SUPPORT_INTEL
+		/** the INTEL vendor subgroup shuffle family: checked, never added. */
+		case (aclspv_wrd_t)SpvOpSubgroupShuffleINTEL:
+		case (aclspv_wrd_t)SpvOpSubgroupShuffleDownINTEL:
+		case (aclspv_wrd_t)SpvOpSubgroupShuffleUpINTEL:
+		case (aclspv_wrd_t)SpvOpSubgroupShuffleXorINTEL:
+			*r_needs13 = 0;
+
+			return s_group_intel_cap(c_cur, h_ctx);
+#endif
 
 		/** the uniform forms that carry a `GroupOperation` need one more: the
 		 * `Reduce` enumerant is enabled by `Kernel` or one of the shader
@@ -372,6 +487,16 @@ static ae2f_ccpure aclspv_bool_t s_is_ballot(
 	return (aclspv_bool_t)(V.m_num == 4u && V.m_ty_elm == ACLSPV_ID_U32);
 }
 
+/** an `OpTypeEvent`. */
+static aclspv_bool_t s_is_event(
+		const aclty_id_t	c_ty,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	const aclty_t* ae2f_restrict P = aclty_find(c_ty, h_ctx);
+
+	return (aclspv_bool_t)(P && P->m_class == ACLTY_EVENT);
+}
+
 /** check one value operand against the kind its instruction declares.
  *
  * @return 0 on success.
@@ -412,6 +537,18 @@ static aclspv_bool_t s_group_val(
 				err_prefix();
 				err_call((void), fprintf(stderr
 							, "[carve::opn::group] operand %u is not a 32-bit integer\n"
+							, (unsigned)c_idx));
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+				return 1;
+			}
+
+			return 0;
+
+		case ACLEXPR_GROUP_VAL_EVENT:
+			unless(s_is_event(c_ty, h_ctx)) {
+				err_prefix();
+				err_call((void), fprintf(stderr
+							, "[carve::opn::group] operand %u is not an event\n"
 							, (unsigned)c_idx));
 				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 				return 1;
@@ -469,6 +606,18 @@ static aclspv_bool_t s_group_result(
 				return 1;
 			}
 
+			return 0;
+
+		case ACLEXPR_GROUP_RES_EVENT:
+			unless(s_is_event(c_ty_res, h_ctx)) {
+				err_puts("[carve::opn::group] the declared result is not an event");
+				_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+				return 1;
+			}
+
+			return 0;
+
+		case ACLEXPR_GROUP_RES_NONE:
 			return 0;
 
 		default:
@@ -540,7 +689,7 @@ aclspv_bool_t aclexpr_carve_opn_group(
 		= rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_NUMOPRND];
 	const enum SpvOp_	OP
 		= (enum SpvOp_)rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_SPECCONSTANTOP];
-	const aclty_id_t	TY_RES
+	aclty_id_t		TY_RES
 		= rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_RESTYID];
 	const aclexpr_opbincfg_extra* ae2f_restrict const META
 		= (const aclexpr_opbincfg_extra* ae2f_restrict)
@@ -553,6 +702,8 @@ aclspv_bool_t aclexpr_carve_opn_group(
 		= META[ACLEXPR_GROUP_CONST_RES].m_literal.m_wrd;
 	const aclspv_wrd_t	KINDS
 		= META[ACLEXPR_GROUP_CONST_VALKIND].m_literal.m_wrd;
+	const aclspv_wrd_t	KINDS2
+		= META[ACLEXPR_GROUP_CONST_VALKIND2].m_literal.m_wrd;
 	const aclspv_bool_t	HAS_SCOPE
 		= (aclspv_bool_t)!!(SHAPE & (aclspv_wrd_t)ACLEXPR_GROUP_SHAPE_SCOPE);
 	const aclspv_bool_t	CLUSTER
@@ -565,7 +716,8 @@ aclspv_bool_t aclexpr_carve_opn_group(
 	aclspv_wrd_t		I;
 
 	if(NUM_VAL > ACLEXPR_GROUP_MAX_VAL) {
-		err_puts("[carve::opn::group] too many value operands");
+		err_prefix();
+		err_call((void), fprintf(stderr, "[carve::opn::group] too many value operands: %u > %u\n", (unsigned)NUM_VAL, (unsigned)ACLEXPR_GROUP_MAX_VAL));
 		_aclctx_err(CTX, ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
 	}
@@ -579,10 +731,36 @@ aclspv_bool_t aclexpr_carve_opn_group(
 	 * literal in c is signed, so they are converted; a ballot mask is a
 	 * four-component vector, and there is no converting that. */
 	for(I = 0; I < NUM_VAL; ++I) {
-		const aclspv_wrd_t	KIND = (KINDS >> (8u * I)) & 0xFFu;
+		const aclspv_wrd_t	KIND = I < 4u
+			? ((KINDS >> (8u * I)) & 0xFFu)
+			: ((KINDS2 >> (8u * (I - 4u))) & 0xFFu);
 		aclspv_id_t		VAL = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + I];
 		const aclty_id_t	TY = rdwr_lst_extra[I].m_type_original;
 		aclty_id_t		TY_TAR = 0;
+
+		if(KIND == (aclspv_wrd_t)ACLEXPR_GROUP_VAL_EVENT
+				&& !s_is_event(TY, CTX)) {
+			/* the null event: the integer literal 0, turned into
+			 * OpConstantNull of the event type. */
+			if((rdwr_lst_extra[I].m_mask_literal
+						& (aclspv_wrd_t)ACLTRL_MASK_LTRL)
+					&& rdwr_lst_extra[I].m_literal.m_api_uintmax == 0) {
+				aclty_id_t TY_E = aclty_mk_event(CTX);
+
+				unless(TY_E)
+					return ACLEXPR_CARVE_NO;
+
+				VAL = aclval_cfg_nil(TY_E, CTX);
+
+				unless(VAL)
+					return ACLEXPR_CARVE_NO;
+
+				rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + I] = VAL;
+				rdwr_lst_extra[I].m_type_original = TY_E;
+				rdwr_lst_extra[I].m_mask_literal = 0;
+				continue;
+			}
+		}
 
 		if(s_group_val(KIND, TY, I, CTX))
 			return ACLEXPR_CARVE_NO;
@@ -631,15 +809,20 @@ aclspv_bool_t aclexpr_carve_opn_group(
 	}
 
 	/** the result rule is the instruction's; `RES_SAME` compares against the
-	 * Value operand, which is the first one after the scope. */
-	if(s_group_result(
-				RES
-				, TY_RES
-				, NUM_VAL > I_VALUE
-					? rdwr_lst_extra[I_VALUE].m_type_original
-					: 0
-				, CTX))
-		return ACLEXPR_CARVE_NO;
+	 * Value operand, which is the first one after the scope. a result-less
+	 * instruction (`OpGroupWaitEvents`) carries no result type at all. */
+	{
+		const aclty_id_t TY_VAL
+			= NUM_VAL > I_VALUE
+				? rdwr_lst_extra[I_VALUE].m_type_original
+				: 0;
+
+		if(RES == (aclspv_wrd_t)ACLEXPR_GROUP_RES_NONE)
+			TY_RES = 0;
+
+		if(s_group_result(RES, TY_RES, TY_VAL, CTX))
+			return ACLEXPR_CARVE_NO;
+	}
 
 	if(SHAPE & (aclspv_wrd_t)ACLEXPR_GROUP_SHAPE_GROUPOP) {
 		if(s_group_op_word(
@@ -710,10 +893,21 @@ aclspv_bool_t aclexpr_carve_opn_group(
 			return ACLEXPR_CARVE_NO;
 		}
 
-		*rdwr_prv_idval = ID;
-		*rdwr_prv_extra = rdwr_lst_extra[0];
-		rdwr_prv_extra->m_type_original = TY_RES;
-		rdwr_prv_extra->m_mask_literal = 0;
+		if(RES == (aclspv_wrd_t)ACLEXPR_GROUP_RES_NONE) {
+			/** a result-less instruction has no result value to hand up:
+			 * give back the last value operand as a void expression, the
+			 * way the atomic store lane does. */
+			*rdwr_prv_idval = N_OPS ? OPS[N_OPS - 1] : 0;
+			*rdwr_prv_extra = rdwr_lst_extra[0];
+			rdwr_prv_extra->m_type_original = ACLSPV_ID_VOID;
+			rdwr_prv_extra->m_mask_literal = ACLTRL_MASK_RT;
+		}
+		else {
+			*rdwr_prv_idval = ID;
+			*rdwr_prv_extra = rdwr_lst_extra[0];
+			rdwr_prv_extra->m_type_original = TY_RES;
+			rdwr_prv_extra->m_mask_literal = 0;
+		}
 
 		/** a group instruction is convergence-sensitive and, for `elect`,
 		 * non-deterministic: it must not be speculated into a select, folded

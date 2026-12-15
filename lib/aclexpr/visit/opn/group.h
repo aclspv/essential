@@ -70,6 +70,9 @@ struct s_group {
 	/** one of ACLEXPR_GROUP_VAL_ per value operand. a short list is padded
 	 * with `ACLEXPR_GROUP_VAL_ANY`, which is zero. */
 	unsigned char		m_val[ACLEXPR_GROUP_MAX_VAL];
+	/** 1 when the call is result-less (`OpGroupWaitEvents`): no result type
+	 * and no result id are written, and the value operands start at slot 0. */
+	aclspv_wrd_t		m_void;
 };
 
 /** the group and subgroup builtins.
@@ -91,51 +94,166 @@ static const struct s_group S_GROUP[] = {
 	{ "aclspv_grp_all"
 		, SpvOpGroupAll
 		, 0, S_GROUP_NONE, 1, 1, 0, ACLEXPR_GROUP_RES_BOOL
-		, { ACLEXPR_GROUP_VAL_BOOL } },
+		, { ACLEXPR_GROUP_VAL_BOOL }, 0 },
 	{ "aclspv_grp_any"
 		, SpvOpGroupAny
 		, 0, S_GROUP_NONE, 1, 1, 0, ACLEXPR_GROUP_RES_BOOL
-		, { ACLEXPR_GROUP_VAL_BOOL } },
+		, { ACLEXPR_GROUP_VAL_BOOL }, 0 },
 
 	/** exec, value, local id */
 	{ "aclspv_grp_broadcast"
 		, SpvOpGroupBroadcast
 		, 0, S_GROUP_NONE, 1, 2, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_I32 } },
+		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_I32 }, 0 },
+
+	/** ---- uniform: Kernel async copy / wait ---- */
+
+	/** exec, dst, src, num elements, stride, event */
+	{ "aclspv_grp_async_copy"
+		, SpvOpGroupAsyncCopy
+		, 0, S_GROUP_NONE, 1, 5, 0, ACLEXPR_GROUP_RES_EVENT
+		, { ACLEXPR_GROUP_VAL_ANY
+			, ACLEXPR_GROUP_VAL_ANY
+			, ACLEXPR_GROUP_VAL_ANY
+			, ACLEXPR_GROUP_VAL_ANY
+			, ACLEXPR_GROUP_VAL_EVENT }
+		, 0 },
+
+	/** exec, num events, events list -- result-less */
+	{ "aclspv_grp_wait_events"
+		, SpvOpGroupWaitEvents
+		, 0, S_GROUP_NONE, 1, 2, 0, ACLEXPR_GROUP_RES_NONE
+		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_ANY }
+		, 1 },
 
 	/** exec, operation, x */
 	{ "aclspv_grp_iadd"
 		, SpvOpGroupIAdd
 		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_grp_fadd"
 		, SpvOpGroupFAdd
 		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_grp_fmin"
 		, SpvOpGroupFMin
 		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_grp_umin"
 		, SpvOpGroupUMin
 		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_grp_smin"
 		, SpvOpGroupSMin
 		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_grp_fmax"
 		, SpvOpGroupFMax
 		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_grp_umax"
 		, SpvOpGroupUMax
 		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_grp_smax"
 		, SpvOpGroupSMax
 		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
+
+	/** ---- uniform: the KHR uniform arithmetic family ----
+	 *
+	 * `SPV_KHR_uniform_group_instructions` extends the uniform `OpGroupIAdd`
+	 * family with the multiply, bitwise and logical forms. the KHR capability
+	 * is added IMPLICITLY together with the extension.
+	 * */
+	{ "aclspv_grp_imul"
+		, SpvOpGroupIMulKHR
+		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
+	{ "aclspv_grp_fmul"
+		, SpvOpGroupFMulKHR
+		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
+	{ "aclspv_grp_bitwise_and"
+		, SpvOpGroupBitwiseAndKHR
+		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
+	{ "aclspv_grp_bitwise_or"
+		, SpvOpGroupBitwiseOrKHR
+		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
+	{ "aclspv_grp_bitwise_xor"
+		, SpvOpGroupBitwiseXorKHR
+		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
+	{ "aclspv_grp_logical_and"
+		, SpvOpGroupLogicalAndKHR
+		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
+	{ "aclspv_grp_logical_or"
+		, SpvOpGroupLogicalOrKHR
+		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
+	{ "aclspv_grp_logical_xor"
+		, SpvOpGroupLogicalXorKHR
+		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
+
+	/** ---- the legacy KHR subgroup instructions ----
+	 *
+	 * `SPV_KHR_shader_ballot` and `SPV_KHR_subgroup_vote` predate the
+	 * non-uniform family: they take no execution scope and act on the implicit
+	 * subgroup. the `_khr` suffix keeps the legacy names apart from the
+	 * non-uniform `aclspv_subgrp_*` ones.
+	 * */
+	{ "aclspv_grp_ballot_khr"
+		, SpvOpSubgroupBallotKHR
+		, S_GROUP_NONE, S_GROUP_NONE, 0, 1, 0, ACLEXPR_GROUP_RES_BALLOT
+		, { ACLEXPR_GROUP_VAL_BOOL }, 0 },
+	{ "aclspv_grp_first_invocation_khr"
+		, SpvOpSubgroupFirstInvocationKHR
+		, S_GROUP_NONE, S_GROUP_NONE, 0, 1, 0, ACLEXPR_GROUP_RES_SAME
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
+	{ "aclspv_grp_read_invocation_khr"
+		, SpvOpSubgroupReadInvocationKHR
+		, S_GROUP_NONE, S_GROUP_NONE, 0, 2, 0, ACLEXPR_GROUP_RES_SAME
+		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_I32 }, 0 },
+	{ "aclspv_grp_all_khr"
+		, SpvOpSubgroupAllKHR
+		, S_GROUP_NONE, S_GROUP_NONE, 0, 1, 0, ACLEXPR_GROUP_RES_BOOL
+		, { ACLEXPR_GROUP_VAL_BOOL }, 0 },
+	{ "aclspv_grp_any_khr"
+		, SpvOpSubgroupAnyKHR
+		, S_GROUP_NONE, S_GROUP_NONE, 0, 1, 0, ACLEXPR_GROUP_RES_BOOL
+		, { ACLEXPR_GROUP_VAL_BOOL }, 0 },
+	{ "aclspv_grp_all_equal_khr"
+		, SpvOpSubgroupAllEqualKHR
+		, S_GROUP_NONE, S_GROUP_NONE, 0, 1, 0, ACLEXPR_GROUP_RES_BOOL
+		, { ACLEXPR_GROUP_VAL_BOOL }, 0 },
+
+#if	__ACLSPV_SUPPORT_INTEL
+	/** ---- INTEL vendor subgroup shuffle family ----
+	 *
+	 * `SPV_INTEL_subgroups` is a VENDOR extension: the build must opt into
+	 * `ACLSPV_SUPPORT_INTEL` and the context into `VENDOR_INTEL`, and the
+	 * caller declares the extension and capability first. */
+	{ "aclspv_grp_shuffle_intel"
+		, SpvOpSubgroupShuffleINTEL
+		, S_GROUP_NONE, S_GROUP_NONE, 0, 2, 0, ACLEXPR_GROUP_RES_SAME
+		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_I32 }, 0 },
+	{ "aclspv_grp_shuffle_down_intel"
+		, SpvOpSubgroupShuffleDownINTEL
+		, S_GROUP_NONE, S_GROUP_NONE, 0, 3, 0, ACLEXPR_GROUP_RES_SAME
+		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_I32 }, 0 },
+	{ "aclspv_grp_shuffle_up_intel"
+		, SpvOpSubgroupShuffleUpINTEL
+		, S_GROUP_NONE, S_GROUP_NONE, 0, 3, 0, ACLEXPR_GROUP_RES_SAME
+		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_I32 }, 0 },
+	{ "aclspv_grp_shuffle_xor_intel"
+		, SpvOpSubgroupShuffleXorINTEL
+		, S_GROUP_NONE, S_GROUP_NONE, 0, 2, 0, ACLEXPR_GROUP_RES_SAME
+		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_I32 }, 0 },
+#endif
 
 #if	__ACLSPV_SUPPORT_AMD
 	/** ---- uniform, the AMD non-uniform ballot extension ----
@@ -146,35 +264,35 @@ static const struct s_group S_GROUP[] = {
 	{ "aclspv_grp_iadd_nonuniform"
 		, SpvOpGroupIAddNonUniformAMD
 		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_grp_fadd_nonuniform"
 		, SpvOpGroupFAddNonUniformAMD
 		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_grp_fmin_nonuniform"
 		, SpvOpGroupFMinNonUniformAMD
 		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_grp_umin_nonuniform"
 		, SpvOpGroupUMinNonUniformAMD
 		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_grp_smin_nonuniform"
 		, SpvOpGroupSMinNonUniformAMD
 		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_grp_fmax_nonuniform"
 		, SpvOpGroupFMaxNonUniformAMD
 		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_grp_umax_nonuniform"
 		, SpvOpGroupUMaxNonUniformAMD
 		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_grp_smax_nonuniform"
 		, SpvOpGroupSMaxNonUniformAMD
 		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 #endif
 
 	/** ---- subgroup: vote and elect ---- */
@@ -183,23 +301,23 @@ static const struct s_group S_GROUP[] = {
 	{ "aclspv_subgrp_elect"
 		, SpvOpGroupNonUniformElect
 		, 0, S_GROUP_NONE, 0, 0, 0, ACLEXPR_GROUP_RES_BOOL
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 
 	/** exec, predicate */
 	{ "aclspv_subgrp_all"
 		, SpvOpGroupNonUniformAll
 		, 0, S_GROUP_NONE, 1, 1, 0, ACLEXPR_GROUP_RES_BOOL
-		, { ACLEXPR_GROUP_VAL_BOOL } },
+		, { ACLEXPR_GROUP_VAL_BOOL }, 0 },
 	{ "aclspv_subgrp_any"
 		, SpvOpGroupNonUniformAny
 		, 0, S_GROUP_NONE, 1, 1, 0, ACLEXPR_GROUP_RES_BOOL
-		, { ACLEXPR_GROUP_VAL_BOOL } },
+		, { ACLEXPR_GROUP_VAL_BOOL }, 0 },
 
 	/** exec, value */
 	{ "aclspv_subgrp_all_equal"
 		, SpvOpGroupNonUniformAllEqual
 		, 0, S_GROUP_NONE, 1, 1, 0, ACLEXPR_GROUP_RES_BOOL
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 
 	/** ---- subgroup: ballot ---- */
 
@@ -207,35 +325,35 @@ static const struct s_group S_GROUP[] = {
 	{ "aclspv_subgrp_ballot"
 		, SpvOpGroupNonUniformBallot
 		, 0, S_GROUP_NONE, 1, 1, 0, ACLEXPR_GROUP_RES_BALLOT
-		, { ACLEXPR_GROUP_VAL_BOOL } },
+		, { ACLEXPR_GROUP_VAL_BOOL }, 0 },
 
 	/** exec, value (a ballot mask) */
 	{ "aclspv_subgrp_inverse_ballot"
 		, SpvOpGroupNonUniformInverseBallot
 		, 0, S_GROUP_NONE, 1, 1, 0, ACLEXPR_GROUP_RES_BOOL
-		, { ACLEXPR_GROUP_VAL_BALLOT } },
+		, { ACLEXPR_GROUP_VAL_BALLOT }, 0 },
 
 	/** exec, value (a ballot mask), index */
 	{ "aclspv_subgrp_ballot_bit_extract"
 		, SpvOpGroupNonUniformBallotBitExtract
 		, 0, S_GROUP_NONE, 1, 2, 0, ACLEXPR_GROUP_RES_BOOL
-		, { ACLEXPR_GROUP_VAL_BALLOT, ACLEXPR_GROUP_VAL_I32 } },
+		, { ACLEXPR_GROUP_VAL_BALLOT, ACLEXPR_GROUP_VAL_I32 }, 0 },
 
 	/** exec, operation, value (a ballot mask) */
 	{ "aclspv_subgrp_ballot_bit_count"
 		, SpvOpGroupNonUniformBallotBitCount
 		, 0, 1, 2, 1, 0, ACLEXPR_GROUP_RES_I32
-		, { ACLEXPR_GROUP_VAL_BALLOT } },
+		, { ACLEXPR_GROUP_VAL_BALLOT }, 0 },
 
 	/** exec, value (a ballot mask) */
 	{ "aclspv_subgrp_ballot_find_lsb"
 		, SpvOpGroupNonUniformBallotFindLSB
 		, 0, S_GROUP_NONE, 1, 1, 0, ACLEXPR_GROUP_RES_I32
-		, { ACLEXPR_GROUP_VAL_BALLOT } },
+		, { ACLEXPR_GROUP_VAL_BALLOT }, 0 },
 	{ "aclspv_subgrp_ballot_find_msb"
 		, SpvOpGroupNonUniformBallotFindMSB
 		, 0, S_GROUP_NONE, 1, 1, 0, ACLEXPR_GROUP_RES_I32
-		, { ACLEXPR_GROUP_VAL_BALLOT } },
+		, { ACLEXPR_GROUP_VAL_BALLOT }, 0 },
 
 	/** ---- subgroup: broadcast and shuffle ---- */
 
@@ -243,35 +361,35 @@ static const struct s_group S_GROUP[] = {
 	{ "aclspv_subgrp_broadcast"
 		, SpvOpGroupNonUniformBroadcast
 		, 0, S_GROUP_NONE, 1, 2, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_I32 } },
+		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_I32 }, 0 },
 
 	/** exec, value */
 	{ "aclspv_subgrp_broadcast_first"
 		, SpvOpGroupNonUniformBroadcastFirst
 		, 0, S_GROUP_NONE, 1, 1, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 
 	/** exec, value, id */
 	{ "aclspv_subgrp_shuffle"
 		, SpvOpGroupNonUniformShuffle
 		, 0, S_GROUP_NONE, 1, 2, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_I32 } },
+		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_I32 }, 0 },
 
 	/** exec, value, mask */
 	{ "aclspv_subgrp_shuffle_xor"
 		, SpvOpGroupNonUniformShuffleXor
 		, 0, S_GROUP_NONE, 1, 2, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_I32 } },
+		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_I32 }, 0 },
 
 	/** exec, value, delta */
 	{ "aclspv_subgrp_shuffle_up"
 		, SpvOpGroupNonUniformShuffleUp
 		, 0, S_GROUP_NONE, 1, 2, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_I32 } },
+		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_I32 }, 0 },
 	{ "aclspv_subgrp_shuffle_down"
 		, SpvOpGroupNonUniformShuffleDown
 		, 0, S_GROUP_NONE, 1, 2, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_I32 } },
+		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_I32 }, 0 },
 
 	/** ---- subgroup: arithmetic, bitwise and logical ----
 	 *
@@ -283,67 +401,67 @@ static const struct s_group S_GROUP[] = {
 	{ "aclspv_subgrp_iadd"
 		, SpvOpGroupNonUniformIAdd
 		, 0, 1, 2, 1, 1, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_subgrp_fadd"
 		, SpvOpGroupNonUniformFAdd
 		, 0, 1, 2, 1, 1, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_subgrp_imul"
 		, SpvOpGroupNonUniformIMul
 		, 0, 1, 2, 1, 1, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_subgrp_fmul"
 		, SpvOpGroupNonUniformFMul
 		, 0, 1, 2, 1, 1, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_subgrp_smin"
 		, SpvOpGroupNonUniformSMin
 		, 0, 1, 2, 1, 1, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_subgrp_umin"
 		, SpvOpGroupNonUniformUMin
 		, 0, 1, 2, 1, 1, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_subgrp_fmin"
 		, SpvOpGroupNonUniformFMin
 		, 0, 1, 2, 1, 1, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_subgrp_smax"
 		, SpvOpGroupNonUniformSMax
 		, 0, 1, 2, 1, 1, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_subgrp_umax"
 		, SpvOpGroupNonUniformUMax
 		, 0, 1, 2, 1, 1, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_subgrp_fmax"
 		, SpvOpGroupNonUniformFMax
 		, 0, 1, 2, 1, 1, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_subgrp_bitwise_and"
 		, SpvOpGroupNonUniformBitwiseAnd
 		, 0, 1, 2, 1, 1, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_subgrp_bitwise_or"
 		, SpvOpGroupNonUniformBitwiseOr
 		, 0, 1, 2, 1, 1, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_subgrp_bitwise_xor"
 		, SpvOpGroupNonUniformBitwiseXor
 		, 0, 1, 2, 1, 1, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_subgrp_logical_and"
 		, SpvOpGroupNonUniformLogicalAnd
 		, 0, 1, 2, 1, 1, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_subgrp_logical_or"
 		, SpvOpGroupNonUniformLogicalOr
 		, 0, 1, 2, 1, 1, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 	{ "aclspv_subgrp_logical_xor"
 		, SpvOpGroupNonUniformLogicalXor
 		, 0, 1, 2, 1, 1, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY } },
+		, { ACLEXPR_GROUP_VAL_ANY }, 0 },
 
 	/** ---- subgroup: quad ----
 	 *
@@ -355,23 +473,23 @@ static const struct s_group S_GROUP[] = {
 	{ "aclspv_subgrp_quad_broadcast"
 		, SpvOpGroupNonUniformQuadBroadcast
 		, 0, S_GROUP_NONE, 1, 2, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_I32 } },
+		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_I32 }, 0 },
 
 	/** exec, value, direction */
 	{ "aclspv_subgrp_quad_swap"
 		, SpvOpGroupNonUniformQuadSwap
 		, 0, S_GROUP_NONE, 1, 2, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_I32 } },
+		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_I32 }, 0 },
 
 	/** predicate */
 	{ "aclspv_subgrp_quad_all"
 		, SpvOpGroupNonUniformQuadAllKHR
 		, S_GROUP_NONE, S_GROUP_NONE, 0, 1, 0, ACLEXPR_GROUP_RES_BOOL
-		, { ACLEXPR_GROUP_VAL_BOOL } },
+		, { ACLEXPR_GROUP_VAL_BOOL }, 0 },
 	{ "aclspv_subgrp_quad_any"
 		, SpvOpGroupNonUniformQuadAnyKHR
 		, S_GROUP_NONE, S_GROUP_NONE, 0, 1, 0, ACLEXPR_GROUP_RES_BOOL
-		, { ACLEXPR_GROUP_VAL_BOOL } },
+		, { ACLEXPR_GROUP_VAL_BOOL }, 0 },
 
 	/** ---- subgroup: KHR / EXT extensions ---- */
 
@@ -379,13 +497,13 @@ static const struct s_group S_GROUP[] = {
 	{ "aclspv_subgrp_rotate"
 		, SpvOpGroupNonUniformRotateKHR
 		, 0, S_GROUP_NONE, 1, 2, 1, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_I32 } },
+		, { ACLEXPR_GROUP_VAL_ANY, ACLEXPR_GROUP_VAL_I32 }, 0 },
 
 	/** value -- SPV_EXT_shader_subgroup_partitioned */
 	{ "aclspv_subgrp_partition"
 		, SpvOpGroupNonUniformPartitionEXT
 		, S_GROUP_NONE, S_GROUP_NONE, 0, 1, 0, ACLEXPR_GROUP_RES_SAME
-		, { ACLEXPR_GROUP_VAL_I32 } }
+		, { ACLEXPR_GROUP_VAL_I32 }, 0 }
 };
 
 #define	S_GROUP_NUM	((aclspv_wrd_t)(sizeof(S_GROUP) / sizeof(S_GROUP[0])))
@@ -636,18 +754,28 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_group(
 			= (aclexpr_opbincfg_extra* ae2f_restrict)(void*)
 			&VEC[ACLEXPR_OPBINCFG_END + NUM_VAL];
 		aclspv_wrd_t KINDS = 0;
+		aclspv_wrd_t KINDS2 = 0;
 		aclspv_wrd_t K = 0;
 
 		/** the operand kinds are packed 8 bits apiece, operand 0 the low
-		 * byte, in the order the operands sit in the scale. */
+		 * byte, in the order the operands sit in the scale. one word holds
+		 * four kinds; the remaining ones ride KINDS2. */
+#define	s_group_kind_push(k) 		do { \
+			if(K < 4u) KINDS |= (aclspv_wrd_t)(k) << (8u * K); \
+			else KINDS2 |= (aclspv_wrd_t)(k) << (8u * (K - 4u)); \
+			++K; \
+		} while(0)
+
 		if(SHAPE & (aclspv_wrd_t)ACLEXPR_GROUP_SHAPE_SCOPE)
-			KINDS |= (aclspv_wrd_t)ACLEXPR_GROUP_VAL_SCOPE << (8u * K++);
+			s_group_kind_push(ACLEXPR_GROUP_VAL_SCOPE);
 
 		for(i = 0; i < P->m_n_value; ++i)
-			KINDS |= (aclspv_wrd_t)P->m_val[i] << (8u * K++);
+			s_group_kind_push(P->m_val[i]);
 
 		if(SHAPE & (aclspv_wrd_t)ACLEXPR_GROUP_SHAPE_CLUSTER)
-			KINDS |= (aclspv_wrd_t)ACLEXPR_GROUP_VAL_I32 << (8u * K++);
+			s_group_kind_push(ACLEXPR_GROUP_VAL_I32);
+
+#undef	s_group_kind_push
 
 		ae2fpat_assertassume_strict(K == NUM_VAL);
 
@@ -655,12 +783,16 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_group(
 		META[NUM_VAL + ACLEXPR_GROUP_CONST_SHAPE].m_literal.m_wrd = SHAPE;
 		META[NUM_VAL + ACLEXPR_GROUP_CONST_RES].m_literal.m_wrd = P->m_res;
 		META[NUM_VAL + ACLEXPR_GROUP_CONST_VALKIND].m_literal.m_wrd = KINDS;
+		META[NUM_VAL + ACLEXPR_GROUP_CONST_VALKIND2].m_literal.m_wrd = KINDS2;
 	}
 
-	ae2f_ifezerr(VEC[ACLEXPR_OPBINCFG_RESTYID] = aclty_mk_by_cursor_default2(
-				c_cur
-				, rdwr_data->m_ctx))
-		return c_lbl_fail;
+	/** a result-less instruction (`OpGroupWaitEvents`) carries no result type. */
+	if(!P->m_void) {
+		ae2f_ifezerr(VEC[ACLEXPR_OPBINCFG_RESTYID] = aclty_mk_by_cursor_default2(
+					c_cur
+					, rdwr_data->m_ctx))
+			return c_lbl_fail;
+	}
 
 	/** the matching command counter, as OP_RECURSE would push for a normal
 	 * operator. */

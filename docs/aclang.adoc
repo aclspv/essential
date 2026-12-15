@@ -1737,6 +1737,26 @@ ____
 | <<aclspv_grp,`aclspv_grp_fmax`>> | `OpGroupFMax`
 | <<aclspv_grp,`aclspv_grp_umax`>> | `OpGroupUMax`
 | <<aclspv_grp,`aclspv_grp_smax`>> | `OpGroupSMax`
+| <<aclspv_grp,`aclspv_grp_imul`>> | `OpGroupIMulKHR` (`SPV_KHR_uniform_group_instructions`)
+| <<aclspv_grp,`aclspv_grp_fmul`>> | `OpGroupFMulKHR` (`SPV_KHR_uniform_group_instructions`)
+| <<aclspv_grp,`aclspv_grp_bitwise_and`>> | `OpGroupBitwiseAndKHR` (`SPV_KHR_uniform_group_instructions`)
+| <<aclspv_grp,`aclspv_grp_bitwise_or`>> | `OpGroupBitwiseOrKHR` (`SPV_KHR_uniform_group_instructions`)
+| <<aclspv_grp,`aclspv_grp_bitwise_xor`>> | `OpGroupBitwiseXorKHR` (`SPV_KHR_uniform_group_instructions`)
+| <<aclspv_grp,`aclspv_grp_logical_and`>> | `OpGroupLogicalAndKHR` (`SPV_KHR_uniform_group_instructions`)
+| <<aclspv_grp,`aclspv_grp_logical_or`>> | `OpGroupLogicalOrKHR` (`SPV_KHR_uniform_group_instructions`)
+| <<aclspv_grp,`aclspv_grp_logical_xor`>> | `OpGroupLogicalXorKHR` (`SPV_KHR_uniform_group_instructions`)
+| <<aclspv_grp,`aclspv_grp_async_copy`>> | `OpGroupAsyncCopy` (`Kernel` only)
+| <<aclspv_grp,`aclspv_grp_wait_events`>> | `OpGroupWaitEvents` (`Kernel` only)
+| <<aclspv_subgrp,`aclspv_grp_ballot_khr`>> | `OpSubgroupBallotKHR` (`SPV_KHR_shader_ballot`)
+| <<aclspv_subgrp,`aclspv_grp_first_invocation_khr`>> | `OpSubgroupFirstInvocationKHR` (`SPV_KHR_shader_ballot`)
+| <<aclspv_subgrp,`aclspv_grp_read_invocation_khr`>> | `OpSubgroupReadInvocationKHR` (`SPV_KHR_shader_ballot`)
+| <<aclspv_subgrp,`aclspv_grp_all_khr`>> | `OpSubgroupAllKHR` (`SPV_KHR_subgroup_vote`)
+| <<aclspv_subgrp,`aclspv_grp_any_khr`>> | `OpSubgroupAnyKHR` (`SPV_KHR_subgroup_vote`)
+| <<aclspv_subgrp,`aclspv_grp_all_equal_khr`>> | `OpSubgroupAllEqualKHR` (`SPV_KHR_subgroup_vote`)
+| <<aclspv_subgrp,`aclspv_grp_shuffle_intel`>> | `OpSubgroupShuffleINTEL` (`SPV_INTEL_subgroups`)
+| <<aclspv_subgrp,`aclspv_grp_shuffle_down_intel`>> | `OpSubgroupShuffleDownINTEL` (`SPV_INTEL_subgroups`)
+| <<aclspv_subgrp,`aclspv_grp_shuffle_up_intel`>> | `OpSubgroupShuffleUpINTEL` (`SPV_INTEL_subgroups`)
+| <<aclspv_subgrp,`aclspv_grp_shuffle_xor_intel`>> | `OpSubgroupShuffleXorINTEL` (`SPV_INTEL_subgroups`)
 | <<aclspv_grp,`aclspv_grp_iadd_nonuniform`>> | `OpGroupIAddNonUniformAMD` (`SPV_AMD_shader_ballot`)
 | <<aclspv_subgrp,`aclspv_subgrp_elect`>> | `OpGroupNonUniformElect`
 | <<aclspv_subgrp,`aclspv_subgrp_all`>> | `OpGroupNonUniformAll`
@@ -3170,7 +3190,8 @@ the shader-friendly family is <<aclspv_subgrp,`aclspv_subgrp_*`>>, the non-unifo
 * the vendor `SPV_AMD_shader_ballot` forms — `aclspv_grp_iadd_nonuniform` and the seven relatives — are `OpGroupIAddNonUniformAMD` and its siblings. they are NEVER added implicitly: the caller declares `SPV_AMD_shader_ballot` and `Groups` first, and a missing one is a hard rejection. the build must also enable `ACLSPV_SUPPORT_AMD` (off by default; `-DACLSPV_SUPPORT_AMD=1`) and the context must opt in with `ACLSPV_CTX_FLAG0_VENDOR_AMD`.
 * because nothing is added for those calls, the `Operation` operand's own requirement is the caller's too: it must be satisfied either by `Kernel` — which keeps the module at SPIR-V 1.0 — or by `GroupNonUniformArithmetic`, which is what the non-vendor forms get added for them.
 * a group instruction is not deduplicated into an equal one and is emitted even when its result is unused: `elect` is non-deterministic and the quad forms control convergence.
-* `OpGroupWaitEvents` is NOT lowered: it is `Kernel`-only and takes `OpTypeEvent` operands — event objects the compiler has no type for — so it waits for a way to name one before it can be spelled.
+* the KHR uniform arithmetic forms — `aclspv_grp_imul`, `aclspv_grp_fmul`, the bitwise and the logical forms — lower `OpGroup*KHR` and add `SPV_KHR_uniform_group_instructions` together with `GroupUniformArithmeticKHR` IMPLICITLY. their `Operation` operand also needs `Kernel` or `GroupNonUniformArithmetic` / `GroupNonUniformBallot`, exactly as the plain forms do.
+* `aclspv_grp_async_copy(scope, dst, src, num_elements, stride, event)` and `aclspv_grp_wait_events(scope, num_events, events_list)` are the `Kernel`-only pair: `OpGroupAsyncCopy` / `OpGroupWaitEvents` plus `OpCapability Kernel`. the event carrier is `__event_t` (`aclspv/barrier.h`), an `OpTypeEvent` object; the null `Event` operand is the integer literal `0`.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -3227,7 +3248,17 @@ the shader-friendly family is <<aclspv_subgrp,`aclspv_subgrp_*`>>, the non-unifo
 `aclspv_subgrp_quad_all(predicate)` +
 `aclspv_subgrp_quad_any(predicate)` +
 `aclspv_subgrp_rotate(scope, value, delta [, cluster_size])` +
-`aclspv_subgrp_partition(value)`
+`aclspv_subgrp_partition(value)` +
+`aclspv_grp_ballot_khr(predicate)` +
+`aclspv_grp_first_invocation_khr(value)` +
+`aclspv_grp_read_invocation_khr(value, index)` +
+`aclspv_grp_all_khr(predicate)` +
+`aclspv_grp_any_khr(predicate)` +
+`aclspv_grp_all_equal_khr(predicate)` +
+`aclspv_grp_shuffle_intel(value, invocation)` +
+`aclspv_grp_shuffle_down_intel(current, next, delta)` +
+`aclspv_grp_shuffle_up_intel(previous, current, delta)` +
+`aclspv_grp_shuffle_xor_intel(value, mask)`
 
 * emits the SPIR-V "Non-Uniform Instructions": `OpGroupNonUniformElect` and its siblings. the argument order is the SPIR-V operand order, so `Execution` — the scope — comes first and `Operation` second; the two exceptions are `quad_all` / `quad_any`, which act on the implicit quad and take no scope, and `partition`, which takes only its value.
 * `GroupNonUniform` is introduced in SPIR-V 1.3 and every subclass lists it as a prerequisite, so the module gains it together with the subclass the instruction needs, and the version must be 1.3 or later. a module the compiler builds at 1.0 refuses the call rather than emitting it.
@@ -3244,6 +3275,8 @@ the shader-friendly family is <<aclspv_subgrp,`aclspv_subgrp_*`>>, the non-unifo
 * that last one has TWO extension spellings for one thing: `SPV_NV_shader_subgroup_partitioned` is the NVIDIA name and `SPV_EXT_shader_subgroup_partitioned` the ratified one. they define the SAME instruction (`5296`) and the SAME capability (`5297`) — the headers name the enumerants `...EXT` and keep the NV names as aliases — so `OpGroupNonUniformPartitionNV` is not a second instruction to lower, and a caller who declared the NV spelling has already met the requirement: that name is left alone and only the capability is added.
 * that NVIDIA name is a VENDOR name, so it is honoured only with `ACLSPV_SUPPORT_NV` (off by default; `-DACLSPV_SUPPORT_NV=1`). without it the compiler does not look at the NV spelling at all and the requirement is met the ordinary way, by `SPV_EXT_shader_subgroup_partitioned`. the NV spelling is also honoured only when the context set `ACLSPV_CTX_FLAG0_VENDOR_NV`; without the bit the EXT spelling is what is met. the instruction itself is unaffected either way — `aclspv_subgrp_partition` and the partitioned operation words are core-plus-EXT and need no vendor flag.
 * a group instruction is not deduplicated into an equal one and is emitted even when its result is unused: `elect` picks exactly one invocation, and the quad forms control convergence.
+* the `_khr` ballot / vote family predates the non-uniform instructions: it takes NO execution scope (it acts on the implicit subgroup) and carries its own capabilities — `SubgroupBallotKHR` (`SPV_KHR_shader_ballot`) for `ballot`, `first_invocation` and `read_invocation`, `SubgroupVoteKHR` (`SPV_KHR_subgroup_vote`) for `all`, `any` and `all_equal` — added IMPLICITLY together with the extension.
+* the `_intel` shuffle family is a VENDOR lane: `SPV_INTEL_subgroups` and `SubgroupShuffleINTEL` are checked, never added — the caller declares them first, the build enables `ACLSPV_SUPPORT_INTEL` and the context sets `ACLSPV_CTX_FLAG0_VENDOR_INTEL`, and a missing one is a hard rejection.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">

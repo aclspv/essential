@@ -333,6 +333,10 @@ enum ACLEXPR_GROUP_CONST_ {
 	/** the kind of each value operand, packed 8 bits apiece (see
 	 * ACLEXPR_GROUP_VAL_): operand 0 is the low byte. */
 	ACLEXPR_GROUP_CONST_VALKIND,
+	/** the kind of value operands 4..7, packed the same way: one word holds
+	 * four operand kinds, and an instruction with five or six value operands
+	 * (`OpGroupAsyncCopy`) needs the second word. */
+	ACLEXPR_GROUP_CONST_VALKIND2,
 	ACLEXPR_GROUP_CONST_MAX
 };
 
@@ -363,7 +367,11 @@ enum ACLEXPR_GROUP_RES_ {
 	/** a four-component 32-bit unsigned vector: the ballot mask. */
 	ACLEXPR_GROUP_RES_BALLOT,
 	/** a 32-bit integer scalar: the ballot count and the bit searches. */
-	ACLEXPR_GROUP_RES_I32
+	ACLEXPR_GROUP_RES_I32,
+	/** an `OpTypeEvent`: the async copy's event object. */
+	ACLEXPR_GROUP_RES_EVENT,
+	/** no result at all: `OpGroupWaitEvents` is result-less. */
+	ACLEXPR_GROUP_RES_NONE
 };
 
 /** what one value operand is allowed to be.
@@ -385,6 +393,8 @@ enum ACLEXPR_GROUP_VAL_ {
 	/** a 32-bit integer scalar: an invocation index, a delta, a direction
 	 * or a cluster size. */
 	ACLEXPR_GROUP_VAL_I32,
+	/** an `OpTypeEvent`: the Event operand of `OpGroupAsyncCopy`. */
+	ACLEXPR_GROUP_VAL_EVENT,
 	ACLEXPR_GROUP_VAL_MAX
 };
 
@@ -392,9 +402,11 @@ enum ACLEXPR_GROUP_VAL_ {
  *
  * `OpGroupBroadcast` and the shuffles take two values; the arithmetic forms
  * take an operation plus one, and a cluster size is one more, so three values
- * plus the scope is the ceiling. */
+ * plus the scope is the ceiling. `OpGroupAsyncCopy` takes five values after
+ * the scope (destination, source, num elements, stride, event), which is the
+ * real ceiling. */
 enum {
-	ACLEXPR_GROUP_MAX_VAL	= 4,
+	ACLEXPR_GROUP_MAX_VAL	= 6,
 	/** one per ACLEXPR_GROUP_CONST_. */
 	ACLEXPR_GROUP_MAX_CONST	= ACLEXPR_GROUP_CONST_MAX
 };

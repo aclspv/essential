@@ -145,6 +145,7 @@ static ae2f_ccpure aclspv_bool_t s_emitted_eq(
 
 		case ACLTY_SAMPLER:
 		case ACLTY_NBAR:
+		case ACLTY_EVENT:
 			return 1;
 
 		/** pointers and the real aggregates may be declared more than once;

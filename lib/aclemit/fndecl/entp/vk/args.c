@@ -499,6 +499,7 @@ static aclspv_compile_t s_arg_ty(
 					case ACLTY_STRUCT_MBR:
 					case ACLTY_MAT:
 					case ACLTY_NBAR:
+					case ACLTY_EVENT:
 					case ACLTY_IMG:
 					case ACLTY_IMG_CL:
 					case ACLTY_SAMPLER:
@@ -709,6 +710,7 @@ static aclspv_compile_t s_arg_ty(
 
 					case ACLTY_MAT:
 					case ACLTY_NBAR:
+					case ACLTY_EVENT:
 					default:
 						/** fixed-size value (struct, vector, ...): used as-is. */
 						break;
