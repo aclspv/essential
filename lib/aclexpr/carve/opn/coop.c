@@ -28,6 +28,127 @@
 
 #include <util/log.h>
 
+/** the type of the i-th value operand of a cooperative call. the cascade
+ * writes it into the operand's extra slot; a literal argument (the stride,
+ * the operand mask) is not cascaded, so the cascade never reaches its slot —
+ * the call's own cursor, kept in the meta slot, still names every argument. */
+static aclspv_id_t s_coop_arg_ty(
+		const aclexpr_opbincfg_extra* ae2f_restrict	rd_extra,
+		const aclspv_wrd_t			c_i,
+		const aclspv_wrd_t			c_num_val,
+		h_aclspv_ctx_t				h_ctx
+		) {
+	const aclspv_id_t TY = rd_extra[c_i].m_type_original;
+
+	if(TY && c_i < c_num_val)
+		return TY;
+
+	{
+		const CXCursor CUR = rd_extra[c_num_val].m_cursor;
+		const CXCursor ARG = clang_Cursor_getArgument(CUR, (unsigned)c_i);
+
+		unless(CUR.kind && !clang_Cursor_isNull(ARG))
+			return 0;
+
+		return aclty_mk_by_cursor_default2(ARG, h_ctx);
+	}
+}
+
+/** the Cooperative Matrix Operands mask bits of `OpCooperativeMatrixMulAddKHR`
+ * that need a component rule: the four signedness bits and saturation. */
+#define	s_coop_mask_signed()		((aclspv_wrd_t)0x0Fu)
+#define	s_coop_mask_saturating()	((aclspv_wrd_t)0x10u)
+
+/** refuse a bit the instruction does not define. */
+static aclspv_bool_t s_coop_mask_known(const aclspv_wrd_t c_mask) {
+	if((c_mask & ~(s_coop_mask_signed() | s_coop_mask_saturating())) == 0)
+		return 1;
+
+	err_prefix();
+	err_call((void), fprintf(stderr
+				, "[carve::coop] the operand mask 0x%x names a bit this instruction does not have\n"
+				, (unsigned)c_mask));
+	return 0;
+}
+
+/** `SaturatingAccumulationKHR` saturates an 8- or 16-bit integer accumulator:
+ * spir-v has no saturation form for any other component width. */
+static aclspv_bool_t s_coop_saturating_ok(
+		const aclty_id_t	c_ty_comp,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	const aclspv_wrd_t W = aclty_get_sclr_width(c_ty_comp);
+
+	if(W == 8u || W == 16u)
+		return 1;
+
+	err_prefix();
+	err_call((void), fprintf(stderr
+				, "[carve::coop] SaturatingAccumulationKHR has no %u-bit form: spir-v saturates 8- and 16-bit integers only\n"
+				, (unsigned)W));
+	_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+	return 0;
+}
+
+/** the mask against the three operands: signedness bits name an integer
+ * component, saturation names an 8/16-bit integer accumulator. */
+static aclspv_bool_t s_coop_operands_ok(
+		const aclspv_wrd_t		c_mask,
+		const aclexpr_opbincfg_extra* ae2f_restrict rd_extra,
+		h_aclspv_ctx_t			h_ctx
+		) {
+	static const char* const NAME[3] = { "A", "B", "accumulator" };
+	static const aclspv_wrd_t SIGNED[3] = { 0x1u, 0x2u, 0x4u };
+	const aclspv_wrd_t NVAL = 3u;
+	aclspv_wrd_t I;
+
+	unless(s_coop_mask_known(c_mask))
+		goto fail;
+
+	if(c_mask & s_coop_mask_saturating()) {
+		const aclty_t* ae2f_restrict P_ACC
+			= aclty_find(s_coop_arg_ty(rd_extra, 2u, NVAL, h_ctx), h_ctx);
+
+		unless(P_ACC && P_ACC->m_class == ACLTY_MAT
+				&& P_ACC->m_info.m_mat.m_coop) {
+			err_puts("[carve::coop] the accumulator operand is not a cooperative matrix");
+			goto fail;
+		}
+
+		unless(aclty_is_sclr_int(P_ACC->m_info.m_mat.m_type)) {
+			err_puts("[carve::coop] SaturatingAccumulationKHR needs an integer accumulator");
+			goto fail;
+		}
+
+		unless(s_coop_saturating_ok(P_ACC->m_info.m_mat.m_type, h_ctx))
+			return 0;
+	}
+
+	for(I = 0; I < 3; ++I) {
+		const aclty_t* ae2f_restrict P_OP
+			= aclty_find(s_coop_arg_ty(rd_extra, I, NVAL, h_ctx), h_ctx);
+
+		unless(P_OP && P_OP->m_class == ACLTY_MAT && P_OP->m_info.m_mat.m_coop) {
+			err_puts("[carve::coop] a signedness operand is not a cooperative matrix");
+			goto fail;
+		}
+
+		if((c_mask & SIGNED[I]) && !aclty_is_sclr_int(P_OP->m_info.m_mat.m_type)) {
+			err_prefix();
+			err_call((void), fprintf(stderr
+						, "[carve::coop] the %s signedness operand needs an integer component\n"
+						, NAME[I]));
+			goto fail;
+		}
+	}
+
+	return 1;
+
+fail:
+	_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+	return 0;
+}
+
 /** the matrix type a cooperative call works on, and the declaration whose
  * major order describes its storage. */
 static aclspv_id_t s_coop_mat_ty(
@@ -142,14 +263,16 @@ aclspv_bool_t aclexpr_carve_opn_coop(
 	ae2f_ifezerr(ID_LAYOUT = aclutil_mk_constant_val_id(LAYOUT, CTX(rdwr_data)))
 		return ACLEXPR_CARVE_NO;
 
-	/** a spelled stride is the buffer's own; otherwise it is the type's step,
-	 * exactly what a `MatrixStride` would be. the visitor evaluated the
-	 * spelled one off its own argument, so it rides the scale as a number. */
-	{
+	/** a load / store spells at most a stride; the product-plus-accumulator
+	 * spells at most an operand mask instead. both are literal words of
+	 * their instruction and ride the meta slot as a number. */
+	if(OP != ACLEXPR_OPN_COOPFMA) {
 		const aclspv_wrd_t SPELLED
 			= rdwr_lst_extra[rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_NUMOPRND]]
 				.m_literal.m_wrd;
 
+		/** a spelled stride is the buffer's own; otherwise it is the type's
+		 * step, exactly what a `MatrixStride` would be. */
 		if(SPELLED != 0xFFFFFFFF) {
 			STRIDE = SPELLED;
 
@@ -179,15 +302,13 @@ aclspv_bool_t aclexpr_carve_opn_coop(
 
 			STRIDE = aclty_getsize(TY_STEP, CTX(rdwr_data)).m_lit.m_wrd;
 		}
+
+		ae2f_ifezerr(ID_STRIDE = aclutil_mk_constant_val_id(STRIDE, CTX(rdwr_data)))
+			return ACLEXPR_CARVE_NO;
 	}
 
-	ae2f_ifezerr(ID_STRIDE = aclutil_mk_constant_val_id(STRIDE, CTX(rdwr_data)))
-		return ACLEXPR_CARVE_NO;
-
-	/** the product-plus-accumulator takes its three matrices in order and
-	 * nothing else: the optional Cooperative Matrix Operands mask only
-	 * carries signedness and saturation bits, which a float component — the
-	 * only component a matrix has here — never needs. */
+	/** the product-plus-accumulator takes its three matrices in order, and
+	 * optionally the Cooperative Matrix Operands mask as a literal. */
 	if(OP == ACLEXPR_OPN_COOPFMA) {
 		/** the operands are A, B and the accumulator, in that order: spir-v
 		 * identifies each by the USE of its type, so the order is not a
@@ -197,7 +318,7 @@ aclspv_bool_t aclexpr_carve_opn_coop(
 		aclspv_wrd_t I;
 
 		for(I = 0; I < 3; ++I) {
-			const aclspv_id_t TY_OP = rdwr_lst_extra[I].m_type_original;
+			const aclspv_id_t TY_OP = s_coop_arg_ty(rdwr_lst_extra, I, 3u, CTX(rdwr_data));
 			const aclty_t* ae2f_restrict P_OP = aclty_find(TY_OP, CTX(rdwr_data));
 
 			unless(P_OP && P_OP->m_class == ACLTY_MAT && P_OP->m_info.m_mat.m_coop) {
@@ -221,23 +342,33 @@ aclspv_bool_t aclexpr_carve_opn_coop(
 				ACLEXPR_OPBINCFG_END + I];
 		}
 
-		if(rdwr_lst_extra[3].m_literal.m_wrd
-				&& rdwr_lst_extra[3].m_literal.m_wrd != 0xFFFFFFFF) {
-			err_puts("[carve::coop] only the None operand mask is supported");
-			_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
-			return ACLEXPR_CARVE_NO;
-		}
-
+		/** the optional Cooperative Matrix Operands mask is a LITERAL word of
+		 * the instruction, not an id: a constant id in its place is read as
+		 * the mask itself and a validator rejects it. it rides the tail of
+		 * the operand list as a raw word, and is left out entirely when the
+		 * call named none — or named `None`. */
 		{
+			const aclspv_wrd_t MASK = rdwr_lst_extra[3].m_literal.m_wrd;
+			const aclspv_bool_t HAS_MASK = MASK != 0xFFFFFFFFu && MASK != 0u;
 			aclspv_id_t ID_FMA;
 
-			ae2f_ifezerr(ID_FMA = aclcur_cfg_opx(
-						0
-						, SpvOpCooperativeMatrixMulAddKHR
-						, TY_RES
-						, OPS
-						, NUM_OP
-						, CTX(rdwr_data))) {
+			if(HAS_MASK) {
+				unless(s_coop_operands_ok(MASK, rdwr_lst_extra, CTX(rdwr_data))) {
+					_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
+					return ACLEXPR_CARVE_NO;
+				}
+
+				OPS[NUM_OP++] = MASK;
+			}
+
+			ae2f_ifezerr(ID_FMA = aclcur_cfg_opxr(
+					0
+					, SpvOpCooperativeMatrixMulAddKHR
+					, TY_RES
+					, OPS
+					, NUM_OP
+					, HAS_MASK ? NUM_OP - 1u : NUM_OP
+					, CTX(rdwr_data))) {
 				err_puts("[carve::coop] the cooperative fma failed");
 				return ACLEXPR_CARVE_NO;
 			}

@@ -2029,10 +2029,12 @@ void write(u32x4 x, _Output u8x4* out) {
 === aclspv_mat_coop_fma
 
 [quote]
-`aclspv_mat_coop_fma(a, b, c)`
+`aclspv_mat_coop_fma(a, b, c [, operands])`
 
 * emits `OpCooperativeMatrixMulAddKHR`: the product of `a` and `b` plus the accumulator `c`.
 * spir-v identifies each operand by the USE of its type, so the order is `A`, `B`, `accumulator` and is not the compiler's to choose.
+* `operands` is the optional Cooperative Matrix Operands mask, and it is a LITERAL word of the instruction, not an id: `0x1` `MatrixASignedComponentsKHR`, `0x2` `MatrixBSignedComponentsKHR`, `0x4` `MatrixCSignedComponentsKHR`, `0x8` `MatrixResultSignedComponentsKHR`, `0x10` `SaturatingAccumulationKHR`. leaving it out, or spelling `0`, leaves the word out entirely.
+* a signedness bit needs that operand's component type to be an integer; `SaturatingAccumulationKHR` needs an integer accumulator of 8 or 16 bits. an unknown bit, or a bit the component cannot honour, is refused rather than emitted.
 * the declaration is the user's, marked `__attribute__((overloadable))`.
 
 ++++

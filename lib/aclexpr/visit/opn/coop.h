@@ -183,6 +183,13 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_coop(
 	 &VEC[ACLEXPR_OPBINCFG_END + NUM_VAL])
 		[NUM_VAL].m_literal.m_wrd = STRIDE_LIT;
 
+	/** the literal argument is not cascaded, so the cascade never overwrites
+	 * a type slot there: the carve resolves the operand types from the call's
+	 * own cursor, which is the only place that still names them. */
+	((aclexpr_opbincfg_extra* ae2f_restrict)(void*)
+	 &VEC[ACLEXPR_OPBINCFG_END + NUM_VAL])
+		[NUM_VAL].m_cursor = c_cur;
+
 	if(OP != ACLEXPR_OPN_COOPSTORE) {
 		ae2f_ifezerr(VEC[ACLEXPR_OPBINCFG_RESTYID] = aclty_mk_by_cursor_default2(
 					c_cur, rdwr_data->m_ctx))
