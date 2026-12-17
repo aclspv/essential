@@ -43,8 +43,11 @@
  *                                                  scans)
  *   m_dom.m_work  : 6 * m_num_blk x word           rpo[], stack[], colour[],
  *                                                  idom[], stride[], mark[]
- *   m_dom.m_pred  : m_num_blk * (8 + 1) x word     predecessors per block,
- *                                                  then their counts
+ *   m_dom.m_pred  : E x word                        every edge once, CSR form:
+ *                                                  block b's predecessors at
+ *                                                  m_pred[m_pred_off[b] ...]
+ *   m_dom.m_pred_pnum : m_num_blk x word           predecessors per block
+ *   m_dom.m_pred_off  : (m_num_blk + 1) x word     CSR offsets (off[n] = E)
  *   m_dom.m_idx   : 2 * cap x word                 id -> block index
  * */
 
@@ -57,10 +60,6 @@
 #ifdef ACLSPV_PREDDBG
 #include <stdio.h>
 #endif
-
-/** a block names at most two branch targets, two structured targets, and a
- * switch's default + merge; the case list is capped by the same bound. */
-#define	S_SUCC_CAP	8u
 
 /* ================================================================== */
 /* accessors                                                          */
@@ -120,7 +119,61 @@ static aclspv_wrd_t s_blk_of(aclspv_id_t c_id, const x_aclspv_ctx* ae2f_restrict
 /* CFG                                                                */
 /* ================================================================== */
 
-/** the successors of the block carrying c_lbl, as block indices.
+/** append c_id to the block-index successor list rw_out, ignoring an
+ * ACLCUR_DOM_NIL target and a target already listed. returns the new count. */
+static aclspv_wrd_t s_succ_add(
+		aclspv_wrd_t		c_id,
+		aclspv_wrd_t		wr_out[],
+		aclspv_wrd_t		c_num,
+		const x_aclspv_ctx* ae2f_restrict h_ctx
+		) {
+	const aclspv_wrd_t	c_to = s_blk_of(c_id, h_ctx);
+	aclspv_wrd_t		j;
+
+	unless(c_to != ACLCUR_DOM_NIL)
+		return c_num;
+
+	for(j = 0; j < c_num; ++j)
+		if(wr_out[j] == c_to)
+			return c_num;
+
+	wr_out[c_num] = c_to;
+
+	return c_num + 1u;
+}
+
+/** the number of successors the block carrying c_lbl has, without materialising
+ * them: the terminator's target fields plus its switch case chain. */
+static aclspv_wrd_t s_succ_count(
+		aclspv_wrd_t				c_blk,
+		const x_aclspv_ctx* ae2f_restrict	h_ctx
+		) {
+	const aclspv_wrd_t	c_idx = s_cur_of(c_blk, h_ctx);
+	const aclcur_t*		p_tail;
+
+	ae2f_ifnezerr(c_idx == ACLCUR_IDX_INVAL)
+		return 0;
+
+	p_tail = &s_get_buf_c(h_ctx)[c_idx + s_get_buf_c(h_ctx)[c_idx].m_d.m_lbl.m_nop - 1];
+
+	switch(p_tail->m_class) {
+		case ACLCUR_J:
+			return 1u;
+
+		case ACLCUR_JC:
+			return 4u;
+
+		case ACLCUR_SW:
+			/** default and merge, plus every case target. */
+			return p_tail->m_d.m_sw.m_num_case + 2u;
+
+		default:
+			return 0;
+	}
+}
+
+/** the successors of the block carrying c_lbl, as block indices, into wr_out
+ * which the caller has sized for s_succ_count(c_blk, h_ctx) entries.
  *
  * the terminator is the last node of the block's region — the same
  * p_lbl[m_nop - 1] offset lbl/dfs.c and ra/live.c use. a terminator naming no
@@ -136,10 +189,7 @@ static aclspv_wrd_t s_succ(
 	 * and s_succ runs inside the dominator fixpoint. */
 	const aclspv_wrd_t	c_idx = s_cur_of(c_blk, h_ctx);
 	const aclcur_t*		p_tail;
-	aclspv_id_t		cand[S_SUCC_CAP];
-	aclspv_wrd_t		n_cand = 0;
 	aclspv_wrd_t		n_out = 0;
-	aclspv_wrd_t		i;
 
 	ae2f_ifnezerr(c_idx == ACLCUR_IDX_INVAL)
 		return 0;
@@ -148,29 +198,30 @@ static aclspv_wrd_t s_succ(
 
 	switch(p_tail->m_class) {
 		case ACLCUR_J:
-			cand[n_cand++] = p_tail->m_d.m_j.m_lbl;
+			n_out = s_succ_add(p_tail->m_d.m_j.m_lbl, wr_out, n_out, h_ctx);
 			break;
 
 		case ACLCUR_JC:
-			cand[n_cand++] = p_tail->m_d.m_jc.m_lbl_true;
-			cand[n_cand++] = p_tail->m_d.m_jc.m_lbl_false;
-			cand[n_cand++] = p_tail->m_d.m_jc.m_merge;
-			cand[n_cand++] = p_tail->m_d.m_jc.m_continue;
+			n_out = s_succ_add(p_tail->m_d.m_jc.m_lbl_true, wr_out, n_out, h_ctx);
+			n_out = s_succ_add(p_tail->m_d.m_jc.m_lbl_false, wr_out, n_out, h_ctx);
+			n_out = s_succ_add(p_tail->m_d.m_jc.m_merge, wr_out, n_out, h_ctx);
+			n_out = s_succ_add(p_tail->m_d.m_jc.m_continue, wr_out, n_out, h_ctx);
 			break;
 
 		case ACLCUR_SW: {
 			aclspv_wrd_t c = p_tail->m_d.m_sw.m_cases_head;
+			aclspv_wrd_t c_case = 0;
 
-			cand[n_cand++] = p_tail->m_d.m_sw.m_default;
-			cand[n_cand++] = p_tail->m_d.m_sw.m_merge;
+			n_out = s_succ_add(p_tail->m_d.m_sw.m_default, wr_out, n_out, h_ctx);
+			n_out = s_succ_add(p_tail->m_d.m_sw.m_merge, wr_out, n_out, h_ctx);
 
-			while(c && n_cand < S_SUCC_CAP) {
+			while(c && c_case++ < p_tail->m_d.m_sw.m_num_case) {
 				const aclcur_t* p_case = aclcur_get_node_idx(c, h_ctx);
 
 				if(!p_case || p_case->m_class != ACLCUR_SW_CASE)
 					break;
 
-				cand[n_cand++] = p_case->m_d.m_sw_case.m_lbl;
+				n_out = s_succ_add(p_case->m_d.m_sw_case.m_lbl, wr_out, n_out, h_ctx);
 				c = p_case->m_d.m_sw_case.m_nxt;
 			}
 			break;
@@ -178,22 +229,6 @@ static aclspv_wrd_t s_succ(
 
 		default:
 			return 0;
-	}
-
-	for(i = 0; i < n_cand; ++i) {
-		const aclspv_wrd_t c_to = s_blk_of(cand[i], h_ctx);
-		aclspv_wrd_t	j;
-		aclspv_bool_t	c_seen = 0;
-
-		unless(c_to != ACLCUR_DOM_NIL)
-			continue;
-
-		for(j = 0; j < n_out; ++j)
-			if(wr_out[j] == c_to)
-				{ c_seen = 1; break; }
-
-		if(!c_seen && n_out < S_SUCC_CAP)
-			wr_out[n_out++] = c_to;
 	}
 
 	return n_out;
@@ -218,35 +253,125 @@ static aclspv_bool_t s_dominates(
 	return 0;
 }
 
-/** fill wr_pred[b * S_SUCC_CAP ...] with b's predecessors, and wr_num[b] with
- * how many. built ONCE per analysis: every "who branches here" question in
- * the fixpoints below then walks a list instead of testing an edge against
- * every block, which is the difference between O(E) and O(V * E) per pass.
- *
- * S_SUCC_CAP per block is the same bound a terminator's target list has. */
-static void s_pred_fill(
-		aclspv_wrd_t* ae2f_restrict	rw_pred,
-		aclspv_wrd_t* ae2f_restrict	rw_num,
+/** size the predecessor table from the graph itself: count every successor
+ * edge once, fill rw_pnum[b] and the CSR offsets rw_off[b] (rw_off[c_n] is the
+ * total). returns 0 on allocation failure of the scratch successor list. */
+static aclspv_bool_t s_pred_count(
+		aclspv_wrd_t* ae2f_restrict	rw_pnum,
+		aclspv_wrd_t* ae2f_restrict	rw_off,
 		const aclspv_wrd_t		c_n,
-		const x_aclspv_ctx* ae2f_restrict	h_ctx
+		h_aclspv_ctx_t		h_ctx
 		) {
-	aclspv_wrd_t p;
+	aclspv_wrd_t	p;
+	aclspv_wrd_t	cap = 8u;
+	aclspv_wrd_t*	p_succ = 0;
+	x_aclspv_vec	v_succ;
 
-	memset(rw_pred, 0, (size_t)(c_n * S_SUCC_CAP) * sizeof(aclspv_wrd_t));
-	memset(rw_num, 0, (size_t)c_n * sizeof(aclspv_wrd_t));
+	if(c_n) {
+		aclmem_init(&v_succ, h_ctx);
+
+		if(s_aclmem_calloc2(&v_succ, cap, sizeof(aclspv_wrd_t), ACLSPV_COMPILE_ALLOC_FAILED))
+			return 1;
+
+		p_succ = (aclspv_wrd_t*)v_succ.m_p;
+	}
+
+	memset(rw_pnum, 0, (size_t)c_n * sizeof(aclspv_wrd_t));
 
 	for(p = 0; p < c_n; ++p) {
-		aclspv_wrd_t succ[S_SUCC_CAP];
-		const aclspv_wrd_t c_s = s_succ(p, succ, h_ctx);
+		aclspv_wrd_t need = s_succ_count(p, h_ctx);
+		aclspv_wrd_t c_s;
 		aclspv_wrd_t k;
 
-		for(k = 0; k < c_s; ++k) {
-			const aclspv_wrd_t t = succ[k];
+		/** grow to twice what this block needs, so a switch with many cases
+		 * does not reallocate per case. */
+		if(need > cap) {
+			while(cap < need)
+				cap <<= 1;
 
-			if(rw_num[t] < S_SUCC_CAP)
-				rw_pred[t * S_SUCC_CAP + rw_num[t]++] = p;
+			if(s_aclmem_cgrow2(&v_succ, cap, sizeof(aclspv_wrd_t), ACLSPV_COMPILE_ALLOC_FAILED)) {
+				aclmem_fini(&v_succ);
+				return 1;
+			}
+
+			p_succ = (aclspv_wrd_t*)v_succ.m_p;
+		}
+
+		c_s = s_succ(p, p_succ, h_ctx);
+
+		for(k = 0; k < c_s; ++k)
+			++rw_pnum[p_succ[k]];
+	}
+
+	if(c_n)
+		aclmem_fini(&v_succ);
+
+	rw_off[0] = 0;
+
+	for(p = 0; p < c_n; ++p)
+		rw_off[p + 1u] = rw_off[p] + rw_pnum[p];
+
+	return 0;
+}
+
+/** fill wr_pred (sized rw_off[c_n]) with each block's predecessors, written
+ * into its CSR range [rw_off[t], rw_off[t] + rw_pnum[t]). rw_num is left as
+ * the write cursor and restored to the counts on return. returns 0 on
+ * allocation failure (the table is then left with zero counts). */
+static aclspv_bool_t s_pred_fill(
+		aclspv_wrd_t* ae2f_restrict	rw_pred,
+		aclspv_wrd_t* ae2f_restrict	rw_num,
+		const aclspv_wrd_t* ae2f_restrict	rd_off,
+		const aclspv_wrd_t		c_n,
+		h_aclspv_ctx_t			h_ctx
+		) {
+	aclspv_wrd_t p;
+	aclspv_wrd_t cap = 8u;
+	aclspv_wrd_t* p_succ = 0;
+	x_aclspv_vec	v_succ;
+	aclspv_bool_t	ret = 0;
+
+	aclmem_init(&v_succ, h_ctx);
+
+	if(s_aclmem_calloc2(&v_succ, cap, sizeof(aclspv_wrd_t), ACLSPV_COMPILE_ALLOC_FAILED))
+		return 1;
+
+	p_succ = (aclspv_wrd_t*)v_succ.m_p;
+
+	for(p = 0; p < c_n; ++p) {
+		aclspv_wrd_t need = s_succ_count(p, h_ctx);
+		aclspv_wrd_t c_s;
+		aclspv_wrd_t k;
+
+		if(need > cap) {
+			while(cap < need)
+				cap <<= 1;
+
+			if(s_aclmem_cgrow2(&v_succ, cap, sizeof(aclspv_wrd_t), ACLSPV_COMPILE_ALLOC_FAILED)) {
+				ret = 1;
+				goto DONE;
+			}
+
+			p_succ = (aclspv_wrd_t*)v_succ.m_p;
+		}
+
+		c_s = s_succ(p, p_succ, h_ctx);
+
+		for(k = 0; k < c_s; ++k) {
+			const aclspv_wrd_t t = p_succ[k];
+
+			if(rw_num[t] < rd_off[t + 1u] - rd_off[t])
+				rw_pred[rd_off[t] + rw_num[t]++] = p;
 		}
 	}
+
+DONE:
+	for(p = 0; p < c_n; ++p)
+		rw_num[p] = ret ? 0 : rd_off[p + 1u] - rd_off[p];
+
+	aclmem_fini(&v_succ);
+
+	return ret;
 }
 
 /* ================================================================== */
@@ -262,6 +387,8 @@ void aclcur_dom_free(h_aclspv_ctx_t h_ctx) {
 	aclmem_fini(&h_ctx->m_dom.m_idx);
 	aclmem_fini(&h_ctx->m_dom.m_work);
 	aclmem_fini(&h_ctx->m_dom.m_pred);
+	aclmem_fini(&h_ctx->m_dom.m_pred_pnum);
+	aclmem_fini(&h_ctx->m_dom.m_pred_off);
 
 	h_ctx->m_dom.m_num_blk		= 0;
 	h_ctx->m_dom.m_from_cursor	= 0;
@@ -299,23 +426,46 @@ static aclspv_compile_t s_analyse(h_aclspv_ctx_t h_ctx) {
 	aclspv_wrd_t* ae2f_restrict	stride = rpo + 4u * c_n;
 	aclspv_wrd_t* ae2f_restrict	mark = rpo + 5u * c_n;
 
-	/** the predecessor table, S_SUCC_CAP slots per block, with one count word
-	 * per block at the end. */
+	/** the predecessor table, CSR form: pnum[b] slots starting at off[b]. */
 	aclspv_wrd_t* ae2f_restrict	pred = (aclspv_wrd_t*)h_ctx->m_dom.m_pred.m_p;
-	aclspv_wrd_t* ae2f_restrict	pnum = pred + c_n * S_SUCC_CAP;
+	aclspv_wrd_t* ae2f_restrict	pnum = (aclspv_wrd_t*)h_ctx->m_dom.m_pred_pnum.m_p;
+	aclspv_wrd_t* ae2f_restrict	off = (aclspv_wrd_t*)h_ctx->m_dom.m_pred_off.m_p;
 	aclspv_wrd_t			n_sp = 0;
 	aclspv_wrd_t			n_post = 0;
 	aclspv_wrd_t			c_root;
 
+	/** scratch successor list for s_succ / s_pred_fill; sized to the largest
+	 * terminator target list in the graph. */
+	aclspv_wrd_t			succ_cap = 0;
+	x_aclspv_vec			v_succ;
+	aclspv_wrd_t* ae2f_restrict	p_succ;
+	aclspv_wrd_t			b_i;
+
+	aclmem_init(&v_succ, h_ctx);
+
+	for(b_i = 0; b_i < c_n; ++b_i) {
+		const aclspv_wrd_t c_need = s_succ_count(b_i, h_ctx);
+
+		if(c_need > succ_cap)
+			succ_cap = c_need;
+	}
+
+	if(s_aclmem_calloc2(&v_succ, succ_cap ? succ_cap : 1u, sizeof(aclspv_wrd_t), ACLSPV_COMPILE_ALLOC_FAILED))
+		p_succ = 0;
+	else
+		p_succ = (aclspv_wrd_t*)v_succ.m_p;
+
 	/** the root label is cursor node 0 (aclcur_cfg_root). a function whose
 	 * first cursor is not a label has nothing to analyse from. */
-	unless(h_ctx->m_num_cursor && s_get_buf_c(h_ctx)[ACLCUR_IDX_ROOT].m_class == ACLCUR_LBL)
-		return ACLSPV_COMPILE_OK;
+	if(!p_succ
+			|| !h_ctx->m_num_cursor
+			|| s_get_buf_c(h_ctx)[ACLCUR_IDX_ROOT].m_class != ACLCUR_LBL)
+		goto FAIL;
 
 	c_root = s_blk_of(s_get_buf_c(h_ctx)[ACLCUR_IDX_ROOT].m_id, h_ctx);
 
 	unless(c_root != ACLCUR_DOM_NIL)
-		return ACLSPV_COMPILE_OK;
+		goto FAIL;
 
 	{	aclspv_wrd_t b;
 
@@ -332,7 +482,7 @@ static aclspv_compile_t s_analyse(h_aclspv_ctx_t h_ctx) {
 
 	while(n_sp) {
 		const aclspv_wrd_t	c_blk = stack[n_sp - 1];
-		aclspv_wrd_t		succ[S_SUCC_CAP];
+		aclspv_wrd_t*		succ = p_succ;
 		const aclspv_wrd_t	c_num = s_succ(c_blk, succ, h_ctx);
 		aclspv_wrd_t		k;
 		aclspv_bool_t		c_pushed = 0;
@@ -379,10 +529,15 @@ static aclspv_compile_t s_analyse(h_aclspv_ctx_t h_ctx) {
 				blk[rpo[i]].m_rpo = i;
 	}
 
-	/** the predecessor table, built once for both fixpoints below. */
-	s_pred_fill(pred, pnum, c_n, h_ctx);
+	/** the predecessor table, built once for both fixpoints below. pnum
+	 * still holds the counts from s_pred_count: zero it so it can serve as
+	 * the write cursor. */
+	memset(pnum, 0, (size_t)c_n * sizeof(aclspv_wrd_t));
+
+	if(s_pred_fill(pred, pnum, off, c_n, h_ctx))
+		goto FAIL;
 #ifdef ACLSPV_PREDDBG
-	{ aclspv_wrd_t z; for(z=0;z<c_n;z++){ aclspv_wrd_t y; fprintf(stderr,"pred[%u] n=%u:",(unsigned)z,(unsigned)pnum[z]); for(y=0;y<pnum[z];y++) fprintf(stderr," %u",(unsigned)pred[z*S_SUCC_CAP+y]); fprintf(stderr,"\n"); } }
+	{ aclspv_wrd_t z; for(z=0;z<c_n;z++){ aclspv_wrd_t y; fprintf(stderr,"pred[%u] n=%u:",(unsigned)z,(unsigned)pnum[z]); for(y=0;y<pnum[z];y++) fprintf(stderr," %u",(unsigned)pred[off[z]+y]); fprintf(stderr,"\n"); } }
 #endif
 
 	/** --- immediate dominators (Cooper-Harvey-Kennedy) --- */
@@ -407,7 +562,7 @@ static aclspv_compile_t s_analyse(h_aclspv_ctx_t h_ctx) {
 
 				/** intersect the idoms of every processed predecessor. */
 				for(k = 0; k < pnum[b]; ++k) {
-					const aclspv_wrd_t q = pred[b * S_SUCC_CAP + k];
+					const aclspv_wrd_t q = pred[off[b] + k];
 					aclspv_wrd_t a;
 					aclspv_wrd_t d;
 
@@ -492,7 +647,7 @@ static aclspv_compile_t s_analyse(h_aclspv_ctx_t h_ctx) {
 			 * (asking for its predecessors would reverse the edge and make
 			 * every forward entry into a loop look like a back edge). */
 			{
-				aclspv_wrd_t succ[S_SUCC_CAP];
+				aclspv_wrd_t* succ = p_succ;
 				const aclspv_wrd_t c_s = s_succ(c_latch, succ, h_ctx);
 
 				for(q = 0; q < c_s; ++q) {
@@ -524,7 +679,7 @@ static aclspv_compile_t s_analyse(h_aclspv_ctx_t h_ctx) {
 						aclspv_wrd_t p;
 
 						for(p = 0; p < pnum[c_cur]; ++p) {
-							const aclspv_wrd_t c_p = pred[c_cur * S_SUCC_CAP + p];
+							const aclspv_wrd_t c_p = pred[off[c_cur] + p];
 
 							if(stride[c_p])
 								continue;
@@ -573,7 +728,14 @@ static aclspv_compile_t s_analyse(h_aclspv_ctx_t h_ctx) {
 		}
 	}
 
+	aclmem_fini(&v_succ);
+
 	return ACLSPV_COMPILE_OK;
+
+FAIL:
+	aclmem_fini(&v_succ);
+
+	return ACLSPV_COMPILE_ALLOC_FAILED;
 }
 
 aclspv_wrd_t aclcur_dom_build(h_aclspv_ctx_t h_ctx) {
@@ -627,6 +789,8 @@ aclspv_wrd_t aclcur_dom_build(h_aclspv_ctx_t h_ctx) {
 	aclmem_init(&h_ctx->m_dom.m_idx, h_ctx);
 	aclmem_init(&h_ctx->m_dom.m_work, h_ctx);
 	aclmem_init(&h_ctx->m_dom.m_pred, h_ctx);
+	aclmem_init(&h_ctx->m_dom.m_pred_pnum, h_ctx);
+	aclmem_init(&h_ctx->m_dom.m_pred_off, h_ctx);
 
 	while(c_cap < c_n * 2u)
 		c_cap <<= 1;
@@ -634,8 +798,9 @@ aclspv_wrd_t aclcur_dom_build(h_aclspv_ctx_t h_ctx) {
 	if(s_aclmem_calloc2(&h_ctx->m_dom.m_blk, c_n, sizeof(aclcur_dom_blk_t), ACLSPV_COMPILE_ALLOC_FAILED)
 			|| s_aclmem_calloc2(&h_ctx->m_dom.m_cur, c_n, sizeof(aclspv_wrd_t), ACLSPV_COMPILE_ALLOC_FAILED)
 			|| s_aclmem_calloc2(&h_ctx->m_dom.m_work, c_n * 6u, sizeof(aclspv_wrd_t), ACLSPV_COMPILE_ALLOC_FAILED)
-			|| s_aclmem_calloc2(&h_ctx->m_dom.m_pred, c_n * (S_SUCC_CAP + 1u), sizeof(aclspv_wrd_t), ACLSPV_COMPILE_ALLOC_FAILED)
-			|| s_aclmem_calloc2(&h_ctx->m_dom.m_idx, c_cap * 2u, sizeof(aclspv_wrd_t), ACLSPV_COMPILE_ALLOC_FAILED))
+			|| s_aclmem_calloc2(&h_ctx->m_dom.m_idx, c_cap * 2u, sizeof(aclspv_wrd_t), ACLSPV_COMPILE_ALLOC_FAILED)
+			|| s_aclmem_calloc2(&h_ctx->m_dom.m_pred_pnum, c_n, sizeof(aclspv_wrd_t), ACLSPV_COMPILE_ALLOC_FAILED)
+			|| s_aclmem_calloc2(&h_ctx->m_dom.m_pred_off, c_n + 1u, sizeof(aclspv_wrd_t), ACLSPV_COMPILE_ALLOC_FAILED))
 		return 0;
 
 	h_ctx->m_dom.m_idx_cap = c_cap;
@@ -678,6 +843,24 @@ aclspv_wrd_t aclcur_dom_build(h_aclspv_ctx_t h_ctx) {
 		}
 
 		h_ctx->m_dom.m_num_blk = k;
+	}
+
+	/** size the predecessor table from the graph: a count + offset pass
+	 * over the terminators (which reads m_cur, so it runs after the block
+	 * table is filled), then exactly one slot per edge. */
+	if(s_pred_count(
+				(aclspv_wrd_t*)h_ctx->m_dom.m_pred_pnum.m_p
+				, (aclspv_wrd_t*)h_ctx->m_dom.m_pred_off.m_p
+				, h_ctx->m_dom.m_num_blk
+				, h_ctx))
+		return 0;
+
+	{
+		const aclspv_wrd_t c_edges
+			= ((const aclspv_wrd_t*)h_ctx->m_dom.m_pred_off.m_p)[h_ctx->m_dom.m_num_blk];
+
+		if(s_aclmem_calloc2(&h_ctx->m_dom.m_pred, c_edges ? c_edges : 1u, sizeof(aclspv_wrd_t), ACLSPV_COMPILE_ALLOC_FAILED))
+			return 0;
 	}
 
 	unless(s_analyse(h_ctx) == ACLSPV_COMPILE_OK)

@@ -103,6 +103,11 @@ struct a_aclspv_ctx {
 	 * buffer as a single struct aclcur_ra. */
 	x_aclspv_vec		m_ra;
 
+	/** per-node scratch operand list for the liveness use scan
+	 * (lib/aclcur/ra/live.c), sized to the largest operand count in the
+	 * graph. freed with the RA bundle by aclcur_ra_free. */
+	x_aclspv_vec		m_ra_opnd;
+
 	/** per-label predecessor cache (see aclcur/load.c). one fixed-width slot
 	 * per label that has been queried; each label node holds its slot index
 	 * in m_d.m_lbl.m_pred_slot. the predecessor array lives in m_ssa_pred_blk,
@@ -220,10 +225,14 @@ struct a_aclspv_ctx {
 		 * outgrow another. */
 		x_aclspv_vec	m_work;
 
-		/** the predecessor table, built once: S_SUCC_CAP block indices per
-		 * block, then one count word per block. lets the fixpoints walk
-		 * "who branches here" instead of testing an edge per block. */
+		/** the predecessor table, built once, in CSR form: m_pred_pnum[b]
+		 * slots for block b, at m_pred_off[b]. sized from the actual edge
+		 * count of the graph, and one count + one offset word per block.
+		 * lets the fixpoints walk "who branches here" instead of testing an
+		 * edge per block. */
 		x_aclspv_vec	m_pred;
+		x_aclspv_vec	m_pred_pnum;
+		x_aclspv_vec	m_pred_off;
 
 		/** the cursor count this describes; a query compares it. only
 		 * meaningful when m_built is set, since 0 is a valid count (a

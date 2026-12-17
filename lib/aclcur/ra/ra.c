@@ -112,6 +112,7 @@ void	aclcur_ra_free(h_aclspv_ctx_t h_ctx) {
 
 	/** the bundle struct itself lives in m_ra's buffer. */
 	aclmem_fini(&h_ctx->m_ra);
+	aclmem_fini(&h_ctx->m_ra_opnd);
 }
 
 /** release every table the bundle holds, keeping the struct itself. the

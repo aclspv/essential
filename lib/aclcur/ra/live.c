@@ -120,12 +120,14 @@ static aclspv_bool_t	s_ra_is_def(const aclcur_t* ae2f_restrict rd_p) {
 static aclspv_bool_t	s_ra_use_node(
 		struct aclcur_ra* ae2f_restrict wr_ra,
 		h_aclcur_t		h_p,
+		aclspv_id_t* ae2f_restrict	wr_ops,
+		aclspv_wrd_t		c_cap,
 		h_aclspv_ctx_t	h_ctx) {
-	aclspv_id_t		ops[8];
-	aclspv_wrd_t		nops = 0;
-	aclspv_wrd_t		k;
-	aclspv_wrd_t		blk;
-	aclspv_wrd_t*		row;
+	aclspv_id_t* ae2f_restrict	ops = wr_ops;
+	aclspv_wrd_t			nops = 0;
+	aclspv_wrd_t			k;
+	aclspv_wrd_t			blk;
+	aclspv_wrd_t*			row;
 
 	switch(h_p->m_class) {
 		case ACLCUR_OP1:
@@ -180,7 +182,10 @@ static aclspv_bool_t	s_ra_use_node(
 		case ACLCUR_OPX: {
 			aclspv_wrd_t idx = h_p->m_d.m_opx.m_o_head;
 
-			while(idx && nops < 8) {
+			/** wr_ops is sized for the largest operand list in the graph,
+			 * so the chain is walked whole (c_cap is the bound only when a
+			 * caller sized it short). */
+			while(idx && nops < c_cap) {
 				h_aclcur_t mbr = aclcur_get_node_idx(idx, h_ctx);
 
 				if(!mbr || mbr->m_class != ACLCUR_OPX_MBR)
@@ -542,11 +547,40 @@ aclspv_compile_t	aclcur_ra_live_build(
 	}
 
 	/** 4b. uses: idempotent bit-setting, and every value-node operand now
-	 * resolves to a def already interned in 4a. reversed. */
-	for(i = h_ctx->m_num_cursor; i --> 0; ) {
-		h_aclcur_t p = &s_get_buf(h_ctx)[i];
+	 * resolves to a def already interned in 4a. reversed.
+	 *
+	 * the operand scratch is sized from the graph: the largest operand list
+	 * any node names (a fixed op's 3 slots, or an OPX chain's length). */
+	{
+		aclspv_wrd_t c_opnd_cap = 3u;
+		aclspv_id_t* p_opnd;
+		aclspv_bool_t c_err = 0;
+		aclspv_wrd_t j;
 
-		if(s_ra_use_node(wr_ra, p, h_ctx))
+		for(j = h_ctx->m_num_cursor; j --> 0; ) {
+			h_aclcur_t p = &s_get_buf(h_ctx)[j];
+
+			if(p->m_class == ACLCUR_OPX && p->m_d.m_opx.m_num > c_opnd_cap)
+				c_opnd_cap = p->m_d.m_opx.m_num;
+		}
+
+		aclmem_init(&h_ctx->m_ra_opnd, h_ctx);
+
+		if(s_aclmem_calloc2(&h_ctx->m_ra_opnd, c_opnd_cap, sizeof(aclspv_id_t), ACLSPV_COMPILE_ALLOC_FAILED))
+			return h_ctx->m_err;
+
+		p_opnd = (aclspv_id_t* ae2f_restrict)h_ctx->m_ra_opnd.m_p;
+
+		for(i = h_ctx->m_num_cursor; i --> 0; ) {
+			h_aclcur_t p = &s_get_buf(h_ctx)[i];
+
+			if(s_ra_use_node(wr_ra, p, p_opnd, c_opnd_cap, h_ctx)) {
+				c_err = 1;
+				break;
+			}
+		}
+
+		if(c_err)
 			return ACLSPV_COMPILE_ALLOC_FAILED;
 	}
 
