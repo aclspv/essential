@@ -50,12 +50,15 @@
 	} \
 } while(0)
 
-/** compile the shader with the given flags, leaving the totals in *wr_ctx.
- * returns the compile status. */
-static aclspv_compile_t s_build(aclspv_wrd_t c_flag0, x_aclspv_ctx* wr_ctx) {
+/** compile the shader c_src with the given flags, leaving the totals in
+ * *wr_ctx. returns the compile status. */
+static aclspv_compile_t s_build_src(
+		const char*	c_src,
+		aclspv_wrd_t	c_flag0,
+		x_aclspv_ctx*	wr_ctx) {
 	aclspv_usrcfg_t		cfg;
 	const char*		ARG[] = {
-		__ACLSPV_RSC_DIR "/test/compile/loopvec.1.0.c"
+		c_src
 		, "-I", __ACLSPV_RSC_DIR "/inc"
 		, "-I", __ACLSPV_BUILD_DIR "/3rdinc"
 	};
@@ -76,6 +79,12 @@ static aclspv_compile_t s_build(aclspv_wrd_t c_flag0, x_aclspv_ctx* wr_ctx) {
 
 
 	return e;
+}
+
+/** compile the canonical exactly-divisible shader (see the file comment). */
+static aclspv_compile_t s_build(aclspv_wrd_t c_flag0, x_aclspv_ctx* wr_ctx) {
+	return s_build_src(__ACLSPV_RSC_DIR "/test/compile/loopvec.1.0.c"
+			, c_flag0, wr_ctx);
 }
 
 /** off: the stage must not run; on: it must see every loop. */
@@ -180,9 +189,54 @@ static int s_verdicts(void) {
 	return bad;
 }
 
+/** a loop whose trip count (six) four lanes do NOT divide: pass 2 must leave
+ * it alone, and pass 3 (the runtime guard) + pass 4 (the scalar remainder loop)
+ * must each take it. */
+static int s_guarded(void) {
+	x_aclspv_ctx	ctx;
+	aclspv_compile_t	e;
+	int		bad = 0;
+
+	e = s_build_src(__ACLSPV_RSC_DIR "/test/compile/loopvec-guard.1.0.c"
+			, ACLSPV_CTX_FLAG0_RA_LOOPVEC | ACLSPV_CTX_FLAG0_DOM, &ctx);
+
+	if(e != ACLSPV_COMPILE_OK) {
+		fprintf(stderr, "guarded: compile failed: %d\n", (int)e);
+		aclspv_fini_ctx(&ctx);
+		return 1;
+	}
+
+	if(ctx.m_vec.m_num_cand != 1u) {
+		fprintf(stderr, "guarded: %lu candidate(s), want exactly 1\n"
+				, (unsigned long)ctx.m_vec.m_num_cand);
+		bad = 1;
+	}
+
+	if(ctx.m_vec.m_num_split) {
+		fprintf(stderr, "guarded: the split pass took a non-divisible loop\n");
+		bad = 1;
+	}
+
+	if(ctx.m_vec.m_num_guard != 1u) {
+		fprintf(stderr, "guarded: %lu loop(s) guarded, want exactly 1\n"
+				, (unsigned long)ctx.m_vec.m_num_guard);
+		bad = 1;
+	}
+
+	if(ctx.m_vec.m_num_epilogue != 1u) {
+		fprintf(stderr, "guarded: %lu loop(s) got an epilogue, want exactly 1\n"
+				, (unsigned long)ctx.m_vec.m_num_epilogue);
+		bad = 1;
+	}
+
+	aclspv_fini_ctx(&ctx);
+	return bad;
+}
+
 int main(void) {
 	if(s_gate())		return 1;
 	if(s_verdicts())	return 1;
+	if(s_guarded())		return 1;
 
 	puts("[loopvec] ok");
 	return 0;

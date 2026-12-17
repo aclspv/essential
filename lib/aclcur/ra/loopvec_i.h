@@ -52,6 +52,7 @@
 #include "../class.h"
 #include "../reg.h"
 #include "../util.h"
+#include "./stage.h"
 #include "./ra.h"
 #include "./ra_i.h"
 
@@ -176,6 +177,15 @@ typedef struct aclcur_vec_cand {
 	/** the vector type the rewritten body loads and stores, 0 until a
 	 * rewriting pass mints it. */
 	aclspv_id_t	m_vec_ty;
+
+	/** the guard rewrite's hand-off to the epilogue (pass 4): the label id
+	 * of the saved SCALAR copy of the body block, 0 until pass 3 rewrote the
+	 * loop. pass 4 installs it as the epilogue's body. */
+	aclspv_id_t	m_epi_body;
+
+	/** clear until pass 3 takes the loop under the runtime guard; tells pass
+	 * 4 the loop wants an epilogue (a split rewrite is exact and does not). */
+	aclspv_bool_t	m_guarded;
 } aclcur_vec_cand_t;
 
 /** the stage's per-function state, living in the RA bundle's tail vec. */
@@ -255,5 +265,18 @@ aclspv_id_t	aclcur_vec_alias_mint(
 
 /** 4. TRANSFORM. the scalar remainder loop a guarded rewrite leaves behind. */
 aclspv_compile_t	aclcur_vec_epilogue_run(h_aclspv_ctx_t h_ctx);
+
+/** widen the staged element access for one candidate: alias the storage
+ * object, splice `iv / N`, repoint the chains and propagate the vector type
+ * over the element-wise ops. [c_lo, c_hi) is the stage extent of the block
+ * that owns the chains and c_idx_val is the value they index with. called by
+ * split and guard on the staged buffer. defined in ./split.c. */
+aclspv_bool_t	aclcur_vec_widen_body(
+		aclcur_vec_cand_t* ae2f_restrict	rdwr_c,
+		aclcur_stage_t* ae2f_restrict		wr_st,
+		aclspv_wrd_t				c_lo,
+		aclspv_wrd_t				c_hi,
+		aclspv_id_t				c_idx_val,
+		h_aclspv_ctx_t				h_ctx);
 
 #endif

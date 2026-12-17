@@ -205,8 +205,8 @@ aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx) {
 		 * the buffer through m_cursors_out. see ./loopvec_i.h. */
 		{ "vec-prep",   0, 0, ACLSPV_CTX_FLAG0_RA_LOOPVEC, aclcur_vec_prep_run },
 		{ "vec-split",  1, 1, ACLSPV_CTX_FLAG0_RA_LOOPVEC, aclcur_vec_split_run },
-		{ "vec-guard",  0, 0, ACLSPV_CTX_FLAG0_RA_LOOPVEC, aclcur_vec_guard_run },
-		{ "vec-epilogue", 0, 0, ACLSPV_CTX_FLAG0_RA_LOOPVEC, aclcur_vec_epilogue_run },
+		{ "vec-guard",  1, 1, ACLSPV_CTX_FLAG0_RA_LOOPVEC, aclcur_vec_guard_run },
+		{ "vec-epilogue", 1, 1, ACLSPV_CTX_FLAG0_RA_LOOPVEC, aclcur_vec_epilogue_run },
 		{ 0, 0, 0, 0, 0 }
 	};
 	struct aclcur_ra* ra;
@@ -406,8 +406,15 @@ aclspv_compile_t	aclcur_pass_run_all(
 
 		/** the bundle describes the graph the pass was handed: a rewriting
 		 * row replaces the buffer, a mutating one changes what it means, and
-		 * both leave the bundle stale. */
-		if(pass->m_rewrites)
+		 * both leave the bundle stale.
+		 *
+		 * a rewriting row that staged NOTHING (m_cursors_out empty) for this
+		 * function — because no loop of it qualified — leaves the live graph
+		 * exactly as it was. swapping then would either replace the buffer
+		 * with an empty one (refused, and the compile fails) or put back the
+		 * stale staging buffer from an earlier function. only a pass that
+		 * actually wrote a staged buffer is swapped. */
+		if(pass->m_rewrites && h_ctx->m_cursors_out.m_sz)
 			(void)aclcur_ra_swap_cursors(h_ctx);
 
 		if(pass->m_mutates)

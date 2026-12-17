@@ -65,16 +65,15 @@
  * */
 
 #include "./loopvec_i.h"
-#include "./splice.h"
+#include "./stage.h"
 
 #include <aclty.h>
 #include <aclval.h>
 #include <aclctx/id.h>
 
-/** at most this many chains may index one induction value, and at most this many
- * propagation rounds. a body larger than either is not one this pass knows. */
-#define	S_VEC_CHAIN_MAX		16u
-#define	S_VEC_PROP_MAX		64u
+/** the element-type propagation is a fixpoint over the body's element-wise
+ * ops; each round widens at least one op, so the bound is defensive only. */
+#define	S_VEC_PROP_MAX		4096u
 
 /** does value c_val name c_idx, directly or through a phi? */
 static aclspv_bool_t s_is_idx(
@@ -102,80 +101,9 @@ static aclspv_bool_t s_is_idx(
 	return p->m_val == c_idx;
 }
 
-/** collect, in cursor order, the index and id of every OpAccessChain whose
- * trailing operand is c_idx — the INNER chains, one per access. */
-static aclspv_wrd_t s_chains_of_idx(
-		aclspv_id_t	c_idx,
-		aclcur_idx_t* ae2f_restrict	wr_idx,
-		aclspv_id_t* ae2f_restrict	wr_id,
-		aclspv_wrd_t			c_max,
-		h_aclspv_ctx_t			h_ctx) {
-	const aclcur_t* p = s_get_buf_c(h_ctx);
-	aclspv_wrd_t n = 0;
-	aclspv_wrd_t i;
-
-	if(!c_idx)
-		return 0;
-
-	for(i = 0; i < h_ctx->m_num_cursor && n < c_max; ++i) {
-		const aclcur_t* q = &p[i];
-
-		if(q->m_class != ACLCUR_OP2)
-			continue;
-
-		if(q->m_d.m_op.m_op != SpvOpAccessChain)
-			continue;
-
-		if(q->m_d.m_op.m_o[1] != c_idx)
-			continue;
-
-		wr_idx[n] = i;
-		wr_id[n] = q->m_id;
-		++n;
-	}
-
-	return n;
-}
-
-/** the OUTER chain feeding one inner chain: the OpAccessChain that produces the
- * inner chain's base. 0 when the base is not itself a chain (a plain array
- * argument needs no member-0 select). */
-static aclspv_id_t s_outer_of(
-		aclspv_id_t	c_inner_id,
-		h_aclspv_ctx_t	h_ctx) {
-	const aclcur_t* p_inner = aclcur_get_node(c_inner_id, h_ctx);
-	const aclcur_t* p_out;
-
-	if(!p_inner || p_inner->m_class != ACLCUR_OP2)
-		return 0;
-
-	p_out = aclcur_get_node(p_inner->m_d.m_op.m_o[0], h_ctx);
-
-	if(!p_out || p_out->m_class != ACLCUR_OP2)
-		return 0;
-
-	if(p_out->m_d.m_op.m_op != SpvOpAccessChain)
-		return 0;
-
-	return p_out->m_id;
-}
-
-/** is c_id one of the collected chains? */
-static aclspv_bool_t s_in_chains(
-		aclspv_id_t		c_id,
-		const aclspv_id_t*	rd_ids,
-		aclspv_wrd_t		c_n) {
-	aclspv_wrd_t i;
-
-	if(!c_id)
-		return 0;
-
-	for(i = 0; i < c_n; ++i)
-		if(rd_ids[i] == c_id)
-			return 1;
-
-	return 0;
-}
+/* ================================================================== */
+/* the rewrite                                                         */
+/* ================================================================== */
 
 /** the integer type the induction value carries. */
 static aclspv_id_t s_idx_ty(aclspv_id_t c_idx, h_aclspv_ctx_t h_ctx) {
@@ -189,7 +117,7 @@ static aclspv_id_t s_idx_ty(aclspv_id_t c_idx, h_aclspv_ctx_t h_ctx) {
 
 /** may lanes travel through this op? a pure element-wise instruction yields the
  * same result over N lanes as N scalar runs; a comparison yields a mask and is
- * refused, which is a backstop the analysis has already made unnecessary. */
+ * refused. */
 static aclspv_bool_t s_op_is_lane_wise(aclspv_wrd_t c_op) {
 	static const aclspv_wrd_t ALLOWED[] = {
 		(aclspv_wrd_t)SpvOpFAdd, (aclspv_wrd_t)SpvOpFSub,
@@ -209,35 +137,6 @@ static aclspv_bool_t s_op_is_lane_wise(aclspv_wrd_t c_op) {
 	return 0;
 }
 
-/** is operand c_o the widened vector? "literal" means scalar. */
-static aclspv_bool_t s_operand_is_vec(
-		aclspv_id_t	c_o,
-		aclspv_id_t	c_vec_ty,
-		h_aclspv_ctx_t	h_ctx,
-		aclcur_idx_t	c_div_at,
-		aclspv_wrd_t	c_n) {
-	aclcur_idx_t at;
-	aclcur_t* p_o;
-
-	if(!c_o || !c_vec_ty)
-		return 0;
-
-	at = aclcur_idx_of(c_o, h_ctx);
-
-	if(at == ACLCUR_IDX_INVAL)
-		return 0;
-
-	if(at >= c_div_at)
-		++at;
-
-	if(at >= c_n)
-		return 0;
-
-	p_o = ((aclcur_t*)h_ctx->m_cursors_out.m_p) + at;
-
-	return (aclspv_bool_t)(p_o->m_val == c_o && p_o->m_ty == c_vec_ty);
-}
-
 /** the VECTOR-TIMES-SCALAR opcode for c_op, or 0 when c_op has none.
  *
  * spir-v defines a scalar-broadcast form for the MULTIPLY only
@@ -251,360 +150,560 @@ static aclspv_wrd_t s_vec_times_scalar(aclspv_wrd_t c_op) {
 		: 0;
 }
 
-/** the box an element view of this loop projects, or ACLCUR_IDX_INVAL. */
-static aclcur_idx_t s_view_box(
-		aclspv_id_t	c_iv_val,
-		h_aclspv_ctx_t	h_ctx) {
-	const aclcur_t* p = s_get_buf_c(h_ctx);
-	aclspv_wrd_t i;
+/** does the node at c_at in the stage define a value of the vector type? */
+static aclspv_bool_t s_stage_is_vec_def(
+		const aclcur_stage_t*	rd_st,
+		aclspv_id_t		c_val,
+		aclspv_id_t		c_vec_ty) {
+	aclspv_wrd_t at;
 
-	for(i = 0; i < h_ctx->m_num_cursor; ++i) {
-		const aclcur_t* q = &p[i];
-
-		if(q->m_class != ACLCUR_REG)
-			continue;
-
-		unless(aclcur_reg_is_view(q->m_id, h_ctx))
-			continue;
-
-		if(q->m_d.m_reg.m_step != (aclspv_wrd_t)ACLCUR_REGVIEW_STEP_ELEMENT)
-			continue;
-
-		unless(s_is_idx(q->m_d.m_reg.m_id_idx, c_iv_val, h_ctx))
-			continue;
-
-		return q->m_d.m_reg.m_id_box;
-	}
-
-	return ACLCUR_IDX_INVAL;
-}
-
-/* ================================================================== */
-/* the rewrite                                                         */
-/* ================================================================== */
-
-/** widen one candidate. @return 1 when the loop was rewritten. */
-static aclspv_bool_t s_split_one(
-		aclcur_vec_cand_t* ae2f_restrict	rdwr_c,
-		h_aclspv_ctx_t				h_ctx) {
-	aclcur_idx_t	chain_idx[S_VEC_CHAIN_MAX];
-	aclspv_id_t	chain_id[S_VEC_CHAIN_MAX];
-	aclspv_id_t	outer_id[S_VEC_CHAIN_MAX];
-	aclspv_wrd_t	nouter = 0;
-	aclspv_wrd_t	nchain;
-	aclspv_id_t	c_lit;
-	aclspv_id_t	c_div;
-	aclspv_id_t	c_alias;
-	aclspv_id_t	c_ptr_vec;
-	aclspv_id_t	c_arr_ty = 0;
-	aclcur_idx_t	div_at;
-	aclcur_idx_t	c_box;
-	aclspv_wrd_t	c_storage;
-	aclspv_wrd_t	i;
-
-	nchain = s_chains_of_idx(rdwr_c->m_iv_val, chain_idx, chain_id
-			, S_VEC_CHAIN_MAX, h_ctx);
-
-	unless(nchain)
+	if(!c_val || !c_vec_ty)
 		return 0;
 
-	c_box = s_view_box(rdwr_c->m_iv_val, h_ctx);
+	at = aclcur_stage_find(rd_st, c_val);
 
-	if(c_box == ACLCUR_IDX_INVAL)
+	if(at == 0xFFFFFFFFu)
 		return 0;
-
-	/** STEP 1: the alias. an object with no descriptor to alias keeps its
-	 * loop SCALAR — the safe degradation.
-	 *
-	 * NOTE this is a bare `unless`, not ae2f_ifezerr: a 0 here is NOT an error.
-	 * it means "this object cannot be aliased", which is an ordinary outcome
-	 * the caller handles by leaving the loop alone. reserving ae2f_ifezerr for
-	 * the genuine failure paths is what keeps its branch hint meaningful. */
-	c_alias = aclcur_vec_alias_mint(
-			c_box
-			, rdwr_c->m_vec_ty
-			, rdwr_c->m_width
-			, rdwr_c->m_elm_ty
-			, &c_arr_ty
-			, h_ctx);
-
-	unless(c_alias) {
-		warn_puts("[vec-split] the object has no aliasable descriptor; the "
-				"loop stays scalar");
-		return 0;
-	}
 
 	{
-		const aclcur_box_t* p_box = aclcur_box_at(c_box, h_ctx);
+		const aclcur_t* q = &((const aclcur_t*)rd_st->m_v.m_p)[at];
 
-		c_storage = p_box
-			? p_box->m_storage_class
-			: (aclspv_wrd_t)SpvStorageClassStorageBuffer;
+		return (aclspv_bool_t)(q->m_val == c_val && q->m_ty == c_vec_ty);
 	}
+}
 
-	ae2f_ifezerr(c_ptr_vec = aclty_mk_ptr(
-				rdwr_c->m_vec_ty
-				, (enum SpvStorageClass_)c_storage
-				, h_ctx))
+/* per-object alias record: one outer chain's storage object and the alias
+ * minted for it. the list is a growable vector (aclmem): a loop may touch as
+ * many objects as its body names. */
+typedef struct s_vec_obj {
+	aclcur_idx_t	c_box;
+	aclspv_id_t	c_alias;
+	aclspv_id_t	c_arr_ty;
+	aclspv_id_t	c_ptr_arr;
+	aclspv_id_t	c_ptr_vec;
+} s_vec_obj_t;
+
+/** the alias record for c_box, minting it on first use. returns 0 on failure
+ * (allocation or an object that cannot be aliased). */
+static s_vec_obj_t* s_obj_get(
+		x_aclspv_vec* ae2f_restrict	rdwr_obj,
+		aclspv_wrd_t* ae2f_restrict	wr_nobj,
+		aclcur_idx_t			c_box,
+		aclspv_id_t			c_vec_ty,
+		aclspv_wrd_t			c_width,
+		aclspv_id_t			c_elm_ty,
+		aclspv_wrd_t			c_storage,
+		h_aclspv_ctx_t			h_ctx) {
+	aclspv_wrd_t i;
+	aclspv_id_t c_alias;
+	aclspv_id_t c_arr = 0;
+	s_vec_obj_t* p = (s_vec_obj_t*)rdwr_obj->m_p;
+
+	for(i = 0; i < *wr_nobj; ++i)
+		if(p[i].c_box == c_box)
+			return &p[i];
+
+	c_alias = aclcur_vec_alias_mint(c_box, c_vec_ty, c_width, c_elm_ty
+			, &c_arr, h_ctx);
+
+	unless(c_alias)
 		return 0;
 
-	/** the distinct OUTER chains, gathered before anything is staged. */
-	for(i = 0; i < nchain; ++i) {
-		const aclspv_id_t c_out = s_outer_of(chain_id[i], h_ctx);
-		aclspv_wrd_t k;
+	if(s_aclmem_cgrow2(rdwr_obj, *wr_nobj + 1u, sizeof(s_vec_obj_t)
+				, ACLSPV_COMPILE_ALLOC_FAILED))
+		return 0;
 
-		if(!c_out)
-			continue;
+	p = (s_vec_obj_t*)rdwr_obj->m_p;
+	aclmemzero(&p[*wr_nobj], (aclspv_wrd_t)sizeof(s_vec_obj_t));
 
-		for(k = 0; k < nouter; ++k)
-			if(outer_id[k] == c_out)
-				break;
+	p[*wr_nobj].c_box	= c_box;
+	p[*wr_nobj].c_alias	= c_alias;
+	p[*wr_nobj].c_arr_ty	= c_arr;
 
-		if(k < nouter)
-			continue;
-
-		outer_id[nouter++] = c_out;
+	if(c_arr) {
+		p[*wr_nobj].c_ptr_arr = aclty_mk_ptr(
+				c_arr
+				, (enum SpvStorageClass_)c_storage
+				, h_ctx);
 	}
+
+	p[*wr_nobj].c_ptr_vec = aclty_mk_ptr(
+			c_vec_ty
+			, (enum SpvStorageClass_)c_storage
+			, h_ctx);
+
+	(void)++*wr_nobj;
+	return &p[*wr_nobj - 1u];
+}
+
+/** widen ONE element access region of the staged buffer: the chains that index
+ * c->m_iv_val, and everything computed from them, become vectors.
+ *
+ * the staged buffer holds the loop body's nodes in [c_lo, c_hi) — the block
+ * that owns the chains. only nodes inside that range are touched; a caller
+ * that staged a clone of the body passes the clone's range, so the original
+ * scalar body (elsewhere in the buffer) keeps its scalar types.
+ *
+ * @return 1 when the region was widened. */
+aclspv_bool_t	aclcur_vec_widen_body(
+		aclcur_vec_cand_t* ae2f_restrict	rdwr_c,
+		aclcur_stage_t* ae2f_restrict		wr_st,
+		aclspv_wrd_t				c_lo,
+		aclspv_wrd_t				c_hi,
+		aclspv_id_t				c_idx_val,
+		h_aclspv_ctx_t				h_ctx) {
+	aclcur_t*	p;
+	aclspv_wrd_t	n;
+	x_aclspv_vec	v_idx;
+	x_aclspv_vec	v_id;
+	aclspv_wrd_t*	chain_idx;
+	aclspv_id_t*	chain_id;
+	aclspv_wrd_t	nchain = 0;
+	aclspv_wrd_t	div_at;
+	aclspv_id_t	c_div;
+	aclspv_id_t	c_lit;
+	x_aclspv_vec	v_obj;
+	aclspv_wrd_t	nobj = 0;
+	aclspv_wrd_t	i;
+	aclspv_wrd_t	body_lo;
+	aclspv_wrd_t	body_hi;
+	aclspv_bool_t	ok = 0;
+
+	if(!wr_st || !wr_st->m_v.m_p || !rdwr_c)
+		return 0;
+
+	n = wr_st->m_n;
+
+	if(c_hi > n || c_lo >= c_hi)
+		return 0;
+
+	body_lo = c_lo;
+	body_hi = c_hi;
+
+	p = (aclcur_t*)wr_st->m_v.m_p;
+
+	aclmemzero(&v_idx, sizeof(v_idx));
+	aclmemzero(&v_id, sizeof(v_id));
+	aclmemzero(&v_obj, sizeof(v_obj));
+	aclmem_init(&v_idx, h_ctx);
+	aclmem_init(&v_id, h_ctx);
+	aclmem_init(&v_obj, h_ctx);
+
+	/** the INNER chains: OpAccessChain nodes whose trailing index is the
+	 * induction value. gathered into growable vectors: any body size works. */
+	for(i = c_lo; i < c_hi; ++i) {
+		aclcur_t* q = &p[i];
+
+		if(q->m_class != ACLCUR_OP2)
+			continue;
+
+		if(q->m_d.m_op.m_op != SpvOpAccessChain)
+			continue;
+
+		if(q->m_d.m_op.m_o[1] != c_idx_val)
+			continue;
+
+		if(s_aclmem_cgrow2(&v_idx, nchain + 1u, sizeof(aclspv_wrd_t)
+					, ACLSPV_COMPILE_ALLOC_FAILED)
+				|| s_aclmem_cgrow2(&v_id, nchain + 1u
+					, sizeof(aclspv_id_t)
+					, ACLSPV_COMPILE_ALLOC_FAILED))
+			goto done;
+
+		p = (aclcur_t*)wr_st->m_v.m_p;
+		chain_idx = (aclspv_wrd_t*)v_idx.m_p;
+		chain_id = (aclspv_id_t*)v_id.m_p;
+		chain_idx[nchain] = i;
+		chain_id[nchain] = p[i].m_id;
+		++nchain;
+	}
+
+	unless(nchain)
+		goto done;
+
+	chain_idx = (aclspv_wrd_t*)v_idx.m_p;
+	chain_id = (aclspv_id_t*)v_id.m_p;
 
 	c_lit = aclutil_mk_constant_val_id(rdwr_c->m_width, h_ctx);
 
 	ae2f_ifezerr(c_lit)
-		return 0;
+		goto done;
 
-	/** STEP 2: splice `i / N` ahead of the first chain that names it. */
-	div_at	= chain_idx[0];
-	c_div	= aclctx_newid(h_ctx);
+	/** the divided index `i / N`, inserted right after the block's label and
+	 * its phis so it dominates every chain that names it. */
+	div_at = c_lo;
 
-	ae2f_ifezerr(c_div)
-		return 0;
+	while(div_at < c_hi) {
+		const aclcur_t* q = &p[div_at];
 
-	if(aclcur_splice_open(div_at, 1u, h_ctx)) {
-		h_ctx->m_err = ACLSPV_COMPILE_ALLOC_FAILED;
-		return 0;
+		if(q->m_class == ACLCUR_LBL || q->m_class == ACLCUR_PHI)
+			(void)++div_at;
+		else
+			break;
 	}
 
-	{
-		aclcur_t* slot = ((aclcur_t*)h_ctx->m_cursors_out.m_p) + div_at;
+	div_at = aclcur_stage_insert(wr_st, div_at, 1u);
 
-		/** EMIT_aclcur_op2 asserts the universal value-node convention: the
-		 * node's identity IS its result, and it carries ACLCUR_FLAG0_VALUE. */
+	if(div_at == 0xFFFFFFFFu)
+		goto done;
+
+	p = (aclcur_t*)wr_st->m_v.m_p;
+	c_div = aclctx_newid(h_ctx);
+
+	unless(c_div)
+		goto done;
+
+	{
+		aclcur_t* slot = &p[div_at];
+
 		slot->m_class		= ACLCUR_OP2;
 		slot->m_id		= c_div;
 		slot->m_val		= c_div;
-		slot->m_ty		= s_idx_ty(rdwr_c->m_iv_val, h_ctx);
+		slot->m_ty		= s_idx_ty(c_idx_val, h_ctx);
 		slot->m_flag0		|= aclcur_flag0(ACLCUR_FLAG0_VALUE);
-		/** the index is SIGNED (`i` is an `int`) and OpUDiv demands an
-		 * unsigned result type; the counter is never negative here. */
 		slot->m_d.m_op.m_op	= SpvOpSDiv;
-		slot->m_d.m_op.m_o[0]	= rdwr_c->m_iv_val;
+		slot->m_d.m_op.m_o[0]	= c_idx_val;
 		slot->m_d.m_op.m_o[1]	= c_lit;
-		/** the chains are its users, so its result must survive the emit
-		 * pass's "an unreferenced op is elided" rule. */
 		slot->m_num_ref		= nchain;
 
-		{
-			h_aclcur_t p_o0 = aclcur_get_node(rdwr_c->m_iv_val, h_ctx);
-			h_aclcur_t p_o1 = aclcur_get_node(c_lit, h_ctx);
-
-			if(p_o0)	(void)++p_o0->m_num_ref;
-			if(p_o1)	(void)++p_o1->m_num_ref;
+		/* inserted nodes inherit the block label of a neighbour. */
+		if(div_at) {
+			slot->m_lbl	= p[div_at - 1u].m_lbl;
+			slot->m_depth	= p[div_at - 1u].m_depth;
 		}
-	}
 
-	if(aclcur_splice_claim(div_at, c_div, h_ctx))
-		return 0;
-
-	/** STEP 3: the OUTER chains now select the alias's member 0, and the INNER
-	 * chains index the divided element with the vector pointer type. every
-	 * index is the LIVE one shifted past the insertion. */
-	for(i = 0; i < nouter; ++i) {
-		const aclcur_idx_t at = aclcur_idx_of(outer_id[i], h_ctx);
-
-		aclcur_t* q;
-
-		if(at == ACLCUR_IDX_INVAL)
-			return 0;
-
-		q = ((aclcur_t*)h_ctx->m_cursors_out.m_p)
-			+ (at >= div_at ? at + 1u : at);
-
-		q->m_d.m_op.m_o[0] = c_alias;
-
-		/** and its RESULT TYPE, which is the pointer to the array: the alias
-		 * holds `vec<N>[]`, so member 0's pointer must say so. spirv-val:
-		 * "OpAccessChain result type does not match the type that results
-		 * from indexing into the base". */
+		/* count the node into its block: every block-tail computation is an
+		 * offset from the label node. */
 		{
-			if(c_arr_ty) {
-				aclspv_id_t c_ptr_arr = 0;
+			aclspv_wrd_t k;
 
-				ae2f_ifezerr(c_ptr_arr = aclty_mk_ptr(
-							c_arr_ty
-							, (enum SpvStorageClass_)c_storage
-							, h_ctx))
-					return 0;
-
-				q->m_ty = c_ptr_arr;
+			for(k = 0; k < wr_st->m_n; ++k) {
+				if(p[k].m_class == ACLCUR_LBL
+						&& p[k].m_id == slot->m_lbl) {
+					++p[k].m_d.m_lbl.m_nop;
+					break;
+				}
 			}
 		}
 	}
 
+	aclcur_stage_ref(wr_st, c_idx_val);
+	aclcur_stage_ref(wr_st, c_lit);
+
+	/** indices at or past div_at shifted by one. */
+	for(i = 0; i < nchain; ++i)
+		if(chain_idx[i] >= div_at)
+			(void)++chain_idx[i];
+
+	/* the div was inserted INSIDE the body block: the block's extent grew by
+	 * one. everything below is scoped to that block. */
+	if(div_at < body_hi)
+		++body_hi;
+
+	c_lo = body_lo;
+	c_hi = body_hi;
+
+	p = (aclcur_t*)wr_st->m_v.m_p;
+
+	/** repoint each chain at its OWN object's alias, and retype the chain to
+	 * the vector pointer. */
 	for(i = 0; i < nchain; ++i) {
-		aclcur_t* q = ((aclcur_t*)h_ctx->m_cursors_out.m_p)
-			+ chain_idx[i] + 1u;
+		aclcur_t* q = &p[chain_idx[i]];
+		aclcur_idx_t c_box;
+		s_vec_obj_t* p_obj;
+		aclspv_wrd_t c_storage = (aclspv_wrd_t)SpvStorageClassStorageBuffer;
 
-		q->m_d.m_op.m_o[1]	= c_div;
-		q->m_ty			= c_ptr_vec;
-	}
+		q->m_d.m_op.m_o[1] = c_div;
 
-	/** STEP 4: widen the views and the memory operations, then propagate. */
-	{
-		const aclspv_wrd_t n
-			= (aclspv_wrd_t)(h_ctx->m_cursors_out.m_sz / sizeof(aclcur_t));
-
-		for(i = 0; i < n; ++i) {
-			aclcur_t* q = ((aclcur_t*)h_ctx->m_cursors_out.m_p) + i;
-
-			if(q->m_class == ACLCUR_REG
-					&& aclcur_reg_is_view(q->m_id, h_ctx)
-					&& q->m_d.m_reg.m_step
-						== (aclspv_wrd_t)ACLCUR_REGVIEW_STEP_ELEMENT
-					&& s_is_idx(q->m_d.m_reg.m_id_idx, rdwr_c->m_iv_val, h_ctx)) {
-				q->m_ty = rdwr_c->m_vec_ty;
-				continue;
-			}
-
-			if(q->m_class == ACLCUR_LOAD
-					&& s_in_chains(q->m_d.m_load.m_addr, chain_id, nchain))
-				q->m_ty = rdwr_c->m_vec_ty;
-
-			if(q->m_class == ACLCUR_STORE
-					&& s_in_chains(q->m_d.m_store.m_addr, chain_id, nchain))
-				q->m_ty = rdwr_c->m_vec_ty;
-		}
-
-		/** propagate: an op consuming a widened value computes over N lanes, so
-		 * ITS result is a vector and whatever consumes that follows. */
 		{
-			aclspv_wrd_t round;
+			/* the outer chain: the base of the inner chain, when it is
+			 * itself an OpAccessChain over the storage object. */
+			const aclspv_id_t c_base = q->m_d.m_op.m_o[0];
+			const aclspv_wrd_t at_out = aclcur_stage_find(wr_st, c_base);
 
-			for(round = 0; round < S_VEC_PROP_MAX; ++round) {
-				aclspv_bool_t moved = 0;
+			if(at_out != 0xFFFFFFFFu) {
+				aclcur_t* qo = &p[at_out];
 
-				for(i = 0; i < n; ++i) {
-					aclcur_t* q = ((aclcur_t*)h_ctx->m_cursors_out.m_p) + i;
-					aclspv_wrd_t k;
-					aclspv_bool_t c_hit = 0;
+				if(qo->m_class == ACLCUR_OP2
+						&& qo->m_d.m_op.m_op == SpvOpAccessChain) {
+					const aclspv_id_t c_obj_base = qo->m_d.m_op.m_o[0];
 
-					if(q->m_class != ACLCUR_OP2 && q->m_class != ACLCUR_OP1
-							&& q->m_class != ACLCUR_OP3)
-						continue;
+					c_box = aclcur_box_of_addr(c_obj_base, h_ctx);
 
-					if(q->m_ty == rdwr_c->m_vec_ty)
-						continue;
+					unless(c_box == ACLCUR_IDX_INVAL) {
+						const aclcur_box_t* p_box
+							= aclcur_box_at(c_box, h_ctx);
 
-					unless(s_op_is_lane_wise((aclspv_wrd_t)q->m_d.m_op.m_op))
-						continue;
-
-					/** HOW MANY OPERANDS ARE WIDENED. the opcode follows from
-					 * that count, because spir-v demands every arithmetic
-					 * operand match the result type:
-					 *
-					 *   N widened, 0 scalar  -> the op is already lane-wise
-					 *   N widened, 1 scalar  -> a VECTOR-times-SCALAR opcode,
-					 *                           which broadcasts by definition
-					 *   otherwise            -> not expressible here: refuse
-					 */
-					{
-						aclspv_wrd_t c_num_vec = 0;
-						aclspv_wrd_t c_num_sca = 0;
-
-						for(k = 0; k < 3; ++k) {
-							const aclspv_id_t c_o = q->m_d.m_op.m_o[k];
-							aclcur_idx_t at;
-							aclcur_t* p_o;
-
-							if(!c_o)
-								continue;
-
-							at = aclcur_idx_of(c_o, h_ctx);
-
-							if(at == ACLCUR_IDX_INVAL) {
-								/** an operand with no node is a literal: a
-								 * scalar by definition. */
-								(void)++c_num_sca;
-								continue;
-							}
-
-							if(at >= div_at)
-								++at;
-
-							if(at >= n) {
-								(void)++c_num_sca;
-								continue;
-							}
-
-							p_o = ((aclcur_t*)h_ctx->m_cursors_out.m_p) + at;
-
-							if(p_o->m_val == c_o
-									&& p_o->m_ty == rdwr_c->m_vec_ty)
-								(void)++c_num_vec;
-							else
-								(void)++c_num_sca;
-						}
-
-						if(c_num_vec && !c_num_sca)
-							c_hit = 1;
-						else if(c_num_vec && c_num_sca == 1u) {
-							const aclspv_wrd_t c_vec_sca
-								= s_vec_times_scalar(
-										(aclspv_wrd_t)q->m_d.m_op.m_op);
-
-							if(!c_vec_sca)
-								return 0;
-
-							/** OpVectorTimesScalar is (VECTOR, scalar), and
-							 * the carve may have spelled the multiply either
-							 * way round. swap so the vector is first. */
-							{
-								const aclspv_id_t c_a = q->m_d.m_op.m_o[0];
-								const aclspv_id_t c_b = q->m_d.m_op.m_o[1];
-
-								if(s_operand_is_vec(c_a, rdwr_c->m_vec_ty,
-											h_ctx, div_at, n))
-									;
-								else if(s_operand_is_vec(c_b, rdwr_c->m_vec_ty,
-											h_ctx, div_at, n)) {
-									q->m_d.m_op.m_o[0] = c_b;
-									q->m_d.m_op.m_o[1] = c_a;
-								}
-								else
-									return 0;
-							}
-
-							q->m_d.m_op.m_op = c_vec_sca;
-							c_hit = 1;
-						}
-						else if(c_num_vec)
-							/** a three-way mix is not expressible. */
-							return 0;
-					}
-
-					if(c_hit) {
-						q->m_ty = rdwr_c->m_vec_ty;
-						moved = 1;
+						if(p_box)
+							c_storage = p_box->m_storage_class;
 					}
 				}
+				else
+					c_box = aclcur_box_of_addr(c_base, h_ctx);
+			}
+			else
+				c_box = aclcur_box_of_addr(c_base, h_ctx);
+		}
 
-				if(!moved)
-					break;
+		unless(c_box != ACLCUR_IDX_INVAL) {
+			warn_puts("[vec] a chain has no storage object; the loop stays scalar");
+			goto done;
+		}
+
+		p_obj = s_obj_get(&v_obj, &nobj, c_box, rdwr_c->m_vec_ty
+				, rdwr_c->m_width, rdwr_c->m_elm_ty, c_storage, h_ctx);
+
+		unless(p_obj)
+			goto done;
+
+		/* the inner chain's result is a pointer to the VECTOR element (the
+		 * divided index indexes the `vec<N>[]` array). */
+		unless(p_obj->c_ptr_vec) {
+			warn_puts("[vec] no vector pointer type; the loop stays scalar");
+			goto done;
+		}
+
+		q->m_ty = p_obj->c_ptr_vec;
+
+		/* the OUTER chain (the same chain's base) now selects the alias's
+		 * member 0: its base becomes the alias, its type the alias's array
+		 * pointer. */
+		{
+			const aclspv_wrd_t at_out = aclcur_stage_find(wr_st, q->m_d.m_op.m_o[0]);
+
+			if(at_out != 0xFFFFFFFFu) {
+				aclcur_t* qo = &p[at_out];
+
+				if(qo->m_class == ACLCUR_OP2
+						&& qo->m_d.m_op.m_op == SpvOpAccessChain) {
+					qo->m_d.m_op.m_o[0] = p_obj->c_alias;
+
+					if(p_obj->c_ptr_arr)
+						qo->m_ty = p_obj->c_ptr_arr;
+				}
 			}
 		}
 	}
 
-	rdwr_c->m_trip /= rdwr_c->m_width;
+	/** widen the views, the memory operations and the element-wise ops inside
+	 * the body range. */
+	{
+		aclspv_wrd_t round;
 
-	return 1;
+		/** the view registers whose element index is the induction value.
+		 * confined to the body block: a saved scalar clone elsewhere in the
+		 * stage indexes the same value but must stay scalar. */
+		for(i = body_lo; i < body_hi; ++i) {
+			aclcur_t* q = &p[i];
+
+			if(q->m_class != ACLCUR_REG)
+				continue;
+
+			/* a view is a register with an ALIAS2 parent link; the field
+			 * is read directly so a CLONED view (a fresh id that is not
+			 * in the live id map) answers the same as an original. */
+			if(!q->m_d.m_reg.m_d.m_ref.m_id)
+				continue;
+
+			if(q->m_d.m_reg.m_step
+					!= (aclspv_wrd_t)ACLCUR_REGVIEW_STEP_ELEMENT)
+				continue;
+
+			unless(s_is_idx(q->m_d.m_reg.m_id_idx, c_idx_val, h_ctx))
+				continue;
+
+			q->m_ty = rdwr_c->m_vec_ty;
+		}
+
+		for(i = body_lo; i < body_hi; ++i) {
+			aclcur_t* q = &p[i];
+
+			if(q->m_class == ACLCUR_LOAD) {
+				aclspv_wrd_t k;
+				aclspv_bool_t hit = 0;
+
+				for(k = 0; k < nchain; ++k)
+					if(chain_id[k] == q->m_d.m_load.m_addr) {
+						hit = 1;
+						break;
+					}
+
+				if(hit)
+					q->m_ty = rdwr_c->m_vec_ty;
+			}
+			else if(q->m_class == ACLCUR_STORE) {
+				aclspv_wrd_t k;
+				aclspv_bool_t hit = 0;
+
+				for(k = 0; k < nchain; ++k)
+					if(chain_id[k] == q->m_d.m_store.m_addr) {
+						hit = 1;
+						break;
+					}
+
+				if(hit)
+					q->m_ty = rdwr_c->m_vec_ty;
+			}
+		}
+
+		for(round = 0; round < S_VEC_PROP_MAX; ++round) {
+			aclspv_bool_t moved = 0;
+
+			for(i = body_lo; i < body_hi; ++i) {
+				aclcur_t* q = &p[i];
+				aclspv_wrd_t k;
+				aclspv_bool_t c_hit = 0;
+
+				if(q->m_class != ACLCUR_OP2 && q->m_class != ACLCUR_OP1
+						&& q->m_class != ACLCUR_OP3)
+					continue;
+
+				if(q->m_ty == rdwr_c->m_vec_ty)
+					continue;
+
+				unless(s_op_is_lane_wise((aclspv_wrd_t)q->m_d.m_op.m_op))
+					continue;
+
+				{
+					aclspv_wrd_t c_num_vec = 0;
+					aclspv_wrd_t c_num_sca = 0;
+
+					for(k = 0; k < 3; ++k) {
+						const aclspv_id_t c_o = q->m_d.m_op.m_o[k];
+
+						if(!c_o)
+							continue;
+
+						if(s_stage_is_vec_def(wr_st, c_o, rdwr_c->m_vec_ty))
+							(void)++c_num_vec;
+						else
+							(void)++c_num_sca;
+					}
+
+					if(c_num_vec && !c_num_sca)
+						c_hit = 1;
+					else if(c_num_vec && c_num_sca == 1u) {
+						const aclspv_wrd_t c_vec_sca
+							= s_vec_times_scalar(
+									(aclspv_wrd_t)q->m_d.m_op.m_op);
+
+						if(!c_vec_sca)
+							goto done;
+
+						{
+							const aclspv_id_t c_a = q->m_d.m_op.m_o[0];
+							const aclspv_id_t c_b = q->m_d.m_op.m_o[1];
+
+							if(s_stage_is_vec_def(wr_st, c_a
+										, rdwr_c->m_vec_ty))
+								;
+							else if(s_stage_is_vec_def(wr_st, c_b
+										, rdwr_c->m_vec_ty)) {
+								q->m_d.m_op.m_o[0] = c_b;
+								q->m_d.m_op.m_o[1] = c_a;
+							}
+							else
+								goto done;
+						}
+
+						q->m_d.m_op.m_op = c_vec_sca;
+						c_hit = 1;
+					}
+					else if(c_num_vec)
+						goto done;
+				}
+
+				if(c_hit) {
+					q->m_ty = rdwr_c->m_vec_ty;
+					moved = 1;
+				}
+			}
+
+			if(!moved)
+				break;
+		}
+	}
+
+	ok = 1;
+
+done:
+	aclmem_fini(&v_idx);
+	aclmem_fini(&v_id);
+	aclmem_fini(&v_obj);
+	return ok;
+}
+
+/** widen one candidate in place: the split fast path. @return 1 when the loop
+ * was rewritten. */
+static aclspv_bool_t s_split_one(
+		aclcur_vec_cand_t* ae2f_restrict	rdwr_c,
+		h_aclspv_ctx_t				h_ctx) {
+	aclcur_stage_t	st;
+	aclcur_t*	p;
+	aclspv_wrd_t	lo;
+	aclspv_wrd_t	hi;
+	aclspv_wrd_t	i;
+	aclspv_bool_t	ok;
+
+	if(aclcur_stage_open(&st, h_ctx))
+		return 0;
+
+	p = (aclcur_t*)st.m_v.m_p;
+
+	/** the block that owns the first chain: [lo, hi) is its extent. */
+	lo = 0;
+
+	for(i = 0; i < st.m_n; ++i) {
+		if(p[i].m_class != ACLCUR_OP2)
+			continue;
+
+		if(p[i].m_d.m_op.m_op != SpvOpAccessChain)
+			continue;
+
+		if(p[i].m_d.m_op.m_o[1] != rdwr_c->m_iv_val)
+			continue;
+
+		/* scan back to the block label. */
+		{
+			aclspv_wrd_t k = i;
+
+			for(;;) {
+				if(p[k].m_class == ACLCUR_LBL)
+					break;
+				if(k == 0)
+					break;
+				--k;
+			}
+
+			lo = k;
+		}
+
+		break;
+	}
+
+	unless(lo < st.m_n && p[lo].m_class == ACLCUR_LBL) {
+		aclcur_stage_fini(&st);
+		return 0;
+	}
+
+	hi = lo + p[lo].m_d.m_lbl.m_nop;
+
+	if(hi > st.m_n)
+		hi = st.m_n;
+
+	ok = aclcur_vec_widen_body(rdwr_c, &st, lo, hi, rdwr_c->m_iv_val, h_ctx);
+
+	if(ok) {
+		if(aclcur_stage_publish(&st, h_ctx))
+			ok = 0;
+	}
+
+	aclcur_stage_fini(&st);
+
+	if(ok)
+		rdwr_c->m_trip /= rdwr_c->m_width;
+
+	return ok;
 }
 
 aclspv_compile_t	aclcur_vec_split_run(h_aclspv_ctx_t h_ctx) {

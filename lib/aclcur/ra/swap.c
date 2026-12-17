@@ -70,6 +70,13 @@ aclspv_compile_t	aclcur_ra_swap_cursors(h_aclspv_ctx_t h_ctx) {
 	h_ctx->m_cursors	= h_ctx->m_cursors_out;
 	h_ctx->m_cursors_out	= tmp;
 
+	/** the write buffer is now the graph the pass was HANDED: it holds no
+	 * staged output. m_sz == 0 is the "nothing staged" sentinel the pipeline
+	 * tests (see ra.c), so a no-op rewriting pass that follows this one does
+	 * not swap this stale buffer back in. the storage is kept (m_sz_real) and
+	 * reused by the next staging pass. */
+	h_ctx->m_cursors_out.m_sz = 0;
+
 	/** the node count is a property of the live buffer. */
 	h_ctx->m_num_cursor = (aclspv_wrd_t)(
 			h_ctx->m_cursors.m_sz / sizeof(aclcur_t));
