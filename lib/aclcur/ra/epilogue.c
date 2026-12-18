@@ -323,6 +323,10 @@ static aclspv_bool_t s_epilogue_one(
 		q->m_d.m_jc.m_merge	= c_ex;
 		q->m_d.m_jc.m_continue	= c_el;
 	}
+	/** the header's JC is one of its members too: the block's extent is
+	 * `m_nop`, which every block-tail reader offsets from the label. a
+	 * block whose JC is not counted looks unterminated. */
+	aclcur_vs_count_member(&st, c_eh);
 
 	/* epi_latch: LBL, eivn = eiv + 1, br epi_header = 3 nodes */
 	p = (aclcur_t*)st.m_v.m_p;

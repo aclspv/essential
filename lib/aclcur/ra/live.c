@@ -398,15 +398,20 @@ static aclspv_bool_t	s_ra_succ(
 	if(!p_lbl || p_lbl->m_class != ACLCUR_LBL)
 		return 0;
 
-	p_tail = &p_lbl[p_lbl->m_d.m_lbl.m_nop - 1];
+	p_tail = aclcur_lbl_tail1(p_lbl);
 
-	switch(p_tail->m_class) {
-		case ACLCUR_J:
+	/** what the block's tail does is aclcur_term's answer, so every
+	 * terminator (`OpEmitMeshTasksEXT` included) is seen here. an empty
+	 * block has no tail — that is NONE, the fall-through of the default
+	 * below, as it was when the label itself was read as its tail. */
+	switch(p_tail ? aclcur_term_of(p_tail)
+			: (aclspv_wrd_t)ACLCUR_TERM_NONE) {
+		case ACLCUR_TERM_J:
 			if(s_ra_succ_push(rw_succ, p_tail->m_d.m_j.m_lbl, h_ctx))
 				return 1;
 			break;
 
-		case ACLCUR_JC:
+		case ACLCUR_TERM_JC:
 			if(s_ra_succ_push(rw_succ, p_tail->m_d.m_jc.m_lbl_true, h_ctx))
 				return 1;
 			if(s_ra_succ_push(rw_succ, p_tail->m_d.m_jc.m_lbl_false, h_ctx))
@@ -419,7 +424,7 @@ static aclspv_bool_t	s_ra_succ(
 				return 1;
 			break;
 
-		case ACLCUR_SW: {
+		case ACLCUR_TERM_SW: {
 			aclspv_wrd_t ci = p_tail->m_d.m_sw.m_cases_head;
 
 			if(p_tail->m_d.m_sw.m_default
@@ -443,11 +448,13 @@ static aclspv_bool_t	s_ra_succ(
 			break;
 		}
 
-		case ACLCUR_RET:
-		case ACLCUR_UNREACHABLE:
+		case ACLCUR_TERM_RET:
+		case ACLCUR_TERM_UNREACHABLE:
+		case ACLCUR_TERM_EMIT:
 			/** terminal. */
 			break;
 
+		case ACLCUR_TERM_NONE:
 		default: {
 			/** fall-through: scan past the block's span for the next
 			 * label. a spurious edge only adds liveness, which the

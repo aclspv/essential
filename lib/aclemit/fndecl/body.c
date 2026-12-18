@@ -28,6 +28,7 @@
 #include <aclcur/lbl/pure.h>
 #include <aclcur/lbl/dom.h>
 #include <aclcur/ra/ra.h>
+#include <aclcur/ra/term.h>
 
 enum CXChildVisitResult	aclemit_fndecl_bodycfg(
 		CXCursor h_cur,
@@ -68,7 +69,7 @@ enum CXChildVisitResult	aclemit_fndecl_bodycfg(
 
 	/** the per-function pipeline: the analyses first (dominance, behind
 	 * ACLSPV_CTX_FLAG0_DOM), then the register-allocation stage and its
-	 * transformations (behind ACLSPV_CTX_FLAG0_RA). the graph is final here,
+	 * transformations (the transformations keep their own flags). the graph is final here,
 	 * so every analysis describes the whole function. see aclcur/ra/pipe.h. */
 	aclctx_err_check2(h_ctx, aclcur_ra_run(h_ctx))
 		return CXChildVisit_Break;
@@ -88,24 +89,6 @@ enum CXChildVisitResult	aclemit_fndecl_bodycfg(
 	aclctx_err_check2(h_ctx, aclcur_emit(h_ctx))
 		return CXChildVisit_Break;
 
-	/** the last block must be terminated before OpFunctionEnd. the
-	 * function-level flag describes the last TOP-LEVEL path only, so it can
-	 * miss a merge block an if/switch left open; measuring the block itself
-	 * covers it. the fall-off below is the plain-return case and must not be
-	 * duplicated. */
-	if(!h_ctx->m_count.m_fnimpl
-			&& aclcur_get_fnret(h_ctx)
-			&& aclcur_lbl_cur_is_open(h_ctx)) {
-		ae2f_ifezerr(h_ctx->m_count.m_fnimpl = emit_opcode(
-					&h_ctx->m_section.m_fnimpl
-					, h_ctx->m_count.m_fnimpl
-					, aclcur_get_retty(h_ctx) == ACLSPV_ID_VOID
-						? SpvOpReturn
-						: SpvOpUnreachable
-					, 0))
-			return CXChildVisit_Break;
-	}
-
 	if(h_ctx->m_count.m_fnimpl) {
 		ae2f_ifnezerr_strict(s_aclmem_cgrow2(
 				&h_ctx->m_section.m_fndef
@@ -123,25 +106,29 @@ enum CXChildVisitResult	aclemit_fndecl_bodycfg(
 		h_ctx->m_count.m_fndef += h_ctx->m_count.m_fnimpl;
 	}
 
-	unless(aclcur_get_fnret(h_ctx)) {
+	/** the last block the emitter writes must be terminated before
+	 * OpFunctionEnd. the termination analysis is the authority (see
+	 * aclcur/ra/term.h): the carve-time `fnret` flag only describes the last
+	 * top-level path — a statement written after a terminator resets it —
+	 * so it cannot answer this. the analysis sees the emitted blocks and
+	 * their terminators, `OpEmitMeshTasksEXT` included. */
+	if(aclcur_term_tail_needs_term(h_ctx)) {
 		/** falling off the end of a void function is a plain return.
-		 * a non-void function that reaches here returned on no known
-		 * path (its merge block is dead); plain OpReturn is illegal
-		 * there, and C calls the fall-off undefined in any case. */
-		const aclspv_wrd_t c_op
-			= aclcur_get_retty(h_ctx) == ACLSPV_ID_VOID
-			? SpvOpReturn
-			: SpvOpUnreachable;
-
+		 * a non-void function reaching here returned on no known path (its
+		 * merge block is dead); plain OpReturn is illegal there. */
 		ae2f_ifezerr(h_ctx->m_count.m_fndef = emit_opcode(
 					&h_ctx->m_section.m_fndef
 					, h_ctx->m_count.m_fndef
-					, c_op, 0
-					)) {
+					, aclcur_get_retty(h_ctx) == ACLSPV_ID_VOID
+						? SpvOpReturn
+						: SpvOpUnreachable
+					, 0)) {
 			_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED);
 			return CXChildVisit_Break;
 		}
 	}
+
+
 
 	ae2f_ifezerr(h_ctx->m_count.m_fndef = emit_opcode(
 				&h_ctx->m_section.m_fndef
@@ -156,6 +143,7 @@ enum CXChildVisitResult	aclemit_fndecl_bodycfg(
 	/** the function is complete: the bundle described a graph that is about to
 	 * be reset, so it is released rather than left to go stale. */
 	aclcur_dom_free(h_ctx);
+	aclcur_term_free(h_ctx);
 
 	h_ctx->m_num_cursor = 0;
 

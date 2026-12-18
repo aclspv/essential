@@ -33,6 +33,7 @@
  * */
 
 #include "./ra.h"
+#include "./term.h"
 #include "../util.h"
 #include "../idmap.h"
 #include "../common.h"
@@ -147,6 +148,11 @@ aclspv_compile_t	aclcur_ra_swap_cursors(h_aclspv_ctx_t h_ctx) {
 				return h_ctx->m_err;
 		}
 	}
+
+	/** the termination analysis described the old buffer too. it is dropped
+	 * (not just marked stale by its cursor count) because a rewritten buffer
+	 * may have the SAME count. */
+	aclcur_term_free(h_ctx);
 
 	/** the bundle describes the old buffer. */
 	aclcur_ra_invalidate(h_ctx);

@@ -112,16 +112,19 @@ TAILJMP:
 				ae2f_ifnezerr_strict(p_cur->m_class != ACLCUR_LBL)
 					return c_code;
 
-				p_cur_tail = &p_cur[p_cur->m_d.m_lbl.m_nop - 1];
+				p_cur_tail = aclcur_lbl_tail1(p_cur);
 
-				ae2f_ifnezerr(p_cur_tail == p_cur)
+				ae2f_ifnezerr(!p_cur_tail)
 					goto TAILJMP;
 
-				switch(p_cur_tail->m_class) {
+				/** the terminators are aclcur_term's: a kind that falls
+				 * through (NONE) or one with no successor (RET,
+				 * UNREACHABLE, the emit) lands on the default. */
+				switch(aclcur_term_of(p_cur_tail)) {
 					default:
 						break;
 
-					case ACLCUR_J:
+					case ACLCUR_TERM_J:
 						ae2f_ifnezerr_strict(s_aclmem_cgrow2(
 									&h_ctx->m_cur_lbl_dfs
 									, ++c_num_stack
@@ -134,7 +137,7 @@ TAILJMP:
 
 						break;
 
-					case ACLCUR_JC: {
+					case ACLCUR_TERM_JC: {
 						/** merge / continue targets are successors of the block as well. */
 						const aclspv_wrd_t c_ext =
 								(aclspv_wrd_t)(p_cur_tail->m_d.m_jc.m_merge != 0)
@@ -163,7 +166,7 @@ TAILJMP:
 						break;
 					}
 
-					case ACLCUR_SW: {
+					case ACLCUR_TERM_SW: {
 						/** every case target plus the default and the
 						 * selection merge is a successor: each is one
 						 * edge for the reference accounting. */

@@ -135,21 +135,10 @@ aclspv_bool_t aclcur_lbl_cur_is_open(h_aclspv_ctx_t h_ctx) {
 	if(p_lbl->m_d.m_lbl.m_nop < 2u)
 		return 1;
 
-	{
-		h_aclcur_t p_tail = &p_lbl[p_lbl->m_d.m_lbl.m_nop - 1u];
-
-		switch(p_tail->m_class) {
-			case ACLCUR_J:
-			case ACLCUR_JC:
-			case ACLCUR_SW:
-			case ACLCUR_RET:
-			case ACLCUR_UNREACHABLE:
-				return 0;
-
-			default:
-				return 1;
-		}
-	}
+	/** a block whose tail is a terminator is closed; one whose tail is
+	 * anything else still falls through. the terminator classification is
+	 * aclcur_term's, so a new terminator is seen here without a switch. */
+	return (aclspv_bool_t)!aclcur_lbl_terminated(p_lbl);
 }
 
 /** the root label owns the open-label cursor. */

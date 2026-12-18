@@ -252,6 +252,13 @@ An identifier directly after the tag, such as `aclspv_specidgarbage`, is still
 | `lib/aclcur/load.c`
 | insert ` = {0}` after the root variable's declaration (`INITIALIZE_VALUE`); no fix when no root `VarDecl` is known
 
+| `ACLSPV_DIAG_CODE_CODE_AFTER_TERM`
+| a statement follows a terminator statement (`return`, `break`, `goto`,
+  `aclspv_emit_mesh_tasks`) with no path reaching it, under
+  `ACLSPV_CTX_FLAG0_ERROR_CODE_AFTER_TERM`
+| `lib/aclcur/ra/term.c`
+| none; the dead code is ignored when the flag is clear
+
 | `ACLSPV_DIAG_CODE_RECURSIVE_CALL`
 | a call graph cycle the target cannot express, or a static body that never
   becomes emittable

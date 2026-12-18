@@ -28,8 +28,8 @@
  *
  * the analysis is read-only: it mutates no node, emits no instruction, and
  * changes no reference count. its consumers (copy coalescing, storage packing)
- * are separate stages built on the bundle this leaves at h_ctx->m_ra. it runs
- * only when ACLSPV_CTX_FLAG0_RA is set.
+ * are separate stages built on the bundle this leaves at h_ctx->m_ra. it
+ * always runs: the bundle is built for every function.
  *
  * see LIST.md (the ralloc working plan) for the design and the roadmap.
  * */
@@ -43,10 +43,9 @@
  * so ctx.h can carry the storage vec without this header. */
 struct aclcur_ra;
 
-/** run the analysis for the function whose cursor graph is final. flag-gated:
- * returns ACLSPV_COMPILE_OK without doing anything when
- * ACLSPV_CTX_FLAG0_RA is clear (after freeing any previous bundle). builds the
- * bundle at h_ctx->m_ra. */
+/** run the analyses and the pass pipeline for the function whose cursor graph
+ * is final. the bundle is always built at h_ctx->m_ra; the transformation
+ * passes keep their own gates. */
 aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx);
 
 /** free the analysis bundle and every vec inside it. idempotent: safe on an

@@ -31,9 +31,10 @@
  *
  * `OpEmitMeshTasksEXT` is the task stage's instruction: it launches the mesh
  * workgroups the counts name and carries the task payload to them. unlike a
- * barrier it is a TERMINATOR — the invocation ends there, and nothing may
- * follow it in the same block — so it is lowered as a terminator statement by
- * the body emitter, exactly as `return` leaves a new, unreachable block.
+ * barrier it is a TERMINATOR — the invocation ends there — so it is lowered
+ * as a terminator statement by the body emitter, exactly as `return` leaves a
+ * new, unreachable block. a statement written after it is dropped by the
+ * termination analysis (`aclcur/ra/term.c`), not by this lowering.
  *
  * the three counts are u32 values (`OpEmitMeshTasksEXT` refuses a signed or
  * non-32-bit operand), so each argument is evaluated at u32. the optional

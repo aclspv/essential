@@ -24,6 +24,7 @@
 #include "./fma.h"
 #include "./pipe.h"
 #include "./loopvec_i.h"
+#include "./term.h"
 #include "../lbl/dom.h"
 
 #include "../util.h"
@@ -179,15 +180,22 @@ static struct aclcur_ra* s_ra_ready(h_aclspv_ctx_t h_ctx) {
 }
 
 aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx) {
-	/** the ANALYSIS table. built before this driver's own gate and before the
-	 * transformations, so an analysis is available to anything that precedes
-	 * the register-allocation stage. each row declares its own flag: an
-	 * analysis does not run because RA does.
+	/** the ANALYSIS table. built before the transformations, so an analysis
+	 * is available to anything that precedes the register-allocation stage.
+	 * each row declares its own flag (or none, for one that must always run).
 	 *
 	 * m_mutates / m_rewrites are 0 for every row by definition — an analysis
 	 * leaves the graph as it found it. */
 	const aclcur_ra_pass_t analyses[] = {
 		{ "dom", 0, 0, ACLSPV_CTX_FLAG0_DOM, aclcur_dom_pass },
+
+		/** the termination / reachability analysis. ALWAYS runs (no flag):
+		 * the function emitter's fall-off terminator is decided from it, so
+		 * it cannot be opt-in the way the other analyses are. its ERROR
+		 * policy is the only thing gated, by
+		 * `ACLSPV_CTX_FLAG0_ERROR_CODE_AFTER_TERM`. */
+		{ "term", 0, 0, 0, aclcur_term_pass },
+
 		{ 0, 0, 0, 0, 0 }
 	};
 
@@ -198,7 +206,9 @@ aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx) {
 	 * state, and keeping it in this scope is what lets a row be ordered
 	 * relative to this driver's own analysis instead of only after it. */
 	const aclcur_ra_pass_t ra_passes[] = {
-		{ "coal", 1, 0, ACLSPV_CTX_FLAG0_RA, aclcur_ra_coal_run },
+		/** copy coalescing. always runs: the analysis bundle is always
+		 * built, and the pass refuses anything it cannot prove. */
+		{ "coal", 1, 0, 0, aclcur_ra_coal_run },
 
 		/** force-fma: merges `a * b + c` into one OpFMA. a REWRITING pass (it
 		 * publishes an edited stage through m_cursors_out and kills the multiply
@@ -220,9 +230,9 @@ aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx) {
 	ae2f_ifezerr(h_ctx)
 		return ACLSPV_COMPILE_OK;
 
-	/** the analyses run FIRST, and independently of the RA flag below: a
-	 * consumer that precedes register allocation must be able to read them
-	 * whether or not RA is enabled. */
+	/** the analyses run FIRST, before the bundle exists: a consumer that
+	 * precedes register allocation (the termination analysis the function
+	 * emitter's tail reads) must be able to read them. */
 	{
 		aclspv_compile_t e;
 		e = aclcur_pass_run_all(analyses, h_ctx);
@@ -234,18 +244,10 @@ aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx) {
 	/** the previous function's bundle, if any. idempotent on an empty m_ra. */
 	aclcur_ra_free(h_ctx);
 
-	/** flag-gated: off means no analysis, and the free above is all this
-	 * call did.
-	 *
-	 * the BUNDLE exists when ANY stage is on: the loop-vectorisation passes
-	 * keep their state in it, and the force-fma pass only needs the bundle to
-	 * exist (it does no liveness query) — only the analysis itself is gated on
-	 * RA. */
-	if(!(h_ctx->m_usrcfg.m_flag0
-				& (ACLSPV_CTX_FLAG0_RA | ACLSPV_CTX_FLAG0_RA_LOOPVEC
-					| ACLSPV_CTX_FLAG0_RA_FORCEFMA)))
-		return ACLSPV_COMPILE_OK;
-
+	/** the register-allocation ANALYSIS is no longer opt-in: the bundle and
+	 * the liveness tables are built for every function, so the RA queries
+	 * (and the coalescing pass above) are always available. the individual
+	 * transformation passes keep their own gates (RA_LOOPVEC, RA_FORCEFMA). */
 	aclmem_init(&h_ctx->m_ra, h_ctx);
 
 	ae2f_ifnezerr_strict(s_aclmem_calloc2(
@@ -259,9 +261,7 @@ aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx) {
 	ra = (struct aclcur_ra* ae2f_restrict)h_ctx->m_ra.m_p;
 	ra->m_stale = 0;
 
-	/** the liveness analysis is the RA stage's own: the vectoriser reads the
-	 * graph and the dominance bundle, not the interference relation. */
-	if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_RA) {
+	{
 		aclspv_compile_t e = s_ra_analyze(h_ctx);
 
 		if(e)

@@ -13,7 +13,7 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
- * See the LICENSE file, including LLVM Exceptions.
+ * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
 #include <aclspv.h>
@@ -35,36 +35,29 @@
  * copy into it cannot be killed — an aggressive coalescer that ignored the
  * escape would delete the OpVariable that the OpLoad/OpStore still name.
  *
+ * the register-allocation analysis (and so the coalescing pass) always runs;
  * the test asserts the guard held:
  *
  *   1. the module still carries the Function-storage OpVariable,
  *   2. it still carries both reads and the write through the pointer, and
- *   3. the module is byte-identical with the RA pass on and off — the pass
- *      refused everything it could not prove, so nothing moved.
+ *   3. the module is well formed and validator-clean.
  * */
 
 int main(void) {
 	const char* ARG[] = {__ACLSPV_RSC_DIR "/test/compile/ra-coal-escape.1.0.c"};
-	aclspv_wrd_t* off = 0;
 	aclspv_wrd_t* on = 0;
-	aclspv_wrdcount_t n_off = 0;
 	aclspv_wrdcount_t n_on = 0;
-	aclspv_compile_t ret_off;
 	aclspv_compile_t ret_on;
 	acltest_spirv_stats stats;
 	unsigned var_on, load_on, store_on;
 
-	ret_off = dbg_aclspv_compile_src(ARG[0], &n_off, &off, 0, 0);
-	ret_on = dbg_aclspv_compile_src(ARG[0], &n_on, &on, 0,
-			ACLSPV_CTX_FLAG0_RA);
+	ret_on = dbg_aclspv_compile_src(ARG[0], &n_on, &on, 0, 0);
 
-	printf("aclspv_compile off=%d on=%d\n", (int)ret_off, (int)ret_on);
+	printf("aclspv_compile on=%d\n", (int)ret_on);
 
-	if(ret_off != ACLSPV_COMPILE_OK || !off
-			|| ret_on != ACLSPV_COMPILE_OK || !on) {
-		fprintf(stderr, "[ra-coal-escape] compile failed: off=%d on=%d\n"
-				, (int)ret_off, (int)ret_on);
-		free(off);
+	if(ret_on != ACLSPV_COMPILE_OK || !on) {
+		fprintf(stderr, "[ra-coal-escape] compile failed: on=%d\n"
+				, (int)ret_on);
 		free(on);
 		return EXIT_FAILURE;
 	}
@@ -78,16 +71,16 @@ int main(void) {
 
 	if(acltest_spirv_scan(on, n_on, &stats)) {
 		fputs("[ra-coal-escape] malformed spir-v instruction stream\n", stderr);
-		free(off);
 		free(on);
 		return EXIT_FAILURE;
 	}
 
 	/** 1. the escaped variable keeps its storage. the shader declares one
 	 * Function-storage local; the interface variables live in Input/Output. */
-	if(!var_on) {
-		fputs("[ra-coal-escape] the escaped OpVariable was removed\n", stderr);
-		free(off);
+	if(var_on < 2) {
+		fprintf(stderr
+				, "[ra-coal-escape] a local OpVariable was removed: var=%u\n"
+				, var_on);
 		free(on);
 		return EXIT_FAILURE;
 	}
@@ -98,7 +91,6 @@ int main(void) {
 		fprintf(stderr
 				, "[ra-coal-escape] expected >=2 OpLoad through the pointer, got %u\n"
 				, load_on);
-		free(off);
 		free(on);
 		return EXIT_FAILURE;
 	}
@@ -107,23 +99,12 @@ int main(void) {
 		fprintf(stderr
 				, "[ra-coal-escape] expected >=2 OpStore (seed + pointer write), got %u\n"
 				, store_on);
-		free(off);
-		free(on);
-		return EXIT_FAILURE;
-	}
-
-	/** 3. the guard refused everything it could not prove. */
-	if(n_off != n_on
-			|| memcmp(off, on, (size_t)n_off * sizeof(aclspv_wrd_t))) {
-		fputs("[ra-coal-escape] the pass changed a refused module\n", stderr);
-		free(off);
 		free(on);
 		return EXIT_FAILURE;
 	}
 
 	if(!stats.m_targets_ok) {
 		fputs("[ra-coal-escape] a branch target names no label\n", stderr);
-		free(off);
 		free(on);
 		return EXIT_FAILURE;
 	}
@@ -133,7 +114,6 @@ int main(void) {
 
 		if(!fp) {
 			fprintf(stderr, "[ra-coal-escape] cannot write %s\n", ACLTEST_OUT);
-			free(off);
 			free(on);
 			return EXIT_FAILURE;
 		}
@@ -142,7 +122,6 @@ int main(void) {
 		fclose(fp);
 	}
 
-	free(off);
 	free(on);
 	return EXIT_SUCCESS;
 }

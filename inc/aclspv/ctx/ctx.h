@@ -96,11 +96,10 @@ struct a_aclspv_ctx {
 	}			m_ssa_branch;
 
 	/** the register-allocation analysis bundle of the current function
-	 * (see lib/aclcur/ra). built by aclcur_ra_run when
-	 * ACLSPV_CTX_FLAG0_RA is set; freed by aclcur_ra_free at the next
-	 * function's bootstrap. an empty (zeroed) vec when the flag is off or
-	 * no function has run the analysis yet — the bundle lives in this vec's
-	 * buffer as a single struct aclcur_ra. */
+	 * (see lib/aclcur/ra). built by aclcur_ra_run for every function;
+	 * freed by aclcur_ra_free at the next function's bootstrap. an empty
+	 * (zeroed) vec before the bundle exists — the bundle lives in this
+	 * vec's buffer as a single struct aclcur_ra. */
 	x_aclspv_vec		m_ra;
 
 	/** per-node scratch operand list for the liveness use scan
@@ -254,6 +253,44 @@ struct a_aclspv_ctx {
 		 * fast path" from "every query fell back to its walk". */
 		aclspv_wrd_t	m_num_run;
 	} m_dom;
+
+	/** the termination / reachability analysis of the current function (see
+	 * lib/aclcur/ra/term.h). always built: the function emitter's fall-off
+	 * terminator is decided from it, so no flag gates it. freed by
+	 * aclcur_term_free when the cursor buffer is reset for the next function. */
+	struct {
+		/** per block, index-addressed: the block's flags (enum
+		 * aclcur_term_blk_) */
+		x_aclspv_vec	m_blk;
+		aclspv_wrd_t	m_num_blk;
+
+		/** block index -> CURSOR index of its label node (a label always
+		 * leads its block: p_lbl[m_nop] covers the block's region). */
+		x_aclspv_vec	m_idx;
+
+		/** the reachability walk's worklist, one slot per block. */
+		x_aclspv_vec	m_work;
+
+		/** the cursor count this describes / the build finished (as m_dom) */
+		aclspv_wrd_t	m_from_cursor;
+		aclspv_bool_t	m_built;
+		aclspv_bool_t	m_bad;
+
+		/** the last block the emitter writes ends with a terminator: the
+		 * function needs NO fall-off return (1), or it does (0). */
+		aclspv_bool_t	m_tail_terminated;
+
+		/** blocks holding code after a terminator statement (unreachable,
+		 * non-empty, physically right after a terminated block). */
+		aclspv_wrd_t	m_num_after_term;
+
+		/** the first such block's label-id order in the buffer, so a
+		 * diagnostic can point at it (-1 when none). */
+		aclspv_wrd_t	m_first_after_term_idx;
+
+		/** how many times the pass has RUN, like m_dom.m_num_run. */
+		aclspv_wrd_t	m_num_run;
+	} m_term;
 
 	/** the loop-vectorisation stage's TOTALS across the whole compile
 	 * (lib/aclcur/ra/loopvec.c). the candidate table itself is per function and

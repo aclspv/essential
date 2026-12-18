@@ -36,8 +36,8 @@
  *
  * the pass mutates the graph (it kills STORE nodes, never storage), so it runs
  * after aclcur_ra_live_build and is followed by a rebuild of the bundle. it is
- * flag-gated on ACLSPV_CTX_FLAG0_RA exactly as the analysis is: with the bit
- * clear the pass does not run and the emitted module is byte-identical.
+ * not flag-gated: the analysis bundle is always built and the pass refuses
+ * anything it cannot prove.
  * */
 
 #ifndef	aclcur_ra_coal_h
@@ -46,8 +46,8 @@
 #include <aclspv.h>
 
 /** coalesce whole-value copies for the function whose bundle is at
- * h_ctx->m_ra. returns ACLSPV_COMPILE_OK (and touches nothing) when
- * ACLSPV_CTX_FLAG0_RA is clear or no bundle exists.
+ * h_ctx->m_ra. returns ACLSPV_COMPILE_OK (and touches nothing) when no
+ * bundle exists.
  *
  * on success the bundle still describes the PRE-coalescing graph: the caller
  * (aclcur_ra_run) rebuilds it. wr_ra is the bundle to keep in sync with the

@@ -37,6 +37,7 @@
 	_x(EXPLICIT_EXTENSION),	\
 	_x(EXPLICIT_EXTINST_IMPORT),	\
 	_x(ERROR_UNASSIGNED_VAL_USED),	\
+	_x(ERROR_CODE_AFTER_TERM),	\
 	_x(EXPORT_BY_DEFAULT),		\
 	_x(INLINE_BY_DEFAULT),		\
 	_x(ALLOW_RECURSION),		\
@@ -46,7 +47,6 @@
 	_x(VENDOR_AMD),			\
 	_x(VENDOR_NV),			\
 	_x(VENDOR_QCOM),			\
-	_x(RA),					\
 	_x(RA_LOOPVEC),				\
 	_x(RA_FORCEFMA),			\
 	_x(DOM)

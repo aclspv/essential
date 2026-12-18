@@ -167,7 +167,12 @@ enum ACLSPV_DIAG_CODE_ {
 
 	/** the `MeshEXT` stage is not lowered yet: its output topology, count
 	 * and primitive count are not emitted, so the module would be invalid. */
-	ACLSPV_DIAG_CODE_NOIMPL_MESH_EXT
+	ACLSPV_DIAG_CODE_NOIMPL_MESH_EXT,
+
+	/** a statement follows a terminator statement (`return`, `break`, `goto`,
+	 * `aclspv_emit_mesh_tasks`) with no path reaching it, under
+	 * `ACLSPV_CTX_FLAG0_ERROR_CODE_AFTER_TERM`. */
+	ACLSPV_DIAG_CODE_CODE_AFTER_TERM
 };
 
 typedef aclspv_wrd_t	aclspv_diag_code_t;

@@ -37,6 +37,7 @@
 #include "./opX.h"
 #include "./emit.h"
 #include "./vtrack.h"
+#include "./term.h"
 
 struct aclcur {
 	union {

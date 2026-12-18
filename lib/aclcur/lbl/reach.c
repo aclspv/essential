@@ -71,13 +71,17 @@ ae2f_ccpure static enum ACLCUR_LBL_DFS_ s_reachable_uc(
 		return ACLCUR_LBL_DFS_BREAK;
 	}
 
-	switch(s_get_buf(p->m_ctx)[h_child->m_d.m_lbl.m_nop - 1].m_class) {
-		case ACLCUR_JC:
-		case ACLCUR_SW:
-			return ACLCUR_LBL_DFS_CONTINUE;
+	{
+		const aclcur_t* p_tail = aclcur_lbl_tail1_c(h_child);
 
-		default:
-			break;
+		switch(p_tail ? aclcur_term_of(p_tail) : (aclspv_wrd_t)ACLCUR_TERM_NONE) {
+			case ACLCUR_TERM_JC:
+			case ACLCUR_TERM_SW:
+				return ACLCUR_LBL_DFS_CONTINUE;
+
+			default:
+				break;
+		}
 	}
 
 	return ACLCUR_LBL_DFS_IN;
@@ -125,15 +129,18 @@ aclspv_bool_t aclcur_lbl_in_cycle(
 			|| p_lbl->m_class != ACLCUR_LBL)
 		return 0;
 
-	p_tail = &p_lbl[p_lbl->m_d.m_lbl.m_nop - 1];
+	p_tail = aclcur_lbl_tail1(p_lbl);
 
-	switch(p_tail->m_class) {
-		case ACLCUR_J:
+	if(!p_tail)
+		return 0;
+
+	switch(aclcur_term_of(p_tail)) {
+		case ACLCUR_TERM_J:
 			succ[0] = p_tail->m_d.m_j.m_lbl;
 			i = 1;
 			break;
 
-		case ACLCUR_JC:
+		case ACLCUR_TERM_JC:
 			succ[0] = p_tail->m_d.m_jc.m_lbl_true;
 			succ[1] = p_tail->m_d.m_jc.m_lbl_false;
 			i = 2;
@@ -143,7 +150,7 @@ aclspv_bool_t aclcur_lbl_in_cycle(
 				succ[i++] = p_tail->m_d.m_jc.m_continue;
 			break;
 
-		case ACLCUR_SW: {
+		case ACLCUR_TERM_SW: {
 			aclspv_wrd_t idx = p_tail->m_d.m_sw.m_cases_head;
 
 			if(p_tail->m_d.m_sw.m_merge

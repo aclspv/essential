@@ -413,6 +413,11 @@ ____
 * a block that is emitted but has no live incoming edge (a `switch` merge whose
   every case returned) is still terminated, with `OpUnreachable`, so the module
   stays structurally valid without inventing a branch nobody can take.
+* a statement written AFTER a terminator statement (`return`, `break`,
+  `continue`, `goto`, `aclspv_emit_mesh_tasks`) is unreachable and ignored: the
+  termination analysis drops it and the function gets no fall-off `OpReturn`
+  after the terminator. with `ACLSPV_CTX_FLAG0_ERROR_CODE_AFTER_TERM` set it
+  is a rejection (`CODE_AFTER_TERM`) instead.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -2360,9 +2365,11 @@ void write(u32x4 x, _Output u8x4* out) {
 
 * emits `OpEmitMeshTasksEXT`: the task stage launches the mesh workgroups the
   three counts name, and (with the fourth operand) hands them the payload.
-* it is a TERMINATOR of the task entry point: the invocation ends there, so
-  nothing may follow the call in the same block. a `return` after it would be
-  a second terminator, which the validator refuses.
+* it is a TERMINATOR of the task entry point: the invocation ends there. a
+  statement written after it is unreachable and ignored (see
+  `ACLSPV_CTX_FLAG0_ERROR_CODE_AFTER_TERM` for making that an error), and the
+  compiler adds no fall-off `OpReturn` after it — a second terminator is
+  what the validator refuses.
 * the three counts are 32-bit UNSIGNED integers: the evaluator converts each
   argument to `u32`, since the instruction refuses a signed or non-32-bit
   operand.

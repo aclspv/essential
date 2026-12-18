@@ -240,12 +240,9 @@ aclspv_compile_t	aclcur_ra_coal_run(h_aclspv_ctx_t h_ctx) {
 	if(!h_ctx)
 		return ACLSPV_COMPILE_OK;
 
-	/** flag-gated exactly like the analysis: with the bit clear this pass
-	 * does not run, and the module is byte-identical to a build without it. */
-	if(!(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_RA))
-		return ACLSPV_COMPILE_OK;
-
-	/** no bundle means the analysis did not run for this function. */
+	/** the pass is always registered; the bundle is always built by
+	 * aclcur_ra_run, and this guard only protects a caller that reached the
+	 * pass without one. */
 	if(!h_ctx->m_ra.m_p)
 		return ACLSPV_COMPILE_OK;
 

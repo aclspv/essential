@@ -32,7 +32,8 @@
  * `aclspv_emit_mesh_tasks` is the task stage's emit — `OpEmitMeshTasksEXT`.
  * it launches the mesh workgroups the three counts name and hands them the
  * payload. unlike the other builtins it is a TERMINATOR: the invocation ends
- * there, so nothing may follow the call in the same block.
+ * there, and a statement written after it is unreachable (dropped, or a
+ * `CODE_AFTER_TERM` reject under `ACLSPV_CTX_FLAG0_ERROR_CODE_AFTER_TERM`).
  *
  * Requirement: the `MeshShadingEXT` capability and the `SPV_EXT_mesh_shader`
  * extension are added on first use unless the caller owns capabilities and

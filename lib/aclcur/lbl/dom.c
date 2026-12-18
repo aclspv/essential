@@ -154,13 +154,16 @@ static aclspv_wrd_t s_succ_count(
 	ae2f_ifnezerr(c_idx == ACLCUR_IDX_INVAL)
 		return 0;
 
-	p_tail = &s_get_buf_c(h_ctx)[c_idx + s_get_buf_c(h_ctx)[c_idx].m_d.m_lbl.m_nop - 1];
+	p_tail = aclcur_lbl_tail1_c(&s_get_buf_c(h_ctx)[c_idx]);
 
-	switch(p_tail->m_class) {
-		case ACLCUR_J:
+	if(!p_tail)
+		return 0;
+
+	switch(aclcur_term_of(p_tail)) {
+		case ACLCUR_TERM_J:
 			return 1u;
 
-		case ACLCUR_JC:
+		case ACLCUR_TERM_JC:
 			return 4u;
 
 		case ACLCUR_SW:
@@ -194,14 +197,17 @@ static aclspv_wrd_t s_succ(
 	ae2f_ifnezerr(c_idx == ACLCUR_IDX_INVAL)
 		return 0;
 
-	p_tail = &s_get_buf_c(h_ctx)[c_idx + s_get_buf_c(h_ctx)[c_idx].m_d.m_lbl.m_nop - 1];
+	p_tail = aclcur_lbl_tail1_c(&s_get_buf_c(h_ctx)[c_idx]);
 
-	switch(p_tail->m_class) {
-		case ACLCUR_J:
+	if(!p_tail)
+		return 0;
+
+	switch(aclcur_term_of(p_tail)) {
+		case ACLCUR_TERM_J:
 			n_out = s_succ_add(p_tail->m_d.m_j.m_lbl, wr_out, n_out, h_ctx);
 			break;
 
-		case ACLCUR_JC:
+		case ACLCUR_TERM_JC:
 			n_out = s_succ_add(p_tail->m_d.m_jc.m_lbl_true, wr_out, n_out, h_ctx);
 			n_out = s_succ_add(p_tail->m_d.m_jc.m_lbl_false, wr_out, n_out, h_ctx);
 			n_out = s_succ_add(p_tail->m_d.m_jc.m_merge, wr_out, n_out, h_ctx);
