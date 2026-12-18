@@ -299,9 +299,14 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 				jmpfail(ACLSPV_COMPILE_UNHANDLED);
 			}
 
-			ae2f_ifezerr_strict(aclcur_cfg_lbl(CTX->m_id++, CTX)) {
+			BRANCH = CTX->m_id++;
+			ae2f_ifezerr_strict(aclcur_cfg_lbl(BRANCH, CTX)) {
 				jmpfail(ACLSPV_COMPILE_UNHANDLED);
 			}
+			/** the fresh label after the return carries the return's
+			 * cursor: the dead code written after it gets its diagnostic
+			 * pointed here (see aclcur/ra/term.c). */
+			(void)aclcur_set_cxcursor(BRANCH, h_cur, CTX);
 			goto LBL_DONE;
 
 		case CXCursor_LabelStmt:

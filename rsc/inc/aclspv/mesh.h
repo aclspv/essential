@@ -35,6 +35,9 @@
  * there, and a statement written after it is unreachable (dropped, or a
  * `CODE_AFTER_TERM` reject under `ACLSPV_CTX_FLAG0_ERROR_CODE_AFTER_TERM`).
  *
+ * Requirement: the enclosing entry point is the task stage (`_TaskEXT`). a call
+ * in another entry point is refused (`MESH_EMIT_STAGE_INVAL`).
+ *
  * Requirement: the `MeshShadingEXT` capability and the `SPV_EXT_mesh_shader`
  * extension are added on first use unless the caller owns capabilities and
  * extensions itself.

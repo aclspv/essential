@@ -159,6 +159,24 @@ int main(void) {
 		aclspv_diag_clear(d);
 	}
 
+	/** `aclspv_emit_mesh_tasks` in an entry point that is not TaskEXT: the
+	 * instruction is declared for the task stage only. */
+	{
+		const char* src =
+			"void aclspv_emit_mesh_tasks(unsigned, unsigned, unsigned);\n"
+			S_AC("aclspv_execmodel(5)")
+			S_AC("aclspv_wrkgroup_size(1,1,1)")
+			"void k(void) { aclspv_emit_mesh_tasks(1, 1, 1); }\n";
+
+		RET = s_build(ctx, src, aclspv_ver_spv(1, 4));
+
+		CHECK(aclspv_compile_is_abort(RET));
+		CHECK(s_count_code(d, ACLSPV_DIAG_CLASS_REJECT
+					, ACLSPV_DIAG_CODE_MESH_EMIT_STAGE_INVAL) == (aclspv_wrd_t)1);
+
+		aclspv_diag_clear(d);
+	}
+
 	/** the mesh stage is not lowered yet: MeshEXT at SPIR-V 1.4 with a
 	 * workgroup size is a reject, not a module the validator would refuse. */
 	{

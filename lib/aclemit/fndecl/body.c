@@ -23,6 +23,7 @@
 #include <aclemit/dtor.h>
 #include <aclemit/root.h>
 #include <aclattr/main.h>
+#include <aclattr/execmodel.h>
 #include <aclcur/common.h>
 #include <aclcur/ssa.h>
 #include <aclcur/lbl/pure.h>
@@ -32,13 +33,24 @@
 
 enum CXChildVisitResult	aclemit_fndecl_bodycfg(
 		CXCursor h_cur,
+		CXCursor h_fn,
 		h_aclspv_ctx_t	h_ctx,
 		aclspv_bool_t* ae2f_restrict	wr_is_const,
 		aclspv_bool_t* ae2f_restrict	wr_is_pure
 		) {
 	aclemit_body_t entp_body;
+	struct aclattr_execmodel_t MODEL;
+
 	entp_body.m_ctx = h_ctx;
 	entp_body.m_vid = 0;
+
+	/** the stage this function's body belongs to: its own `aclspv_execmodel`
+	 * when it is an entry point, `SpvExecutionModelMax` for a plain helper.
+	 * the body emitter's stage rules (the mesh emit) read it. */
+	MODEL.m_ctx = h_ctx;
+	MODEL.m_model = SpvExecutionModelMax;
+	clang_visitChildren(h_fn, s_attr_execmodel, &MODEL);
+	h_ctx->m_exec_model = (aclspv_wrd_t)MODEL.m_model;
 
 	h_ctx->m_count.m_fnimpl = 0;
 	h_ctx->m_work_nxt = aclemit_body;

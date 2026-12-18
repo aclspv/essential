@@ -2377,8 +2377,9 @@ void write(u32x4 x, _Output u8x4* out) {
   the entry point's own argument — not a copy of it: `OpEmitMeshTasksEXT` takes
   the OpVariable.
 * Requirement: the enclosing entry point is `TaskEXT`. the instruction is
-  declared for that stage only, and `spirv-val` rejects it under another
-  execution model (as it does a derivative outside a fragment stage).
+  declared for that stage only; a call in an entry point that names another
+  model is refused with `MESH_EMIT_STAGE_INVAL`. a plain helper carries no
+  model of its own and is left to the validator's call-graph check.
 * the module gains `OpCapability MeshShadingEXT` and `OpExtension
   "SPV_EXT_mesh_shader"` on first use, unless the caller owns capabilities and
   extensions itself.

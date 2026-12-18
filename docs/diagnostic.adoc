@@ -375,6 +375,11 @@ An identifier directly after the tag, such as `aclspv_specidgarbage`, is still
 | `lib/aclemit/fndecl/entp/vk/args.c`
 | none; the storage class belongs to the mesh pipeline
 
+| `ACLSPV_DIAG_CODE_MESH_EMIT_STAGE_INVAL`
+| `aclspv_emit_mesh_tasks` in an entry point that is not TaskEXT
+| `lib/aclemit/mesh.c`
+| none; the instruction is declared for the task stage only
+
 | `ACLSPV_DIAG_CODE_NOIMPL_MESH_EXT`
 | a `MeshEXT` entry point: the stage's output modes are not lowered yet
 | `lib/aclemit/fndecl/entp/vk/cfg.c`

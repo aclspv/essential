@@ -367,6 +367,14 @@ struct a_aclspv_ctx {
 		aclspv_wrd_t		m_num_cmdcountstck_stck;
 	}	m_body;
 
+	/** the execution model of the function whose body is being carved,
+	 * read from its `aclspv_execmodel` annotation; `SpvExecutionModelMax`
+	 * for a plain function (a helper with no model of its own — the caller's
+	 * stage is the one the validator checks). set by
+	 * aclemit_fndecl_bodycfg, read by the body emitter's stage rules (e.g.
+	 * `aclspv_emit_mesh_tasks` is TaskEXT-only). */
+	aclspv_wrd_t		m_exec_model;
+
 	aclspv_compile_t	m_err;
 
 	/** the Vulkan shader-untyped-pointers requirement has been checked. */

@@ -172,7 +172,11 @@ enum ACLSPV_DIAG_CODE_ {
 	/** a statement follows a terminator statement (`return`, `break`, `goto`,
 	 * `aclspv_emit_mesh_tasks`) with no path reaching it, under
 	 * `ACLSPV_CTX_FLAG0_ERROR_CODE_AFTER_TERM`. */
-	ACLSPV_DIAG_CODE_CODE_AFTER_TERM
+	ACLSPV_DIAG_CODE_CODE_AFTER_TERM,
+
+	/** `aclspv_emit_mesh_tasks` in an entry point that is not `TaskEXT`.
+	 * the instruction is declared for the task stage only. */
+	ACLSPV_DIAG_CODE_MESH_EMIT_STAGE_INVAL
 };
 
 typedef aclspv_wrd_t	aclspv_diag_code_t;

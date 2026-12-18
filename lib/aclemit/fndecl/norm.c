@@ -392,7 +392,7 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 		aclspv_bool_t			c_is_pure = 0;
 		enum CXChildVisitResult		ret;
 
-		ret = aclemit_fndecl_bodycfg(h_cur, h_ctx, &c_is_const, &c_is_pure);
+		ret = aclemit_fndecl_bodycfg(h_cur, h_parent, h_ctx, &c_is_const, &c_is_pure);
 
 		aclctx_err_check(ctx)
 			return ret;

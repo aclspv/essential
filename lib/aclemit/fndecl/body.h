@@ -21,8 +21,13 @@
 
 #include <aclspv.h>
 
+/** carve and emit one function body.
+ *
+ * `h_cur` is the body (the CompoundStmt); `h_fn` is its function declaration
+ * (the parent cursor) — the stage's execution model is read off it. */
 enum CXChildVisitResult	aclemit_fndecl_bodycfg(
 		CXCursor h_cur,
+		CXCursor h_fn,
 		h_aclspv_ctx_t	h_ctx,
 		aclspv_bool_t* ae2f_restrict	wr_is_const,
 		aclspv_bool_t* ae2f_restrict	wr_is_pure

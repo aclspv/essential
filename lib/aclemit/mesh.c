@@ -32,6 +32,7 @@
 
 #include <aclutil/builtin.h>
 #include <aclutil/emitx.h>
+#include <acldiag/loc.h>
 
 #include <string.h>
 
@@ -179,6 +180,20 @@ aclspv_bool_t aclemit_mesh_emit(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
 	unless(aclemit_mesh_is_emit(c_cur)) {
 		err_puts("[aclemit::mesh] not an emit-mesh-tasks call");
 		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
+		return 1;
+	}
+
+	/** `OpEmitMeshTasksEXT` is declared for the TaskEXT stage only: a call
+	 * in an entry point that names another model would emit a module the
+	 * validator refuses. a plain helper carries no model (MAX) — the
+	 * validator's call-graph check decides a helper's stage, not this. */
+	if(h_ctx->m_exec_model != (aclspv_wrd_t)SpvExecutionModelMax
+			&& h_ctx->m_exec_model != (aclspv_wrd_t)SpvExecutionModelTaskEXT) {
+		acldiag_reject_cursor_point(h_ctx, c_cur
+				, ACLSPV_DIAG_CODE_MESH_EMIT_STAGE_INVAL
+				, "aclspv_emit_mesh_tasks is for the TaskEXT stage only"
+				, (aclspv_wrd_t)(sizeof(
+					"aclspv_emit_mesh_tasks is for the TaskEXT stage only") - 1u));
 		return 1;
 	}
 

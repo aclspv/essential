@@ -184,6 +184,7 @@ enum CXChildVisitResult aclemit_fndecl_entp_ocl(		CXCursor h_cur,
 
 		ret = aclemit_fndecl_bodycfg(
 				h_cur
+				, h_parent
 				, h_ctx
 				, &c_is_const
 				, &c_is_pure
