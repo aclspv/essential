@@ -209,9 +209,6 @@ static aclspv_id_t s_helper2(
 	}
 #endif
 
-	dbg_prefix();
-	dbg_call((void), fprintf(stderr, "cxtp_by_cursor2 tykind %u\n", (unsigned)TYPE.kind));
-
 	switch((aclspv_cxtykind_t)TYPE.kind) {
 		case CXType_Record:
 			{

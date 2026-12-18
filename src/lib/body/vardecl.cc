@@ -154,12 +154,6 @@ ae2f_MAC((L, )) aclemit_body_vardecl(const CXCursor h_cur, aclemit_body_t& rdwr_
 		goto L$$LBL_END;
 	}
 
-	dbg_call((void), fprintf(stderr, "[vardecl] reg %u ty %u ptr %u\n"
-				, (unsigned)L$$REG
-				, (unsigned)L$$TYPEID
-				, (unsigned)L$$TYPE_PTR
-				));
-
 	if(aclty_is_simd(L$$TYPEID, CTX))
 	{
 		aclspv_id_t	L$$SPECID = 0xFFFFFFFF;
@@ -171,13 +165,7 @@ ae2f_MAC((L, )) aclemit_body_vardecl(const CXCursor h_cur, aclemit_body_t& rdwr_
 			aclval_spec_t	L$$NODE
 				= aclval_get_spec(L$$CTX, L$$SPECID);
 
-			dbg_prefix(i);
-			dbg_call(fprintf, (stderr, "Spec ID detected: %u\n", L$$SPECID));
-
 			if(L$$NODE.m_val) {
-				dbg_prefix(a);
-				dbg_call(fprintf, (stderr, "Spec ID definition spotted.: %u\n"
-							, L$$NODE.m_val));
 
 				switch(aclexpr_arithmetic_cast_non_literal(
 							L$$NODE.m_val
@@ -292,10 +280,6 @@ ae2f_MAC((L, )) aclemit_body_vardecl(const CXCursor h_cur, aclemit_body_t& rdwr_
 
 			goto L$$LBL_END;
 		}
-
-		dbg_prefix(a);
-		dbg_call(fprintf, (stderr, "[vardecl]: VAR_INIT.kind: %d\n", (int)L$$VAR_INIT.kind));	
-		dbg_puts(("Variable has constructor.\n"));
 
 		{
 			fn_aclspv_get_expr_t*	L$$FN_GETEXPR;

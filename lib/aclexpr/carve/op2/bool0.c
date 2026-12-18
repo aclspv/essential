@@ -80,13 +80,6 @@ ae2f_inline_f static ae2f_ccconst aclspv_bool_t s_is_assign(const aclspv_wrd_t c
 static aclspv_id_t s_decide_cast(aclspv_id_t c_id0, aclspv_id_t c_id1, const h_aclspv_ctx_t h_ctx) {
 	aclspv_id_t cls0, cls1;
 
-	dbg_prefix(a);
-	dbg_call(fprintf, (
-				stderr, "s_decide_cast(%lu, %lu)\n"
-				, (unsigned long)c_id0
-				, (unsigned long)c_id1
-			  ));
-
 	if(c_id0 == c_id1)
 		return (aclspv_id_t) c_id0;
 
@@ -104,7 +97,6 @@ static aclspv_id_t s_decide_cast(aclspv_id_t c_id0, aclspv_id_t c_id1, const h_a
 	cls1 = aclty_get_simd_sclr(c_id1, h_ctx);
 
 	ae2f_ifezerr(cls0 && cls1) {
-		dbg_puts("s_decide_cast 0\n");
 		return 0;
 	}
 
@@ -118,11 +110,9 @@ static aclspv_id_t s_decide_cast(aclspv_id_t c_id0, aclspv_id_t c_id1, const h_a
 			(cls0 == ACLSPV_ID_BOOL || aclty_is_sclr_int(cls0)) 
 			&& (cls1 == ACLSPV_ID_BOOL || aclty_is_sclr_int(cls1))
 		    ) {
-		dbg_puts("s_decide_cast 0\n");
 		return 0;
 	}
 
-	dbg_puts("s_decide_cast sint?");
 	return aclty_is_sclr_sint(cls0) ? c_id0 : c_id1;
 }
 
@@ -141,12 +131,6 @@ static aclspv_bool_t s_iter(
 		aclspv_id_t OLD_ID 									
 			= rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + c_idx_oprnd];					
 		rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + c_idx_oprnd] = (rdwr_data)->m_ctx->m_id++;		
-
-		dbg_prefix(a);									
-		dbg_call((void), fprintf(stderr, "ARITHMETIC CAST ON LOOP[%u]: %u %u\n"			
-					, c_idx_oprnd
-					, OLD_ID, rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + c_idx_oprnd]	
-					));
 
 		switch(aclexpr_arithmetic_cast(
 					OLD_ID
@@ -297,16 +281,6 @@ aclspv_bool_t aclexpr_carve2_bool0(
 					)
 				, rdwr_data->m_ctx);
 
-	dbg_prefix(a);
-	dbg_call(fprintf, (stderr, "restyid: %lu ; %lu\n"
-				, (unsigned long)rdwr_prv_extra->m_type_original
-				, (unsigned long)s_decide_cast(
-					rdwr_lst_extra[0].m_type_original
-					, rdwr_lst_extra[1].m_type_original
-					, (rdwr_data)->m_ctx
-					)
-			  ));
-
 	rdwr_prv_extra->m_mask_literal = rdwr_lst_extra[0].m_mask_literal & rdwr_lst_extra[1].m_mask_literal;
 
 
@@ -355,7 +329,6 @@ aclspv_bool_t aclexpr_carve2_bool0(
 						      );
 
 				ae2f_ifnezerr_strict(EVAL_LIT.m_found) {
-					dbg_puts(("The result is literal."));
 					*r_ltrl = rdwr_prv_extra->m_literal = EVAL_LIT.m_ret;
 					rdwr_prv_extra->m_type_original = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_RESTYID];
 
@@ -366,9 +339,6 @@ aclspv_bool_t aclexpr_carve2_bool0(
 						return ACLEXPR_CARVE_NO;
 					}
 
-
-					dbg_prefix();
-					dbg_call((void), fprintf(stderr, "literal id: %u\n", *rdwr_prv_idval));
 				} else {
 					err_puts("[carve2::bool] EVAL_LIT");
 					return ACLEXPR_CARVE_NO;

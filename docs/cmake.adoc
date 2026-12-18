@@ -192,6 +192,14 @@ A predef switch is a CMake variable that becomes one macro. +
 * defines `__ACLSPV_LOG_DEBUG`; `lib/util/log.h` maps it to `DBG`.
 * a Debug build turns it on; `-DACLSPV_LOG_DEBUG=0` silences it there too.
 
+=== ACLSPV_LOG_FIXME
+
+[quote]
+`ACLSPV_LOG_FIXME` : `1` in a Debug build, `0` otherwise | target `aclspv-common-essential` | `INTERFACE`
+
+* defines `__ACLSPV_LOG_FIXME`; `lib/util/log.h` maps it to `FIXME`.
+* controls the `fixme_*` channel (the unfinished-code notes). it follows <<ACLSPV_LOG_DEBUG,ACLSPV_LOG_DEBUG>> by default, and either can be set independently.
+
 === ACLSPV_LOG_WARN
 
 [quote]

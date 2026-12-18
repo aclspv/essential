@@ -73,7 +73,6 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_op1_subscript(
 	 * subscript-write carve re-derives array and index from this cursor. */
 	if(rdwr_extra->m_state0
 			& (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_VAL_NO_NEED) {
-		dbg_puts("[visit1::subscript] lvalue target: read skipped");
 		rdwr_extra->m_mask_literal = 0;
 		return c_lbl_collect;
 	}
@@ -122,7 +121,6 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_op1_subscript(
 	if(PRV_BUF
 			&& PRV_BUF[ACLEXPR_OPBINCFG_OPCODE]
 					== (aclspv_wrd_t)ACLEXPR_OP1_ADDRESS) {
-		dbg_puts("[visit1::subscript] address-of subscript: address instead of value");
 		SCL_EXTRA = (void* ae2f_restrict)&VEC[ACLEXPR_OPBINCFG_END + 2];
 		SCL_EXTRA->m_state0
 			|= (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_ADDR_OF_ELM;
@@ -151,7 +149,6 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_op1_subscript(
 		BASE = aclexpr_expr_unwrap(BASE);
 
 		if(BASE.kind == CXCursor_DeclRefExpr) {
-			dbg_puts("[visit1::subscript] base read suppressed: the carve reads the register");
 			SCL_EXTRA = (void* ae2f_restrict)&VEC[ACLEXPR_OPBINCFG_END + 2];
 			SCL_EXTRA->m_state0
 				|= (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_VAL_NO_NEED;

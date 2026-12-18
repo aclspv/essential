@@ -53,9 +53,6 @@ aclspv_bool_t aclexpr_beforevisit2_bool1(
 	aclspv_bool_t	IS_LWOR = LST_SCALE_BUF[ACLEXPR_OPBINCFG_OPCODE] == ACLEXPR_OP2_OR_L;
 	aclspv_id_t	LWBR[2];
 
-	dbg_prefix(a);
-	dbg_call(fprintf, (stderr, "opidx: %u\n", (unsigned)c_opidx));
-
 	unless(c_opidx)		return 0;
 
 	/** short-circuiting only guards the RIGHT operand; the left is always
@@ -88,7 +85,6 @@ aclspv_bool_t aclexpr_beforevisit2_bool1(
 			, rdwr_data->m_ctx
 			)) {
 		case ACLEXPR_RET_SUCCESS_LITERAL:
-			fixme_puts("make literal version");
 			ae2f_fallthrough;
 		case ACLEXPR_RET_SUCCESS_CONSTANT:
 			LST_EXTRA[0].m_mask_literal = ACLEXPR_RET_SUCCESS_CONSTANT;
@@ -127,8 +123,6 @@ aclspv_bool_t aclexpr_beforevisit2_bool1(
 			, "lwblk0", *rdwr_data->m_ctx
 			, rdwr_data->m_ctx->m_tmp.m_v0
 			);
-
-	fixme_puts("add control variable later");
 
 	{
 		/** value-phi: a temporary register carries the boolean result. */

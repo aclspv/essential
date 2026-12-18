@@ -548,7 +548,7 @@ static const struct s_group* s_group_find(const char* c_name) {
  *
  * @return 0 on success. */
 static aclspv_bool_t s_group_word(
-		const char*			c_what,
+		ae2f_unused const char*		c_what,
 		const CXCursor			c_arg,
 		aclspv_wrd_t* ae2f_restrict	r_word,
 		h_aclspv_ctx_t			h_ctx

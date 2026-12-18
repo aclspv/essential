@@ -286,9 +286,6 @@ ae2f_inline_f static aclty_id_t s_simd(
 		}
 	}
 
-	dbg_prefix();
-	dbg_call((void), fprintf(stderr, "cxtp_by_type2 tykind %u\n", (unsigned)c_ty.kind));
-
 	switch((aclspv_cxtykind_t)c_ty.kind) {
 		case CXType_Vector: case CXType_ExtVector:
 			{

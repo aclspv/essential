@@ -170,8 +170,6 @@ static enum CXChildVisitResult s_execmode(CXCursor c, ae2f_unused CXCursor u0, C
 		is_spec[k] = F[k] == '&';
 	}
 
-	dbg_puts("s_execmode\n");
-
 	if(execmode == (aclspv_wrd_t)SpvExecutionModeLocalSize)
 		p->m_flag_localsize = 1;
 
@@ -257,8 +255,6 @@ static enum CXChildVisitResult s_execmode(CXCursor c, ae2f_unused CXCursor u0, C
 	{
 		aclspv_wrd_t off_execmode;
 		aclspv_wrd_t* ae2f_restrict p_ex;
-
-		dbg_puts("execmode buf \n");
 
 		ae2f_ifezerr(p->m_ctx->m_count.m_execmode = aclutil_emit_wrd(
 				&p->m_ctx->m_section.m_execmode

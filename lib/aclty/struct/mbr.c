@@ -437,12 +437,6 @@ aclty_t* aclty_add_struct_mbr_std430(
 			? mbr->m_info.m_struct_mbr.m_pad.m_id
 			: mbr->m_info.m_struct_mbr.m_pad.m_lit.m_wrd;
 
-		dbg_prefix(a);
-		dbg_call(fprintf, (stderr, "struct %u pad calculation (std430): %u %u\n"
-					, (unsigned)rdwr_struct->m_type_id
-					, (unsigned)mdcr->m_info.m_dcr.m_op
-					, (unsigned)mdcr->m_info.m_dcr.m_oprnd[0]
-					));
 	}
 #endif
 
@@ -466,13 +460,6 @@ aclty_t* aclty_add_struct_mbr_std430(
 
 		rdwr_struct = &__get_type_uniques(h_ctx)[pad];
 		rdwr_struct->m_sizeof = add;
-
-		dbg_prefix(a);
-		dbg_call(fprintf, (stderr, "struct %u pad recalculated(std430): %u %u\n"
-					, (unsigned)rdwr_struct->m_type_id
-					, (unsigned)rdwr_struct->m_sizeof.m_id
-					, (unsigned)rdwr_struct->m_sizeof.m_lit.m_wrd
-					));
 
 #undef	__ADD
 	}
@@ -597,12 +584,6 @@ aclty_t* aclty_add_struct_mbr_std140(
 			? mbr->m_info.m_struct_mbr.m_pad.m_id
 			: mbr->m_info.m_struct_mbr.m_pad.m_lit.m_wrd;
 
-		dbg_prefix(a);
-		dbg_call(fprintf, (stderr, "struct %u pad calculation (std140): %u %u\n"
-					, (unsigned)rdwr_struct->m_type_id
-					, (unsigned)mdcr->m_info.m_dcr.m_op
-					, (unsigned)mdcr->m_info.m_dcr.m_oprnd[0]
-					));
 	}
 #endif
 
@@ -626,13 +607,6 @@ aclty_t* aclty_add_struct_mbr_std140(
 
 		rdwr_struct = &__get_type_uniques(h_ctx)[pad];
 		rdwr_struct->m_sizeof = add;
-
-		dbg_prefix(a);
-		dbg_call(fprintf, (stderr, "struct %u pad recalculated (std140): %u %u\n"
-					, (unsigned)rdwr_struct->m_type_id
-					, (unsigned)rdwr_struct->m_sizeof.m_id
-					, (unsigned)rdwr_struct->m_sizeof.m_lit.m_wrd
-					));
 
 #undef	__ADD
 	}
@@ -710,13 +684,6 @@ aclty_t* aclty_add_struct_mbr_un(
 
 		rdwr_struct = &__get_type_uniques(h_ctx)[pad];
 		rdwr_struct->m_sizeof = gt;
-
-		dbg_prefix(a);
-		dbg_call(fprintf, (stderr, "struct %u pad recalculated (un): %u %u\n"
-					, (unsigned)rdwr_struct->m_type_id
-					, (unsigned)rdwr_struct->m_sizeof.m_id
-					, (unsigned)rdwr_struct->m_sizeof.m_lit.m_wrd
-					));
 
 #undef	__GT
 	}

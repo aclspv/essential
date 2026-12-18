@@ -150,13 +150,6 @@ enum CXChildVisitResult aclexpr_visit(
 
 	aclexpr_opbincfg_extra* ae2f_restrict	LST_EXTRA;
 
-	dbg_prefix(i);
-	dbg_call(fprintf, (stderr, "[visit] OPR: %u/%u ID(scale): %u\n"
-					, (unsigned)GETLASTEL_CMDCOUNTERSTCK().m_count_oprnd
-					, (unsigned)LST_SCALE_BUF[0]
-					, (unsigned)LST_SCALE->m_id
-				    ));
-
 	aclctx_err_check(CTX) {
 		err_prefix();
 		err_call(fprintf, (stderr, "[visit] error %u\n"
@@ -270,7 +263,6 @@ enum CXChildVisitResult aclexpr_visit(
 #	define	cgjmp(a)		LABELJMP = a; goto LABELJMPINIT
 #endif
 
-	dbg_puts("[visit] CGSWTCH");
 	cgswtch(OP_ENTRY_POINT) {
 		cgcsdef(OP_FAIL):
 		{
@@ -309,7 +301,6 @@ enum CXChildVisitResult aclexpr_visit(
 
 		cgcsdef(OP0_):
 		{
-			dbg_puts("[visit] OP0_");
 
 			/** a lane may create a child scale and return here directly
 			 * (implicit-this member read); re-sync to the last scale. */
@@ -347,12 +338,6 @@ enum CXChildVisitResult aclexpr_visit(
 					return CXChildVisit_Break;
 				}
 
-				dbg_prefix();
-				dbg_call((void), fprintf(stderr
-							, "[visit] carve: depth %u prvidx %u (before)\n"
-							, (unsigned)NUM_CMDCOUNTERSTCK - 1u
-							, (unsigned)GETLASTEL_CMDCOUNTERSTCK_PRV(a).m_count_oprnd));
-
 				ae2f_ifnezerr_strict(aclexpr_carve(
 							rdwr_data
 							, &IDVAL_PRV
@@ -371,12 +356,6 @@ enum CXChildVisitResult aclexpr_visit(
 				} 
 
 				(void)--NUM_CMDCOUNTERSTCK;
-
-				dbg_prefix();
-				dbg_call((void), fprintf(stderr
-							, "[visit] carve: depth %u prvidx %u (after)\n"
-							, (unsigned)NUM_CMDCOUNTERSTCK - 1u
-							, (unsigned)GETLASTEL_CMDCOUNTERSTCK(a).m_count_oprnd));
 
 				LST_SCALE		= get_last_scale_from_vec(&CMDSTCK_SCALE);
 				ae2f_expected_but_else(LST_SCALE) return CXChildVisit_Break;
@@ -461,13 +440,11 @@ enum CXChildVisitResult aclexpr_visit(
 				return CXChildVisit_Break;
 
 			ae2f_ifezerr(IDVAL) {
-				dbg_puts("[visit] statement expression yielded no value");
 				return CXChildVisit_Break;
 			}
 
 			/** the type came from the carved value, not from the cursor. */
 			ae2f_ifezerr(TYID) {
-				dbg_puts("[visit] statement expression yielded no type");
 				return CXChildVisit_Break;
 			}
 
@@ -943,8 +920,6 @@ enum CXChildVisitResult aclexpr_visit(
 			CXString SPELL = clang_getCursorSpelling(h_cur);
 			CXString KINDSPELL = clang_getCursorKindSpelling(h_cur.kind);
 			aclspv_bool_t IS_OPERATOR = 0;
-
-			dbg_puts("[visit] OP_FALL");
 
 			switch((uintmax_t)h_cur.kind) {
 				default:

@@ -34,12 +34,6 @@
 			const acltrl_t OLD_LITERAL = rdwr_lst_extra[0].m_literal;
 			const aclspv_id_t OLD_ID = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END];
 
-			dbg_prefix(("Yup, old id is needed"));
-			dbg_call(fprintf, (stderr, "OLD_ID: %u\n", OLD_ID));
-
-			dbg_prefix(("Yup, new type id is needed"));
-			dbg_call(fprintf, (stderr, "NEW_TYPE: %u\n", rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_RESTYID]));
-
 			switch(aclexpr_arithmetic_cast(
 						OLD_ID
 						, rdwr_lst_extra->m_type_original

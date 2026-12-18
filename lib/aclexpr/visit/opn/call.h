@@ -236,9 +236,10 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_opn_call(
 		const aclspv_bool_t IS_BUILTIN
 			= aclutil_is_aclspv_builtin(clang_getCString(SPL));
 
-		if(IS_BUILTIN)
+		if(IS_BUILTIN) {
 			err_call((void), fprintf(stderr, "[visit::call] unknown builtin: %s\n"
 						, clang_getCString(SPL)));
+		}
 
 		clang_disposeString(SPL);
 

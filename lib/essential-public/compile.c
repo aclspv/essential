@@ -181,13 +181,8 @@ static void s_diagnostics(h_aclspv_ctx_t h_ctx, CXTranslationUnit h_tu) {
 				, clang_defaultDiagnosticDisplayOptions()
 				);
 
-		if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
-			dbg_puts(TXT.data);
-
 		switch(SEVERITY) {
 			case CXDiagnostic_Note:
-				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
-					dbg_puts("NOTE");
 				break;
 			case CXDiagnostic_Error:
 				{
@@ -212,17 +207,11 @@ static void s_diagnostics(h_aclspv_ctx_t h_ctx, CXTranslationUnit h_tu) {
 									, TEXT, NUM);
 					}
 				}
-				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
-					dbg_puts("_ERR");
 				break;
 
 			case CXDiagnostic_Warning:
-				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
-					dbg_puts("WARN");
 				break;
 			case CXDiagnostic_Ignored:
-				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
-					dbg_puts("IGNR");
 				break;
 
 			case CXDiagnostic_Fatal:
@@ -248,8 +237,6 @@ static void s_diagnostics(h_aclspv_ctx_t h_ctx, CXTranslationUnit h_tu) {
 									, TEXT, NUM);
 					}
 				}
-				if(h_ctx->m_usrcfg.m_flag0 & ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS)
-					dbg_puts("FTAL");
 				break;
 			default:
 				ae2f_unreachable();

@@ -571,11 +571,6 @@ aclspv_id_t aclcur_reg_view(
 		&& pc->m_d.m_reg.m_step == c_step
 		&& pc->m_d.m_reg.m_id_idx == c_idx
 		&& pc->m_ty == c_ty) {
-			dbg_prefix();
-			dbg_call(fprintf, (stderr
-						, "[dedup] view reused: parent %u idx %u ty %u -> %u\n"
-						, (unsigned)c_parent, (unsigned)c_idx
-						, (unsigned)c_ty, (unsigned)idc));
 			return idc;
 		}
 

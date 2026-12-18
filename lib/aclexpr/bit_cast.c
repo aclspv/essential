@@ -128,19 +128,10 @@ enum ACLEXPR_RET_ aclexpr_bit_cast(
 	(void)aclty_mk_default(c_new_type, h_ctx);
 	(void)aclty_mk_default(c_old_type, h_ctx);
 
-
-	dbg_prefix();
-	dbg_call((void), fprintf(stderr, "[bit_cast] (%u : %u) -> (? : %u)\n"
-				, (unsigned) c_old_id
-				, (unsigned) c_old_type
-				, (unsigned) c_new_type
-				));
-
 	unless(aclty_is_sclr(c_old_type) && aclty_is_sclr(c_new_type))
 		return s_cast_bit(c_old_id, c_old_type, c_flag_literal, r_newid, c_new_type, h_ctx);
 
 	if(c_flag_literal & ACLTRL_LTRL) {
-		dbg_puts("literal\n");
 		*r_new_literal_opt = c_old_literal;
 		return ae2f_expected(*r_newid = aclval_cfg_by_enum(c_old_literal.m_u64, h_ctx, (enum ACLSPV_ID_)c_new_type))
 			? ACLEXPR_RET_SUCCESS_LITERAL

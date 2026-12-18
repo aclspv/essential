@@ -117,13 +117,6 @@ aclspv_bool_t aclexpr_carve2_shift(
 			aclspv_id_t OLD_ID 									\
 			= rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + NUM_OPRND];					\
 			rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + NUM_OPRND] = CTX(rdwr_data)->m_id++;		\
-			\
-			dbg_prefix(a);										\
-			dbg_call((void), fprintf(stderr, "SHIFT CAST ON LOOP[%u]: %u %u\n"			\
-						, NUM_OPRND							\
-						, OLD_ID, rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + NUM_OPRND]	\
-						));								\
-			\
 			switch(aclexpr_arithmetic_cast(								\
 						OLD_ID								\
 						, rdwr_lst_extra[NUM_OPRND].m_type_original			\
@@ -150,15 +143,6 @@ aclspv_bool_t aclexpr_carve2_shift(
 															break;									\
 			}											\
 		}	\
-		\
-		dbg_prefix(i);											\
-		dbg_call((void), fprintf(stderr, "deepbin2-%u[%u]{%u} and literal mask %p [%u]{%u}\n"		\
-					, NUM_OPRND	\
-					, *rdwr_prv_idval, rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + NUM_OPRND]	\
-					, (void*)&rdwr_lst_extra[NUM_OPRND].m_mask_literal				\
-					, rdwr_lst_extra[NUM_OPRND].m_mask_literal					\
-					, rdwr_prv_extra->m_mask_literal					\
-					));										\
 	}
 
 	OPITER(1u);
@@ -179,9 +163,6 @@ aclspv_bool_t aclexpr_carve2_shift(
 				)) {
 		err_puts("[carve2::shift] SpvOp went undefined (shift of non-integer)");
 		return ACLEXPR_CARVE_NO;
-	} else {
-		dbg_prefix(a);
-		dbg_call((void), (fprintf(stderr, "SpvOp_[%u]\n", rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_OPCODE])));
 	}
 
 	ae2f_ifnezerr_strict(rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END] >= rdwr_data->m_ctx->m_id)

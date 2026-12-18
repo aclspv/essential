@@ -244,7 +244,6 @@ aclspv_compile_t aclcur_emit(h_aclspv_ctx_t h_ctx) {
 #if	__ACLSPV_CHECK_EXTRA
 		aclctx_err_check(h_ctx) {
 			err_puts("h_ctx->m_err was not 0\n");
-			fixme_puts("seeing this means you forgot to make short-circuit.\n");
 			return h_ctx->m_err;
 		}
 #else

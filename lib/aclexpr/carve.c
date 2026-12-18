@@ -101,12 +101,6 @@ static aclspv_bool_t s_carve(
 	 * END..END+n-1, and the n extras right after them. */
 	LST_EXTRA = (void* ae2f_restrict)(LST_SCALE_BUF + NUM_OPRND + ACLEXPR_OPBINCFG_END);
 
-	dbg_prefix();
-	dbg_call((void), fprintf(stderr, "[aclexpr::carve] oprnd %u opcode %u\n"
-				, (unsigned)LST_SCALE_BUF[ACLEXPR_OPBINCFG_NUMOPRND]
-				, (unsigned)LST_SCALE_BUF[ACLEXPR_OPBINCFG_OPCODE]));
-
-
 	switch((enum ACLEXPR_OP_)LST_SCALE_BUF[ACLEXPR_OPBINCFG_OPCODE]) {
 		case ACLEXPR_OPN_COMPOSE:
 			return (aclspv_bool_t)ae2f_expected_not_strict(aclexpr_carve_opn_compose(

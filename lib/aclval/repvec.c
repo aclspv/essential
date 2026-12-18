@@ -67,8 +67,6 @@ aclval_cfg_vec_broadcast_t	aclval_cfg_vec_broadcast(
 
 	const aclspv_wrd_t	ANCHOUR = *P_VWRD;
 
-	dbg_puts("aclutil_mk_constant_repvec_id");
-
 	ae2f_ifezerr(C) {
 		_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED);
 		return s_mkret(0, 0);

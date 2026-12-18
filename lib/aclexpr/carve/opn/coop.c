@@ -97,7 +97,7 @@ static aclspv_bool_t s_coop_operands_ok(
 		const aclexpr_opbincfg_extra* ae2f_restrict rd_extra,
 		h_aclspv_ctx_t			h_ctx
 		) {
-	static const char* const NAME[3] = { "A", "B", "accumulator" };
+	ae2f_unused static const char* const NAME[3] = { "A", "B", "accumulator" };
 	static const aclspv_wrd_t SIGNED[3] = { 0x1u, 0x2u, 0x4u };
 	const aclspv_wrd_t NVAL = 3u;
 	aclspv_wrd_t I;
@@ -314,7 +314,7 @@ aclspv_bool_t aclexpr_carve_opn_coop(
 		 * identifies each by the USE of its type, so the order is not a
 		 * convention this compiler may choose. */
 		static const aclspv_wrd_t USE[3] = { 0, 1, 2 };
-		static const char* const NAME[3] = { "A", "B", "accumulator" };
+		ae2f_unused static const char* const NAME[3] = { "A", "B", "accumulator" };
 		aclspv_wrd_t I;
 
 		for(I = 0; I < 3; ++I) {

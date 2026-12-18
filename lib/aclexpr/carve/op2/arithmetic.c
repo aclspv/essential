@@ -402,7 +402,6 @@ aclspv_bool_t aclexpr_carve2_arithmetic_do(
 		if(aclctx_add_capability_by_flag(h_ctx, SpvCapabilityKernel))
 #endif
 		{
-			fixme_puts("this is float. make sure we can do it constantly with Kernel capability.");
 			/** preserve LITERAL path for constant folding (aclval_cfg_by_enum)
 			 * so that OpConstant is emitted in dominating section instead of
 			 * OpFSub inside one if-arm only. Fixes dominance error in
@@ -438,9 +437,6 @@ aclspv_bool_t aclexpr_carve2_arithmetic_do(
 		err_puts(("[carve2::arithmetic] no SPIR-V arithmetic for this type"));
 		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;
-	} else {
-		dbg_prefix(a);
-		dbg_call((void), (fprintf(stderr, "SpvOp_[%u]\n", rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_OPCODE])));
 	}
 
 	ae2f_ifnezerr_strict(rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END] >= h_ctx->m_id)
@@ -467,7 +463,6 @@ aclspv_bool_t aclexpr_carve2_arithmetic_do(
 						      );
 
 				ae2f_ifnezerr_strict(EVAL_LIT.m_found) {
-					dbg_puts(("The result is literal."));
 					*r_ltrl =  r_extra->m_literal = EVAL_LIT.m_ret;
 					r_extra->m_type_original = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_RESTYID];
 
@@ -477,8 +472,6 @@ aclspv_bool_t aclexpr_carve2_arithmetic_do(
 						return 1;
 					}
 
-					dbg_prefix();
-					dbg_call((void), fprintf(stderr, "literal id: %u\n", *r_id));
 					break;
 				} else {
 					err_puts("[carve2::arithmetic] EVAL_LIT");
@@ -799,13 +792,6 @@ static int s_ptr_arith(
 			aclspv_id_t OLD_ID 									\
 			= rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + NUM_OPRND];					\
 			rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + NUM_OPRND] = CTX(rdwr_data)->m_id++;		\
-			\
-			dbg_prefix(a);										\
-			dbg_call((void), fprintf(stderr, "ARITHMETIC CAST ON LOOP[%u]: %u %u\n"			\
-						, NUM_OPRND							\
-						, OLD_ID, rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + NUM_OPRND]	\
-						));								\
-			\
 			switch(aclexpr_arithmetic_cast(								\
 						OLD_ID								\
 						, rdwr_lst_extra[NUM_OPRND].m_type_original			\
@@ -832,15 +818,6 @@ static int s_ptr_arith(
 															break;									\
 			}											\
 		}	\
-		\
-		dbg_prefix(i);											\
-		dbg_call((void), fprintf(stderr, "deepbin2-%u[%u]{%u} and literal mask %p [%u]{%u}\n"		\
-					, NUM_OPRND	\
-					, *r_prv_idval, rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + NUM_OPRND]	\
-					, (void*)&rdwr_lst_extra[NUM_OPRND].m_mask_literal				\
-					, rdwr_lst_extra[NUM_OPRND].m_mask_literal					\
-					, rdwr_prv_extra->m_mask_literal					\
-					));										\
 	}
 
 	OPITER(1u);

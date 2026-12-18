@@ -106,11 +106,6 @@ struct aclutil_cxtp_veccfg_t	aclty_get_veccfg(
 			&& ((P[IDX].m_class != ACLTY_VEC) || P[IDX].m_type_id != c_ty_vec)) 
 	{}
 
-	dbg_prefix(a);
-	dbg_call((void), (fprintf(stderr, "[cxtp::veccfg::%u/%u] WANTED %u\n"
-					, IDX, h_ctx->m_num_type_uniques
-					, c_ty_vec)));
-
 	ae2f_ifneznrm(IDX < h_ctx->m_num_type_uniques) {
 		struct aclutil_cxtp_veccfg_t	R;
 		R.m_num		= P[IDX].m_info.m_vec.m_num;
@@ -186,11 +181,6 @@ aclspv_id_t aclty_mk_vec(
 					, aclty_type_id(c_type_elm, h_ctx)
 					, c_num_arr
 					)) return 0;
-
-		dbg_prefix();
-		dbg_call((void), (fprintf(stderr
-						, "[cxtp] made a vector [%u]\n"
-						, ID.m_id)));
 
 		return ID.m_id;
 	}

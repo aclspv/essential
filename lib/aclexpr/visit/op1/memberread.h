@@ -97,7 +97,6 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_op1_memberread(
 	 * member index from this MemberRefExpr cursor (extra[0]). */
 	if(rdwr_extra->m_state0
 			& (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_VAL_NO_NEED) {
-		dbg_puts("[visit1::memberread] lvalue target: read skipped");
 		rdwr_extra->m_mask_literal = 0;
 		return c_lbl_collect;
 	}

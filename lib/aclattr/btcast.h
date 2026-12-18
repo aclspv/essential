@@ -40,11 +40,7 @@ static enum CXChildVisitResult aclattr_btcast(
 
 	ATTR_KIND = clang_getCursorSpelling(h_cur);
 
-	dbg_prefix(a);
-	dbg_call(printf, ("\t%s\n", clang_getCString(ATTR_KIND)));
-
 	if(h_cur.kind == CXCursor_AnnotateAttr && (NIDDLE = strstr(clang_getCString(ATTR_KIND), "aclspv_btcast"))) {
-		dbg_puts("s_attr_btcast::detected");
 		*((aclspv_bool_t* ae2f_restrict)wr_is_btcast) = 1;
 
 		clang_disposeString(ATTR_KIND);

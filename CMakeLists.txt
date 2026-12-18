@@ -342,7 +342,7 @@ aclspv_predef_switch(aclspv-common		INTERFACE "ACLSPV_BF16_ARITHMETIC"	1)
 aclspv_predef_switch(aclspv-common-essential 	INTERFACE "ACLSPV_OpCapabilityKernel" "0")
 aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_OpCapabilityShader" "1")
 aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_CHECK_EXTRA" 1)
-# release keeps ERROR on; Debug also keeps WARN and DBG on.
+# release keeps ERROR on; Debug also keeps WARN, FIXME and DBG on.
 if(CMAKE_BUILD_TYPE MATCHES "^Debug$")
 	set(_aclspv_log_default 1)
 else()
@@ -350,6 +350,7 @@ else()
 endif()
 
 aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_LOG_DEBUG" ${_aclspv_log_default})
+aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_LOG_FIXME" ${_aclspv_log_default})
 aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_LOG_WARN" ${_aclspv_log_default})
 aclspv_predef_switch(aclspv-common-essential	INTERFACE "ACLSPV_LOG_ERROR" 1)
 unset(_aclspv_log_default)
@@ -562,6 +563,7 @@ message(STATUS ""
 	"\taclspv_example_vk: ${aclspv_example_vk}\n"
 	"\taclspv_example_sdl: ${aclspv_example_sdl}\n"
 	"\tACLSPV_LOG_DEBUG: ${ACLSPV_LOG_DEBUG}\n"
+	"\tACLSPV_LOG_FIXME: ${ACLSPV_LOG_FIXME}\n"
 	"\tACLSPV_LOG_WARN: ${ACLSPV_LOG_WARN}\n"
 	"\tACLSPV_LOG_ERROR: ${ACLSPV_LOG_ERROR}"
 	)

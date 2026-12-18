@@ -57,7 +57,7 @@ ae2f_inline_f static aclspv_bool_t aclcarve_coop_unknown_ok(
 		const aclspv_wrd_t	c_id_a,
 		const aclspv_bool_t	c_spec_b,
 		const aclspv_wrd_t	c_id_b,
-		const char*		c_what,
+		ae2f_unused const char*	c_what,
 		CXCursor		c_cur,
 		const h_aclspv_ctx_t	h_ctx
 		) {

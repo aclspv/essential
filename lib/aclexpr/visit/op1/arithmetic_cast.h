@@ -222,9 +222,6 @@ ae2f_inline_f static aclexpr_visit_lbl_t aclexpr_visit_op1_arithmetic_cast(
 			}
 	}
 
-	dbg_prefix();
-	dbg_call((void), fprintf(stderr, "[s_cast_numeric::aclutil_mk_cxtp_by_cursor] %u\n", VEC[ACLEXPR_OPBINCFG_RESTYID]));
-
 	return c_lbl_success;
 }
 

@@ -125,16 +125,8 @@ aclexpr_visit_lbl_t aclexpr_visit_op0_val(
 
 				switch((aclspv_cxevalreskind_t)clang_EvalResult_getKind(EVAL)) {
 					case CXEval_Int:
-						dbg_puts(("Literal: intmax"));
 						EVRES.m_api_intmax = clang_EvalResult_getAsLongLong(EVAL);
 						clang_EvalResult_dispose(EVAL);
-
-						dbg_prefix(i);
-						dbg_call(fprintf, (stderr
-									, "Value fetched: %lu\n"
-									, (unsigned long)EVRES.m_api_uintmax
-								  )
-							);
 
 						*wr_type_fetched = (EVRES.m_api_uintmax <= 0xFFFFFFFF 
 								? ACLSPV_ID_I32 : ACLSPV_ID_I64);
@@ -151,7 +143,6 @@ aclexpr_visit_lbl_t aclexpr_visit_op0_val(
 
 						switch(aclty_get_sclr_width(*wr_type_fetched)) {
 							case 32:
-								dbg_puts("I32");
 								ae2f_expected_but_else(*wr_newid = aclutil_mk_constant_val_id(
 											(aclspv_wrd_t)EVRES.m_u64
 											, h_ctx
@@ -161,7 +152,6 @@ aclexpr_visit_lbl_t aclexpr_visit_op0_val(
 								return c_lbl_success;
 
 							case 64:
-								dbg_puts("I64");
 								ae2f_expected_but_else(*wr_newid = aclutil_mk_constant_val64_id(
 											(aclspv_wrd_t)EVRES.m_u64
 											, h_ctx
@@ -176,13 +166,10 @@ aclexpr_visit_lbl_t aclexpr_visit_op0_val(
 						ae2f_unreachable();
 
 					case CXEval_Float:
-						dbg_puts(("Literal: double (float casted)"));
-						dbg_prefix(a);
 
 						if(aclspv_chck_capability_from_ctx(h_ctx, SpvCapabilityFloat64)) {
 							EVRES.m_dbl = clang_EvalResult_getAsDouble(EVAL);
 							*wr_type_fetched = ACLSPV_ID_F64;
-							dbg_call(fprintf, (stderr, "Literal fetched: %f\n", (double)EVRES.m_dbl));
 
 							ae2f_ifezerr(*wr_newid = aclval_cfg_f64(
 										EVRES.m_dbl
@@ -192,7 +179,6 @@ aclexpr_visit_lbl_t aclexpr_visit_op0_val(
 						} else {
 							EVRES.m_flt = (float)clang_EvalResult_getAsDouble(EVAL);
 							*wr_type_fetched = ACLSPV_ID_F32;
-							dbg_call(fprintf, (stderr, "Literal fetched: %f\n", (double)EVRES.m_flt));
 
 							ae2f_ifezerr(*wr_newid = aclval_cfg_f32(
 										EVRES.m_flt
@@ -289,7 +275,6 @@ aclexpr_visit_lbl_t aclexpr_visit_op0_val(
 
 		case CXCursor_DeclRefExpr:
 			if(rdwr_extra->m_state0 & ACLEXPR_OPCFGX_STATE0_VAL_NO_NEED) {
-				dbg_puts("[visit0::val value not needed]");
 				/** no value fetched: not a compile-time literal either. */
 				rdwr_extra->m_mask_literal = 0;
 				return c_lbl_success;

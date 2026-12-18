@@ -51,7 +51,6 @@ aclspv_bool_t aclexpr_carve2_bool1(
 		case ACLEXPR_RET_SUCCESS:
 		case ACLEXPR_RET_SUCCESS_CONSTANT:
 		case ACLEXPR_RET_SUCCESS_LITERAL:
-			fixme_puts("optimise it later.");
 			break;
 	}
 

@@ -504,7 +504,7 @@ static aclspv_bool_t s_is_event(
 static aclspv_bool_t s_group_val(
 		const aclspv_wrd_t	c_kind,
 		const aclty_id_t	c_ty,
-		const aclspv_wrd_t	c_idx,
+		ae2f_unused const aclspv_wrd_t	c_idx,
 		h_aclspv_ctx_t		h_ctx
 		) {
 	switch(c_kind) {

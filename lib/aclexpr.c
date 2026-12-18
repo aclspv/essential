@@ -80,12 +80,6 @@ enum ACLEXPR_RET_ aclspv_get_expr2(
 
 	((aclspv_wrd_t* ae2f_restrict)CTX->m_body.m_cmdcountstck.m_p)[0] = 0;
 
-	dbg_prefix(a);
-	dbg_call(fprintf, (stderr
-				, "Initialising first constant sector %u[%p]\n"
-				, SCALE_BOOT[1], (void*)(SCALE_BOOT + 1))
-		);
-
 	(void)aclutil_visitfromroot(c_cur, aclexpr_visit, &DATA);
 	aclctx_err_check(CTX) return ACLEXPR_RET_FAILURE;
 
@@ -157,14 +151,6 @@ enum ACLEXPR_RET_ aclexpr_eval_btcast(
 				, ACLSPV_COMPILE_ALLOC_FAILED))
 		return ACLEXPR_RET_FAILURE;
 	((aclspv_wrd_t* ae2f_restrict)CTX->m_body.m_cmdcountstck.m_p)[0] = 0;
-
-	dbg_prefix(a);
-	dbg_call(fprintf
-			, (stderr
-				, "Initialising first constant sector %u[%p]\n"
-				, SCALE_BOOT[1]
-				, (void*)(SCALE_BOOT + 1))
-		);
 
 	(void)aclutil_visitfromroot(c_cur, aclexpr_visit, &DATA);
 	aclctx_err_check(CTX) return ACLEXPR_RET_FAILURE;
@@ -243,14 +229,6 @@ enum ACLEXPR_RET_ aclexpr_eval(
 		return ACLEXPR_RET_FAILURE;
 
 	((aclspv_wrd_t* ae2f_restrict)CTX->m_body.m_cmdcountstck.m_p)[0] = 0;
-
-	dbg_prefix(a);
-	dbg_call(fprintf
-			, (stderr
-				, "Initialising first constant sector %u[%p]\n"
-				, SCALE_BOOT[1]
-				, (void*)(SCALE_BOOT + 1))
-		);
 
 	(void)aclutil_visitfromroot(c_cur, aclexpr_visit, &DATA);
 	aclctx_err_check(CTX) return ACLEXPR_RET_FAILURE;

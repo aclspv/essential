@@ -418,29 +418,16 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast_literal(
 		) {
 	aclexpr_literal	RESULT = c_old_literal;
 
-	dbg_prefix(a);
-	dbg_call(fprintf, (
-					stderr
-					, "Arithmetic cast: literal old[%u] new [%u]\n"
-					, c_old_type, c_new_type
-				    ));
-
 	ae2f_expected_but_else(aclty_mk_default(c_old_type, h_ctx) 
 			&& aclty_mk_default(c_new_type, h_ctx))
 		return ACLEXPR_RET_NOT_THE_CASE;
 
-	dbg_puts("start literal cast evaluation");
 	if(aclty_is_sclr_flt(c_old_type) && aclty_is_sclr_int(c_new_type)) {
-		dbg_puts(("Cast (float -> int)"));
 		switch(aclty_get_sclr_width(c_old_type)) {
 			case 64:
-				dbg_prefix();
-				dbg_call(fprintf, (stderr, "Cast from literal(double): %f\n", (double)c_old_literal.m_dbl));
 				RESULT.m_api_intmax = (imax)c_old_literal.m_dbl;
 				break;
 			case 32:
-				dbg_prefix();
-				dbg_call(fprintf, (stderr, "Cast from literal(float): %f\n", (double)c_old_literal.m_flt));
 				RESULT.m_api_intmax = (imax)c_old_literal.m_flt;
 				break;
 			case 16:
@@ -458,9 +445,6 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast_literal(
 							c_old_type
 							, c_old_literal);
 
-					dbg_prefix();
-					dbg_call(fprintf, (stderr, "Cast from literal(flt16): %f\n"
-								, (double)FLT));
 					RESULT.m_api_intmax = (imax)FLT;
 				}
 				break;
@@ -469,23 +453,15 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast_literal(
 				return ACLEXPR_RET_FAILURE;
 		}
 
-		dbg_prefix();
-		dbg_call(fprintf, (stderr, "Result literal(intmax): %ld\n", (long)RESULT.m_api_intmax));
 	}
 	else if(aclty_is_sclr_int(c_old_type) && aclty_is_sclr_flt(c_new_type)) {
-		dbg_prefix(a);
-		dbg_call((void), (fprintf(stderr, "Cast (int -> float): %ld\n", (long)c_old_literal.m_api_intmax)));
 		switch(aclty_get_sclr_width(c_new_type)) {
 
 			case 64:
 				RESULT.m_dbl = (double)c_old_literal.m_api_intmax;
-				dbg_prefix();
-				dbg_call(fprintf, (stderr, "Literal result(double): %f\n", (double)RESULT.m_dbl));
 				break;
 			case 32:
 				RESULT.m_flt = (float)c_old_literal.m_api_intmax;
-				dbg_prefix();
-				dbg_call(fprintf, (stderr, "Literal result(float): %f\n", (double)RESULT.m_flt));
 				break;
 
 			case 16:
@@ -501,11 +477,6 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast_literal(
 				RESULT.m_u64 = s_literal_flt16_from_f32(
 						c_new_type
 						, (float)c_old_literal.m_api_intmax);
-				dbg_prefix();
-				dbg_call(fprintf, (stderr, "Literal result(flt16): %f\n"
-							, (double)s_literal_flt16_to_f32(
-								c_new_type
-								, RESULT)));
 				break;
 
 			default:
@@ -522,7 +493,6 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast_literal(
 			? (float)c_old_literal.m_dbl
 			: s_literal_flt16_to_f32(c_old_type, c_old_literal);
 
-		dbg_puts("two are float");
 		switch(aclty_get_sclr_width(c_new_type)) {
 			case 64:
 				RESULT.m_dbl = (double)OLD_F32;
@@ -551,13 +521,11 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast_literal(
 		}
 	}
 	else if(aclty_is_sclr_int(c_old_type) && c_new_type == ACLSPV_ID_BOOL) {
-		dbg_puts("int -> bool");
 		RESULT.m_u64 = !!c_old_literal.m_api_uintmax;
 		*r_newid = aclval_cfg_bool((aclspv_bool_t)RESULT.m_u64, h_ctx);
 		if(wr_new_literal_opt) *wr_new_literal_opt = RESULT;
 		return ACLEXPR_RET_SUCCESS_LITERAL;
 	} else if(aclty_is_sclr_flt(c_old_type) && c_new_type == ACLSPV_ID_BOOL) {
-		dbg_puts("float -> bool");
 		switch(aclty_get_sclr_width(c_old_type)) {
 			case 64:
 				RESULT.m_api_int = !!(i64_least)c_old_literal.m_dbl;
@@ -595,7 +563,6 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast_literal(
 		if(wr_new_literal_opt) *wr_new_literal_opt = RESULT;
 		return ACLEXPR_RET_SUCCESS_LITERAL;
 	} else if (aclty_is_sclr_int(c_new_type) && c_old_type == ACLSPV_ID_BOOL) {
-		dbg_puts("bool -> int");
 		RESULT.m_api_uintmax = c_old_literal.m_api_uintmax;
 		*r_newid = aclval_cfg_by_enum(
 				RESULT.m_api_uintmax = c_old_literal.m_api_uintmax
@@ -605,7 +572,6 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast_literal(
 		if(wr_new_literal_opt) *wr_new_literal_opt = RESULT;
 		return ACLEXPR_RET_SUCCESS_LITERAL;
 	} else if (aclty_is_sclr_flt(c_new_type) && c_old_type == ACLSPV_ID_BOOL) {
-		dbg_puts("bool -> float");
 		switch(aclty_get_sclr_width(c_old_type)) {
 			case 64:
 				RESULT.m_dbl = (double)(c_old_literal.m_api_uintmax);
@@ -904,24 +870,19 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast(
 	ae2fpat_assertassume(r_newid);
 	ae2fpat_assertassume(h_ctx);
 
-	dbg_puts("aclexpr_arithmetic_cast");
-
 	/** two are same */
 	if(c_old_type == c_new_type) {
 		const acltrl_mask_t	CND_LIT = c_flag_literal & (acltrl_mask_t)ACLTRL_LTRL;
 
-		dbg_puts("twoaresame");
 		*r_newid = c_old_id;
 
 		if(r_new_literal_opt && CND_LIT)
 			*r_new_literal_opt = c_old_literal;
 
 		if (CND_LIT) {
-			dbg_puts("done");
 			return ACLEXPR_RET_SUCCESS_LITERAL;  /** prefer LITERAL so mask stays 0x3; prevents float literal arith from being forced to RT path after clear in carve2_arithmetic_do */
 		}
 
-			dbg_puts("done : nonlit");
 		return (c_flag_literal & ACLTRL_CONST) ? ACLEXPR_RET_SUCCESS_CONSTANT : ACLEXPR_RET_SUCCESS;
 	}
 
@@ -966,13 +927,6 @@ enum ACLEXPR_RET_ aclexpr_arithmetic_cast(
 
 	(void)aclty_mk_default(c_new_type, h_ctx);
 	(void)aclty_mk_default(c_old_type, h_ctx);
-
-	dbg_prefix();
-	dbg_call((void), fprintf(stderr, "[arithmetic_cast] (%u : %u) -> (? : %u)\n"
-				, (unsigned) c_old_id
-				, (unsigned) c_old_type
-				, (unsigned) c_new_type
-				));
 
 	return  (R = ((c_flag_literal & ACLTRL_LTRL) ? aclexpr_arithmetic_cast_literal(
 					c_old_type

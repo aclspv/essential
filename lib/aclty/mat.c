@@ -405,11 +405,6 @@ aclspv_id_t aclty_mk_mat(
 					, c_num_cols
 					)) return 0;
 
-		dbg_prefix();
-		dbg_call((void), (fprintf(stderr
-						, "[cxtp] made a matrix [%u]\n"
-						, ID.m_id)));
-
 		return ID.m_id;
 	}
 }

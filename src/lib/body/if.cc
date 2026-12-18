@@ -61,18 +61,6 @@ ae2f_MAC((L, )) aclemit_body_if(CXCursor h_cur, aclemit_body_t& rdwr_body) {
 
 	clang_visitChildren(h_cur, s_attr_ifpart, &L$$IFPART);
 
-	dbg_prefix(a);
-	dbg_call(fprintf, (stderr, "number ifpart: %u %u\n", L$$IFPART.m_n, L$$IFPART.m_n_dummy));
-
-
-	dbg_prefix(a);
-	dbg_call(fprintf, (stderr
-				, "ifpart: %u %u %u\n"
-				, L$$IFPART.m_b_true
-				, L$$IFPART.m_b_false
-				, L$$IFPART.m_b_default)
-			);
-
 	switch(aclexpr_eval(
 				&L$$IDVAL
 				, ACLSPV_ID_BOOL

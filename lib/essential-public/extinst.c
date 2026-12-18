@@ -93,8 +93,6 @@ ACLSPV_ABI_LINK ae2f_noexcept aclspv_extinst_t aclspv_add_extinst_from_ctx(
 	}
 
 LBL_NOT_FOUND:
-	dbg_puts(rd);
-	dbg_puts("extinst::edge");
 	unless(I < C) {
 		const aclspv_extinst_t ID = aclctx_newid(h_ctx);
 
@@ -121,9 +119,6 @@ LBL_NOT_FOUND:
 
 		return ID;
 	}
-
-	dbg_puts(rd);
-	dbg_puts("extinst::mid");
 
 	ae2f_ifezerr(h_ctx->m_count.m_extinst = aclutil_emit_wrd(
 				&h_ctx->m_section.m_extinst

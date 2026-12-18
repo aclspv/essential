@@ -19,6 +19,12 @@
 #ifndef	aclutil_log_h
 #define	aclutil_log_h
 
+/** each log channel has its own default and its own compile-time switch:
+ * `__ACLSPV_LOG_DEBUG` (dbg_*), `__ACLSPV_LOG_FIXME` (fixme_*),
+ * `__ACLSPV_LOG_WARN` (warn_*) and `__ACLSPV_LOG_ERROR` (err_*).
+ * the switch is the gate itself: 0 disables the channel, 1 enables it.
+ * when no switch is defined the channel follows `DBG`, which is on unless
+ * the build is NDEBUG. */
 #ifndef	DBG
 #	ifdef	__ACLSPV_LOG_DEBUG
 #		define	DBG __ACLSPV_LOG_DEBUG
@@ -29,13 +35,12 @@
 #	endif
 #endif
 
-#if	DBG
-#include <stdio.h>
-#define	dbg_call(func, prm)	func	prm
-#define	fixme_call(func, prm)	func	prm
-#else
-#define	dbg_call(a, b)
-#define	fixme_call	dbg_call
+#ifndef	FIXME
+#	ifdef	__ACLSPV_LOG_FIXME
+#		define	FIXME __ACLSPV_LOG_FIXME
+#	else
+#		define	FIXME DBG
+#	endif
 #endif
 
 #ifndef	WARN
@@ -46,19 +51,33 @@
 #	endif
 #endif
 
-#if WARN
-#include <stdio.h>
-#define warn_call(func, prm)	func	prm
-#else
-#define	warn_call(func, prm)
-#endif
-
 #ifndef	ERROR
 #	ifdef	__ACLSPV_LOG_ERROR
 #		define	ERROR __ACLSPV_LOG_ERROR
 #	else
 #		define	ERROR	DBG
 #	endif
+#endif
+
+#if	DBG
+#include <stdio.h>
+#define	dbg_call(func, prm)	func	prm
+#else
+#define	dbg_call(a, b)
+#endif
+
+#if	FIXME
+#include <stdio.h>
+#define	fixme_call(func, prm)	func	prm
+#else
+#define	fixme_call(a, b)
+#endif
+
+#if WARN
+#include <stdio.h>
+#define warn_call(func, prm)	func	prm
+#else
+#define	warn_call(a, b)
 #endif
 
 #if ERROR

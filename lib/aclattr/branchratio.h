@@ -48,9 +48,6 @@ static enum CXChildVisitResult	s_aclattr_bratio(
 	ATTR_KIND = clang_getCursorSpelling(h_cur);
 	src = clang_getCString(ATTR_KIND);
 
-	dbg_puts("[s_aclattr_bratio]");
-	dbg_puts(ATTR_KIND.data);
-
 	if(!src || aclscan_tag_u32x2_at(B->m_ctx, h_cur, src, (aclspv_wrd_t)strlen(src)
 			, "aclspv_bratio"
 			, (aclspv_wrd_t)(sizeof("aclspv_bratio") - 1u)
@@ -59,7 +56,6 @@ static enum CXChildVisitResult	s_aclattr_bratio(
 		return CXChildVisit_Recurse;
 	}
 
-	dbg_puts("s_attr_bratio::detected");
 	clang_disposeString(ATTR_KIND);
 
 	B->m_ratio[0] = V[0];

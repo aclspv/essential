@@ -106,8 +106,6 @@ ACLSPV_ABI_LINK ae2f_ccpure ae2f_noexcept aclspv_bool_t aclspv_add_extension_fro
 	}
 
 LBL_NOT_FOUND:
-	dbg_puts(rd);
-	dbg_puts("extension::edge");
 	unless(I < C) {
 		ae2f_ifezerr(h_ctx->m_count.m_ext = aclutil_emit_wrd(
 					&h_ctx->m_section.m_ext
@@ -124,9 +122,6 @@ LBL_NOT_FOUND:
 		}
 		return 1;
 	}
-
-	dbg_puts(rd);
-	dbg_puts("extension::mid");
 
 	ae2f_ifezerr(h_ctx->m_count.m_ext = aclutil_emit_wrd(
 				&h_ctx->m_section.m_ext

@@ -41,13 +41,6 @@
 static aclspv_wrd_t s_decide_cast(aclspv_id_t c_id0, aclspv_id_t c_id1, const h_aclspv_ctx_t h_ctx) {
 	aclspv_id_t cls0, cls1;
 
-	dbg_prefix(a);
-	dbg_call(fprintf, (
-				stderr, "s_decide_cast(%lu, %lu)\n"
-				, (unsigned long)c_id0
-				, (unsigned long)c_id1
-				));
-
 	if(c_id0 == c_id1)
 		return (aclspv_id_t) c_id0;
 
@@ -65,7 +58,6 @@ static aclspv_wrd_t s_decide_cast(aclspv_id_t c_id0, aclspv_id_t c_id1, const h_
 	cls1 = aclty_get_simd_sclr(c_id1, h_ctx);
 
 	ae2f_ifezerr(cls0 && cls1) {
-		dbg_puts("s_decide_cast 0\n");
 		return 0;
 	}
 
@@ -363,13 +355,6 @@ aclspv_bool_t aclexpr_carve2_cmp(
 			aclspv_id_t OLD_ID 									\
 			= rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + NUM_OPRND];					\
 			rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + NUM_OPRND] = CTX(rdwr_data)->m_id++;		\
-			\
-			dbg_prefix(a);										\
-			dbg_call((void), fprintf(stderr, "COMPARE CAST ON LOOP[%u]: %u %u\n"			\
-						, NUM_OPRND							\
-						, OLD_ID, rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + NUM_OPRND]	\
-						));								\
-			\
 			switch(aclexpr_arithmetic_cast(								\
 						OLD_ID								\
 						, rdwr_lst_extra[NUM_OPRND].m_type_original			\
@@ -396,15 +381,6 @@ aclspv_bool_t aclexpr_carve2_cmp(
 															break;									\
 			}											\
 		}	\
-		\
-		dbg_prefix(i);											\
-		dbg_call((void), fprintf(stderr, "deepbin2-%u[%u]{%u} and literal mask %p [%u]{%u}\n"		\
-					, NUM_OPRND	\
-					, *rdwr_prv_idval, rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + NUM_OPRND]	\
-					, (void*)&rdwr_lst_extra[NUM_OPRND].m_mask_literal				\
-					, rdwr_lst_extra[NUM_OPRND].m_mask_literal					\
-					, rdwr_prv_extra->m_mask_literal					\
-					));										\
 	}
 
 	OPITER(1u);
@@ -440,9 +416,6 @@ aclspv_bool_t aclexpr_carve2_cmp(
 		err_puts("[carve2::cmp] no SPIR-V comparison for this type");
 		_aclctx_err(CTX(rdwr_data), ACLSPV_COMPILE_UNHANDLED);
 		return ACLEXPR_CARVE_NO;
-	} else {
-		dbg_prefix(a);
-		dbg_call((void), (fprintf(stderr, "SpvOp_[%u]\n", rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_OPCODE])));
 	}
 
 	ae2f_ifnezerr_strict(rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END] >= rdwr_data->m_ctx->m_id)
