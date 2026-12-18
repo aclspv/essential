@@ -31,6 +31,7 @@
  *   SpvOpMemoryBarrier           [op|3][memory scope][semantics]
  *   SpvOpControlBarrierArriveEXT [op|4][execution scope][memory scope][semantics]
  *   SpvOpControlBarrierWaitEXT   [op|4][execution scope][memory scope][semantics]
+ *   SpvOpEmitMeshTasksEXT        [op|4 or 5][group x][group y][group z][payload]
  *
  * this is the ACLCUR_OPX shape (a linked operand chain, so the words are
  * appended in program order and emitted later like every other instruction)
@@ -63,6 +64,23 @@ aclcur_id_t aclcur_cfg_nmembar(
 		aclcur_vid_t		c_bar,
 		aclspv_wrd_t		c_scope_mem,
 		aclspv_wrd_t		c_sem,
+		h_aclspv_ctx_t		h_ctx
+		);
+
+/** SpvOpEmitMeshTasksEXT: [op|4 or 5][group x][group y][group z][payload].
+ *
+ * the three counts are VALUEs (u32 scalars) — they are referenced so their
+ * producing instructions survive. `c_payload_opt` is the `TaskPayloadWorkgroupEXT`
+ * OpVariable itself (0: no payload operand). the instruction has no Result
+ * Type and no Result.
+ *
+ * @return the new node id, or 0 on failure.
+ * */
+aclcur_id_t aclcur_cfg_emitmesh(
+		aclspv_id_t		c_x,
+		aclspv_id_t		c_y,
+		aclspv_id_t		c_z,
+		aclspv_id_t		c_payload_opt,
 		h_aclspv_ctx_t		h_ctx
 		);
 

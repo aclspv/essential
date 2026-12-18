@@ -46,6 +46,7 @@ is spelled with — a `SpvStorageClass_*`, a `SpvScope_*`, a
 | `aclspv/specid.h` | `__specid(id)`
 | `aclspv/bitcast.h` | `__bitcast`
 | `aclspv/atom.h` | the atomic builtins' declarations; the rule is <<aclang.adoc#aclspv_atom,`aclspv_atom`>> in aclang
+| `aclspv/mesh.h` | the mesh pipeline builtin: `aclspv_emit_mesh_tasks`; see <<mesh_builtin>> below
 | `aclspv/scope/mem.h` | the scope and memory-semantics word types the atomics take
 |===
 
@@ -905,6 +906,43 @@ the split forms `aclspv_ctlbar_arrive` / `aclspv_ctlbar_wait`
 (`OpControlBarrierArriveEXT` / `OpControlBarrierWaitEXT`) and
 `aclspv_nmembar` (a named barrier) are lowered the same way, and are not
 declared here yet.
+
+[[mesh_builtin]]
+== `aclspv/mesh.h`
+
+the mesh pipeline's builtin. the header only DECLARES it; the compiler
+recognises the call by spelling and writes the instruction into the block, so
+no symbol is created and no body is looked for.
+
+[cols="2,1",options="header"]
+|===
+| builtin | emits
+| `aclspv_emit_mesh_tasks(x, y, z)` | `OpEmitMeshTasksEXT`
+| `aclspv_emit_mesh_tasks(x, y, z, payload)` | `OpEmitMeshTasksEXT` with the payload operand
+|===
+
+unlike the barriers it is a TERMINATOR: the invocation ends there, so
+nothing may follow the call in the same block. the three counts are `u32`
+values (the instruction refuses a signed or non-32-bit operand), and the
+optional `payload` names the `_TaskPayloadWorkgroupEXT` variable itself.
+
+[source,c]
+----
+#include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
+#include <aclspv/mesh.h>
+#include <aclspv/storage_class.h>
+#include <aclspv/worksize.h>
+
+_TaskEXT
+__worksize("#32", "#1", "#1")
+void task_main(_TaskPayloadWorkgroupEXT i32* payload, _StorageBuffer u32* buf) {
+    u32 n = buf[0];
+
+    *payload = (i32)n;
+    aclspv_emit_mesh_tasks(n, 1, 1, payload);
+}
+----
 
 [[opencl-c-base]]
 == `opencl-c-base.h`

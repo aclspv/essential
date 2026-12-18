@@ -741,6 +741,10 @@ capability is implied (see link:headers.adoc#storage_class[storage class]).
 it is accepted only on the `TaskEXT` / `MeshEXT` entry points; any other
 stage is refused with `MESH_PAYLOAD_STAGE_INVAL`.
 
+the task stage's emit is <<aclspv_emit_mesh_tasks,`aclspv_emit_mesh_tasks`>>
+(`OpEmitMeshTasksEXT`), a terminator that launches the mesh workgroups and
+hands them the payload.
+
 [[geomode-int]]
 ===== the integer modes and their capabilities
 
@@ -1741,6 +1745,7 @@ ____
 | <<aclspv_membar,`aclspv_membar`>> | `OpMemoryBarrier`
 | <<aclspv_nbar_init,`aclspv_nbar_init`>> | `OpNamedBarrierInitialize`
 | <<aclspv_nmembar,`aclspv_nmembar`>> | `OpMemoryNamedBarrier`
+| <<aclspv_emit_mesh_tasks,`aclspv_emit_mesh_tasks`>> | `OpEmitMeshTasksEXT`
 | <<aclspv_atom,`aclspv_atom_load`>> | `OpAtomicLoad`
 | <<aclspv_atom,`aclspv_atom_store`>> | `OpAtomicStore`
 | <<aclspv_atom,`aclspv_atom_exchange`>> | `OpAtomicExchange`
@@ -2343,6 +2348,40 @@ void write(u32x4 x, _Output u8x4* out) {
 
 <span style="color:#a99ba3;font-style:italic">/* workgroup scope, acquire+release */</span>
 <span style="color:#7ba9c4">aclspv_nmembar</span><span style="color:#857780">(</span><span style="color:#d8ccd3">b</span><span style="color:#857780">,</span> <span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d99462">0x8</span> <span style="color:#6fa6a8">|</span> <span style="color:#d99462">0x2</span><span style="color:#857780">)</span><span style="color:#857780">;</span></pre>
+</div>
+++++
+
+[[aclspv_emit_mesh_tasks]]
+=== aclspv_emit_mesh_tasks
+
+[quote]
+`aclspv_emit_mesh_tasks(group_x, group_y, group_z)` +
+`aclspv_emit_mesh_tasks(group_x, group_y, group_z, payload)`
+
+* emits `OpEmitMeshTasksEXT`: the task stage launches the mesh workgroups the
+  three counts name, and (with the fourth operand) hands them the payload.
+* it is a TERMINATOR of the task entry point: the invocation ends there, so
+  nothing may follow the call in the same block. a `return` after it would be
+  a second terminator, which the validator refuses.
+* the three counts are 32-bit UNSIGNED integers: the evaluator converts each
+  argument to `u32`, since the instruction refuses a signed or non-32-bit
+  operand.
+* the optional `payload` is the `_TaskPayloadWorkgroupEXT` variable itself —
+  the entry point's own argument — not a copy of it: `OpEmitMeshTasksEXT` takes
+  the OpVariable.
+* Requirement: the enclosing entry point is `TaskEXT`. the instruction is
+  declared for that stage only, and `spirv-val` rejects it under another
+  execution model (as it does a derivative outside a fragment stage).
+* the module gains `OpCapability MeshShadingEXT` and `OpExtension
+  "SPV_EXT_mesh_shader"` on first use, unless the caller owns capabilities and
+  extensions itself.
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68">void</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_emit_mesh_tasks</span><span style="color:#857780">(</span><span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">x</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">y</span><span style="color:#857780">,</span> <span style="color:#d0aa68;font-weight:bold">u32</span> <span style="color:#d8ccd3">z</span><span style="color:#857780">)</span><span style="color:#857780">;</span>
+
+<span style="color:#a99ba3;font-style:italic">/* a task shader that launches its mesh workgroups and ends */</span>
+<span style="color:#7ba9c4">aclspv_emit_mesh_tasks</span><span style="color:#857780">(</span><span style="color:#d99462">1</span><span style="color:#857780">,</span> <span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d99462">3</span><span style="color:#857780">)</span><span style="color:#857780">;</span></pre>
 </div>
 ++++
 
