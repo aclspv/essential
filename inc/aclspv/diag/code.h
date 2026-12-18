@@ -163,7 +163,11 @@ enum ACLSPV_DIAG_CODE_ {
 
 	/** a `TaskPayloadWorkgroupEXT` storage class names a stage that is not
 	 * one of the mesh stages; its capability would never be declared. */
-	ACLSPV_DIAG_CODE_MESH_PAYLOAD_STAGE_INVAL
+	ACLSPV_DIAG_CODE_MESH_PAYLOAD_STAGE_INVAL,
+
+	/** the `MeshEXT` stage is not lowered yet: its output topology, count
+	 * and primitive count are not emitted, so the module would be invalid. */
+	ACLSPV_DIAG_CODE_NOIMPL_MESH_EXT
 };
 
 typedef aclspv_wrd_t	aclspv_diag_code_t;

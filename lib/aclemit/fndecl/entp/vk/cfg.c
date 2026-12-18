@@ -469,6 +469,19 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) 
 
 		if(!s_add_mesh_ext_cap(h_parent, CTX))
 			goto LBL_ABRT;
+
+		/** the mesh stage is not lowered yet: its output topology, the
+		 * `OutputVertices(n)` count and `OutputPrimitivesEXT(n)` are not
+		 * emitted, and a module without them is one the validator refuses.
+		 * so the stage is refused here rather than emitted invalid. */
+		if(EXEC_MODEL == SpvExecutionModelMeshEXT) {
+			acldiag_reject_cursor_point(CTX, h_parent
+					, ACLSPV_DIAG_CODE_NOIMPL_MESH_EXT
+					, "the MeshEXT stage is not lowered yet"
+					, (aclspv_wrd_t)(sizeof(
+						"the MeshEXT stage is not lowered yet") - 1u));
+			goto LBL_ABRT;
+		}
 	}
 
 	if(EXEC_MODEL == SpvExecutionModelGLCompute || EXEC_MODEL == SpvExecutionModelKernel

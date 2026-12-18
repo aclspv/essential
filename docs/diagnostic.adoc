@@ -368,6 +368,11 @@ An identifier directly after the tag, such as `aclspv_specidgarbage`, is still
 | `lib/aclemit/fndecl/entp/vk/args.c`
 | none; the storage class belongs to the mesh pipeline
 
+| `ACLSPV_DIAG_CODE_NOIMPL_MESH_EXT`
+| a `MeshEXT` entry point: the stage's output modes are not lowered yet
+| `lib/aclemit/fndecl/entp/vk/cfg.c`
+| none; the stage is refused until its modes are emitted
+
 | `ACLSPV_DIAG_CODE_MET_INVAL`
 | a malformed compile input the old `MET_INVAL` status named
 | `lib/aclcur/barrier.c`, `src/lib/body/vardecl.cc`

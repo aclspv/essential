@@ -724,8 +724,8 @@ the link:headers.adoc#geomode[device headers] — and they sit next to the
 ____
 `TaskEXT(5364)`: MUST state a workgroup size (`LocalSize` / `LocalSizeId` /
 `aclspv_wrkgroup_size`). +
-`MeshEXT(5365)`: MUST state a workgroup size too; its output primitive and
-output vertex count are the next step.
+`MeshEXT(5365)`: refused for now (`NOIMPL_MESH_EXT`): its output topology,
+`OutputVertices(n)` and `OutputPrimitivesEXT(n)` are not lowered yet.
 ____
 
 The mesh stages are gated by one EXTENSION capability: `MeshShadingEXT` is
@@ -738,6 +738,8 @@ the entry point and refuses a module built for an earlier SPIR-V version with
 mesh stage. an entry-point argument may name it, and the variable is emitted
 the way a `_Workgroup` one is with one difference: no explicit-layout
 capability is implied (see link:headers.adoc#storage_class[storage class]).
+it is accepted only on the `TaskEXT` / `MeshEXT` entry points; any other
+stage is refused with `MESH_PAYLOAD_STAGE_INVAL`.
 
 [[geomode-int]]
 ===== the integer modes and their capabilities
@@ -1014,9 +1016,9 @@ ____
 
 * specifies the entry point's workgroup size.
 * `x`, `y`, `z` must be a 32-bit integer as decimal literal.
-* this attribute is ignored when its execution model is not either `Kernel(6)` or `GLCompute(5)`.
+* this attribute is ignored when its execution model is not `Kernel(6)`, `GLCompute(5)`, `TaskEXT(5364)` or `MeshEXT(5365)`.
 * this attribute adds execution mode on an given entry point. to attach others, see <<aclspv_execmode,execution mode>>
-* Requirement: in the Vulkan lane, a `GLCompute` entry point must declare it.
+* Requirement: in the Vulkan lane, a `GLCompute`, `TaskEXT` or `MeshEXT` entry point must declare it.
 * Requirement: in the OpenCL Kernel lane it may be omitted; no `LocalSize`
   execution mode is emitted then.
 
@@ -1053,8 +1055,8 @@ Each operand MUST carry its marker: `&id` for a specialization constant id,
 * specifies the entry point's workgroup size, with not only literal, but an spec constant id.
 * to specify which is literal or specid, prefix is used.
 * this attribute adds execution mode on an given entry point. to attach others, see <<aclspv_execmode,execution mode>>
-* Requirement: in the Vulkan lane, a `GLCompute` entry point must declare a
-  workgroup size.
+* Requirement: in the Vulkan lane, a `GLCompute`, `TaskEXT` or `MeshEXT` entry
+  point must declare a workgroup size.
 * Requirement: in the OpenCL Kernel lane it may be omitted; no `LocalSize`
   execution mode is emitted then.
 

@@ -163,7 +163,7 @@ global. `c` is text: the `SpvStorageClass_` number.
 
 `_TaskPayloadWorkgroupEXT` is the task stage's payload: the entry-point
 argument in that class lowers the way a `_Workgroup` one does, without the
-explicit-layout capability (`SPIRV 1.4+` `_Workgroup` needs). it is accepted
+explicit-layout capability (`SPIR-V 1.4+` `_Workgroup` needs). it is accepted
 only on the `_TaskEXT` / `_MeshEXT` entry points; any other stage is refused
 with `MESH_PAYLOAD_STAGE_INVAL`.
 
@@ -677,10 +677,12 @@ is the `aclspv_execmodel` entry in link:aclang.adoc[aclang].
 
 === mesh stages
 
-a MESH stage names its workgroup size the way GLCompute does. the task stage
-also names the `_TaskPayloadWorkgroupEXT` storage class the mesh stage that
+the TASK stage (`_TaskEXT`) states its workgroup size the way GLCompute does,
+and names the `_TaskPayloadWorkgroupEXT` storage class the mesh stage that
 follows reads its payload from; the compiler states `MeshShadingEXT` and
-`SPV_EXT_mesh_shader` itself (SPIR-V 1.4 or later).
+`SPV_EXT_mesh_shader` itself (SPIR-V 1.4 or later). `_MeshEXT` is refused for
+now — its output modes are not lowered yet, see
+link:aclang.adoc#mesh-stage-modes[aclang].
 
 [source,c]
 ----
