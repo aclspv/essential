@@ -21,6 +21,7 @@
 #include "./live.h"
 #include "./int.h"
 #include "./coal.h"
+#include "./fma.h"
 #include "./pipe.h"
 #include "./loopvec_i.h"
 #include "../lbl/dom.h"
@@ -199,6 +200,11 @@ aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx) {
 	const aclcur_ra_pass_t ra_passes[] = {
 		{ "coal", 1, 0, ACLSPV_CTX_FLAG0_RA, aclcur_ra_coal_run },
 
+		/** force-fma: merges `a * b + c` into one OpFMA. a REWRITING pass (it
+		 * publishes an edited stage through m_cursors_out and kills the multiply
+		 * node) gated on its own flag, so it runs only when asked. */
+		{ "fma", 1, 1, ACLSPV_CTX_FLAG0_RA_FORCEFMA, aclcur_ra_fma_run },
+
 		/** loop vectorisation: one row per STEP, in order. the analysis
 		 * judges each loop and records the verdict; the transformations each
 		 * read the verdict, act only on the candidates they own, and rewrite
@@ -231,10 +237,13 @@ aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx) {
 	/** flag-gated: off means no analysis, and the free above is all this
 	 * call did.
 	 *
-	 * the BUNDLE exists when EITHER stage is on: the loop-vectorisation passes
-	 * keep their state in it, but do not need the liveness analysis the RA
-	 * stage builds. only the analysis itself is gated on RA. */
-	if(!(h_ctx->m_usrcfg.m_flag0 & (ACLSPV_CTX_FLAG0_RA | ACLSPV_CTX_FLAG0_RA_LOOPVEC)))
+	 * the BUNDLE exists when ANY stage is on: the loop-vectorisation passes
+	 * keep their state in it, and the force-fma pass only needs the bundle to
+	 * exist (it does no liveness query) — only the analysis itself is gated on
+	 * RA. */
+	if(!(h_ctx->m_usrcfg.m_flag0
+				& (ACLSPV_CTX_FLAG0_RA | ACLSPV_CTX_FLAG0_RA_LOOPVEC
+					| ACLSPV_CTX_FLAG0_RA_FORCEFMA)))
 		return ACLSPV_COMPILE_OK;
 
 	aclmem_init(&h_ctx->m_ra, h_ctx);

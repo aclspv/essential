@@ -26,6 +26,7 @@
 #include <aclattr/geomode.h>
 
 #include <aclctx/capability.h>
+#include <aclctx/extension.h>
 
 #include <aclspv.h>
 #include <aclspv/diag.h>
@@ -41,6 +42,37 @@
 #include <aclutil/emitx.h>
 
 #include <string.h>
+
+/** the mesh stages are an EXTENSION capability: `MeshShadingEXT` is only
+ * legal in a module that also declares `SPV_EXT_mesh_shader`.
+ *
+ * both are added IMPLICITLY, together, the way the KHR|EXT group
+ * capabilities are: the source named the stage, so the module already
+ * depends on the extension. an `EXPLICIT_EXTENSION` / `EXPLICIT_CAPABILITY`
+ * context still turns that into a rejection at this cursor.
+ *
+ * @return 1 on success. */
+static aclspv_bool_t s_add_mesh_ext_cap(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
+	ae2f_ifezerr(aclctx_add_extension_by_flag_cursor(
+				h_ctx, "SPV_EXT_mesh_shader", c_cur))
+		return 0;
+
+	ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
+				h_ctx, SpvCapabilityMeshShadingEXT, c_cur))
+		return 0;
+
+	return 1;
+}
+
+/** the stage name a diagnostic spells, so one message serves the stages that
+ * share a rule. */
+static const char* s_exec_name(enum SpvExecutionModel_ c_model) {
+	if(c_model == SpvExecutionModelGLCompute)	return "GLCompute";
+	if(c_model == SpvExecutionModelTaskEXT)		return "TaskEXT";
+	if(c_model == SpvExecutionModelMeshEXT)		return "MeshEXT";
+
+	return "this";
+}
 
 typedef struct {
 	h_aclspv_ctx_t	m_ctx;
@@ -407,7 +439,41 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) 
 
 	}
 
-	if(EXEC_MODEL == SpvExecutionModelGLCompute || EXEC_MODEL == SpvExecutionModelKernel) {
+	/**
+	 * the mesh stages (`TaskEXT`, `MeshEXT`).
+	 *
+	 * both are gated by one EXTENSION capability, so the module carries both
+	 * `SPV_EXT_mesh_shader` and `MeshShadingEXT`. like GLCompute, each one
+	 * must state a workgroup size; that rule is checked below with the
+	 * GLCompute one, since the shape is the same.
+	 * */
+	if(EXEC_MODEL == SpvExecutionModelTaskEXT
+			|| EXEC_MODEL == SpvExecutionModelMeshEXT) {
+		/** `SPV_EXT_mesh_shader` is a SPIR-V 1.4 extension: the validator
+		 * refuses it under any lower version, so the module is refused
+		 * here rather than emitted invalid. */
+		ae2f_ifnezerr_strict(CTX->m_usrcfg.m_ver_spv < aclspv_ver_spv(1, 4)) {
+			if(CTX->m_diag)
+				(void)acldiag_push_cursor(
+						CTX->m_diag
+						, h_parent
+						, ACLSPV_DIAG_CLASS_CONFIG
+						, ACLSPV_DIAG_SEVERITY_ERR
+						, ACLSPV_DIAG_CODE_NOIMPL_V_MESH_EXEC
+						, (aclspv_diagelm_idx_t)0xFFFFFFFFu
+						, "the mesh stages are for spirv 1.4 or later"
+						, (aclspv_wrd_t)(sizeof("the mesh stages are for spirv 1.4 or later") - 1u));
+			_aclctx_err(CTX, ACLSPV_COMPILE_CONFIG);
+			goto LBL_ABRT;
+		}
+
+		if(!s_add_mesh_ext_cap(h_parent, CTX))
+			goto LBL_ABRT;
+	}
+
+	if(EXEC_MODEL == SpvExecutionModelGLCompute || EXEC_MODEL == SpvExecutionModelKernel
+			|| EXEC_MODEL == SpvExecutionModelTaskEXT
+			|| EXEC_MODEL == SpvExecutionModelMeshEXT) {
 		XYZ.m_0  = 0;
 		XYZ.m_1  = 0;
 		XYZ.m_2  = 0;
@@ -509,33 +575,40 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) 
 
 #endif
 
-	/** OpExecMode: GLCompute must name its workgroup size; Kernel may omit
-	 * it, and then nothing is emitted. an execmode LocalSize already emitted
-	 * above wins and is not duplicated. */
+	/** OpExecMode: GLCompute and the mesh stages must name their workgroup
+	 * size; Kernel may omit it, and then nothing is emitted. an execmode
+	 * LocalSize already emitted above wins and is not duplicated. */
 	if((EXEC_MODEL == SpvExecutionModelGLCompute
-				|| EXEC_MODEL == SpvExecutionModelKernel)
+				|| EXEC_MODEL == SpvExecutionModelKernel
+				|| EXEC_MODEL == SpvExecutionModelTaskEXT
+				|| EXEC_MODEL == SpvExecutionModelMeshEXT)
 			&& !c_localsize) {
 		const aclspv_bool_t c_has_wrkgroup = (aclspv_bool_t)(
 				XYZ.m_flag_specid
 				|| XYZ.m_0 || XYZ.m_1 || XYZ.m_2);
 
 		if(!c_has_wrkgroup) {
-			if(EXEC_MODEL == SpvExecutionModelGLCompute) {
-				static const char MSG[] =
-					"a GLCompute entry point must declare a workgroup size";
+			if(EXEC_MODEL == SpvExecutionModelGLCompute
+					|| EXEC_MODEL == SpvExecutionModelTaskEXT
+					|| EXEC_MODEL == SpvExecutionModelMeshEXT) {
+				char MSG[128];
 				static const char FIXTEXT[] =
 					"__attribute__((annotate(\"aclspv_wrkgroup_size(1,1,1)\")))\n";
 				aclspv_diag_edit_seed_t EDIT;
+
+				(void)strcpy(MSG, "a ");
+				(void)strcat(MSG, s_exec_name(EXEC_MODEL));
+				(void)strcat(MSG, " entry point must declare a workgroup size");
 
 				if(acldiag_edit_insert_cursor(h_parent, FIXTEXT
 							, (aclspv_wrd_t)(sizeof(FIXTEXT) - 1u), &EDIT)) {
 					acldiag_reject_cursor_point(CTX, h_parent
 							, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING
-							, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+							, MSG, (aclspv_wrd_t)strlen(MSG));
 				} else {
 					(void)acldiag_reject_cursor_fix(CTX, h_parent
 							, ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING
-							, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u)
+							, MSG, (aclspv_wrd_t)strlen(MSG)
 							, ACLSPV_DIAG_FIX_INSERT_ANNOTATION
 							, &EDIT, 1);
 				}

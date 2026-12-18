@@ -666,6 +666,10 @@ for local size might be resolved specifically. see below:
 * Requirement: each of the three stages states the execution modes spir-v has
   no default for. missing one is a compile error, reported at the entry point.
   see <<stage-modes>>.
+* Requirement: `TaskEXT(5364)` and `MeshEXT(5365)` need the `MeshShadingEXT`
+  capability and the `SPV_EXT_mesh_shader` extension, and the module needs
+  SPIR-V 1.4 or later. the compiler resolves all three itself, so a shader
+  never declares them.
 
 [[stage-modes]]
 ===== geometry and tessellation stage modes
@@ -712,6 +716,28 @@ the link:headers.adoc#geomode[device headers] — and they sit next to the
 <span style="color:#d0aa68;font-weight:bold">void</span> <span style="color:#7ba9c4;font-weight:bold">gs_main</span><span style="color:#857780">(</span><span style="color:#d0aa68">void</span><span style="color:#857780">)</span> <span style="color:#857780">{</span> <span style="color:#c47791;font-weight:bold">return</span><span style="color:#857780">;</span> <span style="color:#857780">}</span></pre>
 </div>
 ++++
+
+[[mesh-stage-modes]]
+===== the mesh stage modes
+
+[quote]
+____
+`TaskEXT(5364)`: MUST state a workgroup size (`LocalSize` / `LocalSizeId` /
+`aclspv_wrkgroup_size`). +
+`MeshEXT(5365)`: MUST state a workgroup size too; its output primitive and
+output vertex count are the next step.
+____
+
+The mesh stages are gated by one EXTENSION capability: `MeshShadingEXT` is
+only legal in a module that also declares `SPV_EXT_mesh_shader`, and the
+validator accepts the extension from SPIR-V 1.4 on. the compiler adds both at
+the entry point and refuses a module built for an earlier SPIR-V version with
+`NOIMPL_V_MESH_EXEC`.
+
+`_TaskPayloadWorkgroupEXT` is the storage class the task stage hands to the
+mesh stage. an entry-point argument may name it, and the variable is emitted
+the way a `_Workgroup` one is with one difference: no explicit-layout
+capability is implied (see link:headers.adoc#storage_class[storage class]).
 
 [[geomode-int]]
 ===== the integer modes and their capabilities

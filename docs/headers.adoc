@@ -161,6 +161,12 @@ global. `c` is text: the `SpvStorageClass_` number.
 | `_TaskPayloadWorkgroupEXT` | `__storage_class("5402")`
 |===
 
+`_TaskPayloadWorkgroupEXT` is the task stage's payload: the entry-point
+argument in that class lowers the way a `_Workgroup` one does, without the
+explicit-layout capability (`SPIRV 1.4+` `_Workgroup` needs). it is accepted
+only on the `_TaskEXT` / `_MeshEXT` entry points; any other stage is refused
+with `MESH_PAYLOAD_STAGE_INVAL`.
+
 [source,c]
 ----
 #include <aclspv/flt.h>
@@ -668,6 +674,37 @@ void tes(_Input _TessCoord f32x3* c, _Output _Position f32x4* pos) {
 the modes go above the entry-point name, next to the `aclspv_execmodel` that
 names the stage. the compiler's rule — which of these each stage must state —
 is the `aclspv_execmodel` entry in link:aclang.adoc[aclang].
+
+=== mesh stages
+
+a MESH stage names its workgroup size the way GLCompute does. the task stage
+also names the `_TaskPayloadWorkgroupEXT` storage class the mesh stage that
+follows reads its payload from; the compiler states `MeshShadingEXT` and
+`SPV_EXT_mesh_shader` itself (SPIR-V 1.4 or later).
+
+[source,c]
+----
+#include <aclspv/decor.h>
+#include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
+#include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
+#include <aclspv/worksize.h>
+
+typedef __vec(u32, 3) u32x3;
+
+_TaskEXT
+__worksize("#32", "#1", "#1")
+void task_main(
+    _TaskPayloadWorkgroupEXT i32* payload,
+    _Input _WorkgroupId u32x3* gid,
+    _Input _LocalInvocationIndex u32* lid
+) {
+    u32x3 g = *gid;
+
+    *payload = (i32)(g[0] + *lid);
+}
+----
 
 [[mat]]
 == `aclspv/mat.h`

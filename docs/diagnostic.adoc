@@ -339,7 +339,7 @@ An identifier directly after the tag, such as `aclspv_specidgarbage`, is still
 | remove the malformed annotation (`ACLSPV_DIAG_FIX_REMOVE_ANNOTATION`)
 
 | `ACLSPV_DIAG_CODE_WORKGROUP_SIZE_MISSING`
-| a GLCompute/WorkgroupSize entry point states no workgroup size
+| a GLCompute / task / mesh entry point states no workgroup size
 | `lib/aclemit/fndecl/entp/ocl/args.c`, `lib/aclemit/fndecl/entp/vk/cfg.c`
 | insert `aclspv_wrkgroup_size(1,1,1)` (`ACLSPV_DIAG_FIX_INSERT_ANNOTATION`)
 
@@ -362,6 +362,11 @@ An identifier directly after the tag, such as `aclspv_specidgarbage`, is still
 | a tessellation control entry point states no `OutputVertices(n)` patch size
 | `lib/aclemit/fndecl/entp/vk/cfg.c`
 | none; the patch size is the shader author's choice
+
+| `ACLSPV_DIAG_CODE_MESH_PAYLOAD_STAGE_INVAL`
+| a `TaskPayloadWorkgroupEXT` argument on a stage that is not TaskEXT / MeshEXT
+| `lib/aclemit/fndecl/entp/vk/args.c`
+| none; the storage class belongs to the mesh pipeline
 
 | `ACLSPV_DIAG_CODE_MET_INVAL`
 | a malformed compile input the old `MET_INVAL` status named
@@ -443,6 +448,11 @@ An identifier directly after the tag, such as `aclspv_specidgarbage`, is still
 | `ACLSPV_DIAG_CODE_NOIMPL_V_WRKGROUP_SIZE`
 | WorkgroupSize id form needs SPIR-V 1.2 or later
 | `lib/aclemit/fndecl/entp/ocl/cfg.c`, `lib/aclemit/fndecl/entp/vk/cfg.c`
+| none; raise the target SPIR-V version
+
+| `ACLSPV_DIAG_CODE_NOIMPL_V_MESH_EXEC`
+| a task/mesh entry point needs SPIR-V 1.4 or later (`SPV_EXT_mesh_shader`)
+| `lib/aclemit/fndecl/entp/vk/cfg.c`
 | none; raise the target SPIR-V version
 
 | `ACLSPV_DIAG_CODE_NOIMPL_EXTINST`

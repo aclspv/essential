@@ -52,6 +52,7 @@
 
 #include <aclattr/storage_class.h>
 #include <aclattr/visit_all.h>
+#include <aclattr/execmodel.h>
 #if	__ACLSPV_SUPPORT_QCOM
 #include <aclattr/qcom.h>
 #endif
@@ -646,6 +647,10 @@ static aclspv_compile_t s_arg_ty(
 			 * on anything: this should be understood as a thing inside a struct
 			 **/
 		case SpvStorageClassWorkgroup:
+			/** the task payload is a workgroup-scoped storage the TaskEXT
+			 * hands to MeshEXT: same shape as a Workgroup argument, but
+			 * spir-v places no explicit-layout capability on it. */
+		case SpvStorageClassTaskPayloadWorkgroupEXT:
 			ae2f_ifezerr(var_type_id = aclty_mk_by_cursor_default3(
 						h_cur
 						, PARAM_TY
@@ -1000,11 +1005,17 @@ static aclspv_compile_t s_arg_var(
 
 			break;
 		case SpvStorageClassWorkgroup:
+		case SpvStorageClassTaskPayloadWorkgroupEXT:
 			{
 				/** SPIR-V 1.4+ forbids Block on a Workgroup variable unless
 				 * the explicit-layout capability is declared. the frontend
-				 * wraps T[] / T* in a Block struct, so declare it here. */
-				if(CTX->m_usrcfg.m_ver_spv >= aclspv_ver_spv(1, 4)) {
+				 * wraps T[] / T* in a Block struct, so declare it here.
+				 * the task payload class carries no such rule. */
+				const aclspv_bool_t c_exlayout = (aclspv_bool_t)(
+						storage_class == SpvStorageClassWorkgroup
+						&& CTX->m_usrcfg.m_ver_spv >= aclspv_ver_spv(1, 4));
+
+				if(c_exlayout) {
 					ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
 								CTX
 								, SpvCapabilityWorkgroupMemoryExplicitLayoutKHR
@@ -1022,7 +1033,7 @@ static aclspv_compile_t s_arg_var(
 
 				ae2f_ifezerr(var_native_type_id = aclty_mk_ptr(
 							var_elm_type_id
-							, SpvStorageClassWorkgroup
+							, (SpvStorageClass)storage_class
 							, CTX)) {
 					return ACLSPV_COMPILE_UNHANDLED;
 				}
@@ -1032,14 +1043,14 @@ static aclspv_compile_t s_arg_var(
 							, CTX->m_count.m_vars
 							, var_native_type_id
 							, var_id = aclctx_newid(CTX)
-							, SpvStorageClassWorkgroup
+							, storage_class
 							)) {
 					return ACLSPV_COMPILE_UNHANDLED;
 				}
 
 				/** with explicit layout, every Block Workgroup variable in
 				 * the entry point must be Aliased. */
-				if(CTX->m_usrcfg.m_ver_spv >= aclspv_ver_spv(1, 4)) {
+				if(c_exlayout) {
 					ae2f_ifezerr(CTX->m_count.m_decorate = aclutil_emitx_3(
 								&CTX->m_section.m_decorate
 								, CTX->m_count.m_decorate
@@ -1198,6 +1209,7 @@ static aclspv_compile_t s_arg_iface(
 
 		case SpvStorageClassPushConstant:
 		case SpvStorageClassWorkgroup:
+		case SpvStorageClassTaskPayloadWorkgroupEXT:
 		case SpvStorageClassStorageBuffer:
 		case SpvStorageClassUniform:
 		case SpvStorageClassUniformConstant:
@@ -1263,6 +1275,7 @@ static aclspv_compile_t s_arg_reg(
 		case SpvStorageClassUniform:
 		case SpvStorageClassUniformConstant:
 		case SpvStorageClassWorkgroup:
+		case SpvStorageClassTaskPayloadWorkgroupEXT:
 		case SpvStorageClassInput:
 		case SpvStorageClassOutput:
 			{
@@ -1401,7 +1414,7 @@ static aclspv_bool_t s_arg_pointee_const(CXType c_ty) {
  * ───────────────────────────────────────────────────────────────────── */
 enum CXChildVisitResult aclemit_fndecl_entp_arg_vk(
 		CXCursor h_cur,
-		ae2f_unused CXCursor h_parent,
+		CXCursor h_parent,
 		CXClientData ae2f_restrict h_data
 		) {
 	CXType PARAM_TY;
@@ -1445,6 +1458,29 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg_vk(
 			, &SCLASS
 			);
 	storage_class = SCLASS.m_storage;
+
+	/** the task payload is the mesh pipeline's own storage class: its
+	 * `MeshShadingEXT` capability is declared at the mesh stage, so any other
+	 * stage using it would emit a variable whose capability is missing. */
+	if(storage_class == SpvStorageClassTaskPayloadWorkgroupEXT) {
+		struct aclattr_execmodel_t MODEL;
+
+		/** the parent of a parameter is its function: the same walk the
+		 * entry-point emitter does reads its stage. */
+		MODEL.m_ctx = CTX;
+		MODEL.m_model = SpvExecutionModelMax;
+		clang_visitChildren(h_parent, s_attr_execmodel, &MODEL);
+
+		if(MODEL.m_model != SpvExecutionModelTaskEXT
+				&& MODEL.m_model != SpvExecutionModelMeshEXT) {
+			acldiag_reject_cursor_point(CTX, h_cur
+					, ACLSPV_DIAG_CODE_MESH_PAYLOAD_STAGE_INVAL
+					, "the task payload storage class is for the task and mesh stages"
+					, (aclspv_wrd_t)(sizeof(
+						"the task payload storage class is for the task and mesh stages") - 1u));
+			return CXChildVisit_Break;
+		}
+	}
 
 	c_nonwritable = (aclspv_bool_t)(
 			(storage_class == SpvStorageClassStorageBuffer

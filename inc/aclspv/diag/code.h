@@ -154,7 +154,16 @@ enum ACLSPV_DIAG_CODE_ {
 	 * cannot carry: `Acquire` / `AcquireRelease` on a store-only shape
 	 * (`aclspv_atom_store` is the whole set), or a non-Relaxed order that
 	 * names no storage-class bit while the context is the Vulkan lane. */
-	ACLSPV_DIAG_CODE_ATOM_SEMANTICS
+	ACLSPV_DIAG_CODE_ATOM_SEMANTICS,
+
+	/** the mesh stages (`TaskEXT` / `MeshEXT`) need SPIR-V 1.4 or later: their
+	 * capability is defined by `SPV_EXT_mesh_shader`, which the validator
+	 * only accepts from 1.4 on. */
+	ACLSPV_DIAG_CODE_NOIMPL_V_MESH_EXEC,
+
+	/** a `TaskPayloadWorkgroupEXT` storage class names a stage that is not
+	 * one of the mesh stages; its capability would never be declared. */
+	ACLSPV_DIAG_CODE_MESH_PAYLOAD_STAGE_INVAL
 };
 
 typedef aclspv_wrd_t	aclspv_diag_code_t;
