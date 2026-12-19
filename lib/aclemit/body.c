@@ -46,6 +46,7 @@
 
 #include <aclemit/sync.h>
 #include <aclemit/mesh.h>
+#include <aclemit/ray.h>
 #include <aclemit/dtor.h>
 #include <aclemit/inline.h>
 
@@ -421,6 +422,26 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 			 * block — exactly what `return` leaves behind. */
 			if(aclemit_mesh_is_emit(h_cur)) {
 				if(aclemit_mesh_emit(h_cur, CTX))
+					jmpfail(ACLSPV_COMPILE_UNHANDLED);
+
+				aclcur_set_fnret(1, CTX);
+
+				BRANCH = CTX->m_id++;
+				ae2f_ifezerr(aclcur_cfg_lbl(BRANCH, CTX))
+					jmpfail_msg("aclcur_cfg_lbl\n");
+				ae2f_ifnezerr(clang_Cursor_isNull(
+							aclcur_set_cxcursor(BRANCH, h_cur, CTX)))
+					jmpfail_msg("aclcur_set_cxcursor\n");
+
+				ctxcheck(CTX) else goto LBL_DONE;
+				goto LBL_DONE;
+			}
+
+			/** the any-hit stage's terminators are void statements too,
+			 * and terminators: the block ends there, the way the mesh
+			 * emit ends it. */
+			if(aclemit_ray_is_term(h_cur)) {
+				if(aclemit_ray_term(h_cur, CTX))
 					jmpfail(ACLSPV_COMPILE_UNHANDLED);
 
 				aclcur_set_fnret(1, CTX);

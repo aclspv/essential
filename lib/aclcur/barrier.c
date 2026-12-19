@@ -265,3 +265,15 @@ aclcur_id_t aclcur_cfg_emitmesh(
 
 	return s_cfg_none(SpvOpEmitMeshTasksEXT, IDS, num, IS_VAL, h_ctx);
 }
+
+/** a result-less instruction with no operands: the any-hit stage's
+ * `OpTerminateRayKHR` / `OpIgnoreIntersectionKHR`.
+ *
+ * @return the new node id, or 0 on failure.
+ * */
+aclcur_id_t aclcur_cfg_opx_none(
+		enum SpvOp_		c_op,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	return s_cfg_none(c_op, 0, 0, 0, h_ctx);
+}

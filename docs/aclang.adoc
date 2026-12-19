@@ -760,10 +760,10 @@ hands them the payload.
 
 [quote]
 ____
-`RayGenerationKHR(5313)`: lowered. +
-`IntersectionKHR(5314)`, `AnyHitKHR(5315)`, `ClosestHitKHR(5316)`,
+`RayGenerationKHR(5313)`, `AnyHitKHR(5315)`: lowered. +
+`IntersectionKHR(5314)`, `ClosestHitKHR(5316)`,
 `MissKHR(5317)`, `CallableKHR(5318)`: refused for now (`NOIMPL_RAY_STAGE`):
-their interface (payloads, hit attributes, callable data) is not lowered yet.
+their interface (callable data, the intersection result) is not lowered yet.
 ____
 
 The ray tracing stages are gated by one EXTENSION capability: `RayTracingKHR`
@@ -773,6 +773,11 @@ compiler adds both at the entry point.
 
 the ray generation stage reads its launch index and size through the
 `_LaunchIdKHR` and `_LaunchSizeKHR` built-ins (`aclspv/decor.h`).
+
+the any-hit stage ends its invocation with
+<<aclspv_ray_term,`aclspv_ignore_intersection`>> or
+<<aclspv_ray_term,`aclspv_terminate_ray`>> (`OpIgnoreIntersectionKHR` /
+`OpTerminateRayKHR`), both terminators.
 
 [[geomode-int]]
 ===== the integer modes and their capabilities
@@ -1775,6 +1780,8 @@ ____
 | <<aclspv_nbar_init,`aclspv_nbar_init`>> | `OpNamedBarrierInitialize`
 | <<aclspv_nmembar,`aclspv_nmembar`>> | `OpMemoryNamedBarrier`
 | <<aclspv_emit_mesh_tasks,`aclspv_emit_mesh_tasks`>> | `OpEmitMeshTasksEXT`
+| <<aclspv_ray_term,`aclspv_ignore_intersection`>> | `OpIgnoreIntersectionKHR`
+| <<aclspv_ray_term,`aclspv_terminate_ray`>> | `OpTerminateRayKHR`
 | <<aclspv_atom,`aclspv_atom_load`>> | `OpAtomicLoad`
 | <<aclspv_atom,`aclspv_atom_store`>> | `OpAtomicStore`
 | <<aclspv_atom,`aclspv_atom_exchange`>> | `OpAtomicExchange`
@@ -2414,6 +2421,42 @@ void write(u32x4 x, _Output u8x4* out) {
 
 <span style="color:#a99ba3;font-style:italic">/* a task shader that launches its mesh workgroups and ends */</span>
 <span style="color:#7ba9c4">aclspv_emit_mesh_tasks</span><span style="color:#857780">(</span><span style="color:#d99462">1</span><span style="color:#857780">,</span> <span style="color:#d99462">2</span><span style="color:#857780">,</span> <span style="color:#d99462">3</span><span style="color:#857780">)</span><span style="color:#857780">;</span></pre>
+</div>
+++++
+
+[[aclspv_ray_term]]
+=== aclspv_ignore_intersection / aclspv_terminate_ray
+
+[quote]
+`aclspv_ignore_intersection()` +
+`aclspv_terminate_ray()`
+
+* `aclspv_ignore_intersection` emits `OpIgnoreIntersectionKHR`: the any-hit
+  stage ignores this intersection and continues with the next candidate.
+* `aclspv_terminate_ray` emits `OpTerminateRayKHR`: the any-hit stage accepts
+  this hit.
+* both are TERMINATORS of the any-hit entry point: the invocation ends there.
+  a statement written after either is unreachable and ignored (see
+  `ACLSPV_CTX_FLAG0_ERROR_CODE_AFTER_TERM` for making that an error), and the
+  compiler adds no fall-off `OpReturn` after them.
+* neither takes an operand and neither returns a value.
+* Requirement: the enclosing entry point is `AnyHitKHR`. the instructions are
+  declared for that stage only; a call in an entry point that names another
+  model is refused with `RAY_TERMINATE_STAGE_INVAL`. a plain helper carries
+  no model of its own and is left to the validator's call-graph check.
+* the module gains `OpCapability RayTracingKHR` and `OpExtension
+  "SPV_KHR_ray_tracing"` on first use, unless the caller owns capabilities and
+  extensions itself.
+
+++++
+<div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#d0aa68">void</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_ignore_intersection</span><span style="color:#857780">(</span><span style="color:#d0aa68">void</span><span style="color:#857780">)</span><span style="color:#857780">;</span>
+<span style="color:#d0aa68">void</span> <span style="color:#7ba9c4;font-weight:bold">aclspv_terminate_ray</span><span style="color:#857780">(</span><span style="color:#d0aa68">void</span><span style="color:#857780">)</span><span style="color:#857780">;</span>
+
+<span style="color:#a99ba3;font-style:italic">/* an any-hit shader that ignores a zero attribute and accepts otherwise */</span>
+<span style="color:#c47791;font-weight:bold">if</span><span style="color:#857780">(</span><span style="color:#6fa6a8">*</span><span style="color:#d8ccd3">attrib</span> <span style="color:#6fa6a8">==</span> <span style="color:#d99462">0</span><span style="color:#857780">)</span>
+    <span style="color:#7ba9c4">aclspv_ignore_intersection</span><span style="color:#857780">(</span><span style="color:#857780">)</span><span style="color:#857780">;</span>
+<span style="color:#7ba9c4">aclspv_terminate_ray</span><span style="color:#857780">(</span><span style="color:#857780">)</span><span style="color:#857780">;</span></pre>
 </div>
 ++++
 

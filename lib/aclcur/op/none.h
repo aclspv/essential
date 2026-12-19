@@ -84,4 +84,15 @@ aclcur_id_t aclcur_cfg_emitmesh(
 		h_aclspv_ctx_t		h_ctx
 		);
 
+/** a result-less instruction with NO operands: SpvOpTerminateRayKHR and
+ * SpvOpIgnoreIntersectionKHR (the any-hit stage's terminators). the node
+ * carries no type and no value, so the emitter writes just the opcode word.
+ *
+ * @return the new node id, or 0 on failure.
+ * */
+aclcur_id_t aclcur_cfg_opx_none(
+		enum SpvOp_		c_op,
+		h_aclspv_ctx_t		h_ctx
+		);
+
 #endif

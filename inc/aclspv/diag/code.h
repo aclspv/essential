@@ -181,7 +181,11 @@ enum ACLSPV_DIAG_CODE_ {
 	/** a ray tracing stage that is not `RayGenerationKHR` is not lowered
 	 * yet: its own interface (payloads, hit attributes, callable data) is
 	 * not emitted, so the module would be invalid. */
-	ACLSPV_DIAG_CODE_NOIMPL_RAY_STAGE
+	ACLSPV_DIAG_CODE_NOIMPL_RAY_STAGE,
+
+	/** the ray terminator builtins (`aclspv_ignore_intersection`,
+	 * `aclspv_terminate_ray`) in an entry point that is not `AnyHitKHR`.*/
+	ACLSPV_DIAG_CODE_RAY_TERMINATE_STAGE_INVAL
 };
 
 typedef aclspv_wrd_t	aclspv_diag_code_t;

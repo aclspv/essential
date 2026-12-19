@@ -41,11 +41,21 @@ aclspv_wrd_t	aclcur_term_of(const struct aclcur* p_node) {
 
 		case ACLCUR_OPX:
 			/** a result-less instruction terminates only when it IS a
-			 * terminating instruction: the task stage's emit. */
-			if(p_node->m_d.m_opx.m_op == SpvOpEmitMeshTasksEXT)
-				return (aclspv_wrd_t)ACLCUR_TERM_EMIT;
+			 * terminating instruction: the task stage's emit, and the
+			 * two any-hit stage terminators. */
+			switch((uint_least32_t)p_node->m_d.m_opx.m_op) {
+				case (uint_least32_t)SpvOpEmitMeshTasksEXT:
+					return (aclspv_wrd_t)ACLCUR_TERM_EMIT;
 
-			return (aclspv_wrd_t)ACLCUR_TERM_NONE;
+				case (uint_least32_t)SpvOpIgnoreIntersectionKHR:
+					return (aclspv_wrd_t)ACLCUR_TERM_RAY_IGNORE;
+
+				case (uint_least32_t)SpvOpTerminateRayKHR:
+					return (aclspv_wrd_t)ACLCUR_TERM_RAY_TERMINATE;
+
+				default:
+					return (aclspv_wrd_t)ACLCUR_TERM_NONE;
+			}
 
 		default:
 			return (aclspv_wrd_t)ACLCUR_TERM_NONE;

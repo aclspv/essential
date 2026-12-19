@@ -47,6 +47,7 @@ is spelled with — a `SpvStorageClass_*`, a `SpvScope_*`, a
 | `aclspv/bitcast.h` | `__bitcast`
 | `aclspv/atom.h` | the atomic builtins' declarations; the rule is <<aclang.adoc#aclspv_atom,`aclspv_atom`>> in aclang
 | `aclspv/mesh.h` | the mesh pipeline builtin: `aclspv_emit_mesh_tasks`; see <<mesh_builtin>> below
+| `aclspv/ray.h` | the ray tracing pipeline terminators: `aclspv_ignore_intersection`, `aclspv_terminate_ray`; see <<ray_builtin>> below
 | `aclspv/scope/mem.h` | the scope and memory-semantics word types the atomics take
 |===
 
@@ -167,6 +168,14 @@ argument in that class lowers the way a `_Workgroup` one does, without the
 explicit-layout capability (`SPIR-V 1.4+` `_Workgroup` needs). it is accepted
 only on the `_TaskEXT` / `_MeshEXT` entry points; any other stage is refused
 with `MESH_PAYLOAD_STAGE_INVAL`.
+
+the ray tracing interface classes — `_RayPayloadKHR`, `_IncomingRayPayloadKHR`,
+`_CallableDataKHR`, `_IncomingCallableDataKHR`, `_HitAttributeKHR` and
+`_ShaderRecordBufferKHR` — lower the same way as `_TaskPayloadWorkgroupEXT`
+(no explicit-layout capability). which stage may use which class is the
+validator's rule: `_IncomingRayPayloadKHR` is for AnyHit/ClosestHit/Miss,
+`_HitAttributeKHR` for Intersection/AnyHit/ClosestHit, and a
+`_ShaderRecordBufferKHR` variable is read-only.
 
 [source,c]
 ----
@@ -943,6 +952,42 @@ void task_main(_TaskPayloadWorkgroupEXT i32* payload, _StorageBuffer u32* buf) {
 
     *payload = (i32)n;
     aclspv_emit_mesh_tasks(n, 1, 1, payload);
+}
+----
+
+[[ray_builtin]]
+== `aclspv/ray.h`
+
+the ray tracing pipeline's terminators. the header only DECLARES them; the
+compiler recognises the call by spelling and writes the instruction into the
+block, so no symbol is created and no body is looked for.
+
+[cols="2,1",options="header"]
+|===
+| builtin | emits
+| `aclspv_ignore_intersection()` | `OpIgnoreIntersectionKHR`
+| `aclspv_terminate_ray()` | `OpTerminateRayKHR`
+|===
+
+both are the any-hit stage's TERMINATORS: nothing may follow the call in the
+same block (see `CODE_AFTER_TERM`). neither takes an operand and neither
+returns a value. they are declared for the `_AnyHitKHR` stage only; a call in
+another entry point is refused (`RAY_TERMINATE_STAGE_INVAL`).
+
+[source,c]
+----
+#include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
+#include <aclspv/ray.h>
+#include <aclspv/storage_class.h>
+
+_AnyHitKHR
+void any_hit(_IncomingRayPayloadKHR i32* payload, _HitAttributeKHR i32* attrib) {
+    if (*attrib == 0)
+        aclspv_ignore_intersection();
+
+    *payload = *attrib;
+    aclspv_terminate_ray();
 }
 ----
 
