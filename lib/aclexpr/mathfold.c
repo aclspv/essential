@@ -348,7 +348,7 @@ aclspv_bool_t aclexpr_math_fold(
 /** decode one literal operand of the result type. */
 static float s_literal_f32(
 		const aclexpr_opbincfg_extra* const c_extra,
-		const aclty_sclr_t c_sclr
+		ae2f_unused const aclty_sclr_t c_sclr
 		) {
 #if	__ACLSPV_SCLR_BF16
 	if(c_sclr == ACLSPV_ID_BF16)
@@ -356,9 +356,11 @@ static float s_literal_f32(
 				(aclspv_wrd_t)(c_extra->m_literal.m_u64 & 0xFFFFu));
 #endif
 
+#if	__ACLSPV_SCLR_F16
 	if(c_sclr == ACLSPV_ID_F16)
 		return acltrl_f16_to_f32(
 				(aclspv_wrd_t)(c_extra->m_literal.m_u64 & 0xFFFFu));
+#endif
 
 	return c_extra->m_literal.m_flt;
 }

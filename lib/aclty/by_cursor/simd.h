@@ -26,6 +26,8 @@
 
 typedef CXClientData cxclientdata_aclty_id_t;
 
+#if	__ACLSPV_SCLR_BF16 || __ACLSPV_SCLR_F16 || __ACLSPV_SCLR_F4_E2M1 || __ACLSPV_SCLR_F6_E2M3 || __ACLSPV_SCLR_F6_E3M2 || __ACLSPV_SCLR_F6_E3M2 || __ACLSPV_SCLR_F8_E4M3 || __ACLSPV_SCLR_F8_E5M2 || __ACLSPV_SCLR_F8_E8M0
+
 /** match `aclspv_fltalias(<alias>)` exactly at the marker. */
 static aclspv_bool_t s_fltalias_is(const char* c_txt, const char* c_alias) {
 	const char* P;
@@ -42,6 +44,8 @@ static aclspv_bool_t s_fltalias_is(const char* c_txt, const char* c_alias) {
 	N = strlen(c_alias);
 	return (aclspv_bool_t)(!strncmp(P, c_alias, N) && P[N] == ')');
 }
+
+#endif
 
 static enum CXChildVisitResult s_sclr_flt_alias(CXCursor c, ae2f_unused CXCursor c_par, cxclientdata_aclty_id_t ae2f_restrict r) {
 #if	__ACLSPV_TYPE_FLOAT_ALIAS
