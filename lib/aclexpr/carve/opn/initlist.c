@@ -108,6 +108,7 @@ aclspv_bool_t aclexpr_carve_opn_initlist(
 		case ACLTY_DCR:
 		case ACLTY_NBAR:
 		case ACLTY_EVENT:
+		case ACLTY_ACCEL:
 		case ACLTY_IMG:
 		case ACLTY_IMG_CL:
 		case ACLTY_SAMPLER:

@@ -21,10 +21,12 @@
 
 #include "./flt.h"
 #include "./int.h"
+#include "./vec.h"
 
 /** @file ray.h
  *
- * the ray tracing pipeline's builtins, one per instruction.
+ * the ray tracing pipeline's builtins, one per instruction, and the
+ * acceleration structure type marker.
  *
  * they have no definition on purpose: the compiler recognises the call by
  * spelling and emits the instruction in place, so no symbol is ever created
@@ -48,6 +50,16 @@
  * @{
  * */
 
+/** @name acceleration structure
+ *
+ * `OpTypeAccelerationStructureKHR` has no c spelling, so the type is a `void*`
+ * handle whose MARKER makes it — the sampler style. the handle lives in a
+ * `_UniformConstant` argument.
+ *
+ *   typedef __accel_structure void* accel_t;
+ * */
+#define	__accel_structure	__attribute__((annotate("aclspv_accel_struct_khr")))
+
 /** OpIgnoreIntersectionKHR: ignore this intersection and continue with the
  * next candidate. a terminator. */
 void aclspv_ignore_intersection(void);
@@ -67,6 +79,47 @@ void aclspv_terminate_ray(void);
  * (`_IntersectionKHR`). a call in another entry point is refused
  * (`RAY_REPORT_STAGE_INVAL`). */
 _Bool aclspv_report_intersection(f32 hit, u32 hit_kind);
+
+/** OpTraceRayKHR: cast a ray from a ray generation / closest hit / miss stage.
+ *
+ * @param accel		the acceleration structure, a `__accel_structure` handle
+ * @param ray_flags	`SpvRayFlagsMask`
+ * @param cull_mask	which geometry instances the ray may hit
+ * @param sbt_offset	shader binding table offset
+ * @param sbt_stride	shader binding table stride
+ * @param miss_index	the miss shader index
+ * @param ray_origin	the ray origin
+ * @param ray_tmin	the ray's minimum distance
+ * @param ray_direction	the ray direction
+ * @param ray_tmax	the ray's maximum distance
+ * @param payload	a `_RayPayloadKHR` (or `_IncomingRayPayloadKHR`) variable
+ *
+ * Requirement: the enclosing entry point is RayGenerationKHR, ClosestHitKHR
+ * or MissKHR; a call in another entry point is refused
+ * (`RAY_TRACE_STAGE_INVAL`). */
+void aclspv_trace_ray(
+		void*		accel,
+		u32		ray_flags,
+		u32		cull_mask,
+		u32		sbt_offset,
+		u32		sbt_stride,
+		u32		miss_index,
+		__vec(f32, 3)	ray_origin,
+		f32		ray_tmin,
+		__vec(f32, 3)	ray_direction,
+		f32		ray_tmax,
+		void*		payload);
+
+/** OpExecuteCallableKHR: call a callable shader.
+ *
+ * @param sbt_index	the callable's shader binding table index
+ * @param callable_data	a `_CallableDataKHR` (or `_IncomingCallableDataKHR`)
+ *			variable
+ *
+ * Requirement: the enclosing entry point is RayGenerationKHR, ClosestHitKHR,
+ * MissKHR or CallableKHR; a call in another entry point is refused
+ * (`RAY_CALLABLE_STAGE_INVAL`). */
+void aclspv_execute_callable(u32 sbt_index, void* callable_data);
 
 /** @} */
 

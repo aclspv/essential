@@ -437,6 +437,15 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 				goto LBL_DONE;
 			}
 
+			/** the trace ray / execute callable builtins are void
+			 * statements that do NOT end the block. */
+			if(aclemit_ray_is_trace(h_cur)) {
+				if(aclemit_ray_trace(h_cur, CTX))
+					jmpfail(ACLSPV_COMPILE_UNHANDLED);
+
+				ctxcheck(CTX) else goto LBL_DONE;
+			}
+
 			/** the any-hit stage's terminators are void statements too,
 			 * and terminators: the block ends there, the way the mesh
 			 * emit ends it. */

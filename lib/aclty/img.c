@@ -608,7 +608,8 @@ ae2f_ccpure aclspv_bool_t aclty_is_opaque_resource(
 		? (aclspv_bool_t)(p->m_class == ACLTY_IMG
 				|| p->m_class == ACLTY_IMG_CL
 				|| p->m_class == ACLTY_SAMPLER
-				|| p->m_class == ACLTY_SAMPLED_IMG)
+				|| p->m_class == ACLTY_SAMPLED_IMG
+				|| p->m_class == ACLTY_ACCEL)
 		: 0;
 }
 

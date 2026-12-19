@@ -184,6 +184,40 @@ int main(void) {
 		aclspv_diag_clear(d);
 	}
 
+	/** `aclspv_trace_ray` outside RayGenerationKHR / ClosestHitKHR /
+	 * MissKHR is refused (the stage check runs before the operand checks). */
+	{
+		const char* src =
+			"void aclspv_trace_ray(void);\n"
+			S_AC("aclspv_execmodel(5315)")
+			"void k(void) { aclspv_trace_ray(); }\n";
+
+		RET = s_build(ctx, src);
+
+		CHECK(aclspv_compile_is_abort(RET));
+		CHECK(s_count_code(d, ACLSPV_DIAG_CLASS_REJECT
+					, ACLSPV_DIAG_CODE_RAY_TRACE_STAGE_INVAL) == (aclspv_wrd_t)1);
+
+		aclspv_diag_clear(d);
+	}
+
+	/** `aclspv_execute_callable` outside RayGenerationKHR / ClosestHitKHR /
+	 * MissKHR / CallableKHR is refused. */
+	{
+		const char* src =
+			"void aclspv_execute_callable(void);\n"
+			S_AC("aclspv_execmodel(5315)")
+			"void k(void) { aclspv_execute_callable(); }\n";
+
+		RET = s_build(ctx, src);
+
+		CHECK(aclspv_compile_is_abort(RET));
+		CHECK(s_count_code(d, ACLSPV_DIAG_CLASS_REJECT
+					, ACLSPV_DIAG_CODE_RAY_CALLABLE_STAGE_INVAL) == (aclspv_wrd_t)1);
+
+		aclspv_diag_clear(d);
+	}
+
 	/** a ray terminator builtin outside AnyHitKHR is refused: both
 	 * builtins, with the message naming the stage. */
 	{

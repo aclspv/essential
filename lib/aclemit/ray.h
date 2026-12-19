@@ -45,6 +45,19 @@
 /** true when the call cursor spells one of the ray terminator builtins. */
 aclspv_bool_t aclemit_ray_is_term(CXCursor c_cur);
 
+/** true when the call cursor spells a non-terminator ray builtin
+ * (`aclspv_trace_ray` / `aclspv_execute_callable`). */
+aclspv_bool_t aclemit_ray_is_trace(CXCursor c_cur);
+
+/** lower one trace / execute-callable call statement into the current block.
+ *
+ * emits `OpTraceRayKHR` or `OpExecuteCallableKHR`. unlike the terminators
+ * this is an ordinary statement: the block continues after it.
+ *
+ * @return 0 on success; nonzero when the call is malformed (h_ctx->m_err set).
+ * */
+aclspv_bool_t aclemit_ray_trace(CXCursor c_cur, h_aclspv_ctx_t h_ctx);
+
 /** lower one terminator call statement into the current block.
  *
  * emits `OpIgnoreIntersectionKHR` or `OpTerminateRayKHR` (no operands, no

@@ -26,6 +26,7 @@
 #include "./aclty/mat.h"
 #include "./aclty/nbar.h"
 #include "./aclty/event.h"
+#include "./aclty/accel.h"
 #include "./aclty/img.h"
 #include "./aclty/ptr.h"
 #include "./aclty/struct.h"

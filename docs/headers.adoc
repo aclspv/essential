@@ -47,7 +47,7 @@ is spelled with — a `SpvStorageClass_*`, a `SpvScope_*`, a
 | `aclspv/bitcast.h` | `__bitcast`
 | `aclspv/atom.h` | the atomic builtins' declarations; the rule is <<aclang.adoc#aclspv_atom,`aclspv_atom`>> in aclang
 | `aclspv/mesh.h` | the mesh pipeline builtin: `aclspv_emit_mesh_tasks`; see <<mesh_builtin>> below
-| `aclspv/ray.h` | the ray tracing pipeline builtins: `aclspv_ignore_intersection`, `aclspv_terminate_ray`, `aclspv_report_intersection`; see <<ray_builtin>> below
+| `aclspv/ray.h` | the ray tracing pipeline builtins (`aclspv_ignore_intersection`, `aclspv_terminate_ray`, `aclspv_report_intersection`, `aclspv_trace_ray`, `aclspv_execute_callable`) and the `__accel_structure` type marker; see <<ray_builtin>> below
 | `aclspv/scope/mem.h` | the scope and memory-semantics word types the atomics take
 |===
 
@@ -970,9 +970,10 @@ void task_main(_TaskPayloadWorkgroupEXT i32* payload, _StorageBuffer u32* buf) {
 [[ray_builtin]]
 == `aclspv/ray.h`
 
-the ray tracing pipeline's terminators. the header only DECLARES them; the
-compiler recognises the call by spelling and writes the instruction into the
-block, so no symbol is created and no body is looked for.
+the ray tracing pipeline's builtins and the acceleration structure type
+marker. the header only DECLARES the builtins; the compiler recognises the
+call by spelling and writes the instruction into the block, so no symbol is
+created and no body is looked for.
 
 [cols="2,1",options="header"]
 |===
@@ -980,7 +981,18 @@ block, so no symbol is created and no body is looked for.
 | `aclspv_ignore_intersection()` | `OpIgnoreIntersectionKHR`
 | `aclspv_terminate_ray()` | `OpTerminateRayKHR`
 | `aclspv_report_intersection(hit, hit_kind)` | `OpReportIntersectionKHR`
+| `aclspv_trace_ray(accel, flags, cull_mask, sbo, sbs, miss, origin, tmin, dir, tmax, payload)` | `OpTraceRayKHR`
+| `aclspv_execute_callable(sbt_index, callable_data)` | `OpExecuteCallableKHR`
 |===
+
+`__accel_structure` marks a `void*` handle as `OpTypeAccelerationStructureKHR`
+— the sampler style: c has no such type, so the marker makes it. the handle is
+passed as a `_UniformConstant` argument.
+
+[source,c]
+----
+typedef __accel_structure void* accel_t;
+----
 
 `aclspv_ignore_intersection` / `aclspv_terminate_ray` are the any-hit stage's
 TERMINATORS: nothing may follow the call in the same block (see
@@ -992,6 +1004,12 @@ refused (`RAY_TERMINATE_STAGE_INVAL`).
 takes a 32-bit float hit and a 32-bit unsigned hit kind, and returns `_Bool`.
 it is declared for the `_IntersectionKHR` stage only; a call in another entry
 point is refused (`RAY_REPORT_STAGE_INVAL`).
+
+`aclspv_trace_ray` casts a ray from the ray generation / closest hit / miss
+stages (`RAY_TRACE_STAGE_INVAL` outside them); `aclspv_execute_callable` calls
+a callable shader from ray generation / closest hit / miss / callable
+(`RAY_CALLABLE_STAGE_INVAL` outside them). neither is a terminator: the block
+continues after the call.
 
 [source,c]
 ----

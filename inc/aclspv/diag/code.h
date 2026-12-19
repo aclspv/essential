@@ -189,7 +189,15 @@ enum ACLSPV_DIAG_CODE_ {
 
 	/** `aclspv_report_intersection` in an entry point that is not
 	 * `IntersectionKHR`. */
-	ACLSPV_DIAG_CODE_RAY_REPORT_STAGE_INVAL
+	ACLSPV_DIAG_CODE_RAY_REPORT_STAGE_INVAL,
+
+	/** `aclspv_trace_ray` in an entry point that is not RayGenerationKHR,
+	 * ClosestHitKHR or MissKHR. */
+	ACLSPV_DIAG_CODE_RAY_TRACE_STAGE_INVAL,
+
+	/** `aclspv_execute_callable` in an entry point that is not
+	 * RayGenerationKHR, ClosestHitKHR, MissKHR or CallableKHR. */
+	ACLSPV_DIAG_CODE_RAY_CALLABLE_STAGE_INVAL
 };
 
 typedef aclspv_wrd_t	aclspv_diag_code_t;

@@ -95,4 +95,21 @@ aclcur_id_t aclcur_cfg_opx_none(
 		h_aclspv_ctx_t		h_ctx
 		);
 
+/** a result-less instruction with explicit operands: e.g. SpvOpTraceRayKHR
+ * (11 operands) and SpvOpExecuteCallableKHR (2).
+ *
+ * `c_is_val` (NULL: none) marks the operands that are VALUEs whose producing
+ * instruction must survive; an operand that is a storage object (the payload
+ * OpVariable) is left unmarked.
+ *
+ * @return the new node id, or 0 on failure.
+ * */
+aclcur_id_t aclcur_cfg_opx_none_n(
+		enum SpvOp_			c_op,
+		const aclspv_id_t		c_ids[],
+		aclspv_wrd_t			c_num,
+		const unsigned char*		c_is_val,
+		h_aclspv_ctx_t			h_ctx
+		);
+
 #endif
