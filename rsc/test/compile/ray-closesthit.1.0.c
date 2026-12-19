@@ -21,6 +21,7 @@
 #include <aclspv/entrypoint.h>
 #include <aclspv/flt.h>
 #include <aclspv/int.h>
+#include <aclspv/mat.h>
 #include <aclspv/ray.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/vec.h>
@@ -35,6 +36,11 @@
  * */
 
 typedef __vec(f32, 3) f32x3;
+typedef __vec(f32, 4) f32x4;
+
+/** `_ObjectToWorldKHR` / `_WorldToObjectKHR` are 4x3 matrices: 4 columns of
+ * 3-component vectors. the validator checks the shape. */
+typedef __col_major struct { f32x3 c[4]; } f32m43;
 
 _ClosestHitKHR
 void t_closesthit(
@@ -42,12 +48,15 @@ void t_closesthit(
     _Input _InstanceCustomIndexKHR u32* inst,
     _Input _ObjectRayOriginKHR f32x3* oo,
     _Input _RayTmaxKHR f32* tmax,
-    _IncomingRayPayloadKHR i32* payload,
+    _Input _ObjectToWorldKHR f32m43* o2w,
+    _Input _WorldToObjectKHR f32m43* w2o,
+    _IncomingRayPayloadKHR f32x4* payload,
     _HitAttributeKHR f32x3* attrib,
     _ShaderRecordBufferKHR i32* sbt
 ) {
     f32x3 a = *attrib;
 
-    *payload = sbt[0] + (i32)a[0] + (i32)*hit_kind + (i32)*inst
-             + (i32)(*oo)[0] + (i32)*tmax;
+    *payload = o2w->c[0] + w2o->c[1]
+             + a + (f32)(*hit_kind + *inst + (u32)(*oo)[0] + (u32)*tmax)
+             + (f32)sbt[0];
 }
