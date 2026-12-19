@@ -70,7 +70,7 @@ static int s_has_extension(
 int main(void);
 
 int main(void) {
-	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/compile/bitcast-extract.1.0.c"};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/comp-f16/bitcast-extract.1.0.c"};
 	aclspv_compile_t	RET;
 	aclspv_wrd_t*		spirv = 0;
 	aclspv_wrdcount_t	count = 0;
