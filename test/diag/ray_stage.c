@@ -21,10 +21,9 @@
 /**
  * the ray tracing stages' diagnostics.
  *
- * `RayGenerationKHR` is lowered (its positive side lives in
- * `test/compile/ray-stage.1.0.c`); the five other ray tracing stages are not
- * lowered yet, so each is a REJECT with `NOIMPL_RAY_STAGE`. the capability and
- * the extension are added first, so it is the stage rule that refuses them.
+ * all six ray tracing stages compile (their positive side lives in
+ * `test/compile/ray-stage.1.0.c`); what is refused is a stage's own builtin
+ * used outside it.
  * */
 
 static aclspv_wrd_t s_count_code(
@@ -70,7 +69,10 @@ int main(void) {
 	aclspv_usrcfg_t		cfg;
 	x_aclspv_diag*		d;
 	aclspv_compile_t	RET;
-	static const char* const STAGE[3] = {
+	static const char* const STAGE[6] = {
+		"aclspv_execmodel(5313)",	/* RayGenerationKHR */
+		"aclspv_execmodel(5314)",	/* IntersectionKHR */
+		"aclspv_execmodel(5315)",	/* AnyHitKHR */
 		"aclspv_execmodel(5316)",	/* ClosestHitKHR */
 		"aclspv_execmodel(5317)",	/* MissKHR */
 		"aclspv_execmodel(5318)"	/* CallableKHR */
@@ -90,8 +92,9 @@ int main(void) {
 
 #define	S_AC(a)	"__attribute__((annotate(\"" a "\")))\n"
 
-	/** each of the three stages that is not lowered yet: a REJECT. */
-	for(i = 0; i < (aclspv_wrd_t)3; ++i) {
+	/** every ray tracing stage compiles: the model and its capability and
+	 * extension are accepted, with no reject recorded. */
+	for(i = 0; i < (aclspv_wrd_t)6; ++i) {
 		char	src[256];
 		const char*	srcp = src;
 
@@ -101,53 +104,39 @@ int main(void) {
 
 		RET = s_build(ctx, srcp);
 
+		CHECK(RET == ACLSPV_COMPILE_OK);
+
+		aclspv_diag_clear(d);
+	}
+
+	/** the same builtins in IntersectionKHR are refused too: neither is
+	 * allowed there. */
+	{
+		const char* src =
+			"void aclspv_trace_ray(void);\n"
+			S_AC("aclspv_execmodel(5314)")
+			"void k(void) { aclspv_trace_ray(); }\n";
+
+		RET = s_build(ctx, src);
+
 		CHECK(aclspv_compile_is_abort(RET));
 		CHECK(s_count_code(d, ACLSPV_DIAG_CLASS_REJECT
-					, ACLSPV_DIAG_CODE_NOIMPL_RAY_STAGE) == (aclspv_wrd_t)1);
-
-		aclspv_diag_clear(d);
-	}
-
-	/** the positive: RayGenerationKHR and AnyHitKHR record nothing and
-	 * compile. */
-	{
-		const char* src =
-			S_AC("aclspv_execmodel(5313)")
-			"void k(void) { }\n";
-
-		RET = s_build(ctx, src);
-
-		CHECK(RET == ACLSPV_COMPILE_OK);
-		CHECK(s_count_code(d, ACLSPV_DIAG_CLASS_REJECT
-					, ACLSPV_DIAG_CODE_NOIMPL_RAY_STAGE) == (aclspv_wrd_t)0);
+					, ACLSPV_DIAG_CODE_RAY_TRACE_STAGE_INVAL) == (aclspv_wrd_t)1);
 
 		aclspv_diag_clear(d);
 	}
 
 	{
 		const char* src =
+			"void aclspv_execute_callable(void);\n"
 			S_AC("aclspv_execmodel(5314)")
-			"void k(void) { }\n";
+			"void k(void) { aclspv_execute_callable(); }\n";
 
 		RET = s_build(ctx, src);
 
-		CHECK(RET == ACLSPV_COMPILE_OK);
+		CHECK(aclspv_compile_is_abort(RET));
 		CHECK(s_count_code(d, ACLSPV_DIAG_CLASS_REJECT
-					, ACLSPV_DIAG_CODE_NOIMPL_RAY_STAGE) == (aclspv_wrd_t)0);
-
-		aclspv_diag_clear(d);
-	}
-
-	{
-		const char* src =
-			S_AC("aclspv_execmodel(5315)")
-			"void k(void) { }\n";
-
-		RET = s_build(ctx, src);
-
-		CHECK(RET == ACLSPV_COMPILE_OK);
-		CHECK(s_count_code(d, ACLSPV_DIAG_CLASS_REJECT
-					, ACLSPV_DIAG_CODE_NOIMPL_RAY_STAGE) == (aclspv_wrd_t)0);
+					, ACLSPV_DIAG_CODE_RAY_CALLABLE_STAGE_INVAL) == (aclspv_wrd_t)1);
 
 		aclspv_diag_clear(d);
 	}

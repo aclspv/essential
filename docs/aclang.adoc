@@ -677,9 +677,7 @@ for local size might be resolved specifically. see below:
   never declares them.
 * Requirement: the ray tracing stages (`RayGenerationKHR(5313)` and the five
   that follow it) need the `RayTracingKHR` capability and the
-  `SPV_KHR_ray_tracing` extension. the compiler resolves both itself. only
-  `RayGenerationKHR` is lowered; the other five are refused with
-  `NOIMPL_RAY_STAGE`.
+  `SPV_KHR_ray_tracing` extension. the compiler resolves both itself.
 
 [[stage-modes]]
 ===== geometry and tessellation stage modes
@@ -760,10 +758,8 @@ hands them the payload.
 
 [quote]
 ____
-`RayGenerationKHR(5313)`, `IntersectionKHR(5314)`, `AnyHitKHR(5315)`: lowered. +
-`ClosestHitKHR(5316)`, `MissKHR(5317)`, `CallableKHR(5318)`: refused for now
-(`NOIMPL_RAY_STAGE`): their interface (callable data, the payload writers) is
-not lowered yet.
+all six stages are lowered: `RayGenerationKHR(5313)`, `IntersectionKHR(5314)`,
+`AnyHitKHR(5315)`, `ClosestHitKHR(5316)`, `MissKHR(5317)`, `CallableKHR(5318)`.
 ____
 
 The ray tracing stages are gated by one EXTENSION capability: `RayTracingKHR`
@@ -791,6 +787,15 @@ the ray generation / closest hit / miss stages cast a ray with
 `__accel_structure` acceleration structure handle; ray generation, closest
 hit, miss and callable call a callable shader with
 <<aclspv_trace_ray,`aclspv_execute_callable`>> (`OpExecuteCallableKHR`).
+
+the closest hit stage reads its incoming payload (`_IncomingRayPayloadKHR`),
+its hit attribute (`_HitAttributeKHR`) and the shader record
+(`_ShaderRecordBufferKHR`), and writes the payload back; it reads the hit
+built-ins `_HitKindKHR`, `_InstanceCustomIndexKHR`, `_RayTmaxKHR`, the object
+ray built-ins and the rest (`aclspv/decor.h`). the miss stage reads
+`_IncomingRayPayloadKHR` and the ray built-ins and may trace again. the
+callable stage reads `_IncomingCallableDataKHR`, writes `_CallableDataKHR` and
+may call another callable.
 
 [[geomode-int]]
 ===== the integer modes and their capabilities

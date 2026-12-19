@@ -385,12 +385,6 @@ An identifier directly after the tag, such as `aclspv_specidgarbage`, is still
 | `lib/aclemit/fndecl/entp/vk/cfg.c`
 | none; the stage is refused until its modes are emitted
 
-| `ACLSPV_DIAG_CODE_NOIMPL_RAY_STAGE`
-| a ray tracing entry point other than `RayGenerationKHR` / `IntersectionKHR`
-  / `AnyHitKHR`: the stage is not lowered yet
-| `lib/aclemit/fndecl/entp/vk/cfg.c`
-| none; the stage is refused until its interface is emitted
-
 | `ACLSPV_DIAG_CODE_RAY_TERMINATE_STAGE_INVAL`
 | `aclspv_ignore_intersection` / `aclspv_terminate_ray` in an entry point that
   is not `AnyHitKHR`

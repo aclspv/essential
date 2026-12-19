@@ -16,11 +16,27 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
+
+#include <aclspv/decor.h>
 #include <aclspv/entrypoint.h>
+#include <aclspv/int.h>
+#include <aclspv/ray.h>
+#include <aclspv/storage_class.h>
 
-/** a ray tracing stage other than RayGenerationKHR: its interface is not
- * lowered yet, so the module is refused rather than emitted invalid. */
+/** the callable stage.
+ *
+ * `_CallableKHR` selects the execution model: the module carries the
+ * `RayTracingKHR` capability and the `SPV_KHR_ray_tracing` extension. the
+ * stage reads its incoming callable data and writes the callable data back;
+ * it may call another callable.
+ * */
 
-_ClosestHitKHR
-void t_ray_stage(void) {
+_CallableKHR
+void t_callable(
+    _IncomingCallableDataKHR i32* in_cd,
+    _CallableDataKHR i32* out_cd,
+    _ShaderRecordBufferKHR i32* sbt
+) {
+    *out_cd = *in_cd + sbt[0];
+    aclspv_execute_callable(0, out_cd);
 }
