@@ -104,7 +104,6 @@ else()
 			)
 	endif()
 
-	set(LLVM_ENABLE_PROJECTS "clang")
 	set(CLANG_BUILD_TOOLS OFF)
 	set(LLVM_BUILD_TOOLS OFF)
 	set(CLANG_ENABLE_STATIC_ANALYZER OFF)
@@ -116,6 +115,14 @@ else()
 	set(LLVM_INCLUDE_EXAMPLES OFF)
 	set(LLVM_INCLUDE_BENCHMARKS OFF)
 	set(LLVM_INSTALL_UTILS OFF)
+
+	if(EMSCRIPTEN)
+		set(LLVM_ENABLE_PROJECTS "lld;clang" CACHE STRING "")
+		set(LLD_DIR "${CMAKE_CURRENT_BINARY_DIR}/lld-cmake-stub" CACHE PATH "")
+		file(WRITE "${LLD_DIR}/LLDConfig.cmake" "# Stub for in-tree Emscripten build\n")
+	else()
+		set(LLVM_ENABLE_PROJECTS "clang")
+	endif()
 
 	add_subdirectory(
 		${llvm_Wh}/llvm
@@ -139,24 +146,32 @@ else()
 endif()
 
 find_path(
-	spirv_inc NAMES spirv/unified1/spirv.h	REQUIRED 
-	HINTS ${ae2f_ProjRoot}/${ae2f_submod}
+	spirv_inc
+	NAMES spirv/unified1/spirv.h
+	REQUIRED
+	HINTS
+	${ae2f_ProjRoot}/${ae2f_submod}/
 	$ENV{PATH}
 
 	PATH_SUFFIXES	
 	include
 	SPIRV-Headers/include
 	KhronosGroup/SPIRV-Headers/include
+	NO_CMAKE_FIND_ROOT_PATH
 	)
 find_path(
-	clang_inc NAMES clang-c/Index.h		REQUIRED
-	HINTS ${ae2f_ProjRoot}/${ae2f_submod}/
+	clang_inc NAMES clang-c/Index.h
+	REQUIRED
+	HINTS
+	${ae2f_ProjRoot}/${ae2f_submod}/
 	$ENV{PATH}
 
 	PATH_SUFFIXES
 	include
-	llvm-project/include
-	llvm/llvm-project/include
+	clang/include
+	llvm-project/clang/include
+	llvm/llvm-project/clang/include
+	NO_CMAKE_FIND_ROOT_PATH
 	)
 
 file(GLOB_RECURSE spirv_headers ${spirv_inc}/spirv/*.h)
