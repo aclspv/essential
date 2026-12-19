@@ -185,7 +185,11 @@ enum ACLSPV_DIAG_CODE_ {
 
 	/** the ray terminator builtins (`aclspv_ignore_intersection`,
 	 * `aclspv_terminate_ray`) in an entry point that is not `AnyHitKHR`.*/
-	ACLSPV_DIAG_CODE_RAY_TERMINATE_STAGE_INVAL
+	ACLSPV_DIAG_CODE_RAY_TERMINATE_STAGE_INVAL,
+
+	/** `aclspv_report_intersection` in an entry point that is not
+	 * `IntersectionKHR`. */
+	ACLSPV_DIAG_CODE_RAY_REPORT_STAGE_INVAL
 };
 
 typedef aclspv_wrd_t	aclspv_diag_code_t;

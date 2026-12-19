@@ -47,7 +47,7 @@ is spelled with — a `SpvStorageClass_*`, a `SpvScope_*`, a
 | `aclspv/bitcast.h` | `__bitcast`
 | `aclspv/atom.h` | the atomic builtins' declarations; the rule is <<aclang.adoc#aclspv_atom,`aclspv_atom`>> in aclang
 | `aclspv/mesh.h` | the mesh pipeline builtin: `aclspv_emit_mesh_tasks`; see <<mesh_builtin>> below
-| `aclspv/ray.h` | the ray tracing pipeline terminators: `aclspv_ignore_intersection`, `aclspv_terminate_ray`; see <<ray_builtin>> below
+| `aclspv/ray.h` | the ray tracing pipeline builtins: `aclspv_ignore_intersection`, `aclspv_terminate_ray`, `aclspv_report_intersection`; see <<ray_builtin>> below
 | `aclspv/scope/mem.h` | the scope and memory-semantics word types the atomics take
 |===
 
@@ -261,6 +261,18 @@ with more hand-numbered locations than that should name its own constant.
 | `_SubgroupLocalInvocationId` | `_BuiltIn("41")`
 | `_LaunchIdKHR` | `_BuiltIn("5319")`
 | `_LaunchSizeKHR` | `_BuiltIn("5320")`
+| `_WorldRayOriginKHR` | `_BuiltIn("5321")`
+| `_WorldRayDirectionKHR` | `_BuiltIn("5322")`
+| `_ObjectRayOriginKHR` | `_BuiltIn("5323")`
+| `_ObjectRayDirectionKHR` | `_BuiltIn("5324")`
+| `_RayTminKHR` | `_BuiltIn("5325")`
+| `_RayTmaxKHR` | `_BuiltIn("5326")`
+| `_InstanceCustomIndexKHR` | `_BuiltIn("5327")`
+| `_ObjectToWorldKHR` | `_BuiltIn("5330")`
+| `_WorldToObjectKHR` | `_BuiltIn("5331")`
+| `_HitKindKHR` | `_BuiltIn("5333")`
+| `_IncomingRayFlagsKHR` | `_BuiltIn("5351")`
+| `_RayGeometryIndexKHR` | `_BuiltIn("5352")`
 |===
 
 which of them an entry point may use, and under which lane, is the
@@ -967,12 +979,19 @@ block, so no symbol is created and no body is looked for.
 | builtin | emits
 | `aclspv_ignore_intersection()` | `OpIgnoreIntersectionKHR`
 | `aclspv_terminate_ray()` | `OpTerminateRayKHR`
+| `aclspv_report_intersection(hit, hit_kind)` | `OpReportIntersectionKHR`
 |===
 
-both are the any-hit stage's TERMINATORS: nothing may follow the call in the
-same block (see `CODE_AFTER_TERM`). neither takes an operand and neither
-returns a value. they are declared for the `_AnyHitKHR` stage only; a call in
-another entry point is refused (`RAY_TERMINATE_STAGE_INVAL`).
+`aclspv_ignore_intersection` / `aclspv_terminate_ray` are the any-hit stage's
+TERMINATORS: nothing may follow the call in the same block (see
+`CODE_AFTER_TERM`). neither takes an operand and neither returns a value. they
+are declared for the `_AnyHitKHR` stage only; a call in another entry point is
+refused (`RAY_TERMINATE_STAGE_INVAL`).
+
+`aclspv_report_intersection` is the intersection stage's candidate report: it
+takes a 32-bit float hit and a 32-bit unsigned hit kind, and returns `_Bool`.
+it is declared for the `_IntersectionKHR` stage only; a call in another entry
+point is refused (`RAY_REPORT_STAGE_INVAL`).
 
 [source,c]
 ----

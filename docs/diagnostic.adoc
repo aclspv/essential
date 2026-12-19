@@ -386,8 +386,8 @@ An identifier directly after the tag, such as `aclspv_specidgarbage`, is still
 | none; the stage is refused until its modes are emitted
 
 | `ACLSPV_DIAG_CODE_NOIMPL_RAY_STAGE`
-| a ray tracing entry point other than `RayGenerationKHR` / `AnyHitKHR`: the
-  stage is not lowered yet
+| a ray tracing entry point other than `RayGenerationKHR` / `IntersectionKHR`
+  / `AnyHitKHR`: the stage is not lowered yet
 | `lib/aclemit/fndecl/entp/vk/cfg.c`
 | none; the stage is refused until its interface is emitted
 
@@ -396,6 +396,11 @@ An identifier directly after the tag, such as `aclspv_specidgarbage`, is still
   is not `AnyHitKHR`
 | `lib/aclemit/ray.c`
 | none; the instructions are declared for the any-hit stage only
+
+| `ACLSPV_DIAG_CODE_RAY_REPORT_STAGE_INVAL`
+| `aclspv_report_intersection` in an entry point that is not `IntersectionKHR`
+| `lib/aclexpr/carve/op2/report_intersection.c`
+| none; the instruction is declared for the intersection stage only
 
 | `ACLSPV_DIAG_CODE_MET_INVAL`
 | a malformed compile input the old `MET_INVAL` status named

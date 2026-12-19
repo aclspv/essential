@@ -23,17 +23,17 @@
  *
  * the termination analysis (aclcur/ra/term.c) owns the answer:
  *  - with `ACLSPV_CTX_FLAG0_ERROR_CODE_AFTER_TERM` set, a statement written
- *    after a terminator (`return`, `break`, `aclspv_emit_mesh_tasks`) is a
- *    REJECT with `ACLSPV_DIAG_CODE_CODE_AFTER_TERM`, reported at the
- *    terminator's cursor;
+ *    after a terminator (`return`, `break`, `aclspv_emit_mesh_tasks`,
+ *    `aclspv_terminate_ray`) is a REJECT with
+ *    `ACLSPV_DIAG_CODE_CODE_AFTER_TERM`, reported at the terminator's cursor;
  *  - with the flag clear the dead code is ignored and the module still
  *    compiles (the function emitter does NOT append a stray OpReturn to the
  *    already-terminated block).
  *
  * the shapes exercised cover a top-level `return`, a `return` inside an `if`
- * arm, a `break` inside a loop, `aclspv_emit_mesh_tasks` in a task stage, and
- * a non-entry helper. a function WITHOUT dead code must record nothing even
- * with the flag set.
+ * arm, a `break` inside a loop, `aclspv_emit_mesh_tasks` in a task stage,
+ * `aclspv_terminate_ray` in an any-hit stage, and a non-entry helper. a
+ * function WITHOUT dead code must record nothing even with the flag set.
  * */
 
 #define	S_HEAD	\
@@ -231,6 +231,75 @@ int main(void) {
 		aclspv_diag_free(d);
 		aclspv_ctx_free(ctx);
 	}
+
+	/** a statement after `aclspv_terminate_ray` in an any-hit stage. */
+	{
+		x_aclspv_ctx*		ctx;
+		aclspv_usrcfg_t		cfg;
+		x_aclspv_diag*		d;
+		struct CXUnsavedFile	file;
+		const char* const	ARG[] = {"main.c"};
+		const char* src =
+			S_HEAD
+			"void aclspv_terminate_ray(void);\n"
+			"AC(\"aclspv_execmodel(5315)\")\n"
+			"void k(__attribute__((annotate(\"aclspv_storage_class( 12 )\"))) unsigned* buf) {\n"
+			"    aclspv_terminate_ray();\n"
+			"    buf[0] = 2;\n"
+			"}\n";
+		aclspv_compile_t	R;
+		aclspv_diagelm_idx_t	kk;
+
+		file.Filename = "main.c";
+		file.Contents = src;
+		file.Length = (unsigned long)strlen(src);
+
+		memset(&cfg, 0, sizeof(cfg));
+		cfg.m_flag0 = ACLSPV_CTX_FLAG0_ERROR_CODE_AFTER_TERM;
+		cfg.m_mdl_mem = SpvMemoryModelGLSL450;
+		cfg.m_mdl_addr = SpvAddressingModelLogical;
+
+		ctx = aclspv_ctx_make(&cfg);
+		CHECK(ctx);
+
+		d = aclspv_diag_make(ctx);
+		CHECK(d);
+		CHECK(aclspv_ctx_change_diag(d, ctx) == 0);
+
+		R = aclspv_ctx_build3(ctx, &file, 1, ARG, 1, 0);
+
+		n = 0;
+		for(kk = 0; kk < aclspv_diag_getnum_elm(d); ++kk) {
+			const aclspv_diagelm_t* e = aclspv_diag_getelm(d, kk);
+
+			if(e && e->m_class == ACLSPV_DIAG_CLASS_REJECT
+					&& e->m_code == ACLSPV_DIAG_CODE_CODE_AFTER_TERM)
+				++n;
+		}
+
+		CHECK(aclspv_compile_is_abort(R));
+		CHECK(n == (aclspv_wrd_t)1);
+
+		ctx->m_err = ACLSPV_COMPILE_OK;
+		CHECK(aclspv_ctx_change_diag(0, ctx) == d);
+		aclspv_diag_free(d);
+		aclspv_ctx_free(ctx);
+	}
+
+	/** the same source with the flag clear: the dead statement is dropped
+	 * and the module compiles. */
+	ret = s_run(
+		S_HEAD
+		"void aclspv_terminate_ray(void);\n"
+		"AC(\"aclspv_execmodel(5315)\")\n"
+		"void k(__attribute__((annotate(\"aclspv_storage_class( 12 )\"))) unsigned* buf) {\n"
+		"    aclspv_terminate_ray();\n"
+		"    buf[0] = 2;\n"
+		"}\n"
+		, 0, &n, &ok);
+
+	CHECK(ret == ACLSPV_COMPILE_OK);
+	CHECK(n == (aclspv_wrd_t)0);
 
 	/** a clean function: nothing recorded even with the flag set (no false
 	 * positive). */

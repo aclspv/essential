@@ -503,10 +503,10 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) 
 	 * only legal in a module that also declares `SPV_KHR_ray_tracing`. the
 	 * extension is written against SPIR-V 1.0, so there is no version bound.
 	 *
-	 * the ray generation and any-hit stages are lowered; the others need
-	 * their own interface (callable data, the intersection result) which is
-	 * not emitted yet, so they are refused rather than emitted as a module
-	 * the validator refuses. */
+	 * the ray generation, intersection and any-hit stages are lowered; the
+	 * others need their own interface (callable data, the payload writers)
+	 * which is not emitted yet, so they are refused rather than emitted as a
+	 * module the validator refuses. */
 	if(EXEC_MODEL == SpvExecutionModelRayGenerationKHR
 			|| EXEC_MODEL == SpvExecutionModelIntersectionKHR
 			|| EXEC_MODEL == SpvExecutionModelAnyHitKHR
@@ -518,6 +518,7 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) 
 			goto LBL_ABRT;
 
 		if(EXEC_MODEL != SpvExecutionModelRayGenerationKHR
+				&& EXEC_MODEL != SpvExecutionModelIntersectionKHR
 				&& EXEC_MODEL != SpvExecutionModelAnyHitKHR) {
 			acldiag_reject_cursor_point(CTX, h_parent
 					, ACLSPV_DIAG_CODE_NOIMPL_RAY_STAGE

@@ -19,6 +19,9 @@
 #ifndef	aclspv_ray_h
 #define	aclspv_ray_h
 
+#include "./flt.h"
+#include "./int.h"
+
 /** @file ray.h
  *
  * the ray tracing pipeline's builtins, one per instruction.
@@ -32,6 +35,9 @@
  * accepts the hit. a statement written after either is unreachable (dropped,
  * or a `CODE_AFTER_TERM` reject under
  * `ACLSPV_CTX_FLAG0_ERROR_CODE_AFTER_TERM`).
+ *
+ * `aclspv_report_intersection` is the intersection stage's candidate report:
+ * `OpReportIntersectionKHR`, returning whether the candidate is accepted.
  *
  * Requirement: the enclosing entry point is the any-hit stage (`_AnyHitKHR`).
  * a call in another entry point is refused (`RAY_TERMINATE_STAGE_INVAL`).
@@ -48,6 +54,19 @@ void aclspv_ignore_intersection(void);
 
 /** OpTerminateRayKHR: accept this hit. a terminator. */
 void aclspv_terminate_ray(void);
+
+/** OpReportIntersectionKHR: the intersection stage reports a candidate hit.
+ *
+ * @param hit		the hit distance, a 32-bit float scalar
+ * @param hit_kind	the kind of hit (procedural hit types), a 32-bit
+ *			unsigned int scalar
+ * @return		`_Bool`: true when the candidate should reach the any-hit
+ *			stage
+ *
+ * Requirement: the enclosing entry point is the intersection stage
+ * (`_IntersectionKHR`). a call in another entry point is refused
+ * (`RAY_REPORT_STAGE_INVAL`). */
+_Bool aclspv_report_intersection(f32 hit, u32 hit_kind);
 
 /** @} */
 

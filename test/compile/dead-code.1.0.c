@@ -72,6 +72,7 @@ int main(void) {
 	acltest_spirv_stats	stats;
 	unsigned		n_ret;
 	unsigned		n_emit;
+	unsigned		n_term;
 
 	memset(&usrcfg, 0, sizeof(usrcfg));
 	usrcfg.m_flag0		= ACLSPV_CTX_FLAG0_SYMBOL;
@@ -109,8 +110,9 @@ int main(void) {
 
 	n_ret = s_count_op(spirv, count, (unsigned)SpvOpReturn);
 	n_emit = s_count_op(spirv, count, (unsigned)SpvOpEmitMeshTasksEXT);
+	n_term = s_count_op(spirv, count, (unsigned)SpvOpTerminateRayKHR);
 
-	printf("ret=%u emit=%u\n", n_ret, n_emit);
+	printf("ret=%u emit=%u term=%u\n", n_ret, n_emit, n_term);
 
 	/** one OpReturn: the `return;` of the first entry point. the second
 	 * entry point ends in the emit, so it has none. a fall-off return added
@@ -125,6 +127,13 @@ int main(void) {
 	if(n_emit != 1) {
 		fprintf(stderr, "[dead-code.1.0] OpEmitMeshTasksEXT count: %u, expected 1\n"
 				, n_emit);
+		free(spirv);
+		return EXIT_FAILURE;
+	}
+
+	if(n_term != 1) {
+		fprintf(stderr, "[dead-code.1.0] OpTerminateRayKHR count: %u, expected 1\n"
+				, n_term);
 		free(spirv);
 		return EXIT_FAILURE;
 	}
