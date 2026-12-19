@@ -111,6 +111,10 @@
 #define	_SubgroupId		_BuiltIn("40")
 #define	_SubgroupLocalInvocationId	_BuiltIn("41")
 
+/** the ray generation stage: the launch index and the launch size, as uvec3. */
+#define	_LaunchIdKHR		_BuiltIn("5319")
+#define	_LaunchSizeKHR		_BuiltIn("5320")
+
 /** @name interpolation
  *
  * how a value is interpolated between the vertices whose fragments it reaches.

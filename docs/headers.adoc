@@ -250,6 +250,8 @@ with more hand-numbered locations than that should name its own constant.
 | `_NumEnqueuedSubgroups` | `_BuiltIn("39")`
 | `_SubgroupId` | `_BuiltIn("40")`
 | `_SubgroupLocalInvocationId` | `_BuiltIn("41")`
+| `_LaunchIdKHR` | `_BuiltIn("5319")`
+| `_LaunchSizeKHR` | `_BuiltIn("5320")`
 |===
 
 which of them an entry point may use, and under which lane, is the

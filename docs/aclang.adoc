@@ -675,6 +675,11 @@ for local size might be resolved specifically. see below:
   capability and the `SPV_EXT_mesh_shader` extension, and the module needs
   SPIR-V 1.4 or later. the compiler resolves all three itself, so a shader
   never declares them.
+* Requirement: the ray tracing stages (`RayGenerationKHR(5313)` and the five
+  that follow it) need the `RayTracingKHR` capability and the
+  `SPV_KHR_ray_tracing` extension. the compiler resolves both itself. only
+  `RayGenerationKHR` is lowered; the other five are refused with
+  `NOIMPL_RAY_STAGE`.
 
 [[stage-modes]]
 ===== geometry and tessellation stage modes
@@ -749,6 +754,25 @@ stage is refused with `MESH_PAYLOAD_STAGE_INVAL`.
 the task stage's emit is <<aclspv_emit_mesh_tasks,`aclspv_emit_mesh_tasks`>>
 (`OpEmitMeshTasksEXT`), a terminator that launches the mesh workgroups and
 hands them the payload.
+
+[[ray-stage-modes]]
+===== the ray tracing stage modes
+
+[quote]
+____
+`RayGenerationKHR(5313)`: lowered. +
+`IntersectionKHR(5314)`, `AnyHitKHR(5315)`, `ClosestHitKHR(5316)`,
+`MissKHR(5317)`, `CallableKHR(5318)`: refused for now (`NOIMPL_RAY_STAGE`):
+their interface (payloads, hit attributes, callable data) is not lowered yet.
+____
+
+The ray tracing stages are gated by one EXTENSION capability: `RayTracingKHR`
+is only legal in a module that also declares `SPV_KHR_ray_tracing`. the
+extension is written against SPIR-V 1.0, so there is no version bound. the
+compiler adds both at the entry point.
+
+the ray generation stage reads its launch index and size through the
+`_LaunchIdKHR` and `_LaunchSizeKHR` built-ins (`aclspv/decor.h`).
 
 [[geomode-int]]
 ===== the integer modes and their capabilities

@@ -464,6 +464,10 @@ ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/geom-fail/)
 # run without is checked before the entry point is emitted.
 ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/mesh-fail/)
 
+# the ray tracing stage rejections write no module either: a stage that is not
+# lowered yet is refused before the entry point is emitted.
+ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/ray-fail/)
+
 # the image rejections write no module either: the type or the call is refused
 # before the module is written.
 ae2f_CoreTestTentVerbose(aclspv-essential-test ./test/img-fail/)

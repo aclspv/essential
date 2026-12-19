@@ -43,22 +43,26 @@
 
 #include <string.h>
 
-/** the mesh stages are an EXTENSION capability: `MeshShadingEXT` is only
- * legal in a module that also declares `SPV_EXT_mesh_shader`.
+/** the mesh and ray tracing stages are EXTENSION capabilities: `MeshShadingEXT`
+ * is only legal in a module that also declares `SPV_EXT_mesh_shader`, and
+ * `RayTracingKHR` in one that declares `SPV_KHR_ray_tracing`.
  *
- * both are added IMPLICITLY, together, the way the KHR|EXT group
+ * the pair is added IMPLICITLY, together, the way the KHR|EXT group
  * capabilities are: the source named the stage, so the module already
  * depends on the extension. an `EXPLICIT_EXTENSION` / `EXPLICIT_CAPABILITY`
  * context still turns that into a rejection at this cursor.
  *
  * @return 1 on success. */
-static aclspv_bool_t s_add_mesh_ext_cap(CXCursor c_cur, h_aclspv_ctx_t h_ctx) {
-	ae2f_ifezerr(aclctx_add_extension_by_flag_cursor(
-				h_ctx, "SPV_EXT_mesh_shader", c_cur))
+static aclspv_bool_t s_add_ext_cap(
+		const char*		c_ext,
+		enum SpvCapability_	c_cap,
+		CXCursor		c_cur,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	ae2f_ifezerr(aclctx_add_extension_by_flag_cursor(h_ctx, c_ext, c_cur))
 		return 0;
 
-	ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(
-				h_ctx, SpvCapabilityMeshShadingEXT, c_cur))
+	ae2f_ifezerr(aclctx_add_capability_by_flag_cursor(h_ctx, c_cap, c_cur))
 		return 0;
 
 	return 1;
@@ -70,6 +74,12 @@ static const char* s_exec_name(enum SpvExecutionModel_ c_model) {
 	if(c_model == SpvExecutionModelGLCompute)	return "GLCompute";
 	if(c_model == SpvExecutionModelTaskEXT)		return "TaskEXT";
 	if(c_model == SpvExecutionModelMeshEXT)		return "MeshEXT";
+	if(c_model == SpvExecutionModelRayGenerationKHR)	return "RayGenerationKHR";
+	if(c_model == SpvExecutionModelIntersectionKHR)	return "IntersectionKHR";
+	if(c_model == SpvExecutionModelAnyHitKHR)	return "AnyHitKHR";
+	if(c_model == SpvExecutionModelClosestHitKHR)	return "ClosestHitKHR";
+	if(c_model == SpvExecutionModelMissKHR)		return "MissKHR";
+	if(c_model == SpvExecutionModelCallableKHR)	return "CallableKHR";
 
 	return "this";
 }
@@ -467,7 +477,8 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) 
 			goto LBL_ABRT;
 		}
 
-		if(!s_add_mesh_ext_cap(h_parent, CTX))
+		if(!s_add_ext_cap("SPV_EXT_mesh_shader"
+					, SpvCapabilityMeshShadingEXT, h_parent, CTX))
 			goto LBL_ABRT;
 
 		/** the mesh stage is not lowered yet: its output topology, the
@@ -480,6 +491,38 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) 
 					, "the MeshEXT stage is not lowered yet"
 					, (aclspv_wrd_t)(sizeof(
 						"the MeshEXT stage is not lowered yet") - 1u));
+			goto LBL_ABRT;
+		}
+	}
+
+	/**
+	 * the ray tracing stages (`RayGenerationKHR`, `IntersectionKHR`,
+	 * `AnyHitKHR`, `ClosestHitKHR`, `MissKHR`, `CallableKHR`).
+	 *
+	 * all of them are gated by one EXTENSION capability: `RayTracingKHR` is
+	 * only legal in a module that also declares `SPV_KHR_ray_tracing`. the
+	 * extension is written against SPIR-V 1.0, so there is no version bound.
+	 *
+	 * only the ray generation stage is lowered; the others need their own
+	 * interface (payloads, hit attributes, callable data) which is not
+	 * emitted yet, so they are refused rather than emitted as a module the
+	 * validator refuses. */
+	if(EXEC_MODEL == SpvExecutionModelRayGenerationKHR
+			|| EXEC_MODEL == SpvExecutionModelIntersectionKHR
+			|| EXEC_MODEL == SpvExecutionModelAnyHitKHR
+			|| EXEC_MODEL == SpvExecutionModelClosestHitKHR
+			|| EXEC_MODEL == SpvExecutionModelMissKHR
+			|| EXEC_MODEL == SpvExecutionModelCallableKHR) {
+		if(!s_add_ext_cap("SPV_KHR_ray_tracing"
+					, SpvCapabilityRayTracingKHR, h_parent, CTX))
+			goto LBL_ABRT;
+
+		if(EXEC_MODEL != SpvExecutionModelRayGenerationKHR) {
+			acldiag_reject_cursor_point(CTX, h_parent
+					, ACLSPV_DIAG_CODE_NOIMPL_RAY_STAGE
+					, "this ray tracing stage is not lowered yet"
+					, (aclspv_wrd_t)(sizeof(
+						"this ray tracing stage is not lowered yet") - 1u));
 			goto LBL_ABRT;
 		}
 	}

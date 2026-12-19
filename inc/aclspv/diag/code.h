@@ -176,7 +176,12 @@ enum ACLSPV_DIAG_CODE_ {
 
 	/** `aclspv_emit_mesh_tasks` in an entry point that is not `TaskEXT`.
 	 * the instruction is declared for the task stage only. */
-	ACLSPV_DIAG_CODE_MESH_EMIT_STAGE_INVAL
+	ACLSPV_DIAG_CODE_MESH_EMIT_STAGE_INVAL,
+
+	/** a ray tracing stage that is not `RayGenerationKHR` is not lowered
+	 * yet: its own interface (payloads, hit attributes, callable data) is
+	 * not emitted, so the module would be invalid. */
+	ACLSPV_DIAG_CODE_NOIMPL_RAY_STAGE
 };
 
 typedef aclspv_wrd_t	aclspv_diag_code_t;

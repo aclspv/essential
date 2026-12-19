@@ -385,6 +385,12 @@ An identifier directly after the tag, such as `aclspv_specidgarbage`, is still
 | `lib/aclemit/fndecl/entp/vk/cfg.c`
 | none; the stage is refused until its modes are emitted
 
+| `ACLSPV_DIAG_CODE_NOIMPL_RAY_STAGE`
+| a ray tracing entry point other than `RayGenerationKHR`: the stage is not
+  lowered yet
+| `lib/aclemit/fndecl/entp/vk/cfg.c`
+| none; the stage is refused until its interface is emitted
+
 | `ACLSPV_DIAG_CODE_MET_INVAL`
 | a malformed compile input the old `MET_INVAL` status named
 | `lib/aclcur/barrier.c`, `src/lib/body/vardecl.cc`
