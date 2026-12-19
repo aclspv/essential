@@ -286,7 +286,7 @@ static aclspv_bool_t s_payload_var(
 		return 1;
 	}
 
-	sc = p_ty->m_info.m_ptr.m_storage;
+	sc = (aclspv_wrd_t)p_ty->m_info.m_ptr.m_storage;
 
 	unless(sc == c_sc0 || sc == c_sc1) {
 		err_puts("[aclemit::ray] the payload operand has the wrong storage class");

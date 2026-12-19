@@ -118,7 +118,7 @@ void	aclcur_vs_op2_init(
 	p->m_ty			= c_ty;
 	p->m_lbl		= c_lbl;
 	p->m_flag0		= aclcur_flag0(ACLCUR_FLAG0_VALUE);
-	p->m_d.m_op.m_op	= c_op;
+	p->m_d.m_op.m_op	= (enum SpvOp_)c_op;
 	p->m_d.m_op.m_o[0]	= c_o0;
 	p->m_d.m_op.m_o[1]	= c_o1;
 	p->m_num_ref		= 1u;

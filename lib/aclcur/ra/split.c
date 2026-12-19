@@ -606,7 +606,7 @@ aclspv_bool_t	aclcur_vec_widen_body(
 								goto done;
 						}
 
-						q->m_d.m_op.m_op = c_vec_sca;
+						q->m_d.m_op.m_op = (enum SpvOp_)c_vec_sca;
 						c_hit = 1;
 					}
 					else if(c_num_vec)
