@@ -501,6 +501,7 @@ static aclspv_compile_t s_arg_ty(
 					case ACLTY_MAT:
 					case ACLTY_NBAR:
 					case ACLTY_EVENT:
+					case ACLTY_ACCEL:
 					case ACLTY_IMG:
 					case ACLTY_IMG_CL:
 					case ACLTY_SAMPLER:
@@ -651,6 +652,16 @@ static aclspv_compile_t s_arg_ty(
 			 * hands to MeshEXT: same shape as a Workgroup argument, but
 			 * spir-v places no explicit-layout capability on it. */
 		case SpvStorageClassTaskPayloadWorkgroupEXT:
+			/** the ray tracing interface classes: the payload / callable data
+			 * / hit attribute a ray stage hands on or receives, and the shader
+			 * record buffer. same shape as a Workgroup argument; none of them
+			 * carries the explicit-layout rule. */
+		case SpvStorageClassRayPayloadKHR:
+		case SpvStorageClassIncomingRayPayloadKHR:
+		case SpvStorageClassCallableDataKHR:
+		case SpvStorageClassIncomingCallableDataKHR:
+		case SpvStorageClassHitAttributeKHR:
+		case SpvStorageClassShaderRecordBufferKHR:
 			ae2f_ifezerr(var_type_id = aclty_mk_by_cursor_default3(
 						h_cur
 						, PARAM_TY
@@ -1006,11 +1017,17 @@ static aclspv_compile_t s_arg_var(
 			break;
 		case SpvStorageClassWorkgroup:
 		case SpvStorageClassTaskPayloadWorkgroupEXT:
+		case SpvStorageClassRayPayloadKHR:
+		case SpvStorageClassIncomingRayPayloadKHR:
+		case SpvStorageClassCallableDataKHR:
+		case SpvStorageClassIncomingCallableDataKHR:
+		case SpvStorageClassHitAttributeKHR:
+		case SpvStorageClassShaderRecordBufferKHR:
 			{
 				/** SPIR-V 1.4+ forbids Block on a Workgroup variable unless
 				 * the explicit-layout capability is declared. the frontend
 				 * wraps T[] / T* in a Block struct, so declare it here.
-				 * the task payload class carries no such rule. */
+				 * the task payload and the ray classes carry no such rule. */
 				const aclspv_bool_t c_exlayout = (aclspv_bool_t)(
 						storage_class == SpvStorageClassWorkgroup
 						&& CTX->m_usrcfg.m_ver_spv >= aclspv_ver_spv(1, 4));
@@ -1210,6 +1227,12 @@ static aclspv_compile_t s_arg_iface(
 		case SpvStorageClassPushConstant:
 		case SpvStorageClassWorkgroup:
 		case SpvStorageClassTaskPayloadWorkgroupEXT:
+		case SpvStorageClassRayPayloadKHR:
+		case SpvStorageClassIncomingRayPayloadKHR:
+		case SpvStorageClassCallableDataKHR:
+		case SpvStorageClassIncomingCallableDataKHR:
+		case SpvStorageClassHitAttributeKHR:
+		case SpvStorageClassShaderRecordBufferKHR:
 		case SpvStorageClassStorageBuffer:
 		case SpvStorageClassUniform:
 		case SpvStorageClassUniformConstant:
@@ -1276,6 +1299,12 @@ static aclspv_compile_t s_arg_reg(
 		case SpvStorageClassUniformConstant:
 		case SpvStorageClassWorkgroup:
 		case SpvStorageClassTaskPayloadWorkgroupEXT:
+		case SpvStorageClassRayPayloadKHR:
+		case SpvStorageClassIncomingRayPayloadKHR:
+		case SpvStorageClassCallableDataKHR:
+		case SpvStorageClassIncomingCallableDataKHR:
+		case SpvStorageClassHitAttributeKHR:
+		case SpvStorageClassShaderRecordBufferKHR:
 		case SpvStorageClassInput:
 		case SpvStorageClassOutput:
 			{

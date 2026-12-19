@@ -70,7 +70,11 @@ enum ACLTY_ {
 
 	/** an OPAQUE sampled image (`OpTypeSampledImage`), which wraps one image
 	 * type. it has no memory layout. */
-	ACLTY_SAMPLED_IMG
+	ACLTY_SAMPLED_IMG,
+
+	/** an OPAQUE acceleration structure (`OpTypeAccelerationStructureKHR`).
+	 * it has no operands and no memory layout. */
+	ACLTY_ACCEL
 };
 
 enum {

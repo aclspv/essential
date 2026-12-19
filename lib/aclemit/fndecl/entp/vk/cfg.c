@@ -503,10 +503,10 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) 
 	 * only legal in a module that also declares `SPV_KHR_ray_tracing`. the
 	 * extension is written against SPIR-V 1.0, so there is no version bound.
 	 *
-	 * only the ray generation stage is lowered; the others need their own
-	 * interface (payloads, hit attributes, callable data) which is not
-	 * emitted yet, so they are refused rather than emitted as a module the
-	 * validator refuses. */
+	 * all six stages are lowered; each stage's interface is the same
+	 * argument path as the others (a `_HitAttributeKHR` / `_IncomingRayPayloadKHR`
+	 * / `_CallableDataKHR` wrap follows `args.c`), and the stage's builtins
+	 * carry their own stage check. */
 	if(EXEC_MODEL == SpvExecutionModelRayGenerationKHR
 			|| EXEC_MODEL == SpvExecutionModelIntersectionKHR
 			|| EXEC_MODEL == SpvExecutionModelAnyHitKHR
@@ -516,15 +516,6 @@ aclsym_entp_t aclemit_fndecl_entp_cfg_vk(CXCursor h_parent, h_aclspv_ctx_t CTX) 
 		if(!s_add_ext_cap("SPV_KHR_ray_tracing"
 					, SpvCapabilityRayTracingKHR, h_parent, CTX))
 			goto LBL_ABRT;
-
-		if(EXEC_MODEL != SpvExecutionModelRayGenerationKHR) {
-			acldiag_reject_cursor_point(CTX, h_parent
-					, ACLSPV_DIAG_CODE_NOIMPL_RAY_STAGE
-					, "this ray tracing stage is not lowered yet"
-					, (aclspv_wrd_t)(sizeof(
-						"this ray tracing stage is not lowered yet") - 1u));
-			goto LBL_ABRT;
-		}
 	}
 
 	if(EXEC_MODEL == SpvExecutionModelGLCompute || EXEC_MODEL == SpvExecutionModelKernel

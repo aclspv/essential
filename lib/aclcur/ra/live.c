@@ -451,6 +451,8 @@ static aclspv_bool_t	s_ra_succ(
 		case ACLCUR_TERM_RET:
 		case ACLCUR_TERM_UNREACHABLE:
 		case ACLCUR_TERM_EMIT:
+		case ACLCUR_TERM_RAY_IGNORE:
+		case ACLCUR_TERM_RAY_TERMINATE:
 			/** terminal. */
 			break;
 

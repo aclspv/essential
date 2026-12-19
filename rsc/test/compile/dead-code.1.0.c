@@ -19,11 +19,13 @@
 #include <aclspv/entrypoint.h>
 #include <aclspv/int.h>
 #include <aclspv/mesh.h>
+#include <aclspv/ray.h>
 #include <aclspv/storage_class.h>
 #include <aclspv/worksize.h>
 
 /**
- * statements written AFTER a terminator: `return` and `aclspv_emit_mesh_tasks`.
+ * statements written AFTER a terminator: `return`, `aclspv_emit_mesh_tasks`
+ * and `aclspv_terminate_ray`.
  *
  * the dead code is unreachable and the termination analysis drops it; the
  * module must stay valid — in particular no fall-off `OpReturn` may follow the
@@ -45,4 +47,10 @@ __worksize("#32", "#1", "#1")
 void t_dead_after_emit(_StorageBuffer u32* buf) {
     aclspv_emit_mesh_tasks(buf[0], 1, 1);
     buf[0] = 3;
+}
+
+_AnyHitKHR
+void t_dead_after_term(_StorageBuffer u32* buf) {
+    aclspv_terminate_ray();
+    buf[0] = 4;
 }

@@ -17,10 +17,16 @@
  */
 
 #include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
+#include <aclspv/ray.h>
+#include <aclspv/worksize.h>
 
-/** a ray tracing stage other than RayGenerationKHR: its interface is not
- * lowered yet, so the module is refused rather than emitted invalid. */
+/** a GLCompute entry point calling `aclspv_report_intersection`. the
+ * instruction is declared for the IntersectionKHR stage only, so the module
+ * is refused. */
 
-_ClosestHitKHR
-void t_ray_stage(void) {
+_GLCompute
+__worksize("#1", "#1", "#1")
+void t_wrong_stage(void) {
+    if (aclspv_report_intersection(1.0f, 0)) { }
 }

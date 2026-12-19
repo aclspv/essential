@@ -115,6 +115,24 @@
 #define	_LaunchIdKHR		_BuiltIn("5319")
 #define	_LaunchSizeKHR		_BuiltIn("5320")
 
+/** the ray tracing stages: the ray, the object, and the hit.
+ *
+ * `_ObjectToWorldKHR` and `_WorldToObjectKHR` are 4x3 matrices (4 columns of
+ * 3-component float vectors) -- a `__col_major struct { f3 c[4]; }` (a column
+ * is `f3`). the validator checks the matrix shape. */
+#define	_WorldRayOriginKHR	_BuiltIn("5321")
+#define	_WorldRayDirectionKHR	_BuiltIn("5322")
+#define	_ObjectRayOriginKHR	_BuiltIn("5323")
+#define	_ObjectRayDirectionKHR	_BuiltIn("5324")
+#define	_RayTminKHR		_BuiltIn("5325")
+#define	_RayTmaxKHR		_BuiltIn("5326")
+#define	_InstanceCustomIndexKHR	_BuiltIn("5327")
+#define	_ObjectToWorldKHR	_BuiltIn("5330")
+#define	_WorldToObjectKHR	_BuiltIn("5331")
+#define	_HitKindKHR		_BuiltIn("5333")
+#define	_IncomingRayFlagsKHR	_BuiltIn("5351")
+#define	_RayGeometryIndexKHR	_BuiltIn("5352")
+
 /** @name interpolation
  *
  * how a value is interpolated between the vertices whose fragments it reaches.

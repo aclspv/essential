@@ -56,7 +56,14 @@ enum aclcur_term_ {
 
 	/** `OpEmitMeshTasksEXT`: the task stage's emit, a terminator of the
 	 * invocation. */
-	ACLCUR_TERM_EMIT
+	ACLCUR_TERM_EMIT,
+
+	/** `OpIgnoreIntersectionKHR`: the any-hit stage ignores this intersection
+	 * and continues with the next candidate. a terminator. */
+	ACLCUR_TERM_RAY_IGNORE,
+
+	/** `OpTerminateRayKHR`: the any-hit stage accepts this hit. a terminator. */
+	ACLCUR_TERM_RAY_TERMINATE
 };
 
 /** the terminator kind of one node; `ACLCUR_TERM_NONE` when the node falls

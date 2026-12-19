@@ -166,7 +166,7 @@ static aclspv_wrd_t s_succ_count(
 		case ACLCUR_TERM_JC:
 			return 4u;
 
-		case ACLCUR_SW:
+		case ACLCUR_TERM_SW:
 			/** default and merge, plus every case target. */
 			return p_tail->m_d.m_sw.m_num_case + 2u;
 
@@ -214,7 +214,7 @@ static aclspv_wrd_t s_succ(
 			n_out = s_succ_add(p_tail->m_d.m_jc.m_continue, wr_out, n_out, h_ctx);
 			break;
 
-		case ACLCUR_SW: {
+		case ACLCUR_TERM_SW: {
 			aclspv_wrd_t c = p_tail->m_d.m_sw.m_cases_head;
 			aclspv_wrd_t c_case = 0;
 

@@ -213,6 +213,11 @@ enum ACLEXPR_OP_ {
 	 * and the offset — so it dispatches through the op2 carve chain. */
 	ACLEXPR_OP2_BITCASTEXTRACT,
 
+	/** intersection report (`aclspv_report_intersection`):
+	 * OpReportIntersectionKHR. two operands — the hit T (f32) and the hit
+	 * kind (u32) — with a bool result. */
+	ACLEXPR_OP2_REPORTINTERSECTION,
+
 	/** cooperative matrix reduction (`aclspv_mat_coop_reduce`):
 	 * OpCooperativeMatrixReduceEXT, whose combiner is a function ID. */
 	ACLEXPR_OPN_COOPREDUCE,

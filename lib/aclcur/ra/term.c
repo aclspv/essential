@@ -260,6 +260,8 @@ aclspv_compile_t	aclcur_term_build(h_aclspv_ctx_t h_ctx) {
 			case ACLCUR_TERM_RET:
 			case ACLCUR_TERM_UNREACHABLE:
 			case ACLCUR_TERM_EMIT:
+			case ACLCUR_TERM_RAY_IGNORE:
+			case ACLCUR_TERM_RAY_TERMINATE:
 			default:
 				/* ends the path (or a fall-through: no edge). */
 				break;

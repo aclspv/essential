@@ -23,11 +23,11 @@
 
 #include <acltest/srcdir.h>
 
-/** a ray tracing entry point other than RayGenerationKHR: its interface is
- * not lowered yet. the module is refused rather than emitted invalid. */
+/** an any-hit entry point calling the ray terminator with an argument.
+ * the builtins take no operand, so the module is refused. */
 
 int main(void) {
-	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/ray-fail/ray-stage-not-lowered.c", ACLTEST_DEV_INC, ACLTEST_BUILD_INC};
+	const char*		ARG[] = {__ACLSPV_RSC_DIR "/test/ray-fail/ray-term-argc.c", ACLTEST_DEV_INC, ACLTEST_BUILD_INC};
 	x_aclspv_ctx		CTX;
 	aclspv_usrcfg_t		usrcfg;
 	aclspv_wrd_t*		spirv = 0;
@@ -39,7 +39,7 @@ int main(void) {
 	usrcfg.m_mdl_addr = SpvAddressingModelLogical;
 
 	if(aclspv_init_ctx(&CTX, &usrcfg)) {
-		fputs("[ray-stage-not-lowered] init failed\n", stderr);
+		fputs("[ray-term-argc] init failed\n", stderr);
 		return EXIT_FAILURE;
 	}
 
@@ -55,12 +55,12 @@ int main(void) {
 	printf("aclspv_compile: %d\n", (int)RET);
 
 	if(!RET) {
-		fputs("[ray-stage-not-lowered] a non-RayGenerationKHR ray tracing entry point was emitted\n", stderr);
+		fputs("[ray-term-argc] a ray terminator with an argument was emitted\n", stderr);
 		return EXIT_FAILURE;
 	}
 
 	if(RET != ACLSPV_COMPILE_UNHANDLED) {
-		fputs("[ray-stage-not-lowered] refused for the wrong reason\n", stderr);
+		fputs("[ray-term-argc] refused for the wrong reason\n", stderr);
 		return EXIT_FAILURE;
 	}
 

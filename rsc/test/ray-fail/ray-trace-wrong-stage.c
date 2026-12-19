@@ -1,0 +1,41 @@
+/*
+ * Copyright 2026 dalmurii
+ * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ * See the LICENSE file for the full text, including LLVM Exceptions.
+ */
+
+#include <aclspv/entrypoint.h>
+#include <aclspv/flt.h>
+#include <aclspv/int.h>
+#include <aclspv/ray.h>
+#include <aclspv/storage_class.h>
+#include <aclspv/vec.h>
+
+typedef __accel_structure void* accel_t;
+typedef __vec(f32, 3) f32x3;
+
+/** an any-hit entry point calling `aclspv_trace_ray`. the instruction is
+ * declared for the RayGenerationKHR / ClosestHitKHR / MissKHR stages only, so
+ * the module is refused. */
+
+_AnyHitKHR
+void t_wrong_stage(
+    _UniformConstant accel_t accel,
+    _IncomingRayPayloadKHR i32* payload
+) {
+    f32x3 o = {0.0f, 0.0f, 0.0f};
+
+    aclspv_trace_ray(accel, 0, 0xff, 0, 0, 0, o, 0.0f, o, 1.0f, payload);
+}
