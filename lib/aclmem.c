@@ -73,36 +73,23 @@ aclspv_bool_t aclmem_cgrow(x_aclspv_vec* ae2f_restrict	h,
 		void* ae2f_restrict	base;
 		void* ae2f_restrict	mem;
 		aclspv_wrd_t		sz_real;
-		aclspv_wrd_t		want	= c_sz;
 
-		/** amortise the copy: ask the allocator for at least twice the
-		 * current real allocation, so repeated appends reallocate on
-		 * geometrically fewer occasions. the logical size stays c_sz;
-		 * m_sz_real records what the allocator actually granted. the
-		 * bound keeps `want` from wrapping past 32 bits. */
-		if(h->m_sz_real < (aclspv_wrd_t)0x80000000u) {
-			const aclspv_wrd_t	dbl = h->m_sz_real * 2u;
-
-			if(dbl > want)
-				want = dbl;
-		}
-
-		ret = !(base = h->m_usrcfg.m_malloc(
-					want
+		ret = !(base = h->m_ctx->m_usrcfg.m_malloc(
+					c_sz
 					, &sz_real
 					, &mem
-					, h->m_usrcfg.m_usrdata
+					, h->m_ctx->m_usrcfg.m_usrdata
 					));
 
 		ae2f_ifnezerr_strict(ret) {
-			if(h->m_ctx) _aclctx_err(h->m_ctx, ACLSPV_COMPILE_ALLOC_FAILED);
+			_aclctx_err(h->m_ctx, ACLSPV_COMPILE_ALLOC_FAILED);
 			return 1;
 		}
 
 		aclmemcpy(mem, h->m_p, h->m_sz);
 
-		h->m_usrcfg.m_free(h->m_base, h->m_sz_real
-				, h->m_usrcfg.m_usrdata);
+		h->m_ctx->m_usrcfg.m_free(h->m_base, h->m_sz_real
+				, h->m_ctx->m_usrcfg.m_usrdata);
 
 		h->m_sz		= c_sz;
 		h->m_sz_real	= sz_real;

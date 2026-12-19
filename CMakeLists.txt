@@ -97,6 +97,8 @@ endif()
 if(Clang_FOUND)
 	message(STATUS "clang is found")
 else()
+	unset(Clang_FOUND)
+	set(Clang_FOUND libclang)
 	if(NOT EXISTS ${llvm_Wh})
 		execute_process(
 			COMMAND git clone https://github.com/llvm/llvm-project

@@ -46,7 +46,7 @@ struct x_scale {
 #define get_first_scale_from_vec(h_alloc)	((h_scale_t)(get_scale_header_from_vec(h_alloc) + 1))
 
 #define	get_last_scale_from_vec(h_alloc)	\
-	((h_scale_t)( (uintptr_t)(*get_scale_header_from_vec(h_alloc)) + (uintptr_t)((h_alloc)->m_p) ))
+	( ((h_scale_t)( (uintptr_t)(*get_scale_header_from_vec(h_alloc)) + (uintptr_t)((h_alloc)->m_p) )) )
 
 #define	get_buf_from_scale(h_alloc, c_scale)	\
 	(ae2f_expected((h_alloc)->m_p) \
@@ -188,6 +188,8 @@ ae2f_retnew ae2f_inline static x_scale* del_scale_from_vec_last(x_aclspv_vec* ae
 	h_scale_t	lst = get_last_scale_from_vec(h_alloc);
 	h_scale_t	lst_prv;
 
+	ae2f_ifezerr(lst) return 0;
+
 	*get_scale_header_from_vec(h_alloc)
 		= lst->m_prv;
 
@@ -212,13 +214,12 @@ ae2f_retnew ae2f_inline static x_scale* mk_scale_from_vec(
 	h_scale_t	
 		lst = get_last_scale_from_vec(h_alloc)
 		, nxt;
-	const aclspv_wrd_t newsz = lst->m_buf + lst->m_sz + c_init_size_opt + (aclspv_wrd_t)sizeof(x_scale);
+	const aclspv_wrd_t newsz = lst ? lst->m_buf + lst->m_sz + c_init_size_opt + (aclspv_wrd_t)sizeof(x_scale) : 0;
 
-	assert(lst); 
-	assert(h_alloc);
-	assert(h_alloc->m_p);
-	assert(*get_scale_header_from_vec(h_alloc));
-	assert(lst->m_buf);
+	ae2f_ifezerr(lst) return 0;
+	ae2f_ifezerr(h_alloc) return 0;
+	ae2f_ifezerr(h_alloc->m_p) return 0;
+	ae2f_ifezerr(lst->m_buf) return 0;
 
 	ae2f_ifnezerr_strict(aclmem_calloc(h_alloc, newsz))
 			return 0;

@@ -119,12 +119,13 @@ aclspv_id_t	aclconst_specop(
 	unless(aclutil_op_ordered(rd_wrds[3]))
 		s_sort(rd_wrds + 4, c_num_wrd - 4);
 
+	/** FIXME: later pointer - pointer overflowing */
 	while(
 			(anchour = s_cmp_advance(pool, rd_wrds, c_num_wrd)) != pool
-			&& anchour - pool0 < h_ctx->m_count.m_types)
+			&& (aclspv_wrd_t)(anchour - pool0) < h_ctx->m_count.m_types)
 		pool = anchour;
 
-	if(anchour - pool0 >= h_ctx->m_count.m_types)
+	if((aclspv_wrd_t)(anchour - pool0) >= h_ctx->m_count.m_types)
 		return s_app(rd_wrds, c_num_wrd, h_ctx);
 
 	return pool[2];
