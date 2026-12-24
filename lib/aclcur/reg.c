@@ -241,9 +241,9 @@ aclspv_bool_t	aclcur_reg_val_current(
 			{
 				const aclcur_box_t* ae2f_restrict p_box
 					= aclcur_box_at(p_var->m_d.m_reg.m_id_box, h_ctx);
-				const aclspv_wrd_t c_gen = p_box
-					? p_box->m_gen
-					: p_var->m_gen;
+				/* the write generation lives on the box only: every register
+				 * has one, so there is no register-side fallback. */
+				const aclspv_wrd_t c_gen = p_box ? p_box->m_gen : 0;
 
 				if(p_t->m_d.m_vtrack.m_gen != c_gen)
 					return 0;
@@ -284,9 +284,7 @@ void	aclcur_reg_val_mark(aclspv_vid_t c_reg, h_aclspv_ctx_t h_ctx) {
 			? aclcur_box_at(p_var->m_d.m_reg.m_id_box, h_ctx)
 			: 0;
 
-		p_t->m_d.m_vtrack.m_gen	= p_box
-			? p_box->m_gen
-			: (p_var ? p_var->m_gen : 0);
+		p_t->m_d.m_vtrack.m_gen	= p_box ? p_box->m_gen : 0;
 	}
 	p_t->m_d.m_vtrack.m_alias	= h_ctx->m_gen_alias;
 }
@@ -311,14 +309,11 @@ void	aclcur_reg_gen_wrote(aclspv_vid_t c_var, h_aclspv_ctx_t h_ctx) {
 
 		/** the write lands in the OBJECT, so the object's generation is what
 		 * moves — every register viewing it then sees a count it did not
-		 * record. bump the box when the var names one, and fall back to the
-		 * register for a var that names no box (a parameter, a ghost). */
+		 * record. the generation lives on the box only. */
 		p_box = aclcur_box_at(p_var->m_d.m_reg.m_id_box, h_ctx);
 
 		if(p_box)
 			(void)++p_box->m_gen;
-		else
-			(void)++p_var->m_gen;
 
 		return;
 	}

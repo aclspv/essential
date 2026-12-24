@@ -32,6 +32,7 @@
 #include <aclcur/jc.h>
 #include <aclcur/ret.h>
 #include <aclcur/ssa.h>
+#include <aclcur/vtrack.h>
 
 #include <aclty.h>
 #include <aclty/fn/arg.h>
@@ -496,7 +497,7 @@ aclspv_bool_t aclemit_inline_fn(
 		if(!s_param_written(c_body, c_parm)) {
 			const aclcur_reg_t REGIN = aclcur_regvar_in();
 			h_aclcur_t p;
-			aclcur_t b_arg = aclcur_get_load(c_args[i], h_ctx);
+			aclcur_lit_t b_arg = aclcur_get_load_lit(c_args[i], h_ctx);
 
 			ae2f_ifezerr(id_reg = aclcur_cfg_reg(c_parm, ty_arg,
 						SpvStorageClassFunction, &REGIN, h_ctx)) return 0;
@@ -504,10 +505,13 @@ aclspv_bool_t aclemit_inline_fn(
 			ae2f_ifezerr(p = aclcur_get_node(id_reg, h_ctx)) return 0;
 
 			p->m_val	= c_args[i];
-			p->m_val_mask	= b_arg.m_val_mask;
-			p->m_val_lit	= b_arg.m_val_lit;
 			p->m_flag0	|= aclcur_flag0(ACLCUR_FLAG0_VALUE);
 			aclcur_reg_box_reclass(p->m_id, ACLCUR_BOX_KIND_PARAM, h_ctx);
+
+			/** the argument's value and literal fold are the register's cache,
+			 * and a cache lives on the tracker, never on the register node. */
+			aclcur_reg_memo_track(id_reg, c_args[i]
+					, b_arg.m_lit, b_arg.m_mask, h_ctx);
 
 			if(!aclemit_dtor_reserve(c_parm, id_reg, ty_arg, h_ctx)) return 0;
 			continue;
@@ -548,7 +552,7 @@ aclspv_bool_t aclemit_inline_fn(
 		/** the result has to survive the scaffold's back edge, so it has to
 		 * reach memory. the straight path keeps it in SSA: it is stored and
 		 * read in one block, and staying in SSA is what carries the literal
-		 * (m_val_mask / m_val_lit) out of the body. */
+		 * fold (the tracker memo) out of the body. */
 		if(c_loop) {
 			h_aclcur_t p = aclcur_get_node(id_ret, h_ctx);
 
@@ -715,14 +719,12 @@ aclspv_bool_t aclemit_inline_fn(
 			 * return expression was folded to a constant and stored as one, so
 			 * this IS the call's value, not a runtime one. */
 			{
-				h_aclcur_t p = aclcur_get_node(id_ret, h_ctx);
-
-				if(p && (p->m_val_mask & ACLTRL_MASK_LTRL)
+				if((aclcur_reg_memo_mask(id_ret, h_ctx) & ACLTRL_MASK_LTRL)
 						== ACLTRL_MASK_LTRL) {
 					if(wr_lit_mask_opt)
 						*wr_lit_mask_opt = ACLTRL_MASK_LTRL;
 					if(wr_literal_opt)
-						*wr_literal_opt = p->m_val_lit;
+						*wr_literal_opt = aclcur_reg_memo_lit(id_ret, h_ctx);
 				}
 			}
 		} else *wr_ret = 0;

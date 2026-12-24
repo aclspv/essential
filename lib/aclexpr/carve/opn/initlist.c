@@ -201,7 +201,7 @@ aclspv_bool_t aclexpr_carve_opn_initlist(
 
 		case ACLTY_ARR:
 			{
-				const aclcur_t LB = aclcur_get_load(
+				const aclcur_lit_t LB = aclcur_get_load_lit(
 						P_TY->m_info.m_arr.m_num.m_id
 						, CTX(rdwr_data)
 						);
@@ -211,13 +211,13 @@ aclspv_bool_t aclexpr_carve_opn_initlist(
 				/** the array length must be a plain literal (not a
 				 * spec-constant) to size the list. */
 				ae2f_ifnezerr_strict(
-						(LB.m_val_mask & ACLTRL_MASK_LTRL)
+						(LB.m_mask & ACLTRL_MASK_LTRL)
 						!= ACLTRL_MASK_LTRL) {
 					err_puts("[carve::opn::initlist] array length is not a literal");
 					return ACLEXPR_CARVE_NO;
 				}
 
-				EXPECTED = (aclspv_wrd_t)LB.m_val_lit.m_u64;
+				EXPECTED = (aclspv_wrd_t)LB.m_lit.m_u64;
 			}
 			break;
 	}

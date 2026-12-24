@@ -109,7 +109,10 @@ typedef struct aclcur_vtrack {
 	aclspv_wrd_t	m_step;
 	aclspv_vid_t	m_id_idx;
 
-	/** the memo. */
+	/** the memo: the tracked VALUE and its literal fold. the value is the
+	 * node's own m_val (set by the memo accessors); the literal state lives
+	 * here so a register carries NO cache of its own — every value fact about
+	 * a register is reached through its tracker node. */
 	acltrl_t	m_lit;
 	aclspv_wrd_t	m_mask;
 	aclspv_wrd_t	m_gen;
@@ -157,10 +160,25 @@ aclspv_bool_t	aclcur_reg_memo_tracked(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx
 aclspv_wrd_t	aclcur_reg_memo_alias(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
 /** record value c_val in c_reg's tracker as tracked, at the current var
- * generation and alias watermark. */
+ * generation and alias watermark. c_lit / c_mask are the literal fold the
+ * value is known to stand for (0 / ACLTRL_RT when none). */
 void		aclcur_reg_memo_track(
 		aclcur_regid_t	c_reg,
 		aclspv_vid_t	c_val,
+		acltrl_t	c_lit,
+		aclspv_wrd_t	c_mask,
+		h_aclspv_ctx_t	h_ctx);
+
+/** the literal state of c_reg's memo, read through its tracker node. */
+acltrl_t	aclcur_reg_memo_lit(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
+aclspv_wrd_t	aclcur_reg_memo_mask(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
+
+/** record only the literal state of c_reg's memo (the mask/literal a store or
+ * a read leaves behind), leaving value / generations alone. */
+void		aclcur_reg_memo_set_lit(
+		aclcur_regid_t	c_reg,
+		acltrl_t	c_lit,
+		aclspv_wrd_t	c_mask,
 		h_aclspv_ctx_t	h_ctx);
 
 /** record c_reg's memo as untracked (value 0). */

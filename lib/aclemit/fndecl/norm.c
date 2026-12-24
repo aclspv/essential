@@ -35,6 +35,7 @@
 #include <aclcur/reg.h>
 #include <aclcur/reg/var.h>
 #include <aclcur/store.h>
+#include <aclcur/vtrack.h>
 
 #include <aclty.h>
 #include <aclty/fn/arg.h>
@@ -315,6 +316,14 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 		 * and that is the caller's var to invalidate). the object's KIND says
 		 * so once, instead of a set bit and a cleared bit that could drift. */
 		aclcur_reg_box_reclass(p_reg->m_id, ACLCUR_BOX_KIND_PARAM, ctx);
+
+		/** the value is tracked through the register's tracker, like every
+		 * other register's: the register node carries no cache of its own. */
+		{
+			acltrl_t L = {0, };
+
+			aclcur_reg_memo_track(id_reg, id_parm, L, 0, ctx);
+		}
 
 		/** the implicit object pointer has no ParmDecl to bind: keep the
 		 * parameter value register as the method context. */

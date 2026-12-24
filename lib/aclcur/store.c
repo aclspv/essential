@@ -148,18 +148,23 @@ aclspv_id_t	aclcur_store_reg(aclcur_regid_t c_reg, aclspv_vid_t c_val, h_aclspv_
 		 * have changed under us, so no SSA value is tracked. */
 		aclcur_reg_memo_untrack(c_reg, h_ctx);
 
-		ae2f_ifezerr(p_reg = aclcur_get_node(c_reg, h_ctx))
-			return 0;
+		/** the literal state is cache too: the tracker holds it, the register
+		 * holds nothing. an unknown literal mask is ACLTRL_RT. */
+		{
+			acltrl_t L = {0, };
 
-		p_reg->m_val_mask = ACLTRL_RT;
+			aclcur_reg_memo_set_lit(c_reg, L, ACLTRL_RT, h_ctx);
+		}
 	} else {
-		aclcur_reg_memo_track(c_reg, c_val, h_ctx);
+		/** the stored value's literal state travels with the memo, on the
+		 * tracker: the register carries NO cache field of its own. */
+		const aclcur_lit_t c_lit = aclcur_get_load_lit(c_val, h_ctx);
+
+		aclcur_reg_memo_track(c_reg, c_val
+				, c_lit.m_lit, c_lit.m_mask, h_ctx);
 
 		ae2f_ifezerr(p_reg = aclcur_get_node(c_reg, h_ctx))
 			return 0;
-
-		p_reg->m_val_mask = p_val->m_val_mask;
-		p_reg->m_val_lit = p_val->m_val_lit;
 	}
 
 	{
@@ -199,15 +204,16 @@ aclspv_id_t	aclcur_store_reg_explicit(
 		) {
 	aclspv_id_t store = aclcur_store_reg(c_reg, c_val, h_ctx);
 	aclcur_t* ae2f_restrict p = aclcur_get_node(store, h_ctx);
-	aclcur_t* ae2f_restrict p_reg = aclcur_get_node(c_reg, h_ctx);
 	ae2f_ifezerr(p)	return 0;
 
 	p->m_flag0 |= aclcur_flag0_store(ACLCUR_FLAG0_STORE_EXPLICIT);
 	aclcur_reg_memo_untrack(c_reg, h_ctx);
 
-	ae2f_ifezerr(p_reg = aclcur_get_node(c_reg, h_ctx))
-		return 0;
-	p_reg->m_val_mask = ACLTRL_RT;
+	{
+		acltrl_t L = {0, };
+
+		aclcur_reg_memo_set_lit(c_reg, L, ACLTRL_RT, h_ctx);
+	}
 
 	return store;
 }

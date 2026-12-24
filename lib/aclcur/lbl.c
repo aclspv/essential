@@ -349,8 +349,8 @@ aclcur_lblid_t aclcur_cfg_lbl(aclcur_lblid_t c, h_aclspv_ctx_t h_ctx) {
 	 * over. a value tracked in a previous block must not be reused inside
 	 * this one (a load emitted in a block that does not dominate this one
 	 * would be referenced -> dominance violation). untrack() clears the
-	 * TRACKED flag together with m_val/m_val_mask/m_val_lit, preserving the
-	 * invariant load.c relies on: TRACKED clear ==> m_val == 0. */
+	 * tracker memo (value, literal, tracked flag), preserving the invariant
+	 * load.c relies on: TRACKED clear ==> memo value == 0. */
 	{
 		aclspv_wrd_t i;
 		for(i = h_ctx->m_num_cursor; i --> 0; ) {

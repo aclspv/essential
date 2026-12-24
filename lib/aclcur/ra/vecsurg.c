@@ -22,6 +22,7 @@
  * */
 
 #include "./vecsurg.h"
+#include "../load/get.h"
 
 /* ================================================================== */
 /* reading the staged graph                                            */
@@ -503,15 +504,15 @@ aclspv_wrd_t	aclcur_vs_clone_block(
 
 /** is c_val the literal one? returns its node id through *wr_lit. */
 aclspv_bool_t	aclcur_vs_is_lit_one(aclspv_vid_t c_val, h_aclspv_ctx_t h_ctx, aclspv_vid_t* wr_lit) {
-	aclcur_t L;
+	aclcur_lit_t L;
 
 	if(!c_val)
 		return 0;
 
-	L = aclcur_get_load(c_val, h_ctx);
+	L = aclcur_get_load_lit(c_val, h_ctx);
 
-	if((L.m_val_mask & ACLTRL_MASK_LTRL) == ACLTRL_MASK_LTRL
-			&& (aclspv_wrd_t)L.m_val_lit.m_u64 == 1u) {
+	if((L.m_mask & ACLTRL_MASK_LTRL) == ACLTRL_MASK_LTRL
+			&& (aclspv_wrd_t)L.m_lit.m_u64 == 1u) {
 		if(wr_lit)
 			*wr_lit = c_val;
 		return 1;
@@ -629,9 +630,9 @@ aclspv_bool_t	aclcur_vs_shape_of(
 					: q->m_d.m_op.m_o[0];
 
 				{
-					aclcur_t L = aclcur_get_load(c_oth, h_ctx);
+					aclcur_lit_t L = aclcur_get_load_lit(c_oth, h_ctx);
 
-					unless((L.m_val_mask & ACLTRL_MASK_LTRL)
+					unless((L.m_mask & ACLTRL_MASK_LTRL)
 							== ACLTRL_MASK_LTRL)
 						return 0;
 				}

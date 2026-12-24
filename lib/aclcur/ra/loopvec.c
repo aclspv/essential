@@ -248,15 +248,15 @@ static aclspv_bool_t s_lit_of(
 		aclspv_id_t			c_val,
 		aclspv_wrd_t* ae2f_restrict	wr_lit,
 		h_aclspv_ctx_t			h_ctx) {
-	aclcur_t L;
+	aclcur_lit_t L;
 
 	if(!c_val)
 		return 0;
 
-	L = aclcur_get_load(c_val, h_ctx);
+	L = aclcur_get_load_lit(c_val, h_ctx);
 
-	if((L.m_val_mask & ACLTRL_MASK_LTRL) == ACLTRL_MASK_LTRL) {
-		*wr_lit = (aclspv_wrd_t)L.m_val_lit.m_u64;
+	if((L.m_mask & ACLTRL_MASK_LTRL) == ACLTRL_MASK_LTRL) {
+		*wr_lit = (aclspv_wrd_t)L.m_lit.m_u64;
 		return 1;
 	}
 

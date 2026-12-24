@@ -95,22 +95,18 @@ struct aclcur {
 	/** depth of this cursor */
 	aclspv_wrd_t	m_depth;
 
-	/** a value tracked on current branch (label) */
-	acltrl_t m_val_lit;
-
-	/** 
-	 * literal mask for predicted value.
-	 * see enum ACLUTIL_LITERAL_
-	 * */
-	aclspv_wrd_t	m_val_mask;
-
-	/** FALLBACK write generation for a register projecting no box (see
-	 * aclcur_box_t::m_gen, which owns it for a storage object): the
-	 * count of stores that landed in it. a cached value of any register naming
-	 * this var is current only while the generation it recorded still
-	 * matches. */
-	aclspv_wrd_t	m_gen;
+	/** NO CACHE FIELDS HERE. a node's cached value and its literal fold live on a
+	 * VTRACK node (see aclcur/vtrack.h), reached through
+	 * aclcur_reg_memo_*; a node's write generation lives on its BOX (see
+	 * aclcur/box.h). the node itself holds identity and graph links only. */
 };
+
+/** the literal fold a value is known to stand for. a value is one when
+ * .m_mask has ACLTRL_MASK_LTRL; see enum ACLUTIL_LITERAL_. */
+typedef struct aclcur_lit {
+	acltrl_t	m_lit;
+	aclspv_wrd_t	m_mask;
+} aclcur_lit_t;
 
 aclcur_id_t aclcur_cfg_node2(aclspv_id_reserved_t c_newid, h_aclspv_ctx_t h_ctx, aclspv_bool_t c_toskip);
 

@@ -17,6 +17,7 @@
  */
 
 #include "./load.h"
+#include "./load/get.h"
 #include <aclctx/err.h>
 #include <acldiag/loc.h>
 #include "./util.h"
@@ -1505,12 +1506,13 @@ static aclspv_id_t	s_load_without_phi(
 	 * the parameter, and its own value is what a load must resolve. */
 	if(!aclcur_reg_is_view(c_reg, h_ctx)
 			&& aclcur_reg_box_kind(c_reg, h_ctx) == (aclspv_wrd_t)ACLCUR_BOX_KIND_PARAM) {
-		/** a parameter holds a value, and that value may be a literal (an
-		 * inlined body's argument): report it, so the body keeps folding. */
-		if(r_lit_opt && (p->m_val_mask & ACLTRL_MASK_LTRL))
-			*r_lit_opt = p->m_val_lit;
+		/** a parameter holds a value in SSA; it is read through its tracker
+		 * like any other register, so the register carries no cache of its own.
+		 * the initial bind (aclcur_cfg_reg1 / inline) records it there. */
+		if(r_lit_opt && (aclcur_reg_memo_mask(c_reg, h_ctx) & ACLTRL_MASK_LTRL))
+			*r_lit_opt = aclcur_reg_memo_lit(c_reg, h_ctx);
 
-		return p->m_val;
+		return aclcur_reg_memo_val(c_reg, h_ctx);
 	}
 
 	if(aclcur_reg_memo_tracked(c_reg, h_ctx) && !c_explicit) {
@@ -1518,8 +1520,8 @@ static aclspv_id_t	s_load_without_phi(
 		 * store to the same var — or any write through a pointer this
 		 * compiler cannot name — makes it stale without touching this node. */
 		if(aclcur_reg_val_current(c_reg, h_ctx)) {
-			if(r_lit_opt && p->m_val_mask & ACLTRL_MASK_LTRL)
-				*r_lit_opt = p->m_val_lit;
+			if(r_lit_opt && (aclcur_reg_memo_mask(c_reg, h_ctx) & ACLTRL_MASK_LTRL))
+				*r_lit_opt = aclcur_reg_memo_lit(c_reg, h_ctx);
 
 			return aclcur_reg_memo_val(c_reg, h_ctx);
 		}
@@ -1529,7 +1531,6 @@ static aclspv_id_t	s_load_without_phi(
 		 * value: re-resolving it from memory would load storage that need
 		 * not exist). */
 		aclcur_reg_memo_untrack(c_reg, h_ctx);
-		p->m_val_mask = 0;
 
 		if(aclcur_reg_needs_memory(c_reg, h_ctx))
 			goto LBL_MEM;
@@ -1584,14 +1585,18 @@ static aclspv_id_t	s_load_without_phi(
 			p = aclcur_get_node(c_reg, h_ctx);
 			p_b = aclcur_get_node(id_ssa, h_ctx);
 
-			aclcur_reg_memo_track(c_reg, id_ssa, h_ctx);
-			p->m_val_mask	= 0;
+			{
+				acltrl_t L = {0, };
+
+				aclcur_reg_memo_track(c_reg, id_ssa, L, 0, h_ctx);
+			}
 
 			aclcur_reg_val_mark(c_reg, h_ctx);
 
 			if(r_lit_opt && p_b
-					&& (p_b->m_val_mask & ACLTRL_MASK_LTRL))
-				*r_lit_opt = p_b->m_val_lit;
+					&& (aclcur_get_load_lit(id_ssa, h_ctx).m_mask
+						& ACLTRL_MASK_LTRL))
+				*r_lit_opt = aclcur_get_load_lit(id_ssa, h_ctx).m_lit;
 
 			return id_ssa;
 		}
@@ -1843,7 +1848,11 @@ static aclspv_id_t	s_load_reg(
 	 * the tracker empty — every later read of a seeded register missed the
 	 * memo and re-resolved instead of reusing (a fresh seed node per read,
 	 * which in turn broke ghost dedup on the pointer value). */
-	aclcur_reg_memo_track(c_reg, id_val, h_ctx);
+	{
+		acltrl_t L = {0, };
+
+		aclcur_reg_memo_track(c_reg, id_val, L, 0, h_ctx);
+	}
 
 	aclcur_reg_val_mark(c_reg, h_ctx);
 

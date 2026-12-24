@@ -17,12 +17,15 @@
  */
 
 #include "./get.h"
+#include "../vtrack.h"
 #include <aclutil/emitx.h>
 #include <ae2f/cc/pause.h>
 
-/** c_load might be somewhere in constant? */
-static ae2f_ccpure aclcur_t s_get_const(
+/** c_load might be somewhere in the constant area (its literal fold comes
+ * back through *wr_lit when it is). */
+static aclcur_t s_get_const_lit(
 		aclspv_vid_t c_load,
+		aclcur_lit_t* ae2f_restrict wr_lit,
 		h_aclspv_ctx_t h_ctx)	
 {{
 	aclcur_t r = {0, };
@@ -49,25 +52,25 @@ V2T1:
 		case SpvOpConstant:
 			/** constant being double words */
 			if(((*op >> 16) - 3) < 3) {
-				r.m_val_mask		= ACLTRL_MASK_LTRL;
-				r.m_val_lit.m_u64	= op[3];
+				wr_lit->m_mask	= ACLTRL_MASK_LTRL;
+				wr_lit->m_lit.m_u64	= op[3];
 				if(((*op >> 16) - 3) == 2) {
-					r.m_val_lit.m_u64	|= ((aclspv_wrd2_t)op[4] << 32);
+					wr_lit->m_lit.m_u64	|= ((aclspv_wrd2_t)op[4] << 32);
 				}
 			} else {
-				r.m_val_mask = ACLTRL_CONST;
+				wr_lit->m_mask = ACLTRL_CONST;
 			}
 			goto V2T1;
 
 		case SpvOpConstantTrue:
-			r.m_val_lit.m_api_uintmax = 1;
-			r.m_val_mask = ACLTRL_MASK_LTRL;
+			wr_lit->m_lit.m_api_uintmax = 1;
+			wr_lit->m_mask = ACLTRL_MASK_LTRL;
 			goto V2T1;
 
 		case SpvOpConstantFalse:
 		case SpvOpConstantNull:
-			r.m_val_lit.m_api_uintmax = 0;
-			r.m_val_mask = ACLTRL_MASK_LTRL;
+			wr_lit->m_lit.m_api_uintmax = 0;
+			wr_lit->m_mask = ACLTRL_MASK_LTRL;
 			goto V2T1;
 
 		case SpvOpConstantComposite:
@@ -76,12 +79,30 @@ V2T1:
 		case SpvOpSpecConstantFalse:
 		case SpvOpSpecConstantComposite:
 		case SpvOpSpecConstantOp:
-			r.m_val_mask = ACLTRL_CONST;
+			wr_lit->m_mask = ACLTRL_CONST;
 			goto V2T1;
 	}
 
 	return r;
  }}
+
+ae2f_ccpure aclcur_lit_t aclcur_get_load_lit(
+		aclspv_vid_t c_load,
+		h_aclspv_ctx_t h_ctx) {
+	aclcur_lit_t lit = {0, };
+	h_aclcur_t p_load = aclcur_get_node(c_load, h_ctx);
+
+	if(p_load) {
+		/** a node's literal fold is cached on its tracker, never on the node:
+		 * the register's memo is the single home of its value state. */
+		lit.m_mask = aclcur_reg_memo_mask(p_load->m_id, h_ctx);
+		lit.m_lit = aclcur_reg_memo_lit(p_load->m_id, h_ctx);
+		return lit;
+	}
+
+	(void)s_get_const_lit(c_load, &lit, h_ctx);
+	return lit;
+}
 
 ae2f_ccpure aclcur_t aclcur_get_load(
 		aclspv_vid_t c_load,
@@ -100,7 +121,8 @@ ae2f_ccpure aclcur_t aclcur_get_load(
 	}
 
 	{
-		aclcur_t r = s_get_const(c_load, h_ctx);
+		aclcur_lit_t lit = {0, };
+		aclcur_t r = s_get_const_lit(c_load, &lit, h_ctx);
 
 		/**
 		 * raw id fallback: the id was allocated but is backed by no aclcur

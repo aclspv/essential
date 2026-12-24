@@ -30,4 +30,8 @@
  * */
 ae2f_ccpure aclcur_t aclcur_get_load(aclspv_vid_t c_load, h_aclspv_ctx_t h_ctx);
 
+/** the literal fold of c_load: finds it in the constant area or, when it is a
+ * node, on the node's tracker memo. .m_mask = 0 when it is none. */
+ae2f_ccpure aclcur_lit_t aclcur_get_load_lit(aclspv_vid_t c_load, h_aclspv_ctx_t h_ctx);
+
 #endif

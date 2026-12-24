@@ -17,6 +17,7 @@
  */
 
 #include "./val.h"
+#include <aclcur/load/get.h>
 #include <aclval.h>
 #include <aclty/sclr.h>
 
@@ -304,14 +305,14 @@ aclexpr_visit_lbl_t aclexpr_visit_op0_val(
 					return c_lbl_fail;
 
 				{
-					const aclcur_t LB = aclcur_get_load(*wr_newid, h_ctx);
+					const aclcur_lit_t LB = aclcur_get_load_lit(*wr_newid, h_ctx);
 
-					if((LB.m_val_mask & ACLTRL_MASK_LTRL)
+					if((LB.m_mask & ACLTRL_MASK_LTRL)
 							== ACLTRL_MASK_LTRL) {
 						rdwr_extra->m_mask_literal = ACLTRL_MASK_LTRL;
 						if(rwr_literal)
-							*rwr_literal = LB.m_val_lit;
-					} else if(LB.m_val_mask & ACLTRL_CONST) {
+							*rwr_literal = LB.m_lit;
+					} else if(LB.m_mask & ACLTRL_CONST) {
 						rdwr_extra->m_mask_literal = ACLTRL_MASK_CONST;
 					} else {
 						rdwr_extra->m_mask_literal = 0;

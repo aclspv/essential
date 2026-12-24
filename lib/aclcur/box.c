@@ -225,23 +225,10 @@ aclcur_t*	aclcur_reg_boxnode(
 void	aclcur_reg_box_alloc(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
 
-	if(p_box) {
-		if(p_box->m_class != ACLCUR_BOX)
-			return;
-
+	/** EVERY register names a box, parameters included; the request lives on
+	 * the object and never on a register. */
+	if(p_box && p_box->m_class == ACLCUR_BOX)
 		p_box->m_flag0 |= aclcur_flag0_box(ACLCUR_FLAG0_BOX_ALLOCATED);
-		return;
-	}
-
-	/** no box: the register projects nothing of its own (an alias, a ghost, a
-	 * parameter). keep the request on the register so the caller never has to
-	 * ask which kind it is holding. */
-	{
-		h_aclcur_t p = aclcur_get_node(c_reg, h_ctx);
-
-		if(p && p->m_class == ACLCUR_REG)
-			p->m_flag0 |= aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALLOCATED);
-	}
 }
 
 aclspv_bool_t	aclcur_reg_box_allocated(
@@ -252,15 +239,6 @@ aclspv_bool_t	aclcur_reg_box_allocated(
 	if(p_box && p_box->m_class == ACLCUR_BOX)
 		return (aclspv_bool_t)((p_box->m_flag0
 				& aclcur_flag0_box(ACLCUR_FLAG0_BOX_ALLOCATED)) != 0);
-
-	/** the fallback above: a register owning no box carries its own request. */
-	{
-		const h_aclcur_t p = aclcur_get_node(c_reg, h_ctx);
-
-		if(p && p->m_class == ACLCUR_REG)
-			return (aclspv_bool_t)((p->m_flag0
-					& aclcur_flag0_reg(ACLCUR_FLAG0_REG_ALLOCATED)) != 0);
-	}
 
 	return 0;
 }

@@ -40,6 +40,7 @@
 #include <aclcur/reg.h>
 #include <aclcur/reg/var.h>
 #include <aclcur/store.h>
+#include <aclcur/vtrack.h>
 
 #include <aclutil/emitx.h>
 #include <aclval.h>
@@ -586,6 +587,14 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg_ocl(
 	 * one kind, so the VAR claim it was created with is replaced rather than
 	 * shadowed by a second flag. */
 	aclcur_reg_box_reclass(p_reg->m_id, ACLCUR_BOX_KIND_PARAM, CTX);
+
+	/** the value is tracked through the register's tracker, like every other
+	 * register's: the register node carries no cache of its own. */
+	{
+		acltrl_t L = {0, };
+
+		aclcur_reg_memo_track(id_reg, id_parm, L, 0, CTX);
+	}
 
 	/** a pointer into storage this function does not own, or an opaque handle,
 	 * is the parameter value itself. a by-value scalar / vector / struct is a

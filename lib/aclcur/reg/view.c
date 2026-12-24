@@ -282,16 +282,14 @@ aclcur_regid_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h
 					&& (!p_ptee
 						|| (p_ptee->m_class != ACLTY_STRUCT
 							&& p_ptee->m_class != ACLTY_ARR))) {
-				aclcur_t	L;
+				aclcur_lit_t	L = {0, };
 				aclspv_bool_t	c_zero = 0;
 
-				aclmemzero(&L, sizeof(L));
-
 				if(idxs[J])
-					L = aclcur_get_load(idxs[J], h_ctx);
+					L = aclcur_get_load_lit(idxs[J], h_ctx);
 
-				if((L.m_val_mask & ACLTRL_MASK_LTRL) == ACLTRL_MASK_LTRL
-						&& L.m_val_lit.m_u64 == 0)
+				if((L.m_mask & ACLTRL_MASK_LTRL) == ACLTRL_MASK_LTRL
+						&& L.m_lit.m_u64 == 0)
 					c_zero = 1;
 
 				/** `p[0]` IS `p`: no instruction at all, and the chain comes

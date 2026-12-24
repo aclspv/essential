@@ -191,9 +191,40 @@ aclspv_wrd_t	aclcur_reg_memo_alias(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
 	return p ? p->m_d.m_vtrack.m_alias : 0;
 }
 
+acltrl_t	aclcur_reg_memo_lit(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
+	acltrl_t r;
+	const h_aclcur_t p = aclcur_get_node(s_track(c_reg, h_ctx), h_ctx);
+
+	r.m_api_uintmax = 0;
+
+	return p ? p->m_d.m_vtrack.m_lit : r;
+}
+
+aclspv_wrd_t	aclcur_reg_memo_mask(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
+	const h_aclcur_t p = aclcur_get_node(s_track(c_reg, h_ctx), h_ctx);
+
+	return p ? p->m_d.m_vtrack.m_mask : 0;
+}
+
+void	aclcur_reg_memo_set_lit(
+		aclcur_regid_t	c_reg,
+		acltrl_t	c_lit,
+		aclspv_wrd_t	c_mask,
+		h_aclspv_ctx_t	h_ctx) {
+	h_aclcur_t p = aclcur_get_node(s_track(c_reg, h_ctx), h_ctx);
+
+	ae2f_ifezerr(p)
+		return;
+
+	p->m_d.m_vtrack.m_lit	= c_lit;
+	p->m_d.m_vtrack.m_mask	= c_mask;
+}
+
 void	aclcur_reg_memo_track(
 		aclcur_regid_t	c_reg,
 		aclspv_vid_t	c_val,
+		acltrl_t	c_lit,
+		aclspv_wrd_t	c_mask,
 		h_aclspv_ctx_t	h_ctx) {
 	h_aclcur_t p = aclcur_get_node(s_track(c_reg, h_ctx), h_ctx);
 	const aclspv_vid_t c_var = aclcur_reg_var(c_reg, h_ctx);
@@ -204,6 +235,8 @@ void	aclcur_reg_memo_track(
 
 	p->m_val			= c_val;
 	p->m_d.m_vtrack.m_tracked	= 1;
+	p->m_d.m_vtrack.m_lit		= c_lit;
+	p->m_d.m_vtrack.m_mask		= c_mask;
 
 	p_var = c_var ? aclcur_get_node(c_var, h_ctx) : 0;
 
@@ -211,16 +244,13 @@ void	aclcur_reg_memo_track(
 		return;
 
 	/** the generation belongs to the OBJECT a write lands in, so it is read
-	 * from the var's box when it has one; a var that names no box (a parameter,
-	 * a ghost) keeps its own count. same rule as aclcur_reg_gen_wrote. */
+	 * from the var's box; the generation lives on the box only. */
 	{
 		const aclcur_box_t* ae2f_restrict p_box = p_var
 			? aclcur_box_at(p_var->m_d.m_reg.m_id_box, h_ctx)
 			: 0;
 
-		p->m_d.m_vtrack.m_gen	= p_box
-			? p_box->m_gen
-			: (p_var ? p_var->m_gen : 0);
+		p->m_d.m_vtrack.m_gen	= p_box ? p_box->m_gen : 0;
 	}
 	p->m_d.m_vtrack.m_alias		= h_ctx->m_gen_alias;
 }

@@ -47,19 +47,12 @@ enum ACLCUR_FLAG0_REG_ {
 	 *
 	 *   ACLCUR_FLAG0_REG_ALLOCATED — moved to ACLCUR_FLAG0_BOX_ALLOCATED
 	 *       (lib/aclcur/box.h): the request belongs to the storage OBJECT, not
-	 *       to any one register viewing it, so no view has to propagate it. It
-	 *       survives here ONLY as the fallback for a register that projects no
-	 *       box (an alias, a ghost, a parameter), which aclcur_reg_box_alloc
-	 *       and aclcur_reg_box_allocated handle on the caller's behalf.
+	 *       to any one register viewing it, so no view has to propagate it.
+	 *       every register (a parameter too) names a box, so there is no
+	 *       register-side copy of the request to fall back to.
 	 *
 	 * see lib/aclcur/box.h for the owning/viewing split this settles.
 	 * */
-
-	/** the fallback home of the allocation request for a register that projects
-	 * NO box — see the migration note above and aclcur_reg_box_alloc. a register
-	 * that does project one carries the request on its box
-	 * (ACLCUR_FLAG0_BOX_ALLOCATED) instead, and this bit stays clear. */
-	ACLCUR_FLAG0_REG_ALLOCATED	= ACLCUR_FLAG0_MAX,
 
 	/** SCOPED and MATMGR_ROW also left this enum: both describe the OBJECT,
 	 * not the register. ask aclcur_reg_box_scoped() /
@@ -178,7 +171,8 @@ aclcur_regid_t aclcur_reg_alias2(aclcur_regid_t c_reg, aclcur_regid_t c_parent, 
  * - every ALIAS2 descendant view of it, because a sub-region
  *   of their aggregate was written.
  *
- * clears TRACKED, CHANGED, m_val, m_val_mask.
+ * clears the tracker memo (value, literal, generations) for the subtree, so
+ * every register viewing the written region reads through its tracker again.
  * */
 void aclcur_reg_untrack(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
