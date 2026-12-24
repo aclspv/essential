@@ -382,8 +382,9 @@ aclspv_id_t aclemit_fndecl_entp_builtin_var_ocl(
 	return var;
 }
 
-/** a built-in parameter is a pointer VALUE already: copy the Input variable
- * address into the parameter register. */
+/** explicit-read hook of a built-in parameter: a plain read resolves to the
+ * Input variable id directly (see s_load_without_phi); this hook only runs
+ * for an explicit (volatile) read and copies that address. */
 static aclspv_compile_t s_builtin_load(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx) {
 	aclcur_t* ae2f_restrict p;
 	aclcur_t* ae2f_restrict p_reg;

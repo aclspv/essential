@@ -205,17 +205,17 @@ static aclspv_bool_t	s_argv_load_chain(
 }
 
 /** POINTER-flavored argument load: an entry-point arg register IS its
- * interface variable (m_id == the OpVariable result id), so "loading"
- * it copies the pointer — the result is a non-dominating alias of the
- * same storage. a pointer copy is not a memory read, so the explicit
- * (volatile) variant is the same op, matching the logical-addressing
- * model.
+ * interface variable (its box address is the OpVariable result id).
+ *
+ * a PLAIN pointer argument needs no instruction at all: the load resolves to
+ * that variable id directly (see s_load_without_phi), so this hook is only
+ * reached for a WRAPPED argument or an explicit (volatile) read.
  *
  * when the variable's storage type is a wrapped single-member struct but
- * the register's logical type is the plain pointee pointer, the copy's
- * operand type would not match its result type — the address of the
- * wrapper's member 0 (element 0 for the runtime array idiom) is
- * materialised instead (see s_argv_load_chain). */
+ * the register's logical type is the plain pointee pointer, the address of
+ * the wrapper's member 0 (element 0 for the runtime array idiom) is
+ * materialised as an OpAccessChain (see s_argv_load_chain); otherwise the
+ * variable's address is copied. */
 static aclspv_compile_t	s_argv_emit_load(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx) {
 	aclcur_t* ae2f_restrict p;
 	aclcur_t* ae2f_restrict p_reg;
@@ -1332,9 +1332,9 @@ static aclspv_compile_t s_arg_reg(
 				ae2f_ifezerr(p_reg = aclcur_get_node(reg, CTX)) {
 					return ACLSPV_COMPILE_UNHANDLED;
 				}
-				/** its value is that variable's ADDRESS: s_argv_emit_load
-				 * copies the variable (or a view of it), it never loads data
-				 * out of it. see ACLCUR_FLAG0_BOX_ADDR_VALUE. */
+				/** its value is that variable's ADDRESS: a read resolves to the
+				 * variable id (or a view of it) and never loads data out of it.
+				 * see ACLCUR_FLAG0_BOX_ADDR_VALUE. */
 				aclcur_reg_box_addr_value_set(p_reg->m_id, var_id, CTX);
 
 				/** the descriptor this object is bound to, for the alias a

@@ -1515,6 +1515,30 @@ static aclspv_id_t	s_load_without_phi(
 		return aclcur_reg_memo_val(c_reg, h_ctx);
 	}
 
+	/** an interface variable whose value IS its own address (an entry point's
+	 * argument, an OpenCL builtin): reading it yields the OpVariable id itself
+	 * — no LOAD node and no OpCopyObject. the variable already has the
+	 * register's pointer type, so the id is a valid pointer value operand.
+	 *
+	 * three shapes still need the load instruction: a WRAPPED argument (its
+	 * variable is a struct, so an access chain gets the member-0 pointer), an
+	 * OPAQUE resource (the handle lives behind the variable), and an UNTYPED
+	 * pointer (the copy carries the data type). */
+	if(!c_explicit
+			&& !aclcur_reg_is_view(c_reg, h_ctx)
+			&& aclcur_reg_box_addr_value(c_reg, h_ctx)
+			&& !p->m_d.m_reg.m_id_native
+			&& !aclty_is_opaque_resource(p->m_ty, h_ctx)) {
+		const aclty_t* ae2f_restrict p_ty = aclty_find(p->m_ty, h_ctx);
+
+		if(!(p_ty && p_ty->m_class == ACLTY_UNTYPED_PTR)) {
+			const aclspv_id_t c_addr = aclcur_reg_box_addr(c_reg, h_ctx);
+
+			if(c_addr)
+				return c_addr;
+		}
+	}
+
 	if(aclcur_reg_memo_tracked(c_reg, h_ctx) && !c_explicit) {
 		/** the cached value carries the write generations it was taken at: a
 		 * store to the same var — or any write through a pointer this
