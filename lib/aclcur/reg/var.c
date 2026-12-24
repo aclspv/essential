@@ -27,7 +27,7 @@
 #include <aclutil/emitx.h>
 #include <ae2f/Cxx/Constexpr.h>
 
-aclspv_id_t	aclcur_regvar_addr(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+aclcur_boxaddrid_t	aclcur_regvar_addr(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p;
 
 	/** an OpVariable / OpFunctionParameter result id is already the pointer to
@@ -40,7 +40,7 @@ aclspv_id_t	aclcur_regvar_addr(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	return aclcur_reg_box_addr(c_reg, h_ctx);
 }
 
-aclconst_specsz	aclcur_regvar_size(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+aclconst_specsz	aclcur_regvar_size(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
 	ae2f_constexpr aclconst_specsz ZER = {0, };
 	h_aclcur_t p;
 

@@ -72,7 +72,7 @@ static aclspv_compile_t s_declare(
 	ae2f_ifezerr(aclctx_add_capability_by_flag(h_ctx, SpvCapabilityLinkage))
 		return h_ctx->m_err;
 
-	p_sym->m_id = h_ctx->m_id++;
+	p_sym->m_id = h_ctx->m_id_rsvd++;
 
 	/** name the symbol when the flag asks for it. */
 	ae2f_ifnezerr(aclemit_fndecl_sym_name(p_sym, h_ctx))
@@ -270,7 +270,7 @@ aclspv_compile_t aclemit_fndecl_reserve(
 	/** an id and nothing else: no OpFunction, no decoration. the definition
 	 * writes the OpFunction when its body is carved, and a call site only ever
 	 * needed the id. */
-	p_sym->m_id = h_ctx->m_id++;
+	p_sym->m_id = h_ctx->m_id_rsvd++;
 
 	p_sym->m_flag0 |= aclsym_fn_flag0(ACLSYM_FN_FLAG0_DECLARED);
 

@@ -109,8 +109,8 @@ aclspv_bool_t aclexpr_beforevisit2_bool1(
 
 	/** return value was not literal */
 	LST_EXTRA[0].m_type_original = VBOOL;
-	LWBR[0] = rdwr_data->m_ctx->m_id++;
-	LWBR[1] = rdwr_data->m_ctx->m_id++;
+	LWBR[0] = rdwr_data->m_ctx->m_id_rsvd++;
+	LWBR[1] = rdwr_data->m_ctx->m_id_rsvd++;
 
 	_aclutil_mkname_dbg(
 			L0, LWBR[0]

@@ -63,7 +63,7 @@ static aclspv_id_t s_mk_access(
  * that targets it in the current label, then carve the label itself. the
  * jump is what makes the block emit-live (see aclcur_ssa_lbl_live). */
 static aclcur_lblid_t s_open_lbl(h_aclspv_ctx_t h_ctx) {
-	aclspv_id_t c_lbl = h_ctx->m_id++;
+	aclspv_id_t c_lbl = h_ctx->m_id_rsvd++;
 
 	ae2f_ifezerr(aclcur_cfg_jmp(c_lbl, h_ctx))
 		return 0;

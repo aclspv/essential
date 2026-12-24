@@ -137,7 +137,7 @@ static aclspv_bool_t s_guard_one(
 	/* the exit block may be the function's fall-off return (no explicit
 	 * terminator in the buffer): once the epilogue follows it, it needs
 	 * one. give it one now so the epilogue pass sees a closed block. */
-	unless(aclcur_vs_close_exit(&st, sh.c_exit, h_ctx)) {
+	unless(aclcur_vs_close_exit(&st, sh.m_exit, h_ctx)) {
 		aclcur_stage_fini(&st);
 		return 0;
 	}
@@ -165,14 +165,14 @@ static aclspv_bool_t s_guard_one(
 		goto done;
 
 	/* ---- save the SCALAR body at the buffer tail for pass 4 ---- */
-	clone_at = aclcur_vs_clone_block(&st, sh.body_lo, sh.body_hi
+	clone_at = aclcur_vs_clone_block(&st, sh.m_body_lo, sh.m_body_hi
 			, 0, 0, c_sb, h_ctx);
 
 	if(clone_at == 0xFFFFFFFFu)
 		goto done;
 
 	/* ---- widen the original body in place ---- */
-	unless(aclcur_vec_widen_body(rdwr_c, &st, sh.body_lo, sh.body_hi
+	unless(aclcur_vec_widen_body(rdwr_c, &st, sh.m_body_lo, sh.m_body_hi
 				, rdwr_c->m_iv_val, h_ctx))
 		goto done;
 
@@ -182,7 +182,7 @@ static aclspv_bool_t s_guard_one(
 	 * the insert. */
 
 	/* ---- the guard ops, inserted right before the header's JC ---- */
-	jc_at = s_header_jc_at(&st, sh.c_header);
+	jc_at = s_header_jc_at(&st, sh.m_header);
 
 	if(jc_at == 0xFFFFFFFFu || jc_at + 6u > st.m_n)
 		goto done;
@@ -204,22 +204,22 @@ static aclspv_bool_t s_guard_one(
 		aclspv_wrd_t k;
 
 		for(k = 0; k < 6u; ++k) {
-			p[jc_at - 6u + k].m_lbl = sh.c_header;
-			aclcur_vs_count_member(&st, sh.c_header);
+			p[jc_at - 6u + k].m_lbl = sh.m_header;
+			aclcur_vs_count_member(&st, sh.m_header);
 		}
 	}
 
 	p = (aclcur_t*)st.m_v.m_p;
 
 	/* %rem = iv % N */
-	aclcur_vs_op2_init(&p[jc_at - 6u], c_rem, sh.c_header, c_ty_int
+	aclcur_vs_op2_init(&p[jc_at - 6u], c_rem, sh.m_header, c_ty_int
 			, (aclspv_wrd_t)SpvOpSMod, rdwr_c->m_iv_val, c_litN);
 	aclcur_stage_ref(&st, rdwr_c->m_iv_val);
 	aclcur_stage_ref(&st, c_litN);
 
 	p = (aclcur_t*)st.m_v.m_p;
 	/* %al = rem == 0 */
-	aclcur_vs_op2_init(&p[jc_at - 5u], c_al, sh.c_header
+	aclcur_vs_op2_init(&p[jc_at - 5u], c_al, sh.m_header
 			, (aclspv_id_t)ACLSPV_ID_BOOL
 			, (aclspv_wrd_t)SpvOpIEqual, c_rem, c_lit0);
 	aclcur_stage_ref(&st, c_rem);
@@ -227,14 +227,14 @@ static aclspv_bool_t s_guard_one(
 
 	p = (aclcur_t*)st.m_v.m_p;
 	/* %next = iv + N */
-	aclcur_vs_op2_init(&p[jc_at - 4u], c_next, sh.c_header, c_ty_int
+	aclcur_vs_op2_init(&p[jc_at - 4u], c_next, sh.m_header, c_ty_int
 			, (aclspv_wrd_t)SpvOpIAdd, rdwr_c->m_iv_val, c_litN);
 	aclcur_stage_ref(&st, rdwr_c->m_iv_val);
 	aclcur_stage_ref(&st, c_litN);
 
 	p = (aclcur_t*)st.m_v.m_p;
 	/* %room = next <= bound */
-	aclcur_vs_op2_init(&p[jc_at - 3u], c_room, sh.c_header
+	aclcur_vs_op2_init(&p[jc_at - 3u], c_room, sh.m_header
 			, (aclspv_id_t)ACLSPV_ID_BOOL
 			, (aclspv_wrd_t)SpvOpSLessThanEqual
 			, c_next, rdwr_c->m_bound);
@@ -243,7 +243,7 @@ static aclspv_bool_t s_guard_one(
 
 	p = (aclcur_t*)st.m_v.m_p;
 	/* %t1 = cond && al */
-	aclcur_vs_op2_init(&p[jc_at - 2u], c_t1, sh.c_header
+	aclcur_vs_op2_init(&p[jc_at - 2u], c_t1, sh.m_header
 			, (aclspv_id_t)ACLSPV_ID_BOOL
 			, (aclspv_wrd_t)SpvOpLogicalAnd, c_cond, c_al);
 	aclcur_stage_ref(&st, c_cond);
@@ -251,7 +251,7 @@ static aclspv_bool_t s_guard_one(
 
 	p = (aclcur_t*)st.m_v.m_p;
 	/* %vcond = t1 && room */
-	aclcur_vs_op2_init(&p[jc_at - 1u], c_vcond, sh.c_header
+	aclcur_vs_op2_init(&p[jc_at - 1u], c_vcond, sh.m_header
 			, (aclspv_id_t)ACLSPV_ID_BOOL
 			, (aclspv_wrd_t)SpvOpLogicalAnd, c_t1, c_room);
 	aclcur_stage_ref(&st, c_t1);
@@ -261,7 +261,7 @@ static aclspv_bool_t s_guard_one(
 	p[jc_at].m_d.m_jc.m_cond = c_vcond;
 
 	/* ---- the latch steps by N instead of 1 ---- */
-	add_at = s_latch_add_at(&st, sh.c_latch, rdwr_c->m_iv_val);
+	add_at = s_latch_add_at(&st, sh.m_latch, rdwr_c->m_iv_val);
 
 	if(add_at == 0xFFFFFFFFu)
 		goto done;
@@ -272,7 +272,7 @@ static aclspv_bool_t s_guard_one(
 		aclspv_wrd_t k;
 
 		for(k = 0; k < 2u; ++k) {
-			if(po[k] == sh.c_step)
+			if(po[k] == sh.m_step)
 				po[k] = c_litN;
 		}
 

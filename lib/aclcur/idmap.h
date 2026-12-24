@@ -25,17 +25,17 @@
 
 /** one slot of the open-addressing id -> cursor-index map. */
 typedef struct aclcur_idmap_slot {
-	aclspv_id_t	m_key;	/** 0 = empty */
+	aclcur_id_t	m_key;	/** 0 = empty */
 	aclspv_wrd_t	m_val;	/** cursor-buffer index */
 } aclcur_idmap_slot_t;
 
 /** map c_key -> c_val. keeps the first mapping when the key already exists
  * (ids are unique per function, so the distinction is defensive). returns 0
  * on success; non-zero on allocation failure. */
-aclspv_bool_t	aclcur_idmap_put(h_aclspv_ctx_t h_ctx, aclspv_id_t c_key, aclspv_wrd_t c_val);
+aclspv_bool_t	aclcur_idmap_put(h_aclspv_ctx_t h_ctx, aclcur_id_t c_key, aclspv_wrd_t c_val);
 
 /** index mapped to c_key, or ACLCUR_IDX_INVAL when absent (or key 0). */
-ae2f_ccpure aclspv_wrd_t aclcur_idmap_get(const x_aclspv_ctx* ae2f_restrict h_ctx, aclspv_id_t c_key);
+ae2f_ccpure aclspv_wrd_t aclcur_idmap_get(const x_aclspv_ctx* ae2f_restrict h_ctx, aclcur_id_t c_key);
 
 /** empty the map, keeping its capacity for the next function. */
 void		aclcur_idmap_clear(h_aclspv_ctx_t h_ctx);

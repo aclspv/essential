@@ -299,7 +299,7 @@ aclcur_vid_t aclcur_cfg_opxv(
 			, c_os, c_num, c_num, 0, (const unsigned char*)c_is_val, 1, h_ctx);
 }
 
-aclspv_id_t aclcur_cfg_atomic(
+aclspv_vid_t aclcur_cfg_atomic(
 		enum SpvOp_	c_op,
 		aclty_id_t	c_ty,
 		const aclspv_vid_t c_os[],
@@ -341,7 +341,7 @@ aclspv_id_t aclcur_cfg_atomic(
 	return id;
 }
 
-aclspv_id_t aclcur_cfg_group(
+aclspv_vid_t aclcur_cfg_group(
 		enum SpvOp_	c_op,
 		aclty_id_t	c_ty,
 		const aclspv_vid_t c_os[],
@@ -396,7 +396,7 @@ aclspv_id_t aclcur_cfg_group(
 	return id;
 }
 
-aclspv_id_t aclcur_cfg_img(
+aclspv_vid_t aclcur_cfg_img(
 		enum SpvOp_	c_op,
 		aclty_id_t	c_ty,
 		const aclspv_vid_t c_os[],
@@ -438,7 +438,7 @@ aclspv_id_t aclcur_cfg_img(
 	return aclcur_cfg_group(c_op, c_ty, c_os, c_num, c_is_val, h_ctx);
 }
 
-aclspv_id_t aclcur_cfg_extinst(
+aclspv_vid_t aclcur_cfg_extinst(
 		aclspv_id_reserved_t	c_newid_opt,
 		aclty_id_t		c_ty,
 		aclspv_id_t		c_set,
@@ -450,11 +450,11 @@ aclspv_id_t aclcur_cfg_extinst(
 	return s_cfg_opx(c_newid_opt, SpvOpExtInst, c_ty, c_set, c_inst, c_os, c_num, h_ctx);
 }
 
-aclspv_id_t aclcur_cfg_shuffle(
+aclspv_vid_t aclcur_cfg_shuffle(
 		aclspv_id_reserved_t	c_newid_opt,
 		aclty_id_t		c_ty,
-		aclspv_id_t		c_v1,
-		aclspv_id_t		c_v2,
+		aclspv_vid_t		c_v1,
+		aclspv_vid_t		c_v2,
 		const aclspv_wrd_t*	c_comps,
 		aclspv_wrd_t		c_num,
 		h_aclspv_ctx_t		h_ctx
@@ -495,8 +495,8 @@ aclspv_id_t aclcur_cfg_shuffle(
 			, h_ctx);
 }
 
-aclspv_id_t aclcur_cfg_call(
-		aclspv_id_t		c_fn,
+aclspv_vid_t aclcur_cfg_call(
+		aclspv_vid_t		c_fn,
 		aclty_id_t		c_ty,
 		const aclspv_vid_t	c_args[],
 		aclspv_wrd_t		c_num,

@@ -129,7 +129,7 @@ static aclspv_bool_t s_cand_push(
 /* the width table                                                     */
 /* ================================================================== */
 
-aclspv_wrd_t	aclcur_vec_width(aclspv_id_t c_elm_ty, h_aclspv_ctx_t h_ctx) {
+aclspv_wrd_t	aclcur_vec_width(aclty_id_t c_elm_ty, h_aclspv_ctx_t h_ctx) {
 	aclconst_specsz sz;
 
 	if(!c_elm_ty || !h_ctx)

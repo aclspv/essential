@@ -153,7 +153,7 @@ static aclspv_bool_t s_epilogue_one(
 	jc_at = 0xFFFFFFFFu;
 	{
 		/* the header's terminator JC. */
-		const aclspv_wrd_t h = aclcur_vs_lbl_at(&st, sh.c_header);
+		const aclspv_wrd_t h = aclcur_vs_lbl_at(&st, sh.m_header);
 		const aclspv_wrd_t hind = aclcur_vs_blk_end(&st, h);
 
 		if(h != 0xFFFFFFFFu && hind > h + 1u)
@@ -163,7 +163,7 @@ static aclspv_bool_t s_epilogue_one(
 	if(jc_at == 0xFFFFFFFFu)
 		goto done;
 
-	exit_at = aclcur_vs_lbl_at(&st, sh.c_exit);
+	exit_at = aclcur_vs_lbl_at(&st, sh.m_exit);
 
 	if(exit_at == 0xFFFFFFFFu)
 		goto done;
@@ -185,7 +185,7 @@ static aclspv_bool_t s_epilogue_one(
 	 * OpLoopMerge's merge operand, both rewritten below. */
 	p = (aclcur_t*)st.m_v.m_p;
 	{
-		const aclspv_wrd_t h = aclcur_vs_lbl_at(&st, sh.c_header);
+		const aclspv_wrd_t h = aclcur_vs_lbl_at(&st, sh.m_header);
 		const aclspv_wrd_t hind = aclcur_vs_blk_end(&st, h);
 		aclspv_wrd_t i;
 
@@ -193,14 +193,14 @@ static aclspv_bool_t s_epilogue_one(
 			if(i == jc_at || (i >= exit_at && i < exit_end))
 				continue;
 
-			if(p[i].m_class == ACLCUR_J && p[i].m_d.m_j.m_lbl == sh.c_exit)
+			if(p[i].m_class == ACLCUR_J && p[i].m_d.m_j.m_lbl == sh.m_exit)
 				goto done;
 
 			if(p[i].m_class == ACLCUR_JC
-					&& (p[i].m_d.m_jc.m_lbl_true == sh.c_exit
-						|| p[i].m_d.m_jc.m_lbl_false == sh.c_exit
-						|| p[i].m_d.m_jc.m_merge == sh.c_exit
-						|| p[i].m_d.m_jc.m_continue == sh.c_exit))
+					&& (p[i].m_d.m_jc.m_lbl_true == sh.m_exit
+						|| p[i].m_d.m_jc.m_lbl_false == sh.m_exit
+						|| p[i].m_d.m_jc.m_merge == sh.m_exit
+						|| p[i].m_d.m_jc.m_continue == sh.m_exit))
 				goto done;
 		}
 
@@ -270,7 +270,7 @@ static aclspv_bool_t s_epilogue_one(
 		for(k = exit_at + 1u; k < exit_end; ++k) {
 			aclcur_t* q = &((aclcur_t*)st.m_v.m_p)[k];
 
-			if(q->m_lbl == sh.c_exit)
+			if(q->m_lbl == sh.m_exit)
 				q->m_lbl = c_ex;
 
 			/* post-loop uses of the induction value now read the epilogue
@@ -292,7 +292,7 @@ static aclspv_bool_t s_epilogue_one(
 
 	p = (aclcur_t*)st.m_v.m_p;
 	aclcur_vs_phi_init(&p[enter_at + 1u], c_eiv, c_eh, c_ty_int
-			, rdwr_c->m_iv_val, sh.c_header, c_eiv);
+			, rdwr_c->m_iv_val, sh.m_header, c_eiv);
 	aclcur_vs_phi_init(&p[enter_at + 2u], c_eiv2, c_eh, c_ty_int
 			, c_eivn, c_el, c_eiv);
 	p[enter_at + 1u].m_d.m_phi.m_nxt = c_eiv2;
@@ -361,9 +361,9 @@ static aclspv_bool_t s_epilogue_one(
 		unless(pjc->m_class == ACLCUR_JC)
 			goto done;
 
-		if(pjc->m_d.m_jc.m_lbl_true == sh.c_exit)
+		if(pjc->m_d.m_jc.m_lbl_true == sh.m_exit)
 			pjc->m_d.m_jc.m_lbl_true = c_eh;
-		else if(pjc->m_d.m_jc.m_lbl_false == sh.c_exit)
+		else if(pjc->m_d.m_jc.m_lbl_false == sh.m_exit)
 			pjc->m_d.m_jc.m_lbl_false = c_eh;
 		else
 			goto done;

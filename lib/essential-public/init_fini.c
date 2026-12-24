@@ -220,7 +220,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_init_ctx(
 
 	rd_usrcfg ? (void)(i_ctx->m_usrcfg = *rd_usrcfg) : (void)0;
 	i_ctx->m_usrcfg		= aclcfg_setup_usrcfg(i_ctx->m_usrcfg);
-	i_ctx->m_id		= ACLSPV_ID_END;
+	i_ctx->m_id_rsvd		= ACLSPV_ID_END;
 
 	{
 		const aclspv_compile_t CFGERR = aclcfg_validate_usrcfg(&i_ctx->m_usrcfg);
@@ -254,7 +254,7 @@ ACLSPV_ABI_LINK aclspv_compile_t aclspv_init_ctx(
 	i_ctx->m_ctx_slave->m_usrcfg.m_is_slave = 1;
 	/** the same id base as the main context: a sub-context builds real
 	 * type ids, and 0 is not a valid id. */
-	i_ctx->m_ctx_slave->m_id = ACLSPV_ID_END;
+	i_ctx->m_ctx_slave->m_id_rsvd = ACLSPV_ID_END;
 
 	ae2f_ifezerr(s_init_vectors(i_ctx->m_ctx_slave)) {
 		_aclctx_err(i_ctx, i_ctx->m_ctx_slave->m_err);

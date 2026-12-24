@@ -20,14 +20,14 @@
 #include "./common.h"
 #include "./load/get.h"
 
-aclspv_id_t	aclcur_cfg_jc(
-		aclspv_id_t	c_cond,
-		aclspv_id_t	c_lbl_true,
-		aclspv_id_t	c_lbl_false,
+aclcur_jid_t	aclcur_cfg_jc(
+		aclspv_vid_t	c_cond,
+		aclcur_lblid_t	c_lbl_true,
+		aclcur_lblid_t	c_lbl_false,
 		aclspv_wrd_t	c_brw_true,
 		aclspv_wrd_t	c_brw_false,
-		aclspv_id_t	c_merge_opt,
-		aclspv_id_t	c_continue_opt,
+		aclcur_lblid_t	c_merge_opt,
+		aclcur_lblid_t	c_continue_opt,
 		aclspv_wrd_t	c_ctl,
 		h_aclspv_ctx_t	h_ctx
 		) {

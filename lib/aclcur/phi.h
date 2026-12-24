@@ -19,23 +19,26 @@
 #ifndef	aclcur_phi_h
 #define aclcur_phi_h
 
-#include <aclspv.h>
+#include <acldef.h>
+#include "./lbl/id.h"
+#include "./reg/id.h"
+#include "./phi/id.h"
 
 typedef struct aclcur_phi {
-	aclspv_id_t	m_lbl;
-	aclspv_id_t	m_val;
-	aclspv_id_t	m_nxt;
+	aclcur_lblid_t	m_lbl;
+	aclspv_vid_t	m_val;
+	aclcur_phinid_t	m_nxt;
 
 	/** register the SELF/AUTH chain carries (0: not a value-flow chain;
 	 * LOAD-attached chains use the load's own register). necessary
 	 * because a chain's first operand is not unique: two registers
 	 * initialized to the same value in the same block share it, and a
 	 * nested loop resolves one header's chain through the other. */
-	aclspv_id_t	m_reg;
+	aclcur_regid_t	m_reg;
 
 	/** head of the m_nxt chain (the node no other node of the same block
 	 * references). cached so aclcur_phi_head() is O(1). */
-	aclspv_id_t	m_head;
+	aclcur_phinid_t	m_head;
 } aclcur_phi_t;
 
 #include "./flag0.h"
@@ -63,10 +66,10 @@ aclcur_flag0_tent(ACLCUR_FLAG0_PHI_, aclcur_flag0_phi);
 /** first node of the phi chain containing c_phi (the node no other phi
  * node of the same block references through its m_nxt), 0 when c_phi is
  * not a phi node or the chain is broken. */
-aclspv_id_t aclcur_phi_head(aclspv_id_t c_phi, h_aclspv_ctx_t h_ctx);
+aclcur_phinid_t aclcur_phi_head(aclcur_phiid_t c_phi, h_aclspv_ctx_t h_ctx);
 
 /** emit the whole chain headed by c_head as one OpPhi instruction. */
-aclspv_compile_t aclcur_phi_emit(aclspv_id_t c_head, h_aclspv_ctx_t h_ctx);
+aclspv_compile_t aclcur_phi_emit(aclcur_phinid_t c_head, h_aclspv_ctx_t h_ctx);
 
 /** attach one (value, label) entry to c_load's phi chain: the value c_lbl's
  * STORE of the load's register leaves in memory.
@@ -84,8 +87,8 @@ aclspv_compile_t aclcur_phi_emit(aclspv_id_t c_head, h_aclspv_ctx_t h_ctx);
  * "there is nothing to attach" case, which is not an error.
  * */
 aclspv_bool_t aclcur_cfg_load_phi(
-		aclspv_id_t c_load,
-		aclspv_id_t c_lbl,
+		aclcur_id_t c_load,
+		aclcur_lblid_t c_lbl,
 		h_aclspv_ctx_t h_ctx
 		);
 

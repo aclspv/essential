@@ -170,7 +170,7 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 	 *
 	 * a symbol with no reservation takes a new id now. */
 	unless(p_sym->m_flag0 & aclsym_fn_flag0(ACLSYM_FN_FLAG0_DECLARED))
-		p_sym->m_id = ctx->m_id++;
+		p_sym->m_id = ctx->m_id_rsvd++;
 
 	/** name the symbol when the flag asks for it. */
 	ae2f_ifnezerr(aclemit_fndecl_sym_name(p_sym, ctx))
@@ -276,7 +276,7 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 			}
 		}
 
-		id_parm = ctx->m_id++;
+		id_parm = ctx->m_id_rsvd++;
 
 		ae2f_ifezerr(ctx->m_count.m_fndef = aclutil_emitx_3(
 					&ctx->m_section.m_fndef

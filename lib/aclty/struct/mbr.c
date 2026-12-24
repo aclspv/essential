@@ -141,7 +141,7 @@ aclty_t* aclty_struct_add_mbr(aclty_t* ae2f_restrict rdwr_struct, aclspv_id_t c_
 		TAR.m_info.m_struct_mbr.m_id_mbr	= c_id;
 		TAR.m_info.m_struct_mbr.m_idx		= rdwr_struct->m_info.m_struct.m_num_mbr++;
 
-		ID = s_ret_new(h_ctx, &TAR, h_ctx->m_id++, 0);
+		ID = s_ret_new(h_ctx, &TAR, h_ctx->m_id_rsvd++, 0);
 		rdwr_struct = &__get_type_uniques(h_ctx)[pad];
 
 		ae2f_ifezerr(ID.m_id) {
@@ -206,7 +206,7 @@ aclty_t* aclty_cfg_struct_mdcr(aclty_t* ae2f_restrict rdwr_mbr, SpvDecoration c_
 		TAR.m_info.m_dcr.m_op		= (aclspv_wrd_t)c_decor;
 		TAR.m_info.m_dcr.m_nxt		= 0;
 
-		ID = s_ret_new(h_ctx, &TAR, h_ctx->m_id++, 0);
+		ID = s_ret_new(h_ctx, &TAR, h_ctx->m_id_rsvd++, 0);
 		rdwr_mbr = &__get_type_uniques(h_ctx)[pad];
 
 		unless(ID.m_id)	return 0;

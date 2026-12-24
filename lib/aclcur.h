@@ -21,8 +21,11 @@
 
 #include <aclspv.h>
 
-/** id of cursor node. see aclcur_t */
+/** id of cursor node, which *stands for* emitted. see aclcur_t */
 typedef aclspv_id_t	aclcur_id_t;
+
+/** id of cursor node, which are not to be emited. */
+typedef aclcur_id_t	aclcur_idn_t;
 
 /** 
  * physical index from the root to represent address locally on aclcur.

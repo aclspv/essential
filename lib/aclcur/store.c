@@ -212,7 +212,7 @@ aclspv_id_t	aclcur_store_reg_explicit(
 	return store;
 }
 
-ae2f_ccpure aclspv_id_t	aclcur_get_node_store(
+ae2f_ccpure aclcur_storeid_t	aclcur_get_node_store(
 		aclcur_regid_t c_reg,
 		aclcur_lblid_t c_lbl,
 		h_aclspv_ctx_t h_ctx

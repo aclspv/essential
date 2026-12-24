@@ -154,7 +154,7 @@ aclspv_id_t aclval_cfg_bool(
 				, h_ctx->m_count.m_types
 				, ae2f_bll_sel_bool2(aclspv_bool_t, c_val, SpvOpConstantTrue, SpvOpConstantFalse)
 				, ACLSPV_ID_BOOL
-				, h_ctx->m_id)) return 0;
+				, h_ctx->m_id_rsvd)) return 0;
 	}
 
 	return C->m_const_ids[ACLSPV_ID_BOOL] = aclctx_newid(h_ctx);
@@ -339,7 +339,7 @@ aclspv_vid_t	aclval_cfg_by_enum(const aclspv_wrd2_t c_val, h_aclspv_ctx_t h_ctx,
 						, h_ctx->m_count.m_types
 						, SpvOpConstant
 						, aclty_type_id((aclspv_id_t)c_ty, h_ctx)
-						, h_ctx->m_id
+						, h_ctx->m_id_rsvd
 						, s_constant_word(c_val, (aclty_id_t)c_ty)
 						, (aclspv_wrd_t)((c_val >> 32) & 0xFFFFFFFF)
 						)) return 0;
@@ -352,7 +352,7 @@ aclspv_vid_t	aclval_cfg_by_enum(const aclspv_wrd2_t c_val, h_aclspv_ctx_t h_ctx,
 						, h_ctx->m_count.m_types
 						, SpvOpConstant
 						, aclty_type_id((aclspv_id_t)c_ty, h_ctx)
-						, h_ctx->m_id
+						, h_ctx->m_id_rsvd
 						, s_constant_word(c_val, (aclty_id_t)c_ty)
 						)) return 0;
 			break;
@@ -386,7 +386,7 @@ aclval_spec_t	aclval_cfg_spec_by_enum(
 						, h_ctx->m_count.m_types
 						, SpvOpSpecConstant
 						, aclty_type_id((aclspv_id_t)c_ty, h_ctx)
-						, h_ctx->m_id
+						, h_ctx->m_id_rsvd
 						, s_constant_word(c_val, (aclty_id_t)c_ty)
 						, (aclspv_wrd_t)((c_val >> 32) & 0xFFFFFFFF)
 						)) return ZERO;
@@ -399,7 +399,7 @@ aclval_spec_t	aclval_cfg_spec_by_enum(
 						, h_ctx->m_count.m_types
 						, SpvOpSpecConstant
 						, aclty_type_id((aclspv_id_t)c_ty, h_ctx)
-						, h_ctx->m_id
+						, h_ctx->m_id_rsvd
 						, s_constant_word(c_val, (aclty_id_t)c_ty)
 						)) return ZERO;
 			break;

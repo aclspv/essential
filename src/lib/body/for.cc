@@ -77,10 +77,10 @@ ae2f_MAC((L, )) aclemit_body_for(CXCursor h_cur, aclemit_body_t& rdwr_body) { do
 
 	{
 		typedef aclspv_wrd_t L$$LOOPWRD_T;
-		const L$$LOOPWRD_T L$$LOOPCHECK		= (rdwr_body).m_ctx->m_id++;
-		const L$$LOOPWRD_T L$$LOOPSTART		= (rdwr_body).m_ctx->m_id++;
-		const L$$LOOPWRD_T L$$LOOPEND		= (rdwr_body).m_ctx->m_id++;
-		const L$$LOOPWRD_T L$$LOOPCONTINUE	= (rdwr_body).m_ctx->m_id++;
+		const L$$LOOPWRD_T L$$LOOPCHECK		= aclctx_newid((rdwr_body).m_ctx);
+		const L$$LOOPWRD_T L$$LOOPSTART		= aclctx_newid((rdwr_body).m_ctx);
+		const L$$LOOPWRD_T L$$LOOPEND		= aclctx_newid((rdwr_body).m_ctx);
+		const L$$LOOPWRD_T L$$LOOPCONTINUE	= aclctx_newid((rdwr_body).m_ctx);
 
 		/** the init runs once, in the block that reaches the loop. */
 		if(L$$PART.m_has_init) {

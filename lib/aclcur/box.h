@@ -50,6 +50,8 @@
 #include "../aclcur.h"
 #include "./flag0.h"
 #include "./reg.h"
+#include "./box/id.h"
+#include "./vtrack/id.h"
 
 /** a box is addressed by its PHYSICAL INDEX in the cursor buffer, so nothing
  * here needs an id. the index of a register's box is carried in
@@ -152,10 +154,10 @@ typedef struct aclcur_box {
 	/** the ROOT value tracker of this object (an ACLCUR_VTRACK). its subtree
 	 * mirrors the object's sub-paths; see aclcur/vtrack.h. stamped at
 	 * creation, so reading it is a field read. */
-	aclspv_id_t	m_id_tracker;
+	aclcur_vtrackid_t	m_id_tracker;
 
 	/** head of the singly-linked list of registers projecting this object. */
-	aclspv_id_t	m_reg_head;
+	aclcur_regid_t	m_reg_head;
 
 	/** enum aclcur_box_kind: what this object IS as storage. */
 	aclspv_wrd_t	m_kind;
@@ -180,15 +182,15 @@ typedef struct aclcur_box {
 	/** the SPIR-V id of this object's ADDRESS: its OpVariable result id, the
 	 * OpFunctionParameter it was bound to, or (for a ghost's anchor) the held
 	 * pointer value. 0 when it owns no address of its own. */
-	aclspv_id_t	m_id_addr;
+	aclcur_boxaddrid_t	m_id_addr;
 
 	/** cached aclcur_reg_var() answer; valid only with
 	 * ACLCUR_FLAG0_BOX_VAR_RESOLVED. 0 means "names no object". */
-	aclspv_id_t	m_id_var;
+	aclspv_vid_t	m_id_var;
 
 	/** the object the POINTER VALUE held here points at, valid only with
 	 * ACLCUR_FLAG0_BOX_PTR_VAR. */
-	aclspv_id_t	m_id_ptee;
+	aclspv_vid_t	m_id_ptee;
 
 	/** this object's WRITE GENERATION: the count of stores that landed in it.
 	 * a memoized value of any register viewing this object is current only
@@ -209,7 +211,7 @@ typedef struct aclcur_box {
  * never emitted.
  *
  * returns the box's node id, or 0 on failure. */
-aclspv_id_t	aclcur_cfg_node_box(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx);
+aclcur_boxid_t	aclcur_cfg_node_box(aclcur_boxid_t c_id, h_aclspv_ctx_t h_ctx);
 
 /** mint a box for storage object of the given class. c_allocated decides
  * whether it must be materialized. returns its PHYSICAL INDEX, or
@@ -227,7 +229,7 @@ aclcur_idx_t	aclcur_box_mint(
  * it instead of a per-register copy. a register projecting no box answers 0 —
  * the conservative reading, since an unowned value is observable elsewhere. */
 ae2f_ccpure aclspv_bool_t	aclcur_reg_box_scoped(
-		aclspv_id_t			c_reg,
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx);
 
 /** the SPIR-V id of the OBJECT's address: its OpVariable result id, the
@@ -240,70 +242,70 @@ ae2f_ccpure aclspv_bool_t	aclcur_reg_box_scoped(
  * keeping it per register is what made aclcur_reg_of_addr() a full-buffer scan.
  *
  * a register projecting no box answers 0. */
-ae2f_ccpure aclspv_id_t	aclcur_reg_box_addr(
-		aclspv_id_t			c_reg,
+ae2f_ccpure aclcur_boxaddrid_t	aclcur_reg_box_addr(
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx);
 
 /** set the object's address. a register projecting no box is a no-op. */
-void	aclcur_reg_box_addr_set(aclspv_id_t c_reg, aclspv_id_t c_addr, h_aclspv_ctx_t h_ctx);
+void	aclcur_reg_box_addr_set(aclcur_regid_t c_reg, aclcur_boxaddrid_t c_addr, h_aclspv_ctx_t h_ctx);
 
 /** set the object's address AND record that reading it yields that address
  * (ACLCUR_FLAG0_BOX_ADDR_VALUE). the two always travel together: an object
  * whose address is a variable the register did not mint is one whose read is
  * its address. spelling it once keeps the pair from drifting. */
-void	aclcur_reg_box_addr_value_set(aclspv_id_t c_reg, aclspv_id_t c_addr, h_aclspv_ctx_t h_ctx);
+void	aclcur_reg_box_addr_value_set(aclcur_regid_t c_reg, aclcur_boxaddrid_t c_addr, h_aclspv_ctx_t h_ctx);
 
 /** does reading this object yield its own address? (see
  * ACLCUR_FLAG0_BOX_ADDR_VALUE) */
 ae2f_ccpure aclspv_bool_t	aclcur_reg_box_addr_value(
-		aclspv_id_t			c_reg,
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx);
 
 /** the box whose address is c_addr, as a PHYSICAL INDEX, or
  * ACLCUR_IDX_INVAL. the address identifies the object, so this is exact. */
-aclcur_idx_t	aclcur_box_of_addr(aclspv_id_t c_addr, const x_aclspv_ctx* ae2f_restrict h_ctx);
+aclcur_idx_t	aclcur_box_of_addr(aclcur_boxaddrid_t c_addr, const x_aclspv_ctx* ae2f_restrict h_ctx);
 
 /** a register projecting the box at c_idx, or 0. several may; this is a
  * convenient representative, preferring an owning one. */
-aclspv_id_t	aclcur_box_reg(aclcur_idx_t c_idx, h_aclspv_ctx_t h_ctx);
+aclcur_regid_t	aclcur_box_reg(aclcur_idx_t c_idx, h_aclspv_ctx_t h_ctx);
 
 /** the cached aclcur_reg_var() answer for the object a register projects:
  * valid only with aclcur_reg_box_var_resolved(). 0 means "names no object". */
-ae2f_ccpure aclspv_id_t	aclcur_reg_box_var(
-		aclspv_id_t			c_reg,
+ae2f_ccpure aclspv_vid_t	aclcur_reg_box_var(
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx);
 
 /** has the object's var answer been cached? */
 ae2f_ccpure aclspv_bool_t	aclcur_reg_box_var_resolved(
-		aclspv_id_t			c_reg,
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx);
 
 /** cache the object's var answer. */
-void	aclcur_reg_box_var_set(aclspv_id_t c_reg, aclspv_id_t c_var, h_aclspv_ctx_t h_ctx);
+void	aclcur_reg_box_var_set(aclcur_regid_t c_reg, aclspv_vid_t c_var, h_aclspv_ctx_t h_ctx);
 
 /** the object a register's pointer VALUE was stored to name, or 0. */
-ae2f_ccpure aclspv_id_t	aclcur_reg_box_ptee(
-		aclspv_id_t			c_reg,
+ae2f_ccpure aclspv_vid_t	aclcur_reg_box_ptee(
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx);
 
 /** has a pointer value been recorded into the object? */
 ae2f_ccpure aclspv_bool_t	aclcur_reg_box_ptee_recorded(
-		aclspv_id_t			c_reg,
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx);
 
 /** record (or retire) the object a stored pointer value names. */
-void	aclcur_reg_box_ptee_set(aclspv_id_t c_reg, aclspv_id_t c_ptee, h_aclspv_ctx_t h_ctx);
+void	aclcur_reg_box_ptee_set(aclcur_regid_t c_reg, aclspv_vid_t c_ptee, h_aclspv_ctx_t h_ctx);
 
 /** the kind of the object a register projects, or ACLCUR_BOX_KIND_NONE when it
  * projects none. */
 ae2f_ccpure aclspv_wrd_t	aclcur_reg_box_kind(
-		aclspv_id_t			c_reg,
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx);
 
 /** does the object a register projects carry flag bit c_flag
  * (an ACLCUR_FLAG0_BOX_ bit)? false when there is no box. */
 ae2f_ccpure aclspv_bool_t	aclcur_reg_box_has(
-		aclspv_id_t			c_reg,
+		aclcur_regid_t			c_reg,
 		aclspv_wrd_t			c_flag,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx);
 
@@ -313,10 +315,10 @@ ae2f_ccpure aclspv_bool_t	aclcur_reg_box_has(
 /** reclassify the object a register projects (enum aclcur_box_kind). one
  * assignment instead of a flag set plus a flag clear, so the object can never
  * be two kinds at once. */
-void	aclcur_reg_box_reclass(aclspv_id_t c_reg, aclspv_wrd_t c_kind, h_aclspv_ctx_t h_ctx);
+void	aclcur_reg_box_reclass(aclcur_regid_t c_reg, aclspv_wrd_t c_kind, h_aclspv_ctx_t h_ctx);
 
-void	aclcur_reg_box_set(aclspv_id_t c_reg, aclspv_wrd_t c_flag, h_aclspv_ctx_t h_ctx);
-void	aclcur_reg_box_clr(aclspv_id_t c_reg, aclspv_wrd_t c_flag, h_aclspv_ctx_t h_ctx);
+void	aclcur_reg_box_set(aclcur_regid_t c_reg, aclspv_wrd_t c_flag, h_aclspv_ctx_t h_ctx);
+void	aclcur_reg_box_clr(aclcur_regid_t c_reg, aclspv_wrd_t c_flag, h_aclspv_ctx_t h_ctx);
 
 /** the box at physical index c_idx, or 0 when the index does not name one. */
 ae2f_ccpure aclcur_box_t* aclcur_box_at(
@@ -327,14 +329,14 @@ ae2f_ccpure aclcur_box_t* aclcur_box_at(
 /** the box a register projects, or 0 when it projects none (an alias: a
  * register whose storage belongs to another register's object). */
 ae2f_ccpure aclcur_box_t* aclcur_reg_box(
-		aclspv_id_t			c_reg,
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx
 		);
 
 /** the box NODE (not its payload) a register projects, 0 when it projects
  * none. the setters need the node, because the flags live on it. */
 ae2f_ccpure aclcur_t* aclcur_reg_boxnode(
-		aclspv_id_t			c_reg,
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx
 		);
 
@@ -346,15 +348,15 @@ ae2f_ccpure aclcur_t* aclcur_reg_boxnode(
  * is set on the OBJECT, so one call serves every register viewing it and no
  * view has to propagate it. a register projecting no box keeps the request on
  * itself, so a caller never has to test first. */
-void	aclcur_reg_box_alloc(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
+void	aclcur_reg_box_alloc(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
 /** does the object a register views carry the allocation request? */
 ae2f_ccpure aclspv_bool_t aclcur_reg_box_allocated(
-		aclspv_id_t			c_reg,
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx
 		);
 
 /** record the object's major order in the box. */
-void	aclcur_reg_box_scoped_clear(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
+void	aclcur_reg_box_scoped_clear(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
 #endif

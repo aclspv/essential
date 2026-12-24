@@ -31,7 +31,7 @@
  * the blocks' CURSOR indices in `m_term.m_idx`, in cursor order; the label id
  * is the node's `m_id`. a linear scan (functions are small; the dominance
  * analysis does the same). */
-static aclspv_wrd_t s_blk_of(const x_aclspv_ctx* ae2f_restrict h_ctx, aclspv_id_t c_lbl) {
+static aclspv_wrd_t s_blk_of(const x_aclspv_ctx* ae2f_restrict h_ctx, aclcur_lblid_t c_lbl) {
 	const aclspv_wrd_t* p_lbl;
 	aclspv_wrd_t n;
 	aclspv_wrd_t i;
@@ -56,7 +56,7 @@ static aclspv_wrd_t s_blk_of(const x_aclspv_ctx* ae2f_restrict h_ctx, aclspv_id_
 /** push one target label id: look the block up and, when it is not reached
  * yet, mark it and add it to the worklist. */
 static void s_reach_label(
-		aclspv_id_t		c_lbl,
+		aclcur_lblid_t		c_lbl,
 		aclspv_wrd_t		wr_stack[],
 		aclspv_wrd_t* ae2f_restrict	rw_n,
 		h_aclspv_ctx_t		h_ctx
@@ -359,7 +359,7 @@ aclspv_compile_t	aclcur_term_pass(h_aclspv_ctx_t h_ctx) {
 	return h_ctx->m_err;
 }
 
-aclspv_wrd_t	aclcur_term_blk(const x_aclspv_ctx* ae2f_restrict h_ctx, aclspv_id_t c_lbl) {
+aclspv_wrd_t	aclcur_term_blk(const x_aclspv_ctx* ae2f_restrict h_ctx, aclcur_lblid_t c_lbl) {
 	aclspv_wrd_t b;
 
 	if(!h_ctx || !aclcur_term_ready(h_ctx))

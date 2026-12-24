@@ -77,9 +77,9 @@ aclcur_id_t aclcur_cfg_nmembar(
  * @return the new node id, or 0 on failure.
  * */
 aclcur_id_t aclcur_cfg_emitmesh(
-		aclspv_id_t		c_x,
-		aclspv_id_t		c_y,
-		aclspv_id_t		c_z,
+		aclspv_vid_t		c_x,
+		aclspv_vid_t		c_y,
+		aclspv_vid_t		c_z,
 		aclspv_id_t		c_payload_opt,
 		h_aclspv_ctx_t		h_ctx
 		);

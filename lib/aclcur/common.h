@@ -71,11 +71,11 @@ struct aclcur {
 	aclcur_id_t	m_id;
 
 	/** current label */
-	aclspv_id_t	m_lbl;
+	aclcur_lblid_t	m_lbl;
 
 	/** enum ACLCUR_ */
 	aclspv_wrd_t	m_class;
-	aclspv_id_t	m_val;
+	aclspv_vid_t	m_val;	
 
 	/** 
 	 * type of m_val.
@@ -121,7 +121,7 @@ aclcur_id_t aclcur_cfg_node2(aclspv_id_reserved_t c_newid, h_aclspv_ctx_t h_ctx,
  * sibling: a claim would hand back a pending real node's slot and id,
  * ignoring the band, and every emitted id after it would shift. see the
  * definition for the full account. */
-aclcur_id_t aclcur_cfg_node_vtrack(aclcur_id_t c_id, h_aclspv_ctx_t h_ctx);
+aclcur_idn_t aclcur_cfg_node_vtrack(aclcur_idn_t c_id, h_aclspv_ctx_t h_ctx);
 
 /** 
  * this assigns new id

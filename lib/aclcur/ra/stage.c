@@ -40,7 +40,7 @@ aclcur_t*	aclcur_stage_at(aclcur_stage_t* ae2f_restrict wr_st, aclspv_wrd_t c_at
 	return &((aclcur_t*)wr_st->m_v.m_p)[c_at];
 }
 
-aclspv_wrd_t	aclcur_stage_find(const aclcur_stage_t* rd_st, aclspv_id_t c_id) {
+aclspv_wrd_t	aclcur_stage_find(const aclcur_stage_t* rd_st, aclcur_id_t c_id) {
 	aclspv_wrd_t i;
 
 	if(!rd_st || !rd_st->m_v.m_p || !c_id)
@@ -255,7 +255,7 @@ aclspv_bool_t	aclcur_stage_publish(aclcur_stage_t* ae2f_restrict wr_st, h_aclspv
 	return 0;
 }
 
-void	aclcur_stage_ref(aclcur_stage_t* ae2f_restrict wr_st, aclspv_id_t c_id) {
+void	aclcur_stage_ref(aclcur_stage_t* ae2f_restrict wr_st, aclcur_id_t c_id) {
 	aclspv_wrd_t at;
 
 	if(!wr_st || !c_id)

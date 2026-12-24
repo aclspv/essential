@@ -34,6 +34,8 @@
 #define	aclcur_ra_term_h
 
 #include <aclspv.h>
+#include "../../acldef.h"
+#include "../lbl/id.h"
 #include "../../aclcur.h"
 
 /** per-block flags of the termination analysis (the entry in m_term.m_blk). */
@@ -71,7 +73,7 @@ void	aclcur_term_free(h_aclspv_ctx_t h_ctx);
 aclspv_bool_t	aclcur_term_ready(const x_aclspv_ctx* ae2f_restrict h_ctx);
 
 /** the flags of the block carrying label id `c_lbl`, or 0 when absent. */
-aclspv_wrd_t	aclcur_term_blk(const x_aclspv_ctx* ae2f_restrict h_ctx, aclspv_id_t c_lbl);
+aclspv_wrd_t	aclcur_term_blk(const x_aclspv_ctx* ae2f_restrict h_ctx, aclcur_lblid_t c_lbl);
 
 /** does the last block the emitter writes still need a fall-off terminator
  * (OpReturn / OpUnreachable)?

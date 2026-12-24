@@ -26,7 +26,7 @@
 
 #include <util/log.h>
 
-ae2f_ccpure aclspv_id_t aclcur_get_lbl_last(h_aclspv_ctx_t h_ctx) {
+ae2f_ccpure aclcur_lblid_t aclcur_get_lbl_last(h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t r = aclcur_get_lbl_last1(h_ctx);
 	return r ? r->m_id : 0;
 }
@@ -87,7 +87,7 @@ ae2f_ccpure aclcur_t* aclcur_get_lbl_cur1(h_aclspv_ctx_t h_ctx) {
 	return aclcur_get_node_idx(aclcur_get_idx_lbl_cur(h_ctx), h_ctx);
 }
 
-ae2f_ccpure aclspv_id_t aclcur_get_lbl_cur(h_aclspv_ctx_t h_ctx) {
+ae2f_ccpure aclcur_lblid_t aclcur_get_lbl_cur(h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p = aclcur_get_lbl_cur1(h_ctx);
 	return p ? p->m_id : 0;
 }
@@ -161,31 +161,31 @@ void aclcur_set_fnret(aclspv_bool_t c_ret, h_aclspv_ctx_t h_ctx) {
 		p_root->m_d.m_lbl.m_fnret = c_ret;
 }
 
-ae2f_ccpure aclspv_id_t aclcur_get_break_loop(const x_aclspv_ctx* ae2f_restrict h_ctx) {
+ae2f_ccpure aclcur_lblid_t aclcur_get_break_loop(const x_aclspv_ctx* ae2f_restrict h_ctx) {
 	const aclcur_t* p_root = s_get_root1_c(h_ctx);
 	return p_root ? p_root->m_d.m_lbl.m_break_loop : 0;
 }
 
-ae2f_ccpure aclspv_id_t aclcur_get_continue_loop(const x_aclspv_ctx* ae2f_restrict h_ctx) {
+ae2f_ccpure aclcur_lblid_t aclcur_get_continue_loop(const x_aclspv_ctx* ae2f_restrict h_ctx) {
 	const aclcur_t* p_root = s_get_root1_c(h_ctx);
 	return p_root ? p_root->m_d.m_lbl.m_continue_loop : 0;
 }
 
-void aclcur_set_break_loop(aclspv_id_t c_lbl, h_aclspv_ctx_t h_ctx) {
+void aclcur_set_break_loop(aclcur_lblid_t c_lbl, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p_root = s_get_root1(h_ctx);
 
 	if(p_root)
 		p_root->m_d.m_lbl.m_break_loop = c_lbl;
 }
 
-void aclcur_set_continue_loop(aclspv_id_t c_lbl, h_aclspv_ctx_t h_ctx) {
+void aclcur_set_continue_loop(aclcur_lblid_t c_lbl, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p_root = s_get_root1(h_ctx);
 
 	if(p_root)
 		p_root->m_d.m_lbl.m_continue_loop = c_lbl;
 }
 
-ae2f_ccpure aclspv_id_t aclcur_get_retty(const x_aclspv_ctx* ae2f_restrict h_ctx) {
+ae2f_ccpure aclty_id_t aclcur_get_retty(const x_aclspv_ctx* ae2f_restrict h_ctx) {
 	const aclcur_t* p;
 
 	ae2f_ifezerr(h_ctx)			return ACLSPV_ID_VOID;
@@ -211,8 +211,8 @@ ae2f_ccpure aclspv_id_t aclcur_get_retty(const x_aclspv_ctx* ae2f_restrict h_ctx
  * aclcur_opdedup_* used to rediscover it per op with a full scan of its own,
  * which made a long straight-line body quadratic. */
 static aclspv_wrd_t s_fndjmp_count(
-		aclspv_id_t		c_lbl,
-		aclspv_id_t* ae2f_restrict	wr_parent,
+		aclcur_lblid_t		c_lbl,
+		aclspv_wrd_t* ae2f_restrict	wr_parent,
 		h_aclspv_ctx_t		h_ctx
 		) {
 	aclspv_wrd_t c_num_ref = 0;
@@ -272,7 +272,7 @@ static aclspv_wrd_t s_fndjmp_count(
 	return c_num_ref;
 }
 
-aclspv_id_t aclcur_cfg_lbl(aclcur_lblid_t c, h_aclspv_ctx_t h_ctx) {
+aclcur_lblid_t aclcur_cfg_lbl(aclcur_lblid_t c, h_aclspv_ctx_t h_ctx) {
 	aclspv_id_t p_lbl		= aclcur_cfg_node(c, h_ctx);
 	h_aclcur_t p		= aclcur_get_node(p_lbl, h_ctx);
 	h_aclcur_t lbl_prv;
@@ -369,7 +369,7 @@ aclspv_id_t aclcur_cfg_lbl(aclcur_lblid_t c, h_aclspv_ctx_t h_ctx) {
  * everything else (the body, the store-side and phi-side decisions)
  * is derived from graph structure: the loop JC's continue target at
  * carve time, and emit-time cycle membership. */
-aclspv_id_t aclcur_cfg_lbl_loop(aclcur_lblid_t c_lbl, h_aclspv_ctx_t h_ctx) {
+aclcur_lblid_t aclcur_cfg_lbl_loop(aclcur_lblid_t c_lbl, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p = aclcur_get_node(c_lbl, h_ctx);
 
 	ae2f_ifezerr(p)		return 0;
@@ -380,7 +380,7 @@ aclspv_id_t aclcur_cfg_lbl_loop(aclcur_lblid_t c_lbl, h_aclspv_ctx_t h_ctx) {
 	return c_lbl;
 }
 
-aclspv_id_t aclcur_cfg_root(aclspv_id_t c_retty, h_aclspv_ctx_t h_ctx) {
+aclcur_lblid_t aclcur_cfg_root(aclty_id_t c_retty, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p;
 
 	ae2f_ifezerr(h_ctx)
@@ -436,7 +436,7 @@ aclspv_id_t aclcur_cfg_root(aclspv_id_t c_retty, h_aclspv_ctx_t h_ctx) {
 
 	p->m_class		= ACLCUR_LBL;
 	p->m_flag0		= aclcur_flag0_lbl(ACLCUR_FLAG0_LBL_ROOT);
-	p->m_id			= h_ctx->m_id++;
+	p->m_id			= h_ctx->m_id_rsvd++;
 
 	if(aclcur_idmap_put(h_ctx, p->m_id, ACLCUR_IDX_ROOT)) {
 		_aclctx_err(h_ctx, ACLSPV_COMPILE_ALLOC_FAILED);

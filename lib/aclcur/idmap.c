@@ -79,7 +79,7 @@ static aclspv_bool_t	s_rebuild(h_aclspv_ctx_t h_ctx, aclspv_wrd_t c_cap) {
 	return 0;
 }
 
-aclspv_bool_t aclcur_idmap_put(h_aclspv_ctx_t h_ctx, aclspv_id_t c_key, aclspv_wrd_t c_val) {
+aclspv_bool_t aclcur_idmap_put(h_aclspv_ctx_t h_ctx, aclcur_id_t c_key, aclspv_wrd_t c_val) {
 	aclcur_idmap_slot_t* ae2f_restrict neo;
 	aclspv_wrd_t		idx;
 	aclspv_wrd_t		cap;
@@ -121,7 +121,7 @@ aclspv_bool_t aclcur_idmap_put(h_aclspv_ctx_t h_ctx, aclspv_id_t c_key, aclspv_w
 	return 0;
 }
 
-ae2f_ccpure aclspv_wrd_t aclcur_idmap_get(const x_aclspv_ctx* ae2f_restrict h_ctx, aclspv_id_t c_key) {
+ae2f_ccpure aclspv_wrd_t aclcur_idmap_get(const x_aclspv_ctx* ae2f_restrict h_ctx, aclcur_id_t c_key) {
 	aclcur_idmap_slot_t* ae2f_restrict neo;
 	aclspv_wrd_t		idx;
 	aclspv_wrd_t		cap;

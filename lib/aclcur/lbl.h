@@ -21,6 +21,7 @@
 
 #include <aclcur.h>
 #include "./class.h"
+#include <aclty/common.h>
 #include "./flag0.h"
 #include "./lbl/id.h"
 
@@ -70,8 +71,8 @@ typedef struct aclcur_lbl {
 
 	/** current lexical loop targets. only the root label's values are
 	 * authoritative; a while saves/sets/restores them around its body. */
-	aclspv_id_t		m_break_loop;
-	aclspv_id_t		m_continue_loop;
+	aclcur_lblid_t		m_break_loop;
+	aclcur_lblid_t		m_continue_loop;
 
 	/** index into m_ssa_pred_cache.m_slot, or ACLCUR_IDX_INVAL when this
 	 * label's predecessor list has not been cached yet. */
@@ -91,7 +92,7 @@ typedef struct aclcur_lbl {
 	 * stamped once, by aclcur_cfg_lbl, when the naming branch is already in
 	 * the buffer. 0 means "not computed yet", which the accessor treats as
 	 * "root or unreferenced". */
-	aclspv_id_t		m_parent;
+	aclcur_lblid_t		m_parent;
 	aclspv_wrd_t		m_depth;
 
 	/** m_parent / m_depth have been stamped. */
@@ -114,7 +115,7 @@ ae2f_ccpure aclcur_idx_t aclcur_get_idx_lbl_cur(const x_aclspv_ctx* ae2f_restric
 ae2f_ccpure aclcur_t* aclcur_get_lbl_cur1(h_aclspv_ctx_t h_ctx);
 
 /** id of the currently open label, or 0. */
-ae2f_ccpure aclspv_id_t aclcur_get_lbl_cur(h_aclspv_ctx_t h_ctx);
+ae2f_ccpure aclcur_lblid_t aclcur_get_lbl_cur(h_aclspv_ctx_t h_ctx);
 
 /** is the currently open block still missing its terminator? */
 aclspv_bool_t aclcur_lbl_cur_is_open(h_aclspv_ctx_t h_ctx);
@@ -124,10 +125,10 @@ ae2f_ccpure aclspv_bool_t aclcur_get_fnret(const x_aclspv_ctx* ae2f_restrict h_c
 void aclcur_set_fnret(aclspv_bool_t c_ret, h_aclspv_ctx_t h_ctx);
 
 /** current lexical loop targets, 0 when not in a loop. */
-ae2f_ccpure aclspv_id_t aclcur_get_break_loop(const x_aclspv_ctx* ae2f_restrict h_ctx);
-ae2f_ccpure aclspv_id_t aclcur_get_continue_loop(const x_aclspv_ctx* ae2f_restrict h_ctx);
-void aclcur_set_break_loop(aclspv_id_t c_lbl, h_aclspv_ctx_t h_ctx);
-void aclcur_set_continue_loop(aclspv_id_t c_lbl, h_aclspv_ctx_t h_ctx);
+ae2f_ccpure aclcur_lblid_t aclcur_get_break_loop(const x_aclspv_ctx* ae2f_restrict h_ctx);
+ae2f_ccpure aclcur_lblid_t aclcur_get_continue_loop(const x_aclspv_ctx* ae2f_restrict h_ctx);
+void aclcur_set_break_loop(aclcur_lblid_t c_lbl, h_aclspv_ctx_t h_ctx);
+void aclcur_set_continue_loop(aclcur_lblid_t c_lbl, h_aclspv_ctx_t h_ctx);
 
 /** root is not bootstrapped by this. */
 aclcur_lblid_t aclcur_cfg_lbl(aclcur_lblid_t c, h_aclspv_ctx_t h_ctx);
@@ -163,7 +164,7 @@ void aclcur_set_lbl_fnterm(aclspv_bool_t c_on, h_aclspv_ctx_t h_ctx);
  * this is the single source of truth for the return type. returns
  * ACLSPV_ID_VOID when the buffer has no root yet.
  * */
-ae2f_ccpure aclspv_id_t aclcur_get_retty(const x_aclspv_ctx* ae2f_restrict h_ctx);
+ae2f_ccpure aclty_id_t aclcur_get_retty(const x_aclspv_ctx* ae2f_restrict h_ctx);
 
 /** 
  * bootstrap the root label as the first node of the cursor buffer.
@@ -176,7 +177,7 @@ ae2f_ccpure aclspv_id_t aclcur_get_retty(const x_aclspv_ctx* ae2f_restrict h_ctx
  *
  * the buffer must be empty when called.
  * */
-aclspv_id_t aclcur_cfg_root(aclspv_id_t c_retty, h_aclspv_ctx_t h_ctx);
+aclcur_lblid_t aclcur_cfg_root(aclty_id_t c_retty, h_aclspv_ctx_t h_ctx);
 
 aclspv_compile_t EMIT_aclcur_lbl(h_aclcur_t h, h_aclspv_ctx_t h_ctx);
 

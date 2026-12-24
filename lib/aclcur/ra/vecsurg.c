@@ -31,7 +31,7 @@
 /* ================================================================== */
 
 /** the label node index of c_lbl in the stage, or 0xFFFFFFFF. */
-aclspv_wrd_t	aclcur_vs_lbl_at(const aclcur_stage_t* rd_st, aclspv_id_t c_lbl) {
+aclspv_wrd_t	aclcur_vs_lbl_at(const aclcur_stage_t* rd_st, aclcur_lblid_t c_lbl) {
 	aclspv_wrd_t i;
 	const aclcur_t* p = (const aclcur_t*)rd_st->m_v.m_p;
 
@@ -46,7 +46,7 @@ aclspv_wrd_t	aclcur_vs_lbl_at(const aclcur_stage_t* rd_st, aclspv_id_t c_lbl) {
 }
 
 /** the label id of the block that owns stage index c_at. */
-aclspv_id_t	aclcur_vs_blk_of(const aclcur_stage_t* rd_st, aclspv_wrd_t c_at) {
+aclcur_lblid_t	aclcur_vs_blk_of(const aclcur_stage_t* rd_st, aclspv_wrd_t c_at) {
 	const aclcur_t* p = (const aclcur_t*)rd_st->m_v.m_p;
 	aclspv_wrd_t i = c_at;
 
@@ -83,7 +83,7 @@ aclspv_wrd_t	aclcur_vs_blk_end(const aclcur_stage_t* rd_st, aclspv_wrd_t c_lbl_a
 
 /** count one node into the block of its label: the block's m_nop is the
  * member count offset every block-tail computation reads. */
-void	aclcur_vs_count_member(aclcur_stage_t* wr_st, aclspv_id_t c_lbl) {
+void	aclcur_vs_count_member(aclcur_stage_t* wr_st, aclcur_lblid_t c_lbl) {
 	aclspv_wrd_t at = aclcur_vs_lbl_at(wr_st, c_lbl);
 	aclcur_t* p = (aclcur_t*)wr_st->m_v.m_p;
 
@@ -92,7 +92,7 @@ void	aclcur_vs_count_member(aclcur_stage_t* wr_st, aclspv_id_t c_lbl) {
 }
 
 /** initialise a LBL node with c_ref incoming edges. */
-void	aclcur_vs_lbl_init(aclcur_t* p, aclspv_id_t c_id, aclspv_wrd_t c_ref) {
+void	aclcur_vs_lbl_init(aclcur_t* p, aclcur_lblid_t c_id, aclspv_wrd_t c_ref) {
 	aclmemzero(p, sizeof(*p));
 	p->m_class		= ACLCUR_LBL;
 	p->m_id			= c_id;
@@ -105,12 +105,12 @@ void	aclcur_vs_lbl_init(aclcur_t* p, aclspv_id_t c_id, aclspv_wrd_t c_ref) {
 /** fill an OP2 value node. */
 void	aclcur_vs_op2_init(
 		aclcur_t*		p,
-		aclspv_id_t		c_id,
-		aclspv_id_t		c_lbl,
-		aclspv_id_t		c_ty,
+		aclspv_vid_t		c_id,
+		aclcur_lblid_t		c_lbl,
+		aclty_id_t		c_ty,
 		aclspv_wrd_t		c_op,
-		aclspv_id_t		c_o0,
-		aclspv_id_t		c_o1) {
+		aclspv_vid_t		c_o0,
+		aclspv_vid_t		c_o1) {
 	aclmemzero(p, sizeof(*p));
 	p->m_class		= ACLCUR_OP2;
 	p->m_id			= c_id;
@@ -127,12 +127,12 @@ void	aclcur_vs_op2_init(
 /** fill one entry of a standalone (PHI_SELF) phi chain. */
 void	aclcur_vs_phi_init(
 		aclcur_t*		p,
-		aclspv_id_t		c_id,
-		aclspv_id_t		c_lbl,
-		aclspv_id_t		c_ty,
-		aclspv_id_t		c_val,
-		aclspv_id_t		c_pred,
-		aclspv_id_t		c_head) {
+		aclspv_vid_t		c_id,
+		aclcur_lblid_t		c_lbl,
+		aclty_id_t		c_ty,
+		aclspv_vid_t		c_val,
+		aclcur_lblid_t		c_pred,
+		aclcur_phinid_t		c_head) {
 	aclmemzero(p, sizeof(*p));
 	p->m_class		= ACLCUR_PHI;
 	p->m_id			= c_id;
@@ -229,7 +229,7 @@ static aclspv_id_t s_map_apply(
  * @return 1 on success. */
 aclspv_bool_t	aclcur_vs_close_exit(
 		aclcur_stage_t*		wr_st,
-		aclspv_id_t		c_exit,
+		aclcur_lblid_t		c_exit,
 		h_aclspv_ctx_t		h_ctx) {
 	const aclspv_wrd_t at = aclcur_vs_lbl_at(wr_st, c_exit);
 	aclspv_wrd_t end;
@@ -305,9 +305,9 @@ aclspv_wrd_t	aclcur_vs_clone_block(
 		aclcur_stage_t* ae2f_restrict	wr_st,
 		aclspv_wrd_t			c_lo,
 		aclspv_wrd_t			c_hi,
-		aclspv_id_t			c_old_idx,
-		aclspv_id_t			c_new_idx,
-		aclspv_id_t			c_new_lbl,
+		aclspv_vid_t			c_old_idx,
+		aclspv_vid_t			c_new_idx,
+		aclcur_lblid_t			c_new_lbl,
 		h_aclspv_ctx_t			h_ctx) {
 	aclspv_wrd_t	out;
 	aclspv_wrd_t	len;
@@ -502,7 +502,7 @@ aclspv_wrd_t	aclcur_vs_clone_block(
 
 
 /** is c_val the literal one? returns its node id through *wr_lit. */
-aclspv_bool_t	aclcur_vs_is_lit_one(aclspv_id_t c_val, h_aclspv_ctx_t h_ctx, aclspv_id_t* wr_lit) {
+aclspv_bool_t	aclcur_vs_is_lit_one(aclspv_vid_t c_val, h_aclspv_ctx_t h_ctx, aclspv_vid_t* wr_lit) {
 	aclcur_t L;
 
 	if(!c_val)
@@ -530,21 +530,21 @@ aclspv_bool_t	aclcur_vs_shape_of(
 	aclspv_wrd_t i;
 
 	aclmemzero(wr_sh, sizeof(*wr_sh));
-	wr_sh->c_header	= rd_c->m_header;
-	wr_sh->c_latch	= rd_c->m_latch;
-	wr_sh->c_exit	= rd_c->m_exit;
+	wr_sh->m_header	= rd_c->m_header;
+	wr_sh->m_latch	= rd_c->m_latch;
+	wr_sh->m_exit	= rd_c->m_exit;
 
-	wr_sh->h_idx = aclcur_vs_lbl_at(rd_st, rd_c->m_header);
+	wr_sh->m_hd_idx = aclcur_vs_lbl_at(rd_st, rd_c->m_header);
 
-	if(wr_sh->h_idx == 0xFFFFFFFFu)
+	if(wr_sh->m_hd_idx == 0xFFFFFFFFu)
 		return 0;
 
 	/* the header's terminator: a JC with the loop's merge/continue. */
 	{
-		const aclspv_wrd_t hend = aclcur_vs_blk_end(rd_st, wr_sh->h_idx);
+		const aclspv_wrd_t hend = aclcur_vs_blk_end(rd_st, wr_sh->m_hd_idx);
 		const aclcur_t* pterm;
 
-		if(hend <= wr_sh->h_idx + 1u)
+		if(hend <= wr_sh->m_hd_idx + 1u)
 			return 0;
 
 		pterm = &p[hend - 1u];
@@ -557,40 +557,40 @@ aclspv_bool_t	aclcur_vs_shape_of(
 			return 0;
 
 		if(pterm->m_d.m_jc.m_lbl_true == rd_c->m_exit)
-			wr_sh->c_body = pterm->m_d.m_jc.m_lbl_false;
+			wr_sh->m_body = pterm->m_d.m_jc.m_lbl_false;
 		else if(pterm->m_d.m_jc.m_lbl_false == rd_c->m_exit)
-			wr_sh->c_body = pterm->m_d.m_jc.m_lbl_true;
+			wr_sh->m_body = pterm->m_d.m_jc.m_lbl_true;
 		else
 			return 0;
 
 		/* the body is neither the header, the latch nor the exit. (the dom
 		 * analysis may predate a rewriting pass's swap, so the answer is the
 		 * shape itself, not a dominance query.) */
-		if(wr_sh->c_body == rd_c->m_header
-				|| wr_sh->c_body == rd_c->m_exit)
+		if(wr_sh->m_body == rd_c->m_header
+				|| wr_sh->m_body == rd_c->m_exit)
 			return 0;
 
-		if(wr_sh->c_body == rd_c->m_latch)
+		if(wr_sh->m_body == rd_c->m_latch)
 			return 0;
 
-		wr_sh->body_lo = aclcur_vs_lbl_at(rd_st, wr_sh->c_body);
+		wr_sh->m_body_lo = aclcur_vs_lbl_at(rd_st, wr_sh->m_body);
 
-		if(wr_sh->body_lo == 0xFFFFFFFFu)
+		if(wr_sh->m_body_lo == 0xFFFFFFFFu)
 			return 0;
 
-		wr_sh->body_hi = aclcur_vs_blk_end(rd_st, wr_sh->body_lo);
+		wr_sh->m_body_hi = aclcur_vs_blk_end(rd_st, wr_sh->m_body_lo);
 
 		/* the body ends in an unconditional branch to the latch and holds
 		 * no nested label. */
 		{
-			const aclcur_t* pbt = &p[wr_sh->body_hi - 1u];
+			const aclcur_t* pbt = &p[wr_sh->m_body_hi - 1u];
 
 			unless(pbt->m_class == ACLCUR_J
 					&& pbt->m_d.m_j.m_lbl == rd_c->m_latch)
 				return 0;
 		}
 
-		for(i = wr_sh->body_lo + 1u; i < wr_sh->body_hi; ++i)
+		for(i = wr_sh->m_body_lo + 1u; i < wr_sh->m_body_hi; ++i)
 			if(p[i].m_class == ACLCUR_LBL)
 				return 0;
 	}
@@ -636,12 +636,12 @@ aclspv_bool_t	aclcur_vs_shape_of(
 						return 0;
 				}
 
-				wr_sh->c_step = c_oth;
+				wr_sh->m_step = c_oth;
 
 				if(hit_add)
 					return 0;
 
-				wr_sh->c_iv_next = q->m_val;
+				wr_sh->m_iv_next = q->m_val;
 				hit_add = 1;
 			}
 		}
@@ -676,7 +676,7 @@ aclspv_bool_t	aclcur_vs_shape_of(
 				/* edges from the loop's own blocks (the latch's back edge,
 				 * the header itself) are not the preheader's. */
 				if(blk == rd_c->m_header || blk == rd_c->m_latch
-						|| blk == wr_sh->c_body)
+						|| blk == wr_sh->m_body)
 					continue;
 
 				if(pre && pre != blk)
@@ -693,16 +693,16 @@ aclspv_bool_t	aclcur_vs_shape_of(
 		unless(p[pre_at].m_class == ACLCUR_J)
 			return 0;
 
-		wr_sh->c_pre = pre;
-		wr_sh->pre_term_at = pre_at;
+		wr_sh->m_pre = pre;
+		wr_sh->m_pre_term_at = pre_at;
 	}
 
 	/* the header phi's preheader entry: the initial value. */
 	{
-		const aclspv_wrd_t hend = aclcur_vs_blk_end(rd_st, wr_sh->h_idx);
+		const aclspv_wrd_t hend = aclcur_vs_blk_end(rd_st, wr_sh->m_hd_idx);
 		aclspv_bool_t has_head = 0;
 
-		for(i = wr_sh->h_idx + 1u; i < hend; ++i) {
+		for(i = wr_sh->m_hd_idx + 1u; i < hend; ++i) {
 			const aclcur_t* q = &p[i];
 
 			unless(q->m_class == ACLCUR_PHI)
@@ -714,13 +714,13 @@ aclspv_bool_t	aclcur_vs_shape_of(
 			if(q->m_d.m_phi.m_head == q->m_id)
 				has_head = 1;
 
-			if(q->m_d.m_phi.m_lbl == wr_sh->c_pre) {
-				wr_sh->c_init = q->m_d.m_phi.m_val;
-				wr_sh->phi_pre_at = i;
+			if(q->m_d.m_phi.m_lbl == wr_sh->m_pre) {
+				wr_sh->m_init = q->m_d.m_phi.m_val;
+				wr_sh->m_phi_pre_at = i;
 			}
 		}
 
-		unless(has_head && wr_sh->c_init && wr_sh->c_step)
+		unless(has_head && wr_sh->m_init && wr_sh->m_step)
 			return 0;
 	}
 

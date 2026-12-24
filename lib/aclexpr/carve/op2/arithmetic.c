@@ -439,10 +439,10 @@ aclspv_bool_t aclexpr_carve2_arithmetic_do(
 		return 1;
 	}
 
-	ae2f_ifnezerr_strict(rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END] >= h_ctx->m_id)
+	ae2f_ifnezerr_strict(rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END] >= h_ctx->m_id_rsvd)
 		return 1;
 
-	ae2f_ifnezerr_strict(rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + 1] >= h_ctx->m_id)
+	ae2f_ifnezerr_strict(rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + 1] >= h_ctx->m_id_rsvd)
 		return 1;
 
 #if	1
@@ -783,7 +783,7 @@ static int s_ptr_arith(
 		return ACLEXPR_CARVE_NO;
 	}
 
-	rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_RESID]	= *r_prv_idval = CTX(rdwr_data)->m_id++;
+	rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_RESID]	= *r_prv_idval = aclctx_newid(CTX(rdwr_data));
 
 #define	OPITER(NUM_OPRND) \
 	{										\
@@ -791,7 +791,7 @@ static int s_ptr_arith(
 			const acltrl_t OLD_LITERAL = rdwr_lst_extra[NUM_OPRND].m_literal;			\
 			aclspv_id_t OLD_ID 									\
 			= rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + NUM_OPRND];					\
-			rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + NUM_OPRND] = CTX(rdwr_data)->m_id++;		\
+			rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END + NUM_OPRND] = aclctx_newid(CTX(rdwr_data));	\
 			switch(aclexpr_arithmetic_cast(								\
 						OLD_ID								\
 						, rdwr_lst_extra[NUM_OPRND].m_type_original			\

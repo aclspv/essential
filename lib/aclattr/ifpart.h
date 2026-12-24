@@ -41,7 +41,7 @@ static enum CXChildVisitResult s_attr_ifpart(CXCursor h_cur, ae2f_unused CXCurso
 
 	if(((struct s_attr_ifpart_t* ae2f_restrict)(wr_data))->m_n == 3) {
 		((struct s_attr_ifpart_t* ae2f_restrict)(wr_data))->m_b_false
-			= ((struct s_attr_ifpart_t* ae2f_restrict)(wr_data))->m_ctx->m_id++;
+			= ((struct s_attr_ifpart_t* ae2f_restrict)(wr_data))->m_ctx->m_id_rsvd++;
 	}
 
 	return CXChildVisit_Continue;

@@ -48,9 +48,9 @@
  * use's empty (0, 0). returns ACLCUR_RA_NIL on allocation failure. */
 static aclspv_wrd_t	s_ra_val_intern(
 		struct aclcur_ra* ae2f_restrict wr_ra,
-		aclspv_id_t		c_vid,
+		aclspv_vid_t		c_vid,
 		aclspv_wrd_t		c_def_idx,
-		aclspv_id_t		c_def_lbl,
+		aclcur_lblid_t		c_def_lbl,
 		h_aclspv_ctx_t	h_ctx) {
 	aclspv_wrd_t i = aclcur_ra_val_find(wr_ra, c_vid);
 	aclcur_ra_val_t* p;
@@ -352,7 +352,7 @@ static aclspv_compile_t	s_ra_blocks(
  * returns 1 on allocation failure. */
 static aclspv_bool_t	s_ra_succ_push(
 		x_aclspv_vec* ae2f_restrict rw_succ,
-		aclspv_id_t		c_lbl,
+		aclcur_lblid_t		c_lbl,
 		h_aclspv_ctx_t	h_ctx) {
 	aclspv_wrd_t n = (aclspv_wrd_t)(
 			rw_succ->m_sz / (aclspv_wrd_t)sizeof(aclspv_id_t));
@@ -370,7 +370,7 @@ static aclspv_bool_t	s_ra_succ_push(
 				, ACLSPV_COMPILE_ALLOC_FAILED))
 		return 1;
 
-	((aclspv_id_t* ae2f_restrict)rw_succ->m_p)[n] = c_lbl;
+	((aclcur_lblid_t* ae2f_restrict)rw_succ->m_p)[n] = c_lbl;
 
 	return 0;
 }
@@ -391,7 +391,7 @@ static aclspv_bool_t	s_ra_succ(
 		x_aclspv_vec* ae2f_restrict rw_succ,
 		h_aclspv_ctx_t		h_ctx) {
 	h_aclcur_t p_lbl = aclcur_get_node(
-			((const aclspv_id_t* ae2f_restrict)wr_ra->m_blk.m_p)[c_blk]
+			((const aclcur_lblid_t* ae2f_restrict)wr_ra->m_blk.m_p)[c_blk]
 			, h_ctx);
 	h_aclcur_t p_tail;
 

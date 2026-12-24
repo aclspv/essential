@@ -38,6 +38,8 @@
 #define aclcur_ra_h
 
 #include <aclspv.h>
+#include "../../acldef.h"
+#include "../lbl/id.h"
 
 /** the analysis bundle type. opaque here; defined in ./ra_i.h. forward-declared
  * so ctx.h can carry the storage vec without this header. */
@@ -55,15 +57,15 @@ void			aclcur_ra_free(h_aclspv_ctx_t h_ctx);
 /** do the two values c_v1 and c_v2 interfere — i.e. are both live in some
  * common block? false when either is unknown to the bundle. */
 aclspv_bool_t		aclcur_ra_interferes(
-		aclspv_id_t		c_v1,
-		aclspv_id_t		c_v2,
+		aclspv_vid_t		c_v1,
+		aclspv_vid_t		c_v2,
 		h_aclspv_ctx_t	h_ctx);
 
 /** is value c_v live-in to block c_lbl (used in the block, or flowing into it
  * from a predecessor)? */
 aclspv_bool_t		aclcur_ra_live_in(
-		aclspv_id_t		c_v,
-		aclspv_id_t		c_lbl,
+		aclspv_vid_t		c_v,
+		aclcur_lblid_t		c_lbl,
 		h_aclspv_ctx_t	h_ctx);
 
 /** mark the bundle stale after a pass mutated the graph. the next query

@@ -95,7 +95,7 @@ aclspv_id_t aclspv_cfg_symbol(
 	}
 
 	chunk[lenchunk]		= (opn << 16) | (wrd_t)(SpvOpName);
-	chunk[lenchunk + 1]	= c_new && c_new < h->m_id
+	chunk[lenchunk + 1]	= c_new && c_new < h->m_id_rsvd
 		? c_new
 		: aclctx_newid(h);
 	aclmemcpy(&chunk[lenchunk + 2], rd, c);

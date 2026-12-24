@@ -43,7 +43,7 @@
  * discriminator is unnecessary — the node's m_class already says which it is.
  * a box therefore draws from the same counter as a tracker: both are
  * non-emitted, and interleaving them keeps one monotonic source. */
-aclspv_id_t	aclcur_cfg_node_box(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx) {
+aclcur_boxid_t	aclcur_cfg_node_box(aclcur_boxid_t c_id, h_aclspv_ctx_t h_ctx) {
 	ae2f_ifezerr(h_ctx)
 		return 0;
 
@@ -158,7 +158,7 @@ aclcur_idx_t	aclcur_box_mint(
 	 * field read everywhere else. the mint allocates, so the box is re-fetched
 	 * before its id is stored. */
 	{
-		const aclspv_id_t c_track = aclcur_vtrack_mint(0, 0, 0, h_ctx);
+		const aclcur_vtrackid_t c_track = aclcur_vtrack_mint(0, 0, 0, h_ctx);
 
 		ae2f_ifezerr(p = aclcur_get_node_idx(idx, h_ctx))
 			return ACLCUR_IDX_INVAL;
@@ -187,7 +187,7 @@ aclcur_box_t*	aclcur_box_at(
 }
 
 aclcur_box_t*	aclcur_reg_box(
-		aclspv_id_t			c_reg,
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
 	const h_aclcur_t p = aclcur_get_node(c_reg, h_ctx);
 
@@ -201,7 +201,7 @@ aclcur_box_t*	aclcur_reg_box(
 }
 
 aclcur_t*	aclcur_reg_boxnode(
-		aclspv_id_t			c_reg,
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
 	const h_aclcur_t p = aclcur_get_node(c_reg, h_ctx);
 	aclcur_idx_t c_idx;
@@ -222,7 +222,7 @@ aclcur_t*	aclcur_reg_boxnode(
 	}
 }
 
-void	aclcur_reg_box_alloc(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+void	aclcur_reg_box_alloc(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
 
 	if(p_box) {
@@ -245,7 +245,7 @@ void	aclcur_reg_box_alloc(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 }
 
 aclspv_bool_t	aclcur_reg_box_allocated(
-		aclspv_id_t			c_reg,
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
 	const h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
 
@@ -265,7 +265,7 @@ aclspv_bool_t	aclcur_reg_box_allocated(
 	return 0;
 }
 
-void	aclcur_reg_box_scoped_clear(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+void	aclcur_reg_box_scoped_clear(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
 
 	/** SCOPED lives on the object only. a register projecting no box owns no
@@ -276,8 +276,8 @@ void	aclcur_reg_box_scoped_clear(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	(void)p_box;
 }
 
-aclspv_id_t	aclcur_reg_box_var(
-		aclspv_id_t			c_reg,
+aclspv_vid_t	aclcur_reg_box_var(
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
 	h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
 
@@ -288,7 +288,7 @@ aclspv_id_t	aclcur_reg_box_var(
 }
 
 aclspv_bool_t	aclcur_reg_box_var_resolved(
-		aclspv_id_t			c_reg,
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
 	const h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
 
@@ -300,8 +300,8 @@ aclspv_bool_t	aclcur_reg_box_var_resolved(
 }
 
 void	aclcur_reg_box_var_set(
-		aclspv_id_t	c_reg,
-		aclspv_id_t	c_var,
+		aclcur_regid_t	c_reg,
+		aclspv_vid_t	c_var,
 		h_aclspv_ctx_t	h_ctx) {
 	h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
 
@@ -313,7 +313,7 @@ void	aclcur_reg_box_var_set(
 }
 
 aclspv_bool_t	aclcur_reg_box_scoped(
-		aclspv_id_t			c_reg,
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
 	const h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
 
@@ -325,7 +325,7 @@ aclspv_bool_t	aclcur_reg_box_scoped(
 }
 
 aclspv_wrd_t	aclcur_reg_box_kind(
-		aclspv_id_t			c_reg,
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
 	const aclcur_box_t* p_box = aclcur_reg_box(c_reg, h_ctx);
 
@@ -333,7 +333,7 @@ aclspv_wrd_t	aclcur_reg_box_kind(
 }
 
 aclspv_bool_t	aclcur_reg_box_has(
-		aclspv_id_t			c_reg,
+		aclcur_regid_t			c_reg,
 		aclspv_wrd_t			c_flag,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
 	const h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
@@ -344,21 +344,21 @@ aclspv_bool_t	aclcur_reg_box_has(
 	return (aclspv_bool_t)((p_box->m_flag0 & c_flag) != 0);
 }
 
-void	aclcur_reg_box_set(aclspv_id_t c_reg, aclspv_wrd_t c_flag, h_aclspv_ctx_t h_ctx) {
+void	aclcur_reg_box_set(aclcur_regid_t c_reg, aclspv_wrd_t c_flag, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
 
 	if(p_box)
 		p_box->m_flag0 |= c_flag;
 }
 
-void	aclcur_reg_box_clr(aclspv_id_t c_reg, aclspv_wrd_t c_flag, h_aclspv_ctx_t h_ctx) {
+void	aclcur_reg_box_clr(aclcur_regid_t c_reg, aclspv_wrd_t c_flag, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
 
 	if(p_box)
 		p_box->m_flag0 &= (aclspv_wrd_t)~c_flag;
 }
 
-void	aclcur_reg_box_reclass(aclspv_id_t c_reg, aclspv_wrd_t c_kind, h_aclspv_ctx_t h_ctx) {
+void	aclcur_reg_box_reclass(aclcur_regid_t c_reg, aclspv_wrd_t c_kind, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
 
 	if(!p_box)
@@ -367,8 +367,8 @@ void	aclcur_reg_box_reclass(aclspv_id_t c_reg, aclspv_wrd_t c_kind, h_aclspv_ctx
 	p_box->m_d.m_box.m_kind = c_kind;
 }
 
-aclspv_id_t	aclcur_reg_box_ptee(
-		aclspv_id_t			c_reg,
+aclspv_vid_t	aclcur_reg_box_ptee(
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
 	const h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
 
@@ -379,7 +379,7 @@ aclspv_id_t	aclcur_reg_box_ptee(
 }
 
 aclspv_bool_t	aclcur_reg_box_ptee_recorded(
-		aclspv_id_t			c_reg,
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
 	const h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
 
@@ -390,7 +390,7 @@ aclspv_bool_t	aclcur_reg_box_ptee_recorded(
 			& aclcur_flag0_box(ACLCUR_FLAG0_BOX_PTR_VAR)) != 0);
 }
 
-void	aclcur_reg_box_ptee_set(aclspv_id_t c_reg, aclspv_id_t c_ptee, h_aclspv_ctx_t h_ctx) {
+void	aclcur_reg_box_ptee_set(aclcur_regid_t c_reg, aclspv_vid_t c_ptee, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
 
 	if(!p_box)
@@ -409,22 +409,22 @@ void	aclcur_reg_box_ptee_set(aclspv_id_t c_reg, aclspv_id_t c_ptee, h_aclspv_ctx
 	p_box->m_d.m_box.m_id_ptee = c_ptee;
 }
 
-aclspv_id_t	aclcur_reg_box_addr(
-		aclspv_id_t			c_reg,
+aclcur_boxaddrid_t	aclcur_reg_box_addr(
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
 	const aclcur_box_t* p_box = aclcur_reg_box(c_reg, h_ctx);
 
 	return p_box ? p_box->m_id_addr : 0;
 }
 
-void	aclcur_reg_box_addr_set(aclspv_id_t c_reg, aclspv_id_t c_addr, h_aclspv_ctx_t h_ctx) {
+void	aclcur_reg_box_addr_set(aclcur_regid_t c_reg, aclcur_boxaddrid_t c_addr, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
 
 	if(p_box)
 		p_box->m_d.m_box.m_id_addr = c_addr;
 }
 
-aclcur_idx_t	aclcur_box_of_addr(aclspv_id_t c_addr, const x_aclspv_ctx* ae2f_restrict h_ctx) {
+aclcur_idx_t	aclcur_box_of_addr(aclcur_boxaddrid_t c_addr, const x_aclspv_ctx* ae2f_restrict h_ctx) {
 	aclspv_wrd_t i;
 	const aclspv_wrd_t c_n = h_ctx ? h_ctx->m_num_cursor : 0;
 
@@ -446,10 +446,10 @@ aclcur_idx_t	aclcur_box_of_addr(aclspv_id_t c_addr, const x_aclspv_ctx* ae2f_res
 	return ACLCUR_IDX_INVAL;
 }
 
-aclspv_id_t	aclcur_box_reg(aclcur_idx_t c_idx, h_aclspv_ctx_t h_ctx) {
+aclcur_regid_t	aclcur_box_reg(aclcur_idx_t c_idx, h_aclspv_ctx_t h_ctx) {
 	aclspv_wrd_t i;
 	h_aclcur_t p_box;
-	aclspv_id_t c_any = 0;
+	aclcur_regid_t c_any = 0;
 
 	if(c_idx == ACLCUR_IDX_INVAL)
 		return 0;
@@ -481,7 +481,7 @@ aclspv_id_t	aclcur_box_reg(aclcur_idx_t c_idx, h_aclspv_ctx_t h_ctx) {
 	return c_any;
 }
 
-void	aclcur_reg_box_addr_value_set(aclspv_id_t c_reg, aclspv_id_t c_addr, h_aclspv_ctx_t h_ctx) {
+void	aclcur_reg_box_addr_value_set(aclcur_regid_t c_reg, aclcur_boxaddrid_t c_addr, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
 
 	if(!p_box)
@@ -492,7 +492,7 @@ void	aclcur_reg_box_addr_value_set(aclspv_id_t c_reg, aclspv_id_t c_addr, h_acls
 }
 
 aclspv_bool_t	aclcur_reg_box_addr_value(
-		aclspv_id_t			c_reg,
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
 	const h_aclcur_t p_box = aclcur_reg_boxnode(c_reg, h_ctx);
 

@@ -132,13 +132,13 @@ enum aclcur_vec_why {
 typedef struct aclcur_vec_cand {
 	/** the natural-loop header label id (dom's answer), the identity of this
 	 * record. 0 terminates the table. */
-	aclspv_id_t	m_header;
+	aclcur_lblid_t	m_header;
 
 	/** the single latch: the block whose back edge closes the loop. */
-	aclspv_id_t	m_latch;
+	aclcur_lblid_t	m_latch;
 
 	/** the exit block the header's false edge names. */
-	aclspv_id_t	m_exit;
+	aclcur_lblid_t	m_exit;
 
 	/** enum aclcur_vec_state. */
 	aclspv_wrd_t	m_state;
@@ -147,18 +147,18 @@ typedef struct aclcur_vec_cand {
 	aclspv_wrd_t	m_why;
 
 	/** the induction register (an ACLCUR_REG node id). */
-	aclspv_id_t	m_iv;
+	aclspv_vid_t	m_iv;
 
 	/** the induction VALUE the header compares — a phi for a loop-carried
 	 * variable. this is what an element view's index names. */
-	aclspv_id_t	m_iv_val;
+	aclspv_vid_t	m_iv_val;
 
 	/** the literal step the induction register is advanced by. */
 	aclspv_wrd_t	m_iv_step;
 
 	/** the loop-invariant value the induction register is compared against
 	 * (a value id, literal or not). */
-	aclspv_id_t	m_bound;
+	aclspv_vid_t	m_bound;
 
 	/** the comparison opcode (enum SpvOp_) the header tests. */
 	aclspv_wrd_t	m_cmp_op;
@@ -172,16 +172,16 @@ typedef struct aclcur_vec_cand {
 	aclspv_bool_t	m_trip_literal;
 
 	/** the element type the lanes carry (a semantic type id). */
-	aclspv_id_t	m_elm_ty;
+	aclty_id_t	m_elm_ty;
 
 	/** the vector type the rewritten body loads and stores, 0 until a
 	 * rewriting pass mints it. */
-	aclspv_id_t	m_vec_ty;
+	aclty_id_t	m_vec_ty;
 
 	/** the guard rewrite's hand-off to the epilogue (pass 4): the label id
 	 * of the saved SCALAR copy of the body block, 0 until pass 3 rewrote the
 	 * loop. pass 4 installs it as the epilogue's body. */
-	aclspv_id_t	m_epi_body;
+	aclcur_lblid_t	m_epi_body;
 
 	/** clear until pass 3 takes the loop under the runtime guard; tells pass
 	 * 4 the loop wants an epilogue (a split rewrite is exact and does not). */
@@ -205,7 +205,7 @@ typedef struct aclcur_vec_ra {
 /** the vector width this stage uses for an element type, or 0 when the type
  * cannot be widened. 8 lanes for a 1-byte element, 4 for 2 and 4 bytes, 2 for
  * 8 bytes. */
-aclspv_wrd_t	aclcur_vec_width(aclspv_id_t c_elm_ty, h_aclspv_ctx_t h_ctx);
+aclspv_wrd_t	aclcur_vec_width(aclty_id_t c_elm_ty, h_aclspv_ctx_t h_ctx);
 
 /* ================================================================== */
 /* the shared table                                                    */
@@ -255,12 +255,12 @@ aclspv_compile_t	aclcur_vec_guard_run(h_aclspv_ctx_t h_ctx);
  * @return the alias's OpVariable result id, or 0 when the object cannot be
  * aliased (no recorded binding, not StorageBuffer, or an allocation failure).
  * a 0 return means the caller keeps that loop SCALAR. */
-aclspv_id_t	aclcur_vec_alias_mint(
+aclspv_vid_t	aclcur_vec_alias_mint(
 		aclcur_idx_t	c_box,
-		aclspv_id_t	c_vec_ty,
+		aclty_id_t	c_vec_ty,
 		aclspv_wrd_t	c_width,
-		aclspv_id_t	c_elm_ty,
-		aclspv_id_t* ae2f_restrict	wr_arr_ty,
+		aclty_id_t	c_elm_ty,
+		aclty_id_t* ae2f_restrict	wr_arr_ty,
 		h_aclspv_ctx_t	h_ctx);
 
 /** 4. TRANSFORM. the scalar remainder loop a guarded rewrite leaves behind. */
@@ -276,7 +276,7 @@ aclspv_bool_t	aclcur_vec_widen_body(
 		aclcur_stage_t* ae2f_restrict		wr_st,
 		aclspv_wrd_t				c_lo,
 		aclspv_wrd_t				c_hi,
-		aclspv_id_t				c_idx_val,
+		aclspv_vid_t				c_idx_val,
 		h_aclspv_ctx_t				h_ctx);
 
 #endif

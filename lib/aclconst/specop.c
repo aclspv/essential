@@ -43,7 +43,7 @@ static aclspv_id_t s_app(
 	wr = &aclutil_get_wrd_of_vec(&h_ctx->m_section.m_types)[anchour];
 	aclmemcpy(wr, rd_wrds, c_num_wrd * (aclspv_sz_t)sizeof(aclspv_wrd_t));
 
-	return wr[2] = h_ctx->m_id++;
+	return wr[2] = h_ctx->m_id_rsvd++;
 }
 
 static const ae2f_ccpure aclspv_wrd_t* s_cmp_advance(

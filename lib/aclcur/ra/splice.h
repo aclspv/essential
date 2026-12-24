@@ -71,7 +71,7 @@ aclspv_bool_t	aclcur_splice_open(
  * shift past the insertion point, and the swap drops it anyway. */
 aclspv_compile_t	aclcur_splice_claim(
 		aclcur_idx_t		c_slot,
-		aclspv_id_t		c_id,
+		aclcur_id_t		c_id,
 		h_aclspv_ctx_t		h_ctx);
 
 /** remove the staged node at c_slot by zeroing its class, which is

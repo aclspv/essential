@@ -350,7 +350,7 @@ static aclspv_bool_t s_opdedup_grow1(h_aclspv_ctx_t h_ctx) {
 	return 1;
 }
 
-ae2f_ccpure aclspv_id_t aclcur_opdedup_find(
+ae2f_ccpure aclcur_id_t aclcur_opdedup_find(
 		aclspv_wrd_t	c_cls,
 		enum SpvOp_		c_op,
 		aclty_id_t		c_ty,

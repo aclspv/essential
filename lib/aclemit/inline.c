@@ -405,7 +405,7 @@ aclspv_bool_t aclemit_inline_gate(h_aclspv_ctx_t h_ctx) {
 	ae2f_ifezerr(c_cond = aclcur_load_reg(h_ctx->m_inline.m_reg_returned, h_ctx, 0))
 		return 0;
 	c_target = aclemit_inline_return_target(h_ctx);
-	c_cont = h_ctx->m_id++;
+	c_cont = h_ctx->m_id_rsvd++;
 	if(!aclcur_cfg_jc(c_cond, c_target, c_cont, 0, 0, c_cont, 0, 0, h_ctx))
 		return 0;
 	if(!aclcur_cfg_lbl(c_cont, h_ctx))
@@ -560,10 +560,10 @@ aclspv_bool_t aclemit_inline_fn(
 	}
 
 	if(c_loop) {
-		id_end = h_ctx->m_id++;
-		id_header = h_ctx->m_id++;
-		id_body = h_ctx->m_id++;
-		id_cont = h_ctx->m_id++;
+		id_end = h_ctx->m_id_rsvd++;
+		id_header = h_ctx->m_id_rsvd++;
+		id_body = h_ctx->m_id_rsvd++;
+		id_cont = h_ctx->m_id_rsvd++;
 	}
 
 	if(c_loop)

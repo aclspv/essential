@@ -90,7 +90,7 @@ ae2f_inline_f static struct __ret s_ret_new(
 
 	{
 		unless(c_id) {
-			c_id = h_ctx->m_id++;
+			c_id = h_ctx->m_id_rsvd++;
 		}
 		__get_type_uniques(h_ctx)[IDX] = *rd_cxtp;
 		__get_type_uniques(h_ctx)[IDX].m_id = c_id;

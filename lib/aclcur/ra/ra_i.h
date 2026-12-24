@@ -25,9 +25,10 @@
 #ifndef	aclcur_ra_i_h
 #define aclcur_ra_i_h
 
-#include <aclspv.h>
+#include <acldef.h>
 #include <aclspv/vec.h>
 #include <ae2f/cc/inline.h>
+#include <aclcur/lbl/id.h>
 
 /** the sentinel the linear-scan finders return for "absent". */
 #define	ACLCUR_RA_NIL		0xFFFFFFFFu
@@ -38,9 +39,9 @@
  * when the value was first seen as a use with no node of its own (a constant
  * spelled as a value id, or a raw operand). */
 typedef struct aclcur_ra_val {
-	aclspv_id_t	m_vid;		/** the value id (the def node's m_val) */
+	aclspv_vid_t	m_vid;		/** the value id (the def node's m_val) */
 	aclspv_wrd_t	m_def_idx;	/** cursor index of the def node */
-	aclspv_id_t	m_def_lbl;	/** the block (label id) of the def node */
+	aclcur_lblid_t	m_def_lbl;	/** the block (label id) of the def node */
 } aclcur_ra_val_t;
 
 /** the per-function register-allocation analysis bundle. one instance lives in
@@ -105,13 +106,13 @@ ae2f_inline_f static aclspv_bool_t s_ra_bit_get(
  * a hash is a later optimisation). defined in ra.c. */
 ae2f_ccpure aclspv_wrd_t	aclcur_ra_val_find(
 		const struct aclcur_ra* ae2f_restrict rd_ra,
-		aclspv_id_t c_vid);
+		aclspv_vid_t c_vid);
 
 /** block index of label id c_lbl, or ACLCUR_RA_NIL. linear scan. defined in
  * ra.c. */
 ae2f_ccpure aclspv_wrd_t	aclcur_ra_blk_find(
 		const struct aclcur_ra* ae2f_restrict rd_ra,
-		aclspv_id_t c_lbl);
+		aclcur_lblid_t c_lbl);
 
 /** the bitset base pointer of block c_blk within vec v, given the stride in
  * words. */

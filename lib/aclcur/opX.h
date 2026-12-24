@@ -26,7 +26,7 @@
 
 /** @brief operand-link node for >3-operand (opX) ops. chained via cursor-buffer index, like aclty mbr nodes. */
 typedef struct {
-	aclspv_id_t	m_operand;
+	aclspv_vid_t	m_operand;
 	/** @brief next link node's cursor-buffer index. 0 = terminator. */
 	aclspv_wrd_t	m_nxt;
 } aclcur_opx_mbr_t;
@@ -94,8 +94,8 @@ aclcur_vid_t aclcur_cfg_opxv(
  * converted to the callee's parameter types. never deduplicated: a call has
  * effects, so two identical calls in different blocks must stay two
  * instructions. */
-aclspv_id_t aclcur_cfg_call(
-		aclspv_id_t		c_fn,
+aclspv_vid_t aclcur_cfg_call(
+		aclspv_vid_t		c_fn,
 		aclty_id_t		c_ty,
 		const aclspv_vid_t	c_args[],
 		aclspv_wrd_t		c_num,
@@ -112,7 +112,7 @@ aclspv_id_t aclcur_cfg_call(
  * every operand is a VALUE id: the pointer value, the scope / memory-
  * semantics constants, then the value operand(s). c_ty is 0 for the
  * result-less form (SpvOpAtomicStore). */
-aclspv_id_t aclcur_cfg_atomic(
+aclspv_vid_t aclcur_cfg_atomic(
 		enum SpvOp_	c_op,
 		aclty_id_t	c_ty,
 		const aclspv_vid_t c_os[],
@@ -130,7 +130,7 @@ aclspv_id_t aclcur_cfg_atomic(
  * gives — the instruction is not a pure function of its operands.
  *
  * @see aclcur_cfg_opxv for the mixed value / raw operand form. */
-aclspv_id_t aclcur_cfg_group(
+aclspv_vid_t aclcur_cfg_group(
 		enum SpvOp_	c_op,
 		aclty_id_t	c_ty,
 		const aclspv_vid_t c_os[],
@@ -142,7 +142,7 @@ aclspv_id_t aclcur_cfg_group(
 /** one image instruction: the same mixed value/raw operand form as a group
  * instruction, never deduplicated and always EFFECT (an image write is an
  * effect, and an image read observes state the function does not own). */
-aclspv_id_t aclcur_cfg_img(
+aclspv_vid_t aclcur_cfg_img(
 		enum SpvOp_	c_op,
 		aclty_id_t	c_ty,
 		const aclspv_vid_t c_os[],
@@ -151,7 +151,7 @@ aclspv_id_t aclcur_cfg_img(
 		h_aclspv_ctx_t	h_ctx
 		);
 
-/** SpvOpExtInst: [type][result][set id][instruction][operands...] */aclspv_id_t aclcur_cfg_extinst(
+/** SpvOpExtInst: [type][result][set id][instruction][operands...] */aclspv_vid_t aclcur_cfg_extinst(
 		aclspv_id_reserved_t	c_newid_opt,
 		aclty_id_t		c_ty,
 		aclspv_id_t		c_set,
@@ -165,11 +165,11 @@ aclspv_id_t aclcur_cfg_img(
  *
  * the components are literal words (indices into the concatenation of v1
  * and v2), not id operands: they are emitted verbatim. */
-aclspv_id_t aclcur_cfg_shuffle(
+aclspv_vid_t aclcur_cfg_shuffle(
 		aclspv_id_reserved_t	c_newid_opt,
 		aclty_id_t		c_ty,
-		aclspv_id_t		c_v1,
-		aclspv_id_t		c_v2,
+		aclspv_vid_t		c_v1,
+		aclspv_vid_t		c_v2,
 		const aclspv_wrd_t*	c_comps,
 		aclspv_wrd_t		c_num,
 		h_aclspv_ctx_t		h_ctx

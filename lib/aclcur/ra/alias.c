@@ -120,12 +120,12 @@ static aclspv_id_t s_alias_ty(
  * @return the alias's OpVariable result id, or 0 when the object cannot be
  * aliased (no recorded binding, wrong storage class, or an allocation failure).
  * a 0 return leaves the caller to keep the loop scalar. */
-aclspv_id_t	aclcur_vec_alias_mint(
+aclspv_vid_t	aclcur_vec_alias_mint(
 		aclcur_idx_t	c_box,
-		aclspv_id_t	c_vec_ty,
+		aclty_id_t	c_vec_ty,
 		aclspv_wrd_t	c_width,
-		aclspv_id_t	c_elm_ty,
-		aclspv_id_t* ae2f_restrict	wr_arr_ty,
+		aclty_id_t	c_elm_ty,
+		aclty_id_t* ae2f_restrict	wr_arr_ty,
 		h_aclspv_ctx_t	h_ctx) {
 	const aclcur_box_t* p_box;
 	aclspv_id_t c_arr;

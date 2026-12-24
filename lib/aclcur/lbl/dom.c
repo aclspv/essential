@@ -67,7 +67,7 @@
 
 /** block index -> label id. the public record already carries it, so the id
  * lives in exactly one place. */
-static aclspv_id_t s_id_of(aclspv_wrd_t c_blk, const x_aclspv_ctx* ae2f_restrict h_ctx) {
+static aclcur_lblid_t s_id_of(aclspv_wrd_t c_blk, const x_aclspv_ctx* ae2f_restrict h_ctx) {
 	if(!h_ctx->m_dom.m_blk.m_p || c_blk >= h_ctx->m_dom.m_num_blk)
 		return ACLCUR_DOM_NIL;
 
@@ -85,7 +85,7 @@ static aclspv_wrd_t s_cur_of(aclspv_wrd_t c_blk, const x_aclspv_ctx* ae2f_restri
 /** id -> block index, or ACLCUR_DOM_NIL. open addressing over m_idx, whose
  * capacity is recovered from the vector's WORD count (m_sz is a count of
  * aclspv_wrd_t, not a byte count): `keys[cap]`, then `vals[cap]`. */
-static aclspv_wrd_t s_blk_of(aclspv_id_t c_id, const x_aclspv_ctx* ae2f_restrict h_ctx) {
+static aclspv_wrd_t s_blk_of(aclcur_lblid_t c_id, const x_aclspv_ctx* ae2f_restrict h_ctx) {
 	const aclspv_wrd_t*	p;
 	aclspv_wrd_t		c_cap;
 	aclspv_wrd_t		k;
@@ -901,7 +901,7 @@ aclspv_bool_t aclcur_dom_dominates(
 		aclcur_lblid_t		c_b,
 		h_aclspv_ctx_t		h_ctx
 		) {
-	aclspv_id_t c_cur = c_b;
+	aclcur_lblid_t c_cur = c_b;
 	aclspv_wrd_t c_guard = 0;
 	aclspv_wrd_t c_max;
 

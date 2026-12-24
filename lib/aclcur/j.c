@@ -19,7 +19,7 @@
 #include "./j.h"
 #include "./common.h"
 
-aclspv_id_t	aclcur_cfg_jmp(
+aclcur_jid_t	aclcur_cfg_jmp(
 		aclcur_lblid_t c_lbl,
 		h_aclspv_ctx_t h_ctx
 		) {

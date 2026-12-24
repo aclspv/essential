@@ -24,13 +24,15 @@
 #include <aclspv.h>
 
 #include "./flag0.h"
+#include "./phi/id.h"
+#include "./reg/id.h"
 #include <acltrl.h>
 
 typedef struct aclcur_load {
-	aclspv_id_t	m_reg;
+	aclcur_regid_t	m_reg;
 
 	/** memory operand, materialized at carve time (aclcur_reg_addr). */
-	aclspv_id_t	m_addr;
+	aclspv_vid_t	m_addr;
 
 	/** how many (value, label) entries this load's phi chain carries, and the
 	 * head of that chain; 0 / 0 when it has none.
@@ -40,7 +42,7 @@ typedef struct aclcur_load {
 	 * lives in SSA (a Function-storage local, whose stores never become STORE
 	 * nodes) — and an empty chain is what makes the emitter read memory. */
 	aclspv_wrd_t	m_num_phi;
-	aclspv_id_t	m_phi;
+	aclcur_phiid_t	m_phi;
 } aclcur_load_t;
 
 
@@ -58,8 +60,8 @@ aclcur_flag0_tent(ACLCUR_FLAG0_LOAD_, aclcur_flag0_load);
  * even when id is non-zero, a value could be 
  * use aclcur_reg_literalmask to get if r_lit_opt is valid.
  * */
-aclspv_id_t	aclcur_load_reg(
-		aclspv_id_t c_reg,
+aclspv_vid_t	aclcur_load_reg(
+		aclcur_regid_t c_reg,
 		h_aclspv_ctx_t h_ctx,
 		acltrl_t* ae2f_restrict r_lit_opt
 		);
@@ -69,8 +71,8 @@ aclspv_id_t	aclcur_load_reg(
  * from the tracked-value cache. the LOAD node carries
  * ACLCUR_FLAG0_LOAD_EXPLICIT and dispatches to m_emit_load_explicit.
  * */
-aclspv_id_t	aclcur_load_reg_explicit(
-		aclspv_id_t c_reg,
+aclspv_vid_t	aclcur_load_reg_explicit(
+		aclcur_regid_t c_reg,
 		h_aclspv_ctx_t h_ctx,
 		acltrl_t* ae2f_restrict r_lit_opt
 		);

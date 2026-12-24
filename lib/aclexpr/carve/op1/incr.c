@@ -202,7 +202,7 @@
 					1u, rdwr_data->m_ctx
 					, (enum ACLSPV_ID_)VCFG.m_ty_elm
 					);
-			aclspv_id_t	VP = rdwr_data->m_ctx->m_id++;
+			aclspv_id_t	VP = rdwr_data->m_ctx->m_id_rsvd++;
 			aclspv_id_t	ONE_CASTED;
 
 			switch(O) {

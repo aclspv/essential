@@ -23,7 +23,7 @@
 #include "./util.h"
 
 
-ae2f_ccpure aclspv_id_t	aclcur_reg_resolve(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+ae2f_ccpure aclcur_regid_t	aclcur_reg_resolve(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
 	const h_aclcur_t p = aclcur_get_node(c_reg, h_ctx);
 
 	ae2f_ifezerr(c_reg) return 0;
@@ -43,7 +43,7 @@ ae2f_ccpure aclspv_id_t	aclcur_reg_resolve(aclspv_id_t c_reg, h_aclspv_ctx_t h_c
 	return c_reg;
 }
 
-aclspv_id_t	aclcur_reg_addr(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+aclspv_vid_t	aclcur_reg_addr(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p;
 
 	c_reg = aclcur_reg_resolve(c_reg, h_ctx);
@@ -59,7 +59,7 @@ aclspv_id_t	aclcur_reg_addr(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 
 #include <ae2f/Cxx/Constexpr.h>
 
-aclconst_specsz	aclcur_reg_size(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+aclconst_specsz	aclcur_reg_size(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
 	ae2f_constexpr aclconst_specsz ZER = {0, };
 	h_aclcur_t p;
 
@@ -74,7 +74,7 @@ aclconst_specsz	aclcur_reg_size(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	return p->m_d.m_reg.m_in.m_size(c_reg, h_ctx);
 }
 
-aclspv_id_t	aclcur_reg_base(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+aclspv_vid_t	aclcur_reg_base(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p;
 
 	ae2f_ifezerr(p = aclcur_get_node(c_reg, h_ctx))
@@ -90,7 +90,7 @@ aclspv_id_t	aclcur_reg_base(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 		: aclcur_reg_box_addr(c_reg, h_ctx);
 }
 
-aclspv_bool_t	aclcur_reg_owns_storage(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+aclspv_bool_t	aclcur_reg_owns_storage(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
 	const h_aclcur_t p = aclcur_get_node(c_reg, h_ctx);
 
 	ae2f_ifezerr(p)
@@ -107,8 +107,8 @@ aclspv_bool_t	aclcur_reg_owns_storage(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 			== (aclspv_wrd_t)ACLCUR_BOX_KIND_VAR);
 }
 
-aclspv_bool_t	aclcur_reg_needs_memory(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
-	const aclspv_id_t c_var = aclcur_reg_var(c_reg, h_ctx);
+aclspv_bool_t	aclcur_reg_needs_memory(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
+	const aclspv_vid_t c_var = aclcur_reg_var(c_reg, h_ctx);
 	h_aclcur_t p;
 
 	/** names no var: assume memory, the safe answer. */
@@ -147,16 +147,16 @@ aclspv_bool_t	aclcur_reg_needs_memory(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
  * bounded like every other chain walk here. */
 #define	ACLCUR_VAR_MAX_DEPTH	8
 
-static aclspv_id_t s_value_var(
-		aclspv_id_t		c_val,
+static aclspv_vid_t s_value_var(
+		aclspv_vid_t		c_val,
 		h_aclspv_ctx_t		h_ctx,
 		aclspv_wrd_t		c_depth
 		);
 
 /** the walk behind aclcur_reg_var(). */
-static aclspv_id_t s_reg_var_walk(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+static aclspv_vid_t s_reg_var_walk(aclspv_vid_t c_reg, h_aclspv_ctx_t h_ctx) {
 	aclspv_wrd_t n = h_ctx ? h_ctx->m_num_cursor : 0;
-	aclspv_id_t c = c_reg;
+	aclspv_vid_t c = c_reg;
 	h_aclcur_t p;
 
 	while(c && n--) {
@@ -184,8 +184,8 @@ static aclspv_id_t s_reg_var_walk(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	return 0;
 }
 
-aclspv_id_t	aclcur_reg_var(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
-	aclspv_id_t c_var;
+aclspv_vid_t	aclcur_reg_var(aclspv_vid_t c_reg, h_aclspv_ctx_t h_ctx) {
+	aclspv_vid_t c_var;
 	h_aclcur_t p = aclcur_get_node(c_reg, h_ctx);
 
 	ae2f_ifezerr(p) return 0;
@@ -208,11 +208,11 @@ aclspv_id_t	aclcur_reg_var(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 }
 
 aclspv_bool_t	aclcur_reg_val_current(
-		aclspv_id_t		c_reg,
+		aclspv_vid_t		c_reg,
 		const x_aclspv_ctx*	ae2f_restrict	h_ctx
 		) {
 	const h_aclcur_t p = aclcur_get_node(c_reg, h_ctx);
-	const aclspv_id_t c_var = aclcur_reg_var(c_reg, (h_aclspv_ctx_t)h_ctx);
+	const aclspv_vid_t c_var = aclcur_reg_var(c_reg, (h_aclspv_ctx_t)h_ctx);
 
 	ae2f_ifezerr(p)		return 0;
 	ae2f_ifezerr(h_ctx)	return 0;
@@ -264,8 +264,8 @@ aclspv_bool_t	aclcur_reg_val_current(
 	return 1;
 }
 
-void	aclcur_reg_val_mark(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
-	const aclspv_id_t c_var = aclcur_reg_var(c_reg, h_ctx);
+void	aclcur_reg_val_mark(aclspv_vid_t c_reg, h_aclspv_ctx_t h_ctx) {
+	const aclspv_vid_t c_var = aclcur_reg_var(c_reg, h_ctx);
 	h_aclcur_t p_t = aclcur_get_node(
 			aclcur_reg_tracker(c_reg, h_ctx), h_ctx);
 	h_aclcur_t p_var;
@@ -298,7 +298,7 @@ void	aclcur_reg_val_mark(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
  * generation it did not record, and reloads when it is next read. nothing is
  * walked, nothing is eagerly loaded.
  * */
-void	aclcur_reg_gen_wrote(aclspv_id_t c_var, h_aclspv_ctx_t h_ctx) {
+void	aclcur_reg_gen_wrote(aclspv_vid_t c_var, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p_var;
 
 	ae2f_ifezerr(h_ctx) return;
@@ -327,11 +327,11 @@ void	aclcur_reg_gen_wrote(aclspv_id_t c_var, h_aclspv_ctx_t h_ctx) {
 	(void)++h_ctx->m_gen_alias;
 }
 
-aclspv_id_t	aclcur_value_var(aclspv_id_t c_val, h_aclspv_ctx_t h_ctx) {
+aclspv_vid_t	aclcur_value_var(aclspv_vid_t c_val, h_aclspv_ctx_t h_ctx) {
 	return s_value_var(c_val, h_ctx, 0);
 }
 
-aclspv_id_t	aclcur_reg_of_addr(aclspv_id_t c_addr, h_aclspv_ctx_t h_ctx) {
+aclcur_regid_t	aclcur_reg_of_addr(aclspv_vid_t c_addr, h_aclspv_ctx_t h_ctx) {
 	if(!c_addr)
 		return 0;
 
@@ -343,8 +343,8 @@ aclspv_id_t	aclcur_reg_of_addr(aclspv_id_t c_addr, h_aclspv_ctx_t h_ctx) {
 }
 
 void	aclcur_reg_ptr_var_store(
-		aclspv_id_t	c_reg,
-		aclspv_id_t	c_ptee,
+		aclspv_vid_t	c_reg,
+		aclspv_vid_t	c_ptee,
 		h_aclspv_ctx_t	h_ctx
 		) {
 	h_aclcur_t p = aclcur_get_node(c_reg, h_ctx);
@@ -366,8 +366,8 @@ void	aclcur_reg_ptr_var_store(
  * read back from a pointer variable, a cast — names nothing, and the caller
  * must be conservative.
  * */
-static aclspv_id_t s_value_var(
-		aclspv_id_t		c_val,
+static aclspv_vid_t s_value_var(
+		aclspv_vid_t		c_val,
 		h_aclspv_ctx_t		h_ctx,
 		aclspv_wrd_t		c_depth
 		) {
@@ -379,7 +379,7 @@ static aclspv_id_t s_value_var(
 	/** a value may be a register's ADDRESS, which is a SPIR-V id that can
 	 * collide with another node's identity: resolve it as an address first. */
 	{
-		const aclspv_id_t c_reg = aclcur_reg_of_addr(c_val, h_ctx);
+		const aclcur_regid_t c_reg = aclcur_reg_of_addr(c_val, h_ctx);
 
 		if(c_reg)
 			return aclcur_reg_var(c_reg, h_ctx);
@@ -438,7 +438,7 @@ static aclspv_id_t s_value_var(
 }
 
 aclspv_bool_t	aclcur_reg_is_view(
-		aclspv_id_t			c_reg,
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx) {
 	const h_aclcur_t p = aclcur_get_node(c_reg, h_ctx);
 
@@ -448,9 +448,9 @@ aclspv_bool_t	aclcur_reg_is_view(
 	return (aclspv_bool_t)(p->m_d.m_reg.m_d.m_ref.m_id != 0);
 }
 
-aclspv_id_t	aclcur_reg_alias2(
-		aclspv_id_t c_reg,
-		aclspv_id_t c_parent,
+aclcur_regid_t	aclcur_reg_alias2(
+		aclcur_regid_t c_reg,
+		aclcur_regid_t c_parent,
 		h_aclspv_ctx_t h_ctx
 		) {
 	h_aclcur_t p_reg;
@@ -487,8 +487,8 @@ aclspv_id_t	aclcur_reg_alias2(
 	{
 		const aclspv_wrd_t c_step = p_reg->m_d.m_reg.m_step;
 		const aclspv_id_t c_idx = p_reg->m_d.m_reg.m_id_idx;
-		const aclspv_id_t c_pa = p_parent->m_d.m_reg.m_id_tracker;
-		aclspv_id_t c_track = 0;
+		const aclcur_vtrackid_t c_pa = p_parent->m_d.m_reg.m_id_tracker;
+		aclcur_vtrackid_t c_track = 0;
 
 		if(c_pa)
 			c_track = aclcur_vtrack_mint(c_pa, c_step, c_idx, h_ctx);
@@ -507,9 +507,9 @@ aclspv_id_t	aclcur_reg_alias2(
 	return c_reg;
 }
 
-void	aclcur_reg_untrack(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+void	aclcur_reg_untrack(aclspv_vid_t c_reg, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p;
-	aclspv_id_t c_self;
+	aclspv_vid_t c_self;
 
 	c_self = aclcur_reg_resolve(c_reg, h_ctx);
 	ae2f_ifezerr(c_self)	return;
@@ -533,10 +533,10 @@ void	aclcur_reg_untrack(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	aclcur_reg_memo_clear(c_self, h_ctx);
 }
 
-aclspv_id_t aclcur_cfg_reg1(
-		aclspv_id_t		c_varid_opt,
+aclcur_regid_t aclcur_cfg_reg1(
+		aclcur_regid_t		c_varid_opt,
 		CXCursor		c_cur,
-		aclspv_id_t		c_ty,
+		aclty_id_t		c_ty,
 		aclspv_wrd_t		c_storage_class,
 		const aclcur_reg_t*	c_in_opt,
 		h_aclspv_ctx_t		h_ctx

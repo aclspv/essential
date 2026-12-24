@@ -26,10 +26,10 @@
  *
  * called ONLY from the register/view creation sites, never from a lookup: that
  * is what keeps aclcur_reg_tracker a pure field read. */
-aclspv_id_t	aclcur_vtrack_mint(
-		aclspv_id_t		c_parent,
+aclcur_vtrackid_t	aclcur_vtrack_mint(
+		aclcur_vtrackid_t	c_parent,
 		aclspv_wrd_t		c_step,
-		aclspv_id_t		c_idx,
+		aclspv_vid_t		c_idx,
 		h_aclspv_ctx_t	h_ctx) {
 	aclspv_id_t id;
 	h_aclcur_t p_new;
@@ -87,7 +87,7 @@ aclspv_id_t	aclcur_vtrack_mint(
 	return id;
 }
 
-aclspv_id_t	aclcur_reg_tracker(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+aclcur_vtrackid_t	aclcur_reg_tracker(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
 	const h_aclcur_t p = aclcur_get_node(c_reg, h_ctx);
 
 	ae2f_ifezerr(p)
@@ -105,9 +105,9 @@ aclspv_id_t	aclcur_reg_tracker(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
  * the whole invalidation of a storage object: one subtree walk over the
  * TRACKER tree, replacing the ancestor + descendant walk over the register
  * graph (see aclcur_reg_untrack). */
-static void s_track_clear(aclspv_id_t c_track, h_aclspv_ctx_t h_ctx) {
+static void s_track_clear(aclcur_vtrackid_t c_track, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p = aclcur_get_node(c_track, h_ctx);
-	aclspv_id_t c_child;
+	aclcur_vtrackid_t c_child;
 
 	ae2f_ifezerr(p)
 		return;
@@ -122,7 +122,7 @@ static void s_track_clear(aclspv_id_t c_track, h_aclspv_ctx_t h_ctx) {
 	c_child = p->m_d.m_vtrack.m_child_head;
 
 	while(c_child) {
-		aclspv_id_t nxt;
+		aclcur_vtrackid_t nxt;
 
 		ae2f_ifezerr(p = aclcur_get_node(c_child, h_ctx))
 			return;
@@ -133,8 +133,8 @@ static void s_track_clear(aclspv_id_t c_track, h_aclspv_ctx_t h_ctx) {
 	}
 }
 
-void	aclcur_reg_memo_clear(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
-	aclspv_id_t c_track = aclcur_reg_tracker(c_reg, h_ctx);
+void	aclcur_reg_memo_clear(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
+	aclcur_vtrackid_t c_track = aclcur_reg_tracker(c_reg, h_ctx);
 	aclspv_wrd_t guard;
 
 	if(!c_track)
@@ -148,7 +148,7 @@ void	aclcur_reg_memo_clear(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	guard = h_ctx ? h_ctx->m_num_cursor : 0;
 	for(;;) {
 		h_aclcur_t p = aclcur_get_node(c_track, h_ctx);
-		aclspv_id_t c_parent;
+		aclcur_vtrackid_t c_parent;
 
 		if(!p || !guard--)
 			break;
@@ -169,34 +169,34 @@ void	aclcur_reg_memo_clear(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 /* ================================================================== */
 
 /** the tracker holding c_reg's memo, or 0. */
-static aclspv_id_t s_track(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+static aclcur_vtrackid_t s_track(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
 	return aclcur_reg_tracker(c_reg, h_ctx);
 }
 
-aclspv_id_t	aclcur_reg_memo_val(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+aclspv_vid_t	aclcur_reg_memo_val(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
 	const h_aclcur_t p = aclcur_get_node(s_track(c_reg, h_ctx), h_ctx);
 
 	return p ? p->m_val : 0;
 }
 
-aclspv_bool_t	aclcur_reg_memo_tracked(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+aclspv_bool_t	aclcur_reg_memo_tracked(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
 	const h_aclcur_t p = aclcur_get_node(s_track(c_reg, h_ctx), h_ctx);
 
 	return (aclspv_bool_t)(p && p->m_d.m_vtrack.m_tracked);
 }
 
-aclspv_wrd_t	aclcur_reg_memo_alias(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+aclspv_wrd_t	aclcur_reg_memo_alias(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
 	const h_aclcur_t p = aclcur_get_node(s_track(c_reg, h_ctx), h_ctx);
 
 	return p ? p->m_d.m_vtrack.m_alias : 0;
 }
 
 void	aclcur_reg_memo_track(
-		aclspv_id_t	c_reg,
-		aclspv_id_t	c_val,
+		aclcur_regid_t	c_reg,
+		aclspv_vid_t	c_val,
 		h_aclspv_ctx_t	h_ctx) {
 	h_aclcur_t p = aclcur_get_node(s_track(c_reg, h_ctx), h_ctx);
-	const aclspv_id_t c_var = aclcur_reg_var(c_reg, h_ctx);
+	const aclspv_vid_t c_var = aclcur_reg_var(c_reg, h_ctx);
 	h_aclcur_t p_var;
 
 	ae2f_ifezerr(p)
@@ -225,7 +225,7 @@ void	aclcur_reg_memo_track(
 	p->m_d.m_vtrack.m_alias		= h_ctx->m_gen_alias;
 }
 
-void	aclcur_reg_memo_untrack(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+void	aclcur_reg_memo_untrack(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p = aclcur_get_node(s_track(c_reg, h_ctx), h_ctx);
 
 	ae2f_ifezerr(p)

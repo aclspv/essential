@@ -118,7 +118,7 @@ aclspv_id_t	aclcur_cfg_node2(aclspv_id_reserved_t c_newid, h_aclspv_ctx_t h_ctx,
  * harmless downstream — the emit pass and the liveness collectors both
  * skip the class — which is why counting it is safe where restoring
  * m_nop by hand after the append was not (see LIST.md, change 3a-3). */
-aclspv_id_t	aclcur_cfg_node_vtrack(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx) {
+aclcur_idn_t	aclcur_cfg_node_vtrack(aclcur_idn_t c_id, h_aclspv_ctx_t h_ctx) {
 	ae2f_ifezerr(h_ctx)
 		return 0;
 

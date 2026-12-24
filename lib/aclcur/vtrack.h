@@ -40,8 +40,10 @@
 #ifndef	aclcur_vtrack_h
 #define aclcur_vtrack_h
 
-#include <aclspv.h>
+#include <acldef.h>
 #include <acltrl/common.h>
+#include "./vtrack/id.h"
+#include "./reg/id.h"
 
 /** the first id of the NON-EMITTED band: the top quarter of the id space. real
  * (emittable) ids grow from 1 upward and no module approaches 2^30 of them, so
@@ -94,18 +96,18 @@
  * register reaches a sub-tracker through its own chain. */
 typedef struct aclcur_vtrack {
 	/** the tracker this one is a sub-path of; 0 for a root. */
-	aclspv_id_t	m_parent;
+	aclcur_vtrackid_t	m_parent;
 
 	/** head of the child-tracker list (one per sub-path) and the next
 	 * sibling. mirrors the register graph's m_id_child_head shape, because
 	 * the tracker tree IS its memoization counterpart. */
-	aclspv_id_t	m_child_head;
-	aclspv_id_t	m_child_nxt;
+	aclcur_vtrackid_t	m_child_head;
+	aclcur_vtrackid_t	m_child_nxt;
 
 	/** the path hop this tracker represents relative to m_parent: the same
 	 * (m_step, m_id_idx) pair an ALIAS2 view register carries. */
 	aclspv_wrd_t	m_step;
-	aclspv_id_t	m_id_idx;
+	aclspv_vid_t	m_id_idx;
 
 	/** the memo. */
 	acltrl_t	m_lit;
@@ -128,10 +130,10 @@ typedef struct aclcur_vtrack {
 /** mint a tracker node under c_parent (0 for a storage object's root) and link
  * it into the parent's child list. called ONLY from the register/view creation
  * sites. */
-aclspv_id_t	aclcur_vtrack_mint(
-		aclspv_id_t		c_parent,
+aclcur_vtrackid_t	aclcur_vtrack_mint(
+		aclcur_vtrackid_t	c_parent,
 		aclspv_wrd_t		c_step,
-		aclspv_id_t		c_idx,
+		aclspv_vid_t		c_idx,
 		h_aclspv_ctx_t	h_ctx);
 
 /** the tracker of c_reg's value, or 0 when the register owns no storage.
@@ -140,35 +142,35 @@ aclspv_id_t	aclcur_vtrack_mint(
  * returns the owner's root tracker, then walks the sub-path the register's own
  * chain describes. the returned tracker is the one whose memo describes THIS
  * register's value. */
-aclspv_id_t	aclcur_reg_tracker(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
+aclcur_vtrackid_t	aclcur_reg_tracker(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
 /** read the memoized VALUE of c_reg (0 when nothing is tracked). a view reads
  * its owner's tracker, then the sub-tracker its chain names — never a tracker
  * of its own. */
-aclspv_id_t	aclcur_reg_memo_val(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
+aclspv_vid_t	aclcur_reg_memo_val(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
 /** is c_reg's memo live (the old ACLCUR_FLAG0_REG_TRACKED, read through the
  * tracker)? */
-aclspv_bool_t	aclcur_reg_memo_tracked(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
+aclspv_bool_t	aclcur_reg_memo_tracked(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
 /** the alias watermark the memo was taken at. */
-aclspv_wrd_t	aclcur_reg_memo_alias(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
+aclspv_wrd_t	aclcur_reg_memo_alias(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
 /** record value c_val in c_reg's tracker as tracked, at the current var
  * generation and alias watermark. */
 void		aclcur_reg_memo_track(
-		aclspv_id_t	c_reg,
-		aclspv_id_t	c_val,
+		aclcur_regid_t	c_reg,
+		aclspv_vid_t	c_val,
 		h_aclspv_ctx_t	h_ctx);
 
 /** record c_reg's memo as untracked (value 0). */
-void		aclcur_reg_memo_untrack(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
+void		aclcur_reg_memo_untrack(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
 /** the state a tracker memoizes. these were the aclcur_t fields a register
  * used to carry directly. */
 typedef struct aclcur_vtrack_state {
 	/** the tracked value id (0 when nothing is tracked). */
-	aclspv_id_t	m_val;
+	aclspv_vid_t	m_val;
 
 	/** the literal it was folded to, when m_mask says so. */
 	acltrl_t	m_lit;
@@ -189,19 +191,19 @@ typedef struct aclcur_vtrack_state {
 /** read the memo of the tracker of c_reg. false when c_reg owns no storage or
  * nothing is tracked there. */
 aclspv_bool_t	aclcur_reg_memo_get(
-		aclspv_id_t		c_reg,
+		aclcur_regid_t		c_reg,
 		aclcur_vtrack_state_t*	wr_out,
 		h_aclspv_ctx_t		h_ctx);
 
 /** write the memo of the tracker of c_reg. no-op when c_reg owns no storage. */
 void		aclcur_reg_memo_set(
-		aclspv_id_t		c_reg,
+		aclcur_regid_t		c_reg,
 		const aclcur_vtrack_state_t*	rd_in,
 		h_aclspv_ctx_t		h_ctx);
 
 /** clear the memo of c_reg's tracker and of every sub-path of it. this is the
  * whole invalidation of a register: one subtree walk, replacing the ancestor +
  * descendant walk over the REGISTER graph. */
-void		aclcur_reg_memo_clear(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
+void		aclcur_reg_memo_clear(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
 #endif

@@ -21,6 +21,8 @@
 
 #include "./flag0.h"
 #include "./reg/id.h"
+#include "./vtrack/id.h"
+#include <aclty/common.h>
 
 #include <aclconst/specsize.h>
 #include <acltrl.h>
@@ -124,12 +126,12 @@ aclcur_flag0_tent(ACLCUR_FLAG0_REG_, aclcur_flag0_reg);
  * a pure ALIAS forwards to the register it resolves to, a view
  * computes parent-relative access through its m_addr.
  * */
-typedef aclspv_bool_t	aclcur_reg_load_t(aclspv_id_t c_reg, aclspv_id_t c_newid, h_aclspv_ctx_t h_ctx);
-typedef aclspv_bool_t	aclcur_reg_store_t(aclspv_id_t c_reg, aclspv_id_t c_val, h_aclspv_ctx_t h_ctx);
-typedef aclspv_id_t	aclcur_reg_addr_t(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
-typedef aclconst_specsz	aclcur_reg_size_t(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
+typedef aclspv_bool_t	aclcur_reg_load_t(aclcur_regid_t c_reg, aclspv_vid_t c_newid, h_aclspv_ctx_t h_ctx);
+typedef aclspv_bool_t	aclcur_reg_store_t(aclcur_regid_t c_reg, aclspv_vid_t c_val, h_aclspv_ctx_t h_ctx);
+typedef aclspv_id_t	aclcur_reg_addr_t(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
+typedef aclconst_specsz	aclcur_reg_size_t(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
-typedef aclspv_compile_t	aclcur_reg_emit_t(aclspv_id_t c, h_aclspv_ctx_t h_ctx);
+typedef aclspv_compile_t	aclcur_reg_emit_t(aclcur_regid_t c, h_aclspv_ctx_t h_ctx);
 
 /**
  * validate a register id and hand it back.
@@ -143,7 +145,7 @@ typedef aclspv_compile_t	aclcur_reg_emit_t(aclspv_id_t c, h_aclspv_ctx_t h_ctx);
  *
  * returns 0 when c_reg is invalid or names a node that is not a register.
  * */
-ae2f_ccpure aclspv_id_t aclcur_reg_resolve(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
+ae2f_ccpure aclcur_regid_t aclcur_reg_resolve(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
 /**
  * configure c_reg as a typed VIEW of the storage object owned by c_parent.
@@ -166,7 +168,7 @@ ae2f_ccpure aclspv_id_t aclcur_reg_resolve(aclspv_id_t c_reg, h_aclspv_ctx_t h_c
  *
  * returns c_reg, or 0 when either id is invalid / not a register.
  * */
-aclspv_id_t aclcur_reg_alias2(aclspv_id_t c_reg, aclspv_id_t c_parent, h_aclspv_ctx_t h_ctx);
+aclcur_regid_t aclcur_reg_alias2(aclcur_regid_t c_reg, aclcur_regid_t c_parent, h_aclspv_ctx_t h_ctx);
 
 /**
  * invalidate the per-branch tracking of c_reg's register:
@@ -178,16 +180,16 @@ aclspv_id_t aclcur_reg_alias2(aclspv_id_t c_reg, aclspv_id_t c_parent, h_aclspv_
  *
  * clears TRACKED, CHANGED, m_val, m_val_mask.
  * */
-void aclcur_reg_untrack(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
+void aclcur_reg_untrack(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
-aclspv_id_t	aclcur_reg_addr(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
-aclconst_specsz	aclcur_reg_size(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
+aclspv_vid_t	aclcur_reg_addr(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
+aclconst_specsz	aclcur_reg_size(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
 /** the pointer a register is anchored on (m_base): the register's own id
  * (m_id) for a real register, or the held pointer VALUE for a ghost. this
  * is the anchor the view chain walk (aclcur_regview_addr) roots on, instead
  * of reading m_id directly. returns 0 on failure. */
-aclspv_id_t	aclcur_reg_base(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
+aclspv_vid_t	aclcur_reg_base(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
 /** the pointer VALUE carried by a register — the SPIR-V id holding an
  * address, as opposed to m_addr which yields the address OF the register's
@@ -204,7 +206,7 @@ aclspv_id_t	aclcur_reg_base(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
  *   addressing).
  *
  * resolves an alias first. @return 0 on failure. */
-aclspv_id_t aclcur_reg_ptrval(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
+aclspv_vid_t aclcur_reg_ptrval(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
 
 /** does c_reg's storage have to exist in memory — must a store reach it?
@@ -218,7 +220,7 @@ aclspv_id_t aclcur_reg_ptrval(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
  *
  * resolved at emit time by aclcur_regvar_emit_storeof, so the answer is
  * independent of the order in which stores and address-of were carved. */
-aclspv_bool_t	aclcur_reg_needs_memory(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
+aclspv_bool_t	aclcur_reg_needs_memory(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
 /** does this register OWN the storage it names — i.e. is it a register an
  * OpVariable (or an interface variable) belongs to, rather than a view onto
@@ -235,7 +237,7 @@ aclspv_bool_t	aclcur_reg_needs_memory(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
  * VAR is stale on it: it anchors a chain on a pointer VALUE it does not own.
  * false when the node is not a register or cannot be resolved. */
 ae2f_ccpure aclspv_bool_t	aclcur_reg_owns_storage(
-		aclspv_id_t		c_reg,
+		aclcur_regid_t		c_reg,
 		h_aclspv_ctx_t	h_ctx);
 
 /** is c_reg a VIEW of another register's object — a member/element/deref step
@@ -248,7 +250,7 @@ ae2f_ccpure aclspv_bool_t	aclcur_reg_owns_storage(
  * false for an owner (no parent) and for a ghost (a chain anchor on a pointer
  * VALUE, which has no parent register either). */
 ae2f_ccpure aclspv_bool_t	aclcur_reg_is_view(
-		aclspv_id_t			c_reg,
+		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx);
 
 /** the VAR c_reg writes into (ACLCUR_FLAG0_REG_VAR), or 0 when it names none.
@@ -262,7 +264,7 @@ ae2f_ccpure aclspv_bool_t	aclcur_reg_is_view(
  * 0 means "no object this compiler can name": a ghost over a pointer
  * parameter, a pointer read back from memory, a value with no storage at all.
  * a write through one of those has to be treated conservatively. */
-aclspv_id_t	aclcur_reg_var(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
+aclspv_vid_t	aclcur_reg_var(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
 /** is the value cached on c_reg still current?
  *
@@ -270,7 +272,7 @@ aclspv_id_t	aclcur_reg_var(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
  * plus the alias generation), so this is two compares — no walk, no per-store
  * invalidation pass over the cursor buffer. */
 aclspv_bool_t	aclcur_reg_val_current(
-		aclspv_id_t		c_reg,
+		aclcur_regid_t		c_reg,
 		const x_aclspv_ctx*	ae2f_restrict h_ctx
 		);
 
@@ -278,15 +280,15 @@ aclspv_bool_t	aclcur_reg_val_current(
  * unknown). two different answers leave the register unnamed, which is the
  * conservative side: its pointer value no longer names any single var. */
 void	aclcur_reg_ptr_var_store(
-		aclspv_id_t		c_reg,
-		aclspv_id_t		c_ptee,
+		aclcur_regid_t		c_reg,
+		aclspv_vid_t		c_ptee,
 		h_aclspv_ctx_t		h_ctx
 		);
 
 /** the var a pointer VALUE names (aclcur_reg_var's value-side twin). 0 when
  * the value cannot be followed: a constant, a pointer parameter, a pointer
  * read back from memory nobody recorded. */
-aclspv_id_t	aclcur_value_var(aclspv_id_t c_val, h_aclspv_ctx_t h_ctx);
+aclspv_vid_t	aclcur_value_var(aclspv_vid_t c_val, h_aclspv_ctx_t h_ctx);
 
 /** the register whose ADDRESS is `c_addr`, or 0.
  *
@@ -294,16 +296,16 @@ aclspv_id_t	aclcur_value_var(aclspv_id_t c_val, h_aclspv_ctx_t h_ctx);
  * register and the parameter bound to the same OpFunctionParameter), so this
  * scans and prefers the register that OWNS the storage —
  * ACLCUR_FLAG0_REG_VAR — over a parameter that merely names it. */
-aclspv_id_t	aclcur_reg_of_addr(aclspv_id_t c_addr, h_aclspv_ctx_t h_ctx);
+aclcur_regid_t	aclcur_reg_of_addr(aclspv_vid_t c_addr, h_aclspv_ctx_t h_ctx);
 
 /** mark c_reg's cached value as taken NOW (after a store or a load filled
  * it), so it stays current until the var is written again. */
-void	aclcur_reg_val_mark(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
+void	aclcur_reg_val_mark(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
 /** record that a write landed in c_var (0: a var this compiler cannot name,
  * i.e. one that may be any of them). every cached value of that var is stale
  * from here on. */
-void	aclcur_reg_gen_wrote(aclspv_id_t c_var, h_aclspv_ctx_t h_ctx);
+void	aclcur_reg_gen_wrote(aclspv_vid_t c_var, h_aclspv_ctx_t h_ctx);
 
 /** the kind of a single view step: how an ALIAS2 view derives from its
  * parent. stored explicitly on the view (m_step) rather than derived from
@@ -352,7 +354,7 @@ typedef struct aclcur_reg {
 
 	union {
 		struct {
-			aclspv_id_t m_id;
+			aclcur_regid_t m_id;
 		} m_ref;
 	} m_d;
 
@@ -364,17 +366,17 @@ typedef struct aclcur_reg {
 	 * aclcur_reg_tracker is a pure field read: O(1), never allocates, and
 	 * therefore safe to call from inside a carve walk. the memo itself lives
 	 * on the tracker, never here. */
-	aclspv_id_t	m_id_tracker;
+	aclcur_vtrackid_t	m_id_tracker;
 
 	/** head of the singly-linked list of this register's ALIAS2 child views. */
-	aclspv_id_t	m_id_child_head;
+	aclcur_regid_t	m_id_child_head;
 
 	/** next ALIAS2 sibling view sharing the same parent register. */
-	aclspv_id_t	m_id_child_nxt;
+	aclcur_regid_t	m_id_child_nxt;
 
 	/** the single element/member index this ALIAS2 register adds to its
 	 * parent. the view CHAIN is implicit in the ALIAS2 parent links. */
-	aclspv_id_t	m_id_idx;
+	aclspv_vid_t	m_id_idx;
 
 	/** the step kind (enum aclcur_regview_step) this ALIAS2 register adds
 	 * to its parent: MEMBER / ELEMENT append m_id_idx via OpAccessChain;
@@ -416,7 +418,7 @@ typedef struct aclcur_reg {
 	 *
 	 * 0 means "no wrapper": the register's address is its m_id verbatim
 	 * (an Input/Output argument, or any plain register). */
-	aclspv_id_t	m_id_native;
+	aclspv_vid_t	m_id_native;
 
 	/** the pointer a register is anchored on, read by the chain walk
 	 * (aclcur_regview_addr / aclcur_reg_base) in place of the register's
@@ -431,7 +433,7 @@ typedef struct aclcur_reg {
 	 *   VALUE this register is a view over; distinct from m_id.
 	 *
 	 * see aclcur_reg_base(). */
-	aclspv_id_t	m_base;
+	aclspv_vid_t	m_base;
 
 	/** the PHYSICAL INDEX of the storage object this register views, or
 	 * ACLCUR_IDX_INVAL when it views nothing of its own (an alias: a
@@ -457,9 +459,9 @@ typedef struct aclcur_reg {
  * returns the new register id, or 0 on failure.
  * */
 aclcur_regid_t aclcur_cfg_reg1(
-		aclspv_id_t		c_varid_opt,
+		aclcur_regid_t		c_varid_opt,
 		CXCursor		c_cur,
-		aclspv_id_t		c_ty,
+		aclty_id_t		c_ty,
 		aclspv_wrd_t		c_storage_class,
 		const aclcur_reg_t*	c_in_opt,
 		h_aclspv_ctx_t		h_ctx
@@ -467,7 +469,7 @@ aclcur_regid_t aclcur_cfg_reg1(
 
 ae2f_inline_f static aclcur_regid_t aclcur_cfg_reg(
 		CXCursor		c_cur,
-		aclspv_id_t		c_ty,
+		aclty_id_t		c_ty,
 		aclspv_wrd_t		c_storage_class,
 		const aclcur_reg_t*	c_in_opt,
 		h_aclspv_ctx_t		h_ctx

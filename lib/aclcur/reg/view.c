@@ -92,7 +92,7 @@ static aclspv_id_t s_regview_base(h_aclcur_t p_root, h_aclspv_ctx_t h_ctx) {
 	return aclcur_reg_base(p_root->m_id, h_ctx);
 }
 
-aclspv_id_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ctx) {
+aclcur_regid_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h_ctx) {
 	aclspv_id_t idxs[ACLCUR_REGVIEW_CHAIN_MAX];
 	aclspv_id_t tys[ACLCUR_REGVIEW_CHAIN_MAX];
 	aclspv_wrd_t steps[ACLCUR_REGVIEW_CHAIN_MAX];
@@ -515,27 +515,27 @@ static aclspv_compile_t	s_regview_chain(
 	return ACLSPV_COMPILE_OK;
 }
 
-aclspv_compile_t	aclcur_regview_emit_load(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx) {
+aclspv_compile_t	aclcur_regview_emit_load(aclcur_regid_t c_id, h_aclspv_ctx_t h_ctx) {
 	return aclcur_regvar_emit_loadof(c_id, h_ctx, s_regview_chain, 0);
 }
 
-aclspv_compile_t	aclcur_regview_emit_load_explicit(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx) {
+aclspv_compile_t	aclcur_regview_emit_load_explicit(aclcur_regid_t c_id, h_aclspv_ctx_t h_ctx) {
 	return aclcur_regvar_emit_loadof(c_id, h_ctx, s_regview_chain, 1);
 }
 
-aclspv_compile_t	aclcur_regview_emit_store(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx) {
+aclspv_compile_t	aclcur_regview_emit_store(aclcur_regid_t c_id, h_aclspv_ctx_t h_ctx) {
 	return aclcur_regvar_emit_storeof(c_id, h_ctx, s_regview_chain, 0);
 }
 
-aclspv_compile_t	aclcur_regview_emit_store_explicit(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx) {
+aclspv_compile_t	aclcur_regview_emit_store_explicit(aclcur_regid_t c_id, h_aclspv_ctx_t h_ctx) {
 	return aclcur_regvar_emit_storeof(c_id, h_ctx, s_regview_chain, 1);
 }
 
-aclspv_id_t aclcur_reg_view(
+aclcur_regid_t aclcur_reg_view(
 		CXCursor		c_cur,
-		aclspv_id_t		c_parent,
+		aclcur_regid_t		c_parent,
 		aclty_id_t		c_ty,
-		aclspv_id_t		c_idx,
+		aclspv_vid_t		c_idx,
 		aclspv_wrd_t		c_storage_class,
 		aclspv_wrd_t		c_step,
 		h_aclspv_ctx_t		h_ctx
@@ -630,7 +630,7 @@ aclspv_id_t aclcur_reg_view(
 /* tell the two apart.                                                    */
 /* ================================================================== */
 
-aclspv_id_t	aclcur_regghost_addr(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+aclspv_vid_t	aclcur_regghost_addr(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
 	/** identity: `&*p` is `p`. the held pointer value lives in m_base, and
 	 * this is a pure, idempotent passthrough (unlike a view's m_addr). */
 	return aclcur_reg_base(c_reg, h_ctx);
@@ -651,23 +651,23 @@ static aclspv_compile_t	s_regghost_ptr(
 	return ACLSPV_COMPILE_OK;
 }
 
-aclspv_compile_t	aclcur_regghost_emit_load(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx) {
+aclspv_compile_t	aclcur_regghost_emit_load(aclcur_regid_t c_id, h_aclspv_ctx_t h_ctx) {
 	return aclcur_regvar_emit_loadof(c_id, h_ctx, s_regghost_ptr, 0);
 }
 
-aclspv_compile_t	aclcur_regghost_emit_load_explicit(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx) {
+aclspv_compile_t	aclcur_regghost_emit_load_explicit(aclcur_regid_t c_id, h_aclspv_ctx_t h_ctx) {
 	return aclcur_regvar_emit_loadof(c_id, h_ctx, s_regghost_ptr, 1);
 }
 
-aclspv_compile_t	aclcur_regghost_emit_store(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx) {
+aclspv_compile_t	aclcur_regghost_emit_store(aclcur_regid_t c_id, h_aclspv_ctx_t h_ctx) {
 	return aclcur_regvar_emit_storeof(c_id, h_ctx, s_regghost_ptr, 0);
 }
 
-aclspv_compile_t	aclcur_regghost_emit_store_explicit(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx) {
+aclspv_compile_t	aclcur_regghost_emit_store_explicit(aclcur_regid_t c_id, h_aclspv_ctx_t h_ctx) {
 	return aclcur_regvar_emit_storeof(c_id, h_ctx, s_regghost_ptr, 1);
 }
 
-aclspv_id_t aclcur_reg_ghost(aclspv_id_t c_base, h_aclspv_ctx_t h_ctx) {
+aclcur_regid_t aclcur_reg_ghost(aclspv_vid_t c_base, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p_base;
 	const aclty_t* p_ty;
 	aclspv_id_t c_poi;
@@ -808,7 +808,7 @@ aclspv_id_t aclcur_reg_ghost(aclspv_id_t c_base, h_aclspv_ctx_t h_ctx) {
 	return id;
 }
 
-aclspv_id_t	aclcur_reg_ptrval(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
+aclspv_vid_t	aclcur_reg_ptrval(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p;
 
 	c_reg = aclcur_reg_resolve(c_reg, h_ctx);

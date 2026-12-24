@@ -53,8 +53,8 @@ static aclspv_bool_t s_fma_is_flt(aclty_id_t c_ty, h_aclspv_ctx_t h_ctx) {
  * precede c_add_at in the stage. */
 static aclspv_wrd_t s_fma_mul_at(
 		const aclcur_stage_t*	rd_st,
-		aclspv_id_t		c_prod,
-		aclspv_id_t		c_add_lbl,
+		aclspv_vid_t		c_prod,
+		aclcur_lblid_t		c_add_lbl,
 		aclspv_wrd_t		c_add_at) {
 	const aclcur_t* p;
 	aclspv_wrd_t idx;
@@ -85,7 +85,7 @@ static aclspv_wrd_t s_fma_mul_at(
  * earlier step already killed is RESERVED there and no longer a user. */
 static aclspv_bool_t s_fma_has_other_user(
 		const aclcur_stage_t*	rd_st,
-		aclspv_id_t		c_val,
+		aclspv_vid_t		c_val,
 		aclspv_wrd_t		c_add_at,
 		h_aclspv_ctx_t		h_ctx) {
 	const aclcur_t* p_buf = (const aclcur_t*)rd_st->m_v.m_p;
@@ -187,12 +187,12 @@ static aclspv_bool_t s_fma_one(
 		h_aclspv_ctx_t			h_ctx) {
 	aclcur_t* p = (aclcur_t*)wr_st->m_v.m_p;
 	aclcur_t* p_add = &p[c_at];
-	aclspv_id_t c_prod;
-	aclspv_id_t c_c;
+	aclspv_vid_t c_prod;
+	aclspv_vid_t c_c;
 	aclspv_wrd_t mul_at;
 	aclcur_t* p_mul;
-	aclspv_id_t c_a;
-	aclspv_id_t c_b;
+	aclspv_vid_t c_a;
+	aclspv_vid_t c_b;
 
 	if(p_add->m_class != ACLCUR_OP2)
 		return 0;

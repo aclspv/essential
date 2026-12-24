@@ -49,7 +49,7 @@
 /** one block, addressed by its position in the analysis' dense block index. */
 typedef struct aclcur_dom_blk {
 	/** the block's label id. */
-	aclspv_id_t	m_id;
+	aclcur_lblid_t	m_id;
 
 	/** reverse post-order number; a dominator always has a SMALLER number
 	 * than the blocks it dominates. ACLCUR_DOM_NIL when the root does not
@@ -58,7 +58,7 @@ typedef struct aclcur_dom_blk {
 
 	/** the immediate dominator's label id; 0 for the root, and for a block
 	 * no dominator was found for. */
-	aclspv_id_t	m_idom;
+	aclcur_lblid_t	m_idom;
 
 	/** the block is inside a cycle. now EXACT for a reducible graph: the loop
 	 * is the set of blocks the header dominates, so the header, every body
@@ -68,7 +68,7 @@ typedef struct aclcur_dom_blk {
 
 	/** the header of the INNERMOST natural loop this block belongs to, as a
 	 * label id; 0 when the block is in no loop. */
-	aclspv_id_t	m_loop;
+	aclcur_lblid_t	m_loop;
 } aclcur_dom_blk_t;
 
 /** the analysis as a PIPELINE PASS: build the bundle for the current graph

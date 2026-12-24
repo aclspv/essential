@@ -21,6 +21,7 @@
 
 #include "../reg.h"
 #include "./id.h"
+#include "../box/id.h"
 #include <ae2f/cc/profiles.h>
 
 /** variable storage id */
@@ -31,16 +32,16 @@ typedef aclcur_regid_t aclcur_varregid_t;
 
 /** variable-kind register emission callbacks, see aclcur_regvar_in(). */
 aclspv_compile_t aclcur_regvar_emit_reg(aclcur_regid_root_t c, h_aclspv_ctx_t h_ctx);
-aclspv_compile_t aclcur_regvar_emit_load(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx);
-aclspv_compile_t aclcur_regvar_emit_store(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx);
+aclspv_compile_t aclcur_regvar_emit_load(aclcur_regid_t c_id, h_aclspv_ctx_t h_ctx);
+aclspv_compile_t aclcur_regvar_emit_store(aclcur_regid_t c_id, h_aclspv_ctx_t h_ctx);
 
 /**
  * variable-kind register emission callbacks for explicit (volatile) loads
  * and stores: emit OpLoad / OpStore with the Volatile memory-access
  * operand. see aclcur_regvar_in().
  * */
-aclspv_compile_t aclcur_regvar_emit_load_explicit(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx);
-aclspv_compile_t aclcur_regvar_emit_store_explicit(aclspv_id_t c_id, h_aclspv_ctx_t h_ctx);
+aclspv_compile_t aclcur_regvar_emit_load_explicit(aclcur_regid_t c_id, h_aclspv_ctx_t h_ctx);
+aclspv_compile_t aclcur_regvar_emit_store_explicit(aclcur_regid_t c_id, h_aclspv_ctx_t h_ctx);
 
 /**
  * pointer producer for the parameterized load/store emission: fills
@@ -56,8 +57,8 @@ aclspv_compile_t aclcur_regvar_emit_store_explicit(aclspv_id_t c_id, h_aclspv_ct
  * return 0 on success, an error code on failure.
  * */
 typedef aclspv_compile_t aclcur_regvar_ptr_t(
-		aclspv_id_t c_reg
-		, aclspv_id_t* ae2f_restrict wr_ptr
+		aclcur_regid_t c_reg
+		, aclspv_vid_t* ae2f_restrict wr_ptr
 		, h_aclspv_ctx_t h_ctx
 		);
 
@@ -75,7 +76,7 @@ typedef aclspv_compile_t aclcur_regvar_ptr_t(
  * pointers to object types, not pointers to functions.
  * */
 aclspv_compile_t aclcur_regvar_emit_loadof(
-		aclspv_id_t c_id
+		aclcur_regid_t c_id
 		, h_aclspv_ctx_t h_ctx
 		, aclcur_regvar_ptr_t* fn_ptr
 		, aclspv_bool_t c_volatile
@@ -90,7 +91,7 @@ aclspv_compile_t aclcur_regvar_emit_loadof(
  * SSA definition and materializes no memory write.
  * */
 aclspv_compile_t aclcur_regvar_emit_storeof(
-		aclspv_id_t c_id
+		aclcur_regid_t c_id
 		, h_aclspv_ctx_t h_ctx
 		, aclcur_regvar_ptr_t* fn_ptr
 		, aclspv_bool_t c_volatile
@@ -103,10 +104,10 @@ aclspv_compile_t aclcur_regvar_emit_storeof(
  * `pointer<StorageClass, T>` and denotes the storage it declares, so the
  * register id IS the address of its own storage: `&x` mints no opcode.
  * */
-aclspv_id_t aclcur_regvar_addr(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
+aclcur_boxaddrid_t aclcur_regvar_addr(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
 /** byte size of a variable-kind register's storage: the size of its type. */
-aclconst_specsz aclcur_regvar_size(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx);
+aclconst_specsz aclcur_regvar_size(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
 /**
  * stock "variable" register interface: one storage location per register.

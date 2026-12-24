@@ -126,7 +126,7 @@ static void s_clear_module(h_aclspv_ctx_t h_ctx) {
 
 	/** module ids restart after the reserved prefix; the default-type id
 	 * cache is stale as soon as the type section is gone. */
-	h_ctx->m_id = ACLSPV_ID_END;
+	h_ctx->m_id_rsvd = ACLSPV_ID_END;
 	aclmemzero(h_ctx->m_id_defaults, sizeof(h_ctx->m_id_defaults));
 
 	h_ctx->m_vk_untyped_ready = 0;

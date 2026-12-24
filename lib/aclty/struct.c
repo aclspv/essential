@@ -32,7 +32,7 @@ aclspv_id_t aclty_cfg_struct(h_aclspv_ctx_t h_ctx) {
 	TAR.m_class	= ACLTY_STRUCT;
 
 	{
-		const struct __ret ID = s_ret_new(h_ctx, &TAR, h_ctx->m_id++, 1);
+		const struct __ret ID = s_ret_new(h_ctx, &TAR, h_ctx->m_id_rsvd++, 1);
 		ae2f_expected_but_else(ID.m_id) return 0;
 		return	ID.m_id;
 	}

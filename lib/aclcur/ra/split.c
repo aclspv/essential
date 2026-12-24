@@ -176,11 +176,11 @@ static aclspv_bool_t s_stage_is_vec_def(
  * minted for it. the list is a growable vector (aclmem): a loop may touch as
  * many objects as its body names. */
 typedef struct s_vec_obj {
-	aclcur_idx_t	c_box;
-	aclspv_id_t	c_alias;
-	aclspv_id_t	c_arr_ty;
-	aclspv_id_t	c_ptr_arr;
-	aclspv_id_t	c_ptr_vec;
+	aclcur_idx_t	m_box;
+	aclspv_id_t	m_alias;
+	aclspv_id_t	m_arr_ty;
+	aclspv_id_t	m_ptr_arr;
+	aclspv_id_t	m_ptr_vec;
 } s_vec_obj_t;
 
 /** the alias record for c_box, minting it on first use. returns 0 on failure
@@ -200,7 +200,7 @@ static s_vec_obj_t* s_obj_get(
 	s_vec_obj_t* p = (s_vec_obj_t*)rdwr_obj->m_p;
 
 	for(i = 0; i < *wr_nobj; ++i)
-		if(p[i].c_box == c_box)
+		if(p[i].m_box == c_box)
 			return &p[i];
 
 	c_alias = aclcur_vec_alias_mint(c_box, c_vec_ty, c_width, c_elm_ty
@@ -216,18 +216,18 @@ static s_vec_obj_t* s_obj_get(
 	p = (s_vec_obj_t*)rdwr_obj->m_p;
 	aclmemzero(&p[*wr_nobj], (aclspv_wrd_t)sizeof(s_vec_obj_t));
 
-	p[*wr_nobj].c_box	= c_box;
-	p[*wr_nobj].c_alias	= c_alias;
-	p[*wr_nobj].c_arr_ty	= c_arr;
+	p[*wr_nobj].m_box	= c_box;
+	p[*wr_nobj].m_alias	= c_alias;
+	p[*wr_nobj].m_arr_ty	= c_arr;
 
 	if(c_arr) {
-		p[*wr_nobj].c_ptr_arr = aclty_mk_ptr(
+		p[*wr_nobj].m_ptr_arr = aclty_mk_ptr(
 				c_arr
 				, (enum SpvStorageClass_)c_storage
 				, h_ctx);
 	}
 
-	p[*wr_nobj].c_ptr_vec = aclty_mk_ptr(
+	p[*wr_nobj].m_ptr_vec = aclty_mk_ptr(
 			c_vec_ty
 			, (enum SpvStorageClass_)c_storage
 			, h_ctx);
@@ -458,12 +458,12 @@ aclspv_bool_t	aclcur_vec_widen_body(
 
 		/* the inner chain's result is a pointer to the VECTOR element (the
 		 * divided index indexes the `vec<N>[]` array). */
-		unless(p_obj->c_ptr_vec) {
+		unless(p_obj->m_ptr_vec) {
 			warn_puts("[vec] no vector pointer type; the loop stays scalar");
 			goto done;
 		}
 
-		q->m_ty = p_obj->c_ptr_vec;
+		q->m_ty = p_obj->m_ptr_vec;
 
 		/* the OUTER chain (the same chain's base) now selects the alias's
 		 * member 0: its base becomes the alias, its type the alias's array
@@ -476,10 +476,10 @@ aclspv_bool_t	aclcur_vec_widen_body(
 
 				if(qo->m_class == ACLCUR_OP2
 						&& qo->m_d.m_op.m_op == SpvOpAccessChain) {
-					qo->m_d.m_op.m_o[0] = p_obj->c_alias;
+					qo->m_d.m_op.m_o[0] = p_obj->m_alias;
 
-					if(p_obj->c_ptr_arr)
-						qo->m_ty = p_obj->c_ptr_arr;
+					if(p_obj->m_ptr_arr)
+						qo->m_ty = p_obj->m_ptr_arr;
 				}
 			}
 		}

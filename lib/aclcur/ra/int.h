@@ -35,13 +35,13 @@
  * packing candidate, so it never interferes. */
 ae2f_ccpure aclspv_bool_t	aclcur_ra_int_interferes(
 		const struct aclcur_ra* ae2f_restrict rd_ra,
-		aclspv_id_t		c_v1,
-		aclspv_id_t		c_v2);
+		aclspv_vid_t		c_v1,
+		aclspv_vid_t		c_v2);
 
 /** is value c_v live-in to block c_lbl? false when either is unknown. */
 ae2f_ccpure aclspv_bool_t	aclcur_ra_int_live_in(
 		const struct aclcur_ra* ae2f_restrict rd_ra,
-		aclspv_id_t		c_v,
-		aclspv_id_t		c_lbl);
+		aclspv_vid_t		c_v,
+		aclcur_lblid_t		c_lbl);
 
 #endif

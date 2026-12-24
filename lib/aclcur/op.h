@@ -21,11 +21,12 @@
 
 #include <aclcur.h>
 #include <aclctx/id.h>
+#include "./lbl/id.h"
 #include <aclty.h>
 
 typedef struct {
 	enum SpvOp_	m_op;
-	aclspv_id_t	m_o[3];
+	aclspv_vid_t	m_o[3];
 } aclcur_op_t;
 
 /** one record of the per-block op-dedup scratch: the signature an already-
@@ -35,17 +36,17 @@ typedef struct {
 typedef struct {
 	aclspv_wrd_t	m_cls;
 	aclspv_wrd_t	m_op;
-	aclspv_id_t	m_ty;
-	aclspv_id_t	m_o0;
-	aclspv_id_t	m_o1;
-	aclspv_id_t	m_o2;
-	aclspv_id_t	m_id;
+	aclty_id_t	m_ty;
+	aclspv_vid_t	m_o0;
+	aclspv_vid_t	m_o1;
+	aclspv_vid_t	m_o2;
+	aclcur_id_t	m_id;
 
 	/** the block this op was minted in, and that block's depth along the
 	 * targeting-branch chain. together these are the dominance key: the finder
 	 * reuses a record only when its block dominates the currently open one.
 	 * see aclcur_opdedup.c. */
-	aclspv_id_t	m_lbl;
+	aclcur_lblid_t	m_lbl;
 	aclspv_wrd_t	m_lbl_depth;
 
 	/** the NEXT record with the same signature, newest-first from the bucket
@@ -70,13 +71,13 @@ typedef struct {
  * dominance is checked against the record's stamped block and depth (see
  * aclcur_opdedup_t). the scratch is no longer cleared per block, so a hit can
  * come from any dominating block — that is the point of the change. */
-ae2f_ccpure aclspv_id_t aclcur_opdedup_find(
+ae2f_ccpure aclcur_id_t aclcur_opdedup_find(
 		aclspv_wrd_t	c_cls,
 		enum SpvOp_		c_op,
 		aclty_id_t		c_ty,
-		aclspv_id_t		c_o0,
-		aclspv_id_t		c_o1,
-		aclspv_id_t		c_o2,
+		aclspv_vid_t		c_o0,
+		aclspv_vid_t		c_o1,
+		aclspv_vid_t		c_o2,
 		h_aclspv_ctx_t		h_ctx
 		);
 
@@ -85,10 +86,10 @@ aclspv_bool_t aclcur_opdedup_add(
 		aclspv_wrd_t	c_cls,
 		enum SpvOp_		c_op,
 		aclty_id_t		c_ty,
-		aclspv_id_t		c_o0,
-		aclspv_id_t		c_o1,
-		aclspv_id_t		c_o2,
-		aclspv_id_t		c_id,
+		aclspv_vid_t		c_o0,
+		aclspv_vid_t		c_o1,
+		aclspv_vid_t		c_o2,
+		aclcur_id_t		c_id,
 		h_aclspv_ctx_t		h_ctx
 		);
 
@@ -140,7 +141,7 @@ aclspv_vid_t aclcur_cfg_op1n(
  *
  * OpAccessChain's shape, whose Base is a register id. @see aclcur_cfg_op1r
  * */
-aclspv_id_t aclcur_cfg_op1ri(
+aclspv_vid_t aclcur_cfg_op1ri(
 		aclspv_id_reserved_t c_newid_opt,
 		enum SpvOp_ c_op,
 		aclty_id_t c_ty,
@@ -163,7 +164,7 @@ aclspv_id_t aclcur_cfg_op1ri(
  *
  * @see aclcur_cfg_op1, whose operand is validated and refcounted.
  * */
-aclspv_id_t aclcur_cfg_op1r(
+aclspv_vid_t aclcur_cfg_op1r(
 		aclspv_id_reserved_t c_newid_opt,
 		enum SpvOp_ c_op,
 		aclty_id_t c_ty,
@@ -171,8 +172,8 @@ aclspv_id_t aclcur_cfg_op1r(
 		h_aclspv_ctx_t	h_ctx
 		);
 
-aclspv_id_t aclcur_cfg_op2(
-		aclspv_id_t c_newid_opt,
+aclspv_vid_t aclcur_cfg_op2(
+		aclspv_id_reserved_t c_newid_opt,
 		enum SpvOp_ c_op,
 		aclty_id_t c_ty,
 		aclcur_vid_t c_o0,
@@ -180,13 +181,13 @@ aclspv_id_t aclcur_cfg_op2(
 		h_aclspv_ctx_t	h_ctx
 		);
 
-aclspv_id_t aclcur_cfg_op3(
-		aclspv_id_t c_newid_opt,
+aclspv_vid_t aclcur_cfg_op3(
+		aclspv_id_reserved_t c_newid_opt,
 		enum SpvOp_ c_op,
-		aclspv_id_t c_ty,
-		aclspv_id_t c_o0,
-		aclspv_id_t c_o1,
-		aclspv_id_t c_o2,
+		aclty_id_t c_ty,
+		aclspv_vid_t c_o0,
+		aclspv_vid_t c_o1,
+		aclspv_vid_t c_o2,
 		h_aclspv_ctx_t	h_ctx
 		);
 
@@ -194,11 +195,11 @@ aclspv_id_t aclcur_cfg_op3(
  * shape as an op2 (SpvOpCompositeExtract, SpvOpAccessChain-style indexes).
  * @warning c_imm is a literal, not an id — it is emitted verbatim and must
  * not be referenced/refcounted. */
-aclspv_id_t aclcur_cfg_op1i(
-		aclspv_id_t c_newid_opt,
+aclspv_vid_t aclcur_cfg_op1i(
+		aclspv_id_reserved_t c_newid_opt,
 		enum SpvOp_ c_op,
-		aclspv_id_t c_ty,
-		aclspv_id_t c_o0,
+		aclty_id_t c_ty,
+		aclspv_vid_t c_o0,
 		aclspv_wrd_t c_imm,
 		h_aclspv_ctx_t	h_ctx
 		);
@@ -208,12 +209,12 @@ aclspv_id_t aclcur_cfg_op1i(
  * index).
  * @warning c_imm is a literal, not an id — it is emitted verbatim and
  * must not be referenced/refcounted. */
-aclspv_id_t aclcur_cfg_op2i(
-		aclspv_id_t c_newid_opt,
+aclspv_vid_t aclcur_cfg_op2i(
+		aclspv_id_reserved_t c_newid_opt,
 		enum SpvOp_ c_op,
-		aclspv_id_t c_ty,
-		aclspv_id_t c_o0,
-		aclspv_id_t c_o1,
+		aclty_id_t c_ty,
+		aclspv_vid_t c_o0,
+		aclspv_vid_t c_o1,
 		aclspv_wrd_t c_imm,
 		h_aclspv_ctx_t	h_ctx
 		);
@@ -233,8 +234,8 @@ aclspv_id_t aclcur_cfg_op2i(
  * */
 aclcur_id_t aclcur_cfg_st(
 		enum SpvOp_	c_op,
-		aclspv_id_t	c_o0,
-		aclspv_id_t	c_o1,
+		aclspv_vid_t	c_o0,
+		aclspv_vid_t	c_o1,
 		h_aclspv_ctx_t	h_ctx
 		);
 

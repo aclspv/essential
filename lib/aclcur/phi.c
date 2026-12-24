@@ -101,7 +101,7 @@ aclspv_bool_t aclcur_cfg_load_phi(
 	}
 }
 
-aclspv_id_t aclcur_phi_head(aclspv_id_t c_phi, h_aclspv_ctx_t h_ctx) {
+aclcur_phinid_t aclcur_phi_head(aclcur_phiid_t c_phi, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p = aclcur_get_node(c_phi, h_ctx);
 
 	ae2f_ifezerr(p)		return 0;
@@ -111,7 +111,7 @@ aclspv_id_t aclcur_phi_head(aclspv_id_t c_phi, h_aclspv_ctx_t h_ctx) {
 	return p->m_d.m_phi.m_head;
 }
 
-aclspv_compile_t aclcur_phi_emit(aclspv_id_t c_head, h_aclspv_ctx_t h_ctx) {
+aclspv_compile_t aclcur_phi_emit(aclcur_phinid_t c_head, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p = aclcur_get_node(c_head, h_ctx);
 	aclspv_id_t idc;
 	aclspv_wrd_t n = 0;

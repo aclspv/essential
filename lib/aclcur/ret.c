@@ -20,7 +20,7 @@
 #include "./common.h"
 #include "./util.h"
 
-aclspv_id_t aclcur_cfg_ret(
+aclcur_id_t aclcur_cfg_ret(
 		aclspv_id_t c_val_opt,
 		h_aclspv_ctx_t h_ctx
 		) {
@@ -51,7 +51,7 @@ aclspv_id_t aclcur_cfg_ret(
 	return id_ret;
 }
 
-aclspv_id_t aclcur_cfg_unreachable(h_aclspv_ctx_t h_ctx) {
+aclcur_id_t aclcur_cfg_unreachable(h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p;
 	aclspv_id_t id;
 

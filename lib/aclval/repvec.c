@@ -107,7 +107,7 @@ aclval_cfg_vec_broadcast_t	aclval_cfg_vec_broadcast(
 
 			aclutil_get_wrd_of_vec(P_VEC)[ANCHOUR + 0] = OPCODE;
 			aclutil_get_wrd_of_vec(P_VEC)[ANCHOUR + 1] = aclty_type_id(c_id_ty, h_ctx);
-			aclutil_get_wrd_of_vec(P_VEC)[ANCHOUR + 2] = C->m_repvec = h_ctx->m_id++;
+			aclutil_get_wrd_of_vec(P_VEC)[ANCHOUR + 2] = C->m_repvec = h_ctx->m_id_rsvd++;
 
 			while(VEC_COUNT --> 0) {
 				aclutil_get_wrd_of_vec(P_VEC)[ANCHOUR + 3 + VEC_COUNT] = c_val;
@@ -129,7 +129,7 @@ aclval_cfg_vec_broadcast_t	aclval_cfg_vec_broadcast(
 		 *  OpCompositeConstruct into m_fnimpl in program order. */
 		{
 			aclspv_id_t OPC = aclcur_cfg_opx(
-					h_ctx->m_id++
+					h_ctx->m_id_rsvd++
 					, SpvOpCompositeConstruct
 					, c_id_ty
 					, os

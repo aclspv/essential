@@ -19,8 +19,10 @@
 #ifndef	aclcur_sw_h
 #define aclcur_sw_h
 
-#include <aclcur.h>
+#include <acldef.h>
 #include "./class.h"
+#include "./lbl/id.h"
+#include "./lbl/id.h"
 
 /** one `case <literal>: target` entry of an ACLCUR_SW node.
  *
@@ -31,7 +33,7 @@ typedef struct aclcur_sw_case {
 	aclspv_wrd_t	m_val_hi;
 
 	/** target label id. */
-	aclspv_id_t	m_lbl;
+	aclcur_lblid_t	m_lbl;
 
 	/** cursor-buffer index of the next entry, 0 = none. */
 	aclspv_wrd_t	m_nxt;
@@ -43,11 +45,11 @@ typedef struct aclcur_sw_case {
  * `m_num_words` is the literal width in words: 1 for a selector of up to
  * 32 bits, 2 for a 64-bit selector. */
 typedef struct aclcur_sw {
-	aclspv_id_t	m_sel;
-	aclspv_id_t	m_default;
+	aclspv_vid_t	m_sel;
+	aclcur_lblid_t	m_default;
 
 	/** SpvOpSelectionMerge merge target. */
-	aclspv_id_t	m_merge;
+	aclcur_lblid_t	m_merge;
 
 	/** selection control mask. kept ignored (0). */
 	aclspv_wrd_t	m_ctl;
@@ -62,7 +64,7 @@ typedef struct aclcur_sw {
 /** one case supplied to aclcur_cfg_sw: the evaluated literal and its target. */
 typedef struct aclcur_sw_entry {
 	aclspv_wrd2_t	m_val;
-	aclspv_id_t	m_lbl;
+	aclcur_lblid_t	m_lbl;
 } aclcur_sw_entry_t;
 
 /** carve one switch terminator.
@@ -76,10 +78,10 @@ typedef struct aclcur_sw_entry {
  * only the low `c_num_words` words are kept.
  *
  * returns the SW node id, or 0 on failure. */
-aclspv_id_t aclcur_cfg_sw(
-		aclspv_id_t		c_sel,
-		aclspv_id_t		c_default,
-		aclspv_id_t		c_merge,
+aclcur_id_t aclcur_cfg_sw(
+		aclspv_vid_t		c_sel,
+		aclcur_lblid_t		c_default,
+		aclcur_lblid_t		c_merge,
 		aclspv_wrd_t		c_ctl,
 		aclspv_wrd_t		c_num_words,
 		const aclcur_sw_entry_t* c_entries,

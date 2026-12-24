@@ -37,7 +37,7 @@
  *
  * @see aclcur_cfg_op1, whose operand is validated and refcounted.
  * */
-aclspv_id_t aclcur_cfg_op1r(
+aclspv_vid_t aclcur_cfg_op1r(
 		aclspv_id_reserved_t	c_newid_opt,
 		enum SpvOp_	c_op,
 		aclty_id_t	c_ty,
@@ -89,7 +89,7 @@ aclspv_id_t aclcur_cfg_op1r(
  * node; when it is (a register), the node is referenced so the emit pass does
  * not drop the instruction defining it.
  * */
-aclspv_id_t aclcur_cfg_op1ri(
+aclspv_vid_t aclcur_cfg_op1ri(
 		aclspv_id_reserved_t	c_newid_opt,
 		enum SpvOp_	c_op,
 		aclty_id_t	c_ty,

@@ -78,9 +78,9 @@ static aclspv_bool_t s_cond_open_true(
 
 	/** labels are forward references: created before the branch, opened as
 	 * the traversal reaches them. */
-	L_TRUE	= CTX->m_id++;
-	L_FALSE	= CTX->m_id++;
-	L_MERGE	= CTX->m_id++;
+	L_TRUE	= CTX->m_id_rsvd++;
+	L_FALSE	= CTX->m_id_rsvd++;
+	L_MERGE	= CTX->m_id_rsvd++;
 
 	LST_EXTRA[0].m_state0
 		|= (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_COND_BRANCH;

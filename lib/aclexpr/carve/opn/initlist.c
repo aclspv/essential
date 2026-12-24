@@ -38,7 +38,7 @@ static aclspv_id_t s_mk_null(
 		aclspv_id_t		c_ty,
 		h_aclspv_ctx_t		h_ctx) {
 	const aclspv_wrd_t ANCHOUR = h_ctx->m_count.m_types;
-	const aclspv_id_t ID = h_ctx->m_id++;
+	const aclspv_id_t ID = h_ctx->m_id_rsvd++;
 
 	ae2f_ifezerr(h_ctx->m_count.m_types = aclutil_emit_wrd(
 				&h_ctx->m_section.m_types
@@ -240,7 +240,7 @@ aclspv_bool_t aclexpr_carve_opn_initlist(
 		return ACLEXPR_CARVE_NO;
 	}
 
-	*rdwr_prv_idval = CTX(rdwr_data)->m_id++;
+	*rdwr_prv_idval = CTX(rdwr_data)->m_id_rsvd++;
 
 	/** cast every element into the aggregate's element type, in order.
 	 * for structs/unions each member is individually typed. */

@@ -398,11 +398,8 @@ struct a_aclspv_ctx {
 	aclspv_wrdcount_t	m_num_type_uniques;
 	aclspv_wrdcount_t	m_num_constant_cache;
 
-	/**
-	 * @var		m_id
-	 * @brief	id
-	 * */
-	aclspv_id_t		m_id;
+	/** next id to allocate */
+	aclspv_id_t		m_id_rsvd;
 
 	/** the id band of the VALUE TRACKERS (ACLCUR_VTRACK).
 	 *

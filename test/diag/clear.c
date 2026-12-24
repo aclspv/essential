@@ -52,14 +52,14 @@ int main(void) {
 
 	CHECK(s_build(ctx) == 0);
 	CHECK(ctx->m_count.m_entp > (aclspv_wrdcount_t)0);
-	CHECK(ctx->m_id > (aclspv_id_t)ACLSPV_ID_END);
+	CHECK(ctx->m_id_rsvd > (aclspv_id_t)ACLSPV_ID_END);
 
 	CHECK(aclspv_ctx_clear(ctx) == ACLSPV_COMPILE_OK);
 	CHECK(aclspv_ctx_getstatus(ctx) == ACLSPV_COMPILE_OK);
 	CHECK(ctx->m_count.m_entp == (aclspv_wrdcount_t)0);
 	CHECK(ctx->m_count.m_types == (aclspv_wrdcount_t)0);
 	CHECK(ctx->m_fnlist.m_num_fn == (aclspv_wrdcount_t)0);
-	CHECK(ctx->m_id == (aclspv_id_t)ACLSPV_ID_END);
+	CHECK(ctx->m_id_rsvd == (aclspv_id_t)ACLSPV_ID_END);
 	CHECK(ctx->m_id_defaults[ACLSPV_ID_I32] == (aclspv_id_t)0);
 
 	/* the cleared context is reusable for a fresh module. */

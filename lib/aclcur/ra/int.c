@@ -32,8 +32,8 @@
  * value asked about against itself does not interfere with its own range. */
 ae2f_ccpure aclspv_bool_t	aclcur_ra_int_interferes(
 		const struct aclcur_ra* ae2f_restrict rd_ra,
-		aclspv_id_t		c_v1,
-		aclspv_id_t		c_v2) {
+		aclspv_vid_t		c_v1,
+		aclspv_vid_t		c_v2) {
 	aclspv_wrd_t i1;
 	aclspv_wrd_t i2;
 	aclspv_wrd_t b;
@@ -67,8 +67,8 @@ ae2f_ccpure aclspv_bool_t	aclcur_ra_int_interferes(
 /** is value c_v live-in to block c_lbl? */
 ae2f_ccpure aclspv_bool_t	aclcur_ra_int_live_in(
 		const struct aclcur_ra* ae2f_restrict rd_ra,
-		aclspv_id_t		c_v,
-		aclspv_id_t		c_lbl) {
+		aclspv_vid_t		c_v,
+		aclcur_lblid_t		c_lbl) {
 	aclspv_wrd_t i;
 	aclspv_wrd_t b;
 

@@ -1850,16 +1850,16 @@ static aclspv_id_t	s_load_reg(
 	return id_val;
 }
 
-aclspv_id_t	aclcur_load_reg(
-		aclspv_id_t c_reg,
+aclspv_vid_t	aclcur_load_reg(
+		aclcur_regid_t c_reg,
 		h_aclspv_ctx_t h_ctx,
 		acltrl_t* ae2f_restrict r_lit_opt
 		) {
 	return s_load_reg(c_reg, h_ctx, r_lit_opt, 0);
 }
 
-aclspv_id_t	aclcur_load_reg_explicit(
-		aclspv_id_t c_reg,
+aclspv_vid_t	aclcur_load_reg_explicit(
+		aclcur_regid_t c_reg,
 		h_aclspv_ctx_t h_ctx,
 		acltrl_t* ae2f_restrict r_lit_opt
 		) {

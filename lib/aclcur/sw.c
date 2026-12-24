@@ -30,10 +30,10 @@ static aclspv_bool_t s_sw_sel_known(aclspv_id_t c_sel, h_aclspv_ctx_t h_ctx) {
 	return (aclspv_bool_t)!!b_sel.m_val;
 }
 
-aclspv_id_t aclcur_cfg_sw(
-		aclspv_id_t		c_sel,
-		aclspv_id_t		c_default,
-		aclspv_id_t		c_merge,
+aclcur_id_t aclcur_cfg_sw(
+		aclspv_vid_t		c_sel,
+		aclcur_lblid_t		c_default,
+		aclcur_lblid_t		c_merge,
 		aclspv_wrd_t		c_ctl,
 		aclspv_wrd_t		c_num_words,
 		const aclcur_sw_entry_t* ae2f_restrict c_entries,

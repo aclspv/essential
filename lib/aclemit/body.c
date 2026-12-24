@@ -300,7 +300,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 				jmpfail(ACLSPV_COMPILE_UNHANDLED);
 			}
 
-			BRANCH = CTX->m_id++;
+			BRANCH = CTX->m_id_rsvd++;
 			ae2f_ifezerr_strict(aclcur_cfg_lbl(BRANCH, CTX)) {
 				jmpfail(ACLSPV_COMPILE_UNHANDLED);
 			}
@@ -315,7 +315,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 				aclspv_id_t LBL_ID = s_body_lbl_find(h_cur, CTX);
 
 				if(!LBL_ID)
-					LBL_ID = CTX->m_id++;
+					LBL_ID = CTX->m_id_rsvd++;
 
 				ae2f_ifezerr_strict(aclcur_cfg_jmp(LBL_ID, CTX))
 					jmpfail_msg("aclcur_cfg_jmp\n");
@@ -426,7 +426,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 
 				aclcur_set_fnret(1, CTX);
 
-				BRANCH = CTX->m_id++;
+				BRANCH = CTX->m_id_rsvd++;
 				ae2f_ifezerr(aclcur_cfg_lbl(BRANCH, CTX))
 					jmpfail_msg("aclcur_cfg_lbl\n");
 				ae2f_ifnezerr(clang_Cursor_isNull(
@@ -455,7 +455,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 
 				aclcur_set_fnret(1, CTX);
 
-				BRANCH = CTX->m_id++;
+				BRANCH = CTX->m_id_rsvd++;
 				ae2f_ifezerr(aclcur_cfg_lbl(BRANCH, CTX))
 					jmpfail_msg("aclcur_cfg_lbl\n");
 				ae2f_ifnezerr(clang_Cursor_isNull(
@@ -514,7 +514,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 				jmpfail_msg("aclcur_cfg_jmp\n");
 
 			/** just for branch */
-			BRANCH = CTX->m_id++;
+			BRANCH = CTX->m_id_rsvd++;
 			ae2f_expected_but_else(aclcur_cfg_lbl(BRANCH, CTX))
 				jmpfail_msg("aclcur_cfg_lbl\n");
 			ae2f_ifnezerr(clang_Cursor_isNull(aclcur_set_cxcursor(BRANCH, h_cur, CTX)))
@@ -531,7 +531,7 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 				jmpfail_msg("aclcur_cfg_jmp\n");
 
 			/** just for branch */
-			BRANCH = CTX->m_id++;
+			BRANCH = CTX->m_id_rsvd++;
 			ae2f_ifezerr(aclcur_cfg_lbl(BRANCH, CTX))
 				jmpfail_msg("aclcur_cfg_lbl\n");
 			ae2f_ifnezerr(clang_Cursor_isNull(aclcur_set_cxcursor(BRANCH, h_cur, CTX)))

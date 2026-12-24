@@ -38,6 +38,7 @@
 
 #include <aclspv.h>
 #include <aclspv/vec.h>
+#include "../lbl/id.h"
 
 /** the staged copy. m_v holds aclcur_t nodes; m_n is how many are in use. */
 typedef struct aclcur_stage {
@@ -55,7 +56,7 @@ void	aclcur_stage_fini(aclcur_stage_t* ae2f_restrict wr_st);
 aclcur_t*	aclcur_stage_at(aclcur_stage_t* ae2f_restrict wr_st, aclspv_wrd_t c_at);
 
 /** find the index of node id c_id in the stage, or 0xFFFFFFFF. */
-aclspv_wrd_t	aclcur_stage_find(const aclcur_stage_t* rd_st, aclspv_id_t c_id);
+aclspv_wrd_t	aclcur_stage_find(const aclcur_stage_t* rd_st, aclcur_id_t c_id);
 
 /** append room for c_n zeroed nodes at the TAIL; returns the first index, or
  * 0xFFFFFFFF on failure. */
@@ -76,6 +77,6 @@ aclspv_wrd_t	aclcur_stage_move(aclcur_stage_t* ae2f_restrict wr_st, aclspv_wrd_t
 aclspv_bool_t	aclcur_stage_publish(aclcur_stage_t* ae2f_restrict wr_st, h_aclspv_ctx_t h_ctx);
 
 /** bump the ref count of the node named by c_id (in the STAGE), if present. */
-void	aclcur_stage_ref(aclcur_stage_t* ae2f_restrict wr_st, aclspv_id_t c_id);
+void	aclcur_stage_ref(aclcur_stage_t* ae2f_restrict wr_st, aclcur_id_t c_id);
 
 #endif

@@ -34,16 +34,16 @@ enum ACLCUR_FLAG0_STORE_ {
 aclcur_flag0_tent(ACLCUR_FLAG0_STORE_, aclcur_flag0_store);
 
 typedef struct aclcur_store {
-	aclspv_id_t	m_reg;
+	aclcur_regid_t	m_reg;
 
 	/** memory operand, materialized at carve time (see aclcur_load_t). */
-	aclspv_id_t	m_addr;
+	aclspv_vid_t	m_addr;
 } aclcur_store_t;
 
 typedef aclcur_id_t aclcur_storeid_t;
 
 /** returns a store id of `c_reg` from `c_lbl` */
-ae2f_ccpure aclspv_id_t	aclcur_get_node_store(
+ae2f_ccpure aclcur_storeid_t	aclcur_get_node_store(
 		aclcur_regid_t c,
 		aclcur_lblid_t c_lbl,
 		h_aclspv_ctx_t h_ctx

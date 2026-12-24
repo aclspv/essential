@@ -52,7 +52,7 @@ static struct aclcur_ra* s_ra_of(const x_aclspv_ctx* ae2f_restrict h_ctx) {
 
 ae2f_ccpure aclspv_wrd_t	aclcur_ra_val_find(
 		const struct aclcur_ra* ae2f_restrict rd_ra,
-		aclspv_id_t c_vid) {
+		aclspv_vid_t c_vid) {
 	const aclcur_ra_val_t* p;
 	aclspv_wrd_t i;
 
@@ -71,14 +71,14 @@ ae2f_ccpure aclspv_wrd_t	aclcur_ra_val_find(
 
 ae2f_ccpure aclspv_wrd_t	aclcur_ra_blk_find(
 		const struct aclcur_ra* ae2f_restrict rd_ra,
-		aclspv_id_t c_lbl) {
-	const aclspv_id_t* p;
+		aclcur_lblid_t c_lbl) {
+	const aclcur_lblid_t* p;
 	aclspv_wrd_t i;
 
 	if(!rd_ra)
 		return ACLCUR_RA_NIL;
 
-	p = (const aclspv_id_t* ae2f_restrict)rd_ra->m_blk.m_p;
+	p = (const aclcur_lblid_t* ae2f_restrict)rd_ra->m_blk.m_p;
 
 	/** label ids are unique; reversed. */
 	for(i = rd_ra->m_nblk; i --> 0; )
@@ -290,8 +290,8 @@ aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx) {
 /* ================================================================== */
 
 aclspv_bool_t	aclcur_ra_interferes(
-		aclspv_id_t		c_v1,
-		aclspv_id_t		c_v2,
+		aclspv_vid_t		c_v1,
+		aclspv_vid_t		c_v2,
 		h_aclspv_ctx_t	h_ctx) {
 	struct aclcur_ra* ra = s_ra_ready(h_ctx);
 
@@ -302,8 +302,8 @@ aclspv_bool_t	aclcur_ra_interferes(
 }
 
 aclspv_bool_t	aclcur_ra_live_in(
-		aclspv_id_t		c_v,
-		aclspv_id_t		c_lbl,
+		aclspv_vid_t		c_v,
+		aclcur_lblid_t		c_lbl,
 		h_aclspv_ctx_t	h_ctx) {
 	struct aclcur_ra* ra = s_ra_ready(h_ctx);
 
