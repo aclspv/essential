@@ -33,6 +33,7 @@
 #include <aclcur/ret.h>
 #include <aclcur/ssa.h>
 #include <aclcur/vtrack.h>
+#include <aclcfg/ptr.h>
 
 #include <aclty.h>
 #include <aclty/fn/arg.h>
@@ -468,7 +469,7 @@ aclspv_bool_t aclemit_inline_fn(
 		p_ty = aclty_find(ty_arg, h_ctx);
 
 		if(c_has_this && i == 0) {
-			ae2f_ifezerr(id_reg = aclcur_reg_ghost(c_args[i], h_ctx)) return 0;
+			ae2f_ifezerr(id_reg = aclcur_reg_deref(c_args[i], h_ctx)) return 0;
 			{
 				h_aclcur_t p = aclcur_get_node(id_reg, h_ctx);
 				if(!p) return 0;
@@ -481,7 +482,22 @@ aclspv_bool_t aclemit_inline_fn(
 		c_parm = clang_Cursor_getArgument(c_fn, (unsigned)(c_has_this ? i - 1 : i));
 		if(clang_Cursor_isNull(c_parm)) return 0;
 		if(p_ty && p_ty->m_class == ACLTY_PTR) {
-			ae2f_ifezerr(id_reg = aclcur_reg_ghost(c_args[i], h_ctx)) return 0;
+			/** a pointer argument is a VALUE unless the addressing model allows
+			 * a Function variable to hold that pointer (see
+			 * aclcfg_ptr_in_var_ok): then the inlined body gets a variable
+			 * seeded from the argument, like any other parameter. */
+			if(aclcfg_ptr_in_var_ok(
+						(enum SpvStorageClass_)p_ty->m_info.m_ptr.m_storage
+						, h_ctx)) {
+				const aclcur_reg_t REGIN = aclcur_regvar_in();
+
+				ae2f_ifezerr(id_reg = aclcur_cfg_reg(c_parm, ty_arg,
+							SpvStorageClassFunction, &REGIN, h_ctx)) return 0;
+				ae2f_ifezerr(aclcur_store_reg(id_reg, c_args[i], h_ctx)) return 0;
+				continue;
+			}
+
+			ae2f_ifezerr(id_reg = aclcur_reg_deref(c_args[i], h_ctx)) return 0;
 			{
 				h_aclcur_t p = aclcur_get_node(id_reg, h_ctx);
 				if(!p) return 0;

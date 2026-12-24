@@ -140,7 +140,7 @@ aclspv_bool_t aclexpr_carve_opn_call(
 	 * the OpCopyObject wrapping its address (see s_arg_value). */
 	aclspv_vid_t		os[__ACLSPV_MAX_OPRND];
 	/** the value form of the same operands: a pointer argument stays the typed
-	 * pointer VALUE. an inline binds it as a ghost over that value, so
+	 * pointer VALUE. an inline binds it as a DEREF view over that value, so
 	 * unwrapping here would hand aclemit_inline_fn a storage id whose type is
 	 * the pointee, not a pointer. */
 	aclspv_vid_t		vs[__ACLSPV_MAX_OPRND];

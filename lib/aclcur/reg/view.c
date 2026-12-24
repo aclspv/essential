@@ -60,13 +60,15 @@
  * */
 /** the id a chain roots on, for a root register.
  *
- * usually the register's ANCHOR: m_base for a ghost (a held pointer value),
- * else the register's own id (see aclcur_reg_base). a VARIABLE that HOLDS a
- * pointer is the exception: its anchor is the address of the storage, i.e. a
- * pointer-to-pointer, while a chain over it names the pointee — so it roots on
- * the pointer VALUE the variable carries. a Function-storage register's value
- * lives in SSA (`ACLCUR_FLAG0_BOX_SCOPED`), which is what makes the load free.
+ * usually the register's box ADDRESS (see aclcur_reg_base). a VARIABLE that
+ * HOLDS a pointer is the exception: its address is the storage of the
+ * variable, i.e. a pointer-to-pointer, while a chain over it names the pointee
+ * — so it roots on the pointer VALUE the variable carries. a Function-storage
+ * register's value lives in SSA (`ACLCUR_FLAG0_BOX_SCOPED`), which is what
+ * makes the load free.
  * */
+/** 1 when the chain roots on the pointer VALUE the register carries, rather
+ * than on its storage. */
 /** 1 when the chain roots on the pointer VALUE the register carries, rather
  * than on its storage. */
 static aclspv_bool_t s_regview_value_root(h_aclcur_t p_root, h_aclspv_ctx_t h_ctx) {
@@ -163,14 +165,21 @@ aclcur_regid_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h
 	ae2f_ifnezerr_strict(p->m_d.m_reg.m_d.m_ref.m_id != 0)
 		return 0;
 
-	/** the chain roots on the root register's ANCHOR, not its own id: m_base
-	 * for a ghost (a held pointer value), else the register's own id (the
-	 * real-register identity sentinel). see aclcur_reg_base(). re-fetched
-	 * because everything below allocates. */
+	/** the chain roots on the root register's ADDRESS (or its pointer VALUE,
+	 * see s_regview_base). see aclcur_reg_base(). re-fetched because
+	 * everything below allocates. */
 	ae2f_ifezerr(p = aclcur_get_node(id_cur, h_ctx))
 		return 0;
 	ae2f_ifezerr(id_base = s_regview_base(p, h_ctx))
 		return 0;
+
+	/** when the root-most step is DEREF, the chain roots on the pointer VALUE
+	 * the root carries (the pointer itself), whatever the root's own storage
+	 * anchor would be (a non-scoped pointer parameter's is its OpVariable). */
+	if(nidx && steps[nidx - 1] == (aclspv_wrd_t)ACLCUR_REGVIEW_STEP_DEREF) {
+		ae2f_ifezerr(id_base = aclcur_reg_ptrval(p->m_id, h_ctx))
+			return 0;
+	}
 
 	/** materializing this view's address references the root's storage, so
 	 * ask for it explicitly: a Function-storage `&a[i]` emits no live load
@@ -187,8 +196,18 @@ aclcur_regid_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h
 
 		if(p_root) {
 			/** a chain over the pointer VALUE it carries names no storage,
-			 * so the VARIABLE is not demoted to memory by it. */
-			unless(s_regview_value_root(p_root, h_ctx))
+			 * so the VARIABLE is not demoted to memory by it — and every
+			 * level's pointer type is in the pointer's own storage class,
+			 * which is not the storage class of the variable holding it (a
+			 * Function variable may hold a `ptr<StorageBuffer, T>`). */
+			if(s_regview_value_root(p_root, h_ctx)) {
+				const aclty_t* ae2f_restrict p_val_ty
+					= aclty_find(p_root->m_ty, h_ctx);
+
+				if(p_val_ty && p_val_ty->m_class == ACLTY_PTR)
+					storage = (aclspv_wrd_t)p_val_ty->m_info.m_ptr.m_storage;
+			}
+			else
 				aclcur_reg_box_alloc(id_cur, h_ctx);
 
 			id_native = p_root->m_d.m_reg.m_id_native;
@@ -201,24 +220,28 @@ aclcur_regid_t	aclcur_regview_addr(aclcur_regid_alias2_t c_reg, h_aclspv_ctx_t h
 		/** idxs[]/tys[] were filled view-first: take them root-most
 		 * first, pairing each index with its own landing type. */
 		const aclspv_wrd_t J = nidx - 1 - i;
-		const aclspv_id_t TY_ELEM = aclty_mk_ptr(
-				tys[J]
-				, (enum SpvStorageClass_)storage
-				, h_ctx
-				);
+		aclspv_id_t		TY_ELEM;
 		aclspv_id_t		NEXT;
 		/** the chain instruction this level appends: index the POINTEE, or —
 		 * under a physical addressing model — step the POINTER itself. */
 		aclspv_wrd_t		OP_CHAIN = SpvOpAccessChain;
 
-		/** P0: only indexed steps (MEMBER / ELEMENT) are materialized, both
-		 * as an OpAccessChain append. a DEREF step rebases the running
-		 * address to the parent's pointer value and lands with the ghost
-		 * work (P3). */
+		/** a DEREF step indexes nothing: the running address IS the pointer
+		 * value the chain already roots on (s_regview_base). */
+		if(steps[J] == (aclspv_wrd_t)ACLCUR_REGVIEW_STEP_DEREF)
+			continue;
+
+		/** only indexed steps (MEMBER / ELEMENT) are materialized, both as an
+		 * OpAccessChain append. */
 		ae2f_ifnezerr_strict(steps[J] != ACLCUR_REGVIEW_STEP_MEMBER
 				&& steps[J] != ACLCUR_REGVIEW_STEP_ELEMENT)
 			return 0;
 
+		ae2f_ifezerr(TY_ELEM = aclty_mk_ptr(
+					tys[J]
+					, (enum SpvStorageClass_)storage
+					, h_ctx))
+			return 0;
 		ae2f_ifezerr(TY_ELEM)
 			return 0;
 
@@ -469,26 +492,52 @@ static aclspv_compile_t	s_regview_chain(
 	ae2f_ifnezerr_strict(p->m_d.m_reg.m_d.m_ref.m_id != 0)
 		return ACLSPV_COMPILE_UNHANDLED;
 
-	/** the chain roots on the root register's ANCHOR: m_base for a ghost,
-	 * else the register's own id. see aclcur_reg_base(). */
+	/** the chain roots on the root register's ADDRESS (or its pointer VALUE,
+	 * see s_regview_base). see aclcur_reg_base(). */
 	ae2f_ifezerr(id_base = s_regview_base(p, h_ctx))
 		return ACLSPV_COMPILE_UNHANDLED;
 
-	for(i = 0; i < nidx; ++i) {
-		const aclspv_wrd_t J = nidx - 1 - i;
-		const aclspv_id_t TY_ELEM = aclty_mk_ptr(
-				tys[J]
-				, (enum SpvStorageClass_)p_self->m_d.m_reg.m_storage_class
-				, h_ctx
-				);
-		aclspv_id_t id_nxt;
+	/** when the root-most step is DEREF, the chain roots on the pointer VALUE
+	 * the root carries (the pointer itself). */
+	if(nidx && steps[nidx - 1] == (aclspv_wrd_t)ACLCUR_REGVIEW_STEP_DEREF) {
+		ae2f_ifezerr(id_base = aclcur_reg_ptrval(p->m_id, h_ctx))
+			return ACLSPV_COMPILE_UNHANDLED;
+	}
 
-		/** only indexed steps are an OpAccessChain append; a DEREF step
-		 * rebases to the parent's pointer value and lands with the ghost
-		 * work (P3). */
+	/** the chain's storage class: the pointer's pointee class when the root
+	 * is a pointer VALUE (a variable may hold a `ptr<SC, T>`), else the
+	 * view's own class. */
+	{
+		aclspv_wrd_t c_storage = p_self->m_d.m_reg.m_storage_class;
+
+		if(s_regview_value_root(p, h_ctx)) {
+			const aclty_t* ae2f_restrict p_val_ty
+				= aclty_find(p->m_ty, h_ctx);
+
+			if(p_val_ty && p_val_ty->m_class == ACLTY_PTR)
+				c_storage = (aclspv_wrd_t)p_val_ty->m_info.m_ptr.m_storage;
+		}
+
+		for(i = 0; i < nidx; ++i) {
+			const aclspv_wrd_t J = nidx - 1 - i;
+			aclspv_id_t TY_ELEM;
+			aclspv_id_t id_nxt;
+
+		/** a DEREF step indexes nothing: the running address IS the pointer
+		 * value the chain already roots on (s_regview_base). */
+		if(steps[J] == (aclspv_wrd_t)ACLCUR_REGVIEW_STEP_DEREF)
+			continue;
+
+		/** only indexed steps are an OpAccessChain append. */
 		ae2f_ifnezerr_strict(steps[J] != ACLCUR_REGVIEW_STEP_MEMBER
 				&& steps[J] != ACLCUR_REGVIEW_STEP_ELEMENT)
 			return ACLSPV_COMPILE_UNHANDLED;
+
+		ae2f_ifezerr(TY_ELEM = aclty_mk_ptr(
+					tys[J]
+					, (enum SpvStorageClass_)c_storage
+					, h_ctx))
+			return ACLSPV_COMPILE_ALLOC_FAILED;
 
 		ae2f_ifezerr(TY_ELEM)
 			return ACLSPV_COMPILE_ALLOC_FAILED;
@@ -506,7 +555,8 @@ static aclspv_compile_t	s_regview_chain(
 					, idxs[J]
 					)) return ACLSPV_COMPILE_ALLOC_FAILED;
 
-		id_base	= id_nxt;
+			id_base	= id_nxt;
+		}
 	}
 
 	*wr_ptr	= id_base;
@@ -594,7 +644,6 @@ aclcur_regid_t aclcur_reg_view(
 	p->m_d.m_reg.m_step		= c_step;
 	/** a view's own base is not consulted (the chain walk roots on the
 	 * root register's base); 0 keeps the identity sentinel. */
-	p->m_d.m_reg.m_base		= 0;
 
 	/** NO SCOPED snapshot: a view's memory policy is resolved from its
 	 * storage root on demand (aclcur_reg_needs_memory), never copied here.
@@ -620,64 +669,151 @@ aclcur_regid_t aclcur_reg_view(
 }
 
 /* ================================================================== */
-/* Ghost registers (D6): a chain root anchored on a held pointer VALUE. */
+/* Pointer-value holders and DEREF views.                             */
 /*                                                                    */
-/* a ghost is a parentless DEREF view: it owns no storage and its m_base  */
-/* is the pointer value a dereference yielded. its m_id is a fresh        */
-/* compile-time handle, distinct from m_base, so aclcur_reg_base() can    */
-/* tell the two apart.                                                    */
+/* a pointer VALUE is an SSA id. a DEREF view projects the storage it      */
+/* names: it is an ordinary view whose step is DEREF, parented on the      */
+/* REGISTER that holds that pointer value. a register that is not a        */
+/* parameter or a pointer variable gets an SSA value register made for it, */
+/* so every deref goes through a register.                               */
 /* ================================================================== */
 
-aclspv_vid_t	aclcur_regghost_addr(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
-	/** identity: `&*p` is `p`. the held pointer value lives in m_base, and
-	 * this is a pure, idempotent passthrough (unlike a view's m_addr). */
-	return aclcur_reg_base(c_reg, h_ctx);
-}
-
-/** memory operand producer for a ghost's load/store: the held pointer value. */
-static aclspv_compile_t	s_regghost_ptr(
-		aclspv_id_t			c_reg,
-		aclspv_id_t* ae2f_restrict	wr_ptr,
-		h_aclspv_ctx_t			h_ctx
+/** the register that holds the pointer VALUE c_val.
+ *
+ * c_val may already be a register's id, a pointer parameter's address, or
+ * the `OpCopyObject <register>` that `&x` / the argument load wrap the
+ * address in — all of those answer with an existing register. a computed
+ * value (an arithmetic result, a call result) gets a fresh SSA value
+ * register: Function-storage SCOPED, its memo holds the value and no store
+ * is ever emitted for it. */
+aclcur_regid_t aclcur_reg_ptrval_reg(
+		aclspv_vid_t	c_val,
+		aclspv_wrd_t	c_ty_ptr,
+		h_aclspv_ctx_t	h_ctx
 		) {
-	const aclspv_id_t base = aclcur_reg_base(c_reg, h_ctx);
+	h_aclcur_t p;
+	aclspv_id_t id;
+	aclcur_idx_t idx_box;
+	aclspv_vid_t c_anchor;
 
-	ae2f_ifezerr(base)
-		return ACLSPV_COMPILE_UNHANDLED;
+	if(!c_val)
+		return 0;
 
-	*wr_ptr = base;
-	return ACLSPV_COMPILE_OK;
+	/** the value IS a register. */
+	ae2f_ifezerr(p = aclcur_get_node(c_val, h_ctx)) {
+		/** or the ADDRESS of one (a parameter value / variable address). */
+		const aclspv_id_t c_reg = aclcur_reg_of_addr(c_val, h_ctx);
+
+		return c_reg;
+	}
+
+	if(p->m_class == ACLCUR_REG)
+		return c_val;
+
+	/** `OpCopyObject <register>` that copies a pointer VALUE register's value:
+	 * the register inside is the holder. an address-of (`&x`) copies x's
+	 * ADDRESS, whose register is x itself (a value, not a pointer): that one
+	 * is a computed pointer value, not a holder. */
+	c_anchor = c_val;
+	if(p->m_class == ACLCUR_OP1
+			&& p->m_d.m_op.m_op == SpvOpCopyObject) {
+		h_aclcur_t p_in;
+		const aclspv_id_t c_o = p->m_d.m_op.m_o[0];
+
+		p_in = aclcur_get_node(c_o, h_ctx);
+		if(p_in && p_in->m_class == ACLCUR_REG
+				&& p_in->m_ty == c_ty_ptr
+				&& aclcur_reg_box_addr(c_o, h_ctx) == c_o)
+			c_anchor = c_o;
+	}
+	if(c_anchor != c_val)
+		return aclcur_reg_ptrval_reg(c_anchor, c_ty_ptr, h_ctx);
+
+	/** a computed pointer value: mint an SSA value register for it. dedup on
+	 * (value, ty) so the same computed value gets one holder. */
+	{
+		aclspv_wrd_t i;
+
+		for(i = 0; i < h_ctx->m_num_cursor; ++i) {
+			const h_aclcur_t q = aclcur_get_node_idx(i, h_ctx);
+
+			if(!q || q->m_class != ACLCUR_REG)
+				continue;
+			if(aclcur_reg_is_view(q->m_id, h_ctx))
+				continue;
+			if(q->m_ty != c_ty_ptr)
+				continue;
+			if(aclcur_reg_memo_val(q->m_id, h_ctx) == c_val
+					&& aclcur_reg_memo_tracked(q->m_id, h_ctx))
+				return q->m_id;
+		}
+	}
+
+	ae2f_ifezerr(id = aclcur_cfg_node2(0, h_ctx, 1))
+		return 0;
+	ae2f_ifezerr(p = aclcur_get_node(id, h_ctx))
+		return 0;
+
+	p->m_class			= ACLCUR_REG;
+	p->m_ty				= c_ty_ptr;
+	p->m_cur			= clang_getNullCursor();
+	p->m_d.m_reg.m_storage_class	= (aclspv_wrd_t)SpvStorageClassFunction;
+	p->m_d.m_reg.m_in		= aclcur_regvar_in().m_in;
+
+	idx_box = aclcur_box_mint(
+			(aclspv_wrd_t)ACLCUR_BOX_KIND_VAR
+			, (aclspv_wrd_t)SpvStorageClassFunction
+			, 1
+			, h_ctx);
+
+	ae2f_ifnezerr_strict(idx_box == ACLCUR_IDX_INVAL)
+		return 0;
+
+	ae2f_ifezerr(p = aclcur_get_node(id, h_ctx))
+		return 0;
+
+	p->m_d.m_reg.m_id_box = idx_box;
+
+	{
+		const aclcur_box_t* p_box = aclcur_box_at(idx_box, h_ctx);
+
+		ae2f_ifezerr(p_box)
+			return 0;
+
+		p->m_d.m_reg.m_id_tracker = p_box->m_id_tracker;
+	}
+
+	/** keep the value alive (an unreferenced op is elided), and take the
+	 * value and its literal fold into the memo. */
+	{
+		h_aclcur_t p_val = aclcur_get_node(c_val, h_ctx);
+		const aclcur_lit_t c_lit = aclcur_get_load_lit(c_val, h_ctx);
+
+		if(p_val)
+			(void)++p_val->m_num_ref;
+
+		aclcur_reg_memo_track(id, c_val, c_lit.m_lit, c_lit.m_mask, h_ctx);
+	}
+
+	return id;
 }
 
-aclspv_compile_t	aclcur_regghost_emit_load(aclcur_regid_t c_id, h_aclspv_ctx_t h_ctx) {
-	return aclcur_regvar_emit_loadof(c_id, h_ctx, s_regghost_ptr, 0);
-}
-
-aclspv_compile_t	aclcur_regghost_emit_load_explicit(aclcur_regid_t c_id, h_aclspv_ctx_t h_ctx) {
-	return aclcur_regvar_emit_loadof(c_id, h_ctx, s_regghost_ptr, 1);
-}
-
-aclspv_compile_t	aclcur_regghost_emit_store(aclcur_regid_t c_id, h_aclspv_ctx_t h_ctx) {
-	return aclcur_regvar_emit_storeof(c_id, h_ctx, s_regghost_ptr, 0);
-}
-
-aclspv_compile_t	aclcur_regghost_emit_store_explicit(aclcur_regid_t c_id, h_aclspv_ctx_t h_ctx) {
-	return aclcur_regvar_emit_storeof(c_id, h_ctx, s_regghost_ptr, 1);
-}
-
-aclcur_regid_t aclcur_reg_ghost(aclspv_vid_t c_base, h_aclspv_ctx_t h_ctx) {
+/** a DEREF view: the storage the pointer VALUE c_base names.
+ *
+ * its type is the pointer's pointee, its storage class the pointer's; its
+ * parent is the register holding that pointer value. the address of the view
+ * is the pointer value itself (a DEREF step appends no chain instruction),
+ * so `&*p` is `p`. */
+aclcur_regid_t aclcur_reg_deref(aclspv_vid_t c_base, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p_base;
 	const aclty_t* p_ty;
 	aclspv_id_t c_poi;
 	aclspv_wrd_t c_storage;
-	aclspv_id_t id;
-	aclspv_id_t c_anchor;
-	aclspv_id_t c_base_reg;
-	h_aclcur_t p;
-	aclspv_wrd_t i;
+	aclspv_id_t c_ty_ptr;
+	aclspv_id_t c_holder;
+	aclspv_id_t c_ptrval;
 
-	c_base_reg = c_base;
-
+	c_ptrval = c_base;
 	ae2f_ifezerr(p_base = aclcur_get_node(c_base, h_ctx)) {
 		/** the held value may be an ADDRESS or a parameter VALUE — a function
 		 * parameter's value IS its OpFunctionParameter id, which the register
@@ -689,121 +825,35 @@ aclcur_regid_t aclcur_reg_ghost(aclspv_vid_t c_base, h_aclspv_ctx_t h_ctx) {
 			return 0;
 		ae2f_ifezerr(p_base = aclcur_get_node(c_reg, h_ctx))
 			return 0;
-
-		/** the value is that register's address; keep the REGISTER for the
-		 * reference below, since the id names no node. */
-		c_base_reg = c_reg;
+		c_ptrval = c_reg;
 	}
 
-	/** the held value must be a pointer: its pointee is the ghost's own
-	 * region type, its storage class the ghost's. */
+	/** the held value must be a pointer: its pointee is the view's own type,
+	 * its storage class the view's. */
 	ae2f_ifezerr(p_ty = aclty_find(p_base->m_ty, h_ctx))
 		return 0;
 
 	ae2f_ifnezerr_strict(p_ty->m_class != ACLTY_PTR)
 		return 0;
 
+	c_ty_ptr	= p_base->m_ty;
 	c_poi		= p_ty->m_info.m_ptr.m_type;
 	c_storage	= (aclspv_wrd_t)p_ty->m_info.m_ptr.m_storage;
 
-	/** DEDUP on the ADDRESS, not on the pointer copy that wraps it. a
-	 * register's result id already IS the pointer to its storage, so an
-	 * `OpCopyObject <register>` (what `&x` and the entry point's argument
-	 * load emit, both because a store needs a typed pointer VALUE) and the
-	 * register name the same storage. keying on the register makes every
-	 * dereference of one object share a ghost — and therefore one
-	 * OpAccessChain node — instead of minting a copy per statement; the copies
-	 * nobody refers to are then dropped by the emit pass.
-	 *
-	 * the ghost still HOLDS the value (m_base), not the address: ptrval of a
-	 * ghost feeds nested dereferences and casts, which need a pointer value.
-	 *
-	 * a wrapped argument's pointer value is an OpAccessChain (member 0) and
-	 * is deliberately NOT unwrapped: there the variable's own address has the
-	 * wrapper's type, not the argument's. */
-	c_anchor = c_base;
-	{
-		h_aclcur_t p_inner = aclcur_get_node(
-				p_base->m_d.m_op.m_o[0], h_ctx);
-
-		if(p_base->m_class == ACLCUR_OP1
-				&& p_base->m_d.m_op.m_op == SpvOpCopyObject
-				&& p_inner
-				&& p_inner->m_class == ACLCUR_REG
-				&& aclcur_reg_box_addr(p_inner->m_id, h_ctx)
-					== p_base->m_d.m_op.m_o[0])
-			c_anchor = p_base->m_d.m_op.m_o[0];
-	}
-
-	/** canonical dedup: one ghost per (held pointer value, pointee). a
-	 * pointer value plus a pointee names one region, so two member accesses
-	 * through the same pointer share one ghost and, with aclcur_reg_view's
-	 * dedup, one MEMBER view. the scan is linear and does not allocate: a
-	 * node handle stays valid across it. */
-	for(i = 0; i < h_ctx->m_num_cursor; ++i) {
-		h_aclcur_t pc = &s_get_buf(h_ctx)[i];
-
-		if(!pc || !pc->m_id || pc->m_class != ACLCUR_REG)
-			continue;
-		if(aclcur_reg_box_kind(pc->m_id, h_ctx) != (aclspv_wrd_t)ACLCUR_BOX_KIND_GHOST)
-			continue;
-		if(pc->m_d.m_reg.m_base == c_anchor && pc->m_ty == c_poi)
-			return pc->m_id;
-	}
-
-	ae2f_ifezerr(id = aclcur_cfg_node2(0, h_ctx, 1))
-		return 0;
-	ae2f_ifezerr(p = aclcur_get_node(id, h_ctx))
+	ae2f_ifezerr(c_holder = aclcur_reg_ptrval_reg(c_ptrval, c_ty_ptr, h_ctx))
 		return 0;
 
-	p->m_class			= ACLCUR_REG;
-	p->m_ty				= c_poi;
-	p->m_d.m_reg.m_storage_class	= c_storage;
-	p->m_d.m_reg.m_in		= aclcur_regghost_in().m_in;
-	p->m_d.m_reg.m_base		= c_base;
-	p->m_d.m_reg.m_step		= ACLCUR_REGVIEW_STEP_DEREF;
-
-	/** aclcur_cfg_node2 above may have grown the cursor buffer and moved it,
-	 * so the node handle taken at entry is stale: re-fetch it before use.
-	 * (a handle is only stable while no cursor-allocating call runs.) */
-	ae2f_ifezerr(p_base = aclcur_get_node(c_base_reg, h_ctx))
+	ae2f_ifezerr(c_holder = aclcur_reg_view(
+				clang_getNullCursor()
+				, c_holder
+				, c_poi
+				, 0
+				, c_storage
+				, ACLCUR_REGVIEW_STEP_DEREF
+				, h_ctx))
 		return 0;
 
-	/** the ghost's chain (and any view over it) names the held value later;
-	 * keep its definition alive from here on — the emit pass elides an
-	 * unreferenced op, and the chain is only emitted at the view's
-	 * load/store. */
-	(void)++p_base->m_num_ref;
-
-	/** a ghost owns no storage but still carries a tracked value, and a store
-	 * through it must still invalidate that value. it therefore projects an
-	 * OBJECT like any other register — one of kind GHOST — whose root tracker
-	 * holds the memo. that is what lets the ghost keep up with the box model
-	 * without pretending to own storage. */
-	{
-		const aclcur_idx_t idx_box = aclcur_box_mint(
-				(aclspv_wrd_t)ACLCUR_BOX_KIND_GHOST
-				, c_storage, 0, h_ctx);
-
-		ae2f_ifnezerr_strict(idx_box == ACLCUR_IDX_INVAL)
-			return 0;
-
-		ae2f_ifezerr(p = aclcur_get_node(id, h_ctx))
-			return 0;
-
-		p->m_d.m_reg.m_id_box = idx_box;
-
-		{
-			const aclcur_box_t* p_box = aclcur_box_at(idx_box, h_ctx);
-
-			ae2f_ifezerr(p_box)
-				return 0;
-
-			p->m_d.m_reg.m_id_tracker = p_box->m_id_tracker;
-		}
-	}
-
-	return id;
+	return c_holder;
 }
 
 aclspv_vid_t	aclcur_reg_ptrval(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
@@ -819,9 +869,6 @@ aclspv_vid_t	aclcur_reg_ptrval(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
 		return p->m_d.m_reg.m_in.m_addr
 				? p->m_d.m_reg.m_in.m_addr(c_reg, h_ctx)
 				: 0;
-
-	if(aclcur_reg_box_kind(c_reg, h_ctx) == (aclspv_wrd_t)ACLCUR_BOX_KIND_GHOST)
-		return aclcur_reg_base(c_reg, h_ctx);
 
 	return aclcur_load_reg(c_reg, h_ctx, 0);
 }

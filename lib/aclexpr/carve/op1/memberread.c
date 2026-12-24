@@ -53,7 +53,7 @@ aclspv_bool_t aclexpr_carve1_memberread(
 		ae2f_ifnezerr_strict(REG) {
 			aclspv_id_t TY_POI;
 			aclspv_id_t PTR;
-			aclspv_id_t GHOST;
+			aclspv_id_t DEREF;
 			const aclty_t* ae2f_restrict P_POI;
 
 			ae2f_ifezerr(TY_POI = aclexpr_ptr_ty(REG, CTX(rdwr_data))) {
@@ -69,13 +69,13 @@ aclspv_bool_t aclexpr_carve1_memberread(
 					return ACLEXPR_CARVE_NO;
 				}
 
-				ae2f_ifezerr(GHOST = aclcur_reg_ghost(PTR, CTX(rdwr_data))) {
-					err_puts("[carve1::memberread] no ghost for the base");
+				ae2f_ifezerr(DEREF = aclcur_reg_deref(PTR, CTX(rdwr_data))) {
+					err_puts("[carve1::memberread] no deref view for the base");
 					return ACLEXPR_CARVE_NO;
 				}
 
 				ae2f_ifezerr(*rdwr_prv_idval = aclcur_load_reg(
-							GHOST, CTX(rdwr_data), 0)) {
+							DEREF, CTX(rdwr_data), 0)) {
 					err_puts("[carve1::memberread] OpLoad of the matrix failed");
 					return ACLEXPR_CARVE_NO;
 				}
@@ -83,7 +83,7 @@ aclspv_bool_t aclexpr_carve1_memberread(
 				*rdwr_prv_extra = rdwr_lst_extra[1];
 				rdwr_prv_extra->m_type_original = TY_POI;
 				rdwr_prv_extra->m_mask_literal = 0;
-				rdwr_prv_extra->m_extra.m_view.m_reg = GHOST;
+				rdwr_prv_extra->m_extra.m_view.m_reg = DEREF;
 				rdwr_prv_extra->m_state0
 					|= (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_LVALUE_VIEW;
 
@@ -121,15 +121,15 @@ aclspv_bool_t aclexpr_carve1_memberread(
 	}
 
 
-	/** ghost view lane (D6/D7): when the base is a pointer (`p->b`) or a
+	/** DEREF view lane (D6/D7): when the base is a pointer (`p->b`) or a
 	 * dereference (`(*p).b`), the member is an l-value of the storage the
-	 * pointer names. load it through a ghost-rooted MEMBER view rather than
+	 * pointer names. load it through a DEREF-rooted MEMBER view rather than
 	 * extracting it out of a loaded composite — and if that fails, fail
 	 * rather than silently falling back: the value lane would need a struct
 	 * base the pointer is not.
 	 *
 	 * the same view node is what the member-write carve builds, so read and
-	 * write of one region name one l-value (aclcur_reg_ghost /
+	 * write of one region name one l-value (aclcur_reg_deref /
 	 * aclcur_reg_view dedup). */
 	if(aclexpr_member_base_ptr(rdwr_lst_extra[1].m_cursor, CTX(rdwr_data))) {
 		const aclspv_id_t VIEW = aclexpr_member_view(
@@ -157,7 +157,7 @@ aclspv_bool_t aclexpr_carve1_memberread(
 	}
 
 	/** a base whose VALUE is a pointer (`(p + 1)->x`, `(*q)->x`): the member
-	 * is an l-value of the storage that address names, so a ghost over the
+	 * is an l-value of the storage that address names, so a DEREF view over the
 	 * value roots the same MEMBER view a named pointer would. */
 	{
 		aclspv_id_t	T__OPND = 0;
@@ -174,13 +174,13 @@ aclspv_bool_t aclexpr_carve1_memberread(
 		p_opnd = T__OPND ? aclty_find(T__OPND, CTX(rdwr_data)) : 0;
 
 		if(p_opnd && p_opnd->m_class == ACLTY_PTR) {
-			aclspv_id_t	GHOST;
+			aclspv_id_t	DEREF;
 			aclspv_id_t	IDX0;
-			h_aclcur_t	p_ghost;
+			h_aclcur_t	p_deref;
 			aclspv_id_t	VIEW;
 
-			ae2f_ifezerr(GHOST = aclcur_reg_ghost(V, CTX(rdwr_data))) {
-				err_puts("[carve1::memberread] no ghost for the base value");
+			ae2f_ifezerr(DEREF = aclcur_reg_deref(V, CTX(rdwr_data))) {
+				err_puts("[carve1::memberread] no deref view for the base value");
 				return ACLEXPR_CARVE_NO;
 			}
 
@@ -188,15 +188,15 @@ aclspv_bool_t aclexpr_carve1_memberread(
 						(aclspv_wrd_t)IDX, CTX(rdwr_data)))
 				return ACLEXPR_CARVE_NO;
 
-			ae2f_ifezerr(p_ghost = aclcur_get_node(GHOST, CTX(rdwr_data)))
+			ae2f_ifezerr(p_deref = aclcur_get_node(DEREF, CTX(rdwr_data)))
 				return ACLEXPR_CARVE_NO;
 
 			ae2f_ifezerr(VIEW = aclcur_reg_view(
 						rdwr_lst_extra[1].m_cursor
-						, GHOST
+						, DEREF
 						, TY
 						, IDX0
-						, p_ghost->m_d.m_reg.m_storage_class
+						, p_deref->m_d.m_reg.m_storage_class
 						, ACLCUR_REGVIEW_STEP_MEMBER
 						, CTX(rdwr_data))) {
 				err_puts("[carve1::memberread] the member view over the value "

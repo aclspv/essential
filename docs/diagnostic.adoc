@@ -520,6 +520,12 @@ An identifier directly after the tag, such as `aclspv_specidgarbage`, is still
 | `lib/aclcur/reg/view.c`
 | none; rewrite the access or change the addressing model
 
+| `ACLSPV_DIAG_CODE_PTR_VAR_UNSUPPORTED`
+| the address of a pointer VALUE was taken: under this addressing model a
+  Function variable cannot hold a pointer (Logical without variable pointers)
+| `lib/aclexpr/carve/ptr.h`
+| none; keep the pointer in a value, or change the addressing model
+
 |===
 
 `INVALID_ADDR_MODEL` and `INVALID_MDL_COMBO` are recorded as `REJECT`

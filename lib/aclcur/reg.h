@@ -137,10 +137,9 @@ void aclcur_reg_untrack(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 aclspv_vid_t	aclcur_reg_addr(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 aclconst_specsz	aclcur_reg_size(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
-/** the pointer a register is anchored on (m_base): the register's own id
- * (m_id) for a real register, or the held pointer VALUE for a ghost. this
- * is the anchor the view chain walk (aclcur_regview_addr) roots on, instead
- * of reading m_id directly. returns 0 on failure. */
+/** the ADDRESS a register's storage is at — its box's address. this is the
+ * anchor the view chain walk (aclcur_regview_addr) roots on, for a chain
+ * whose root-most step is not a DEREF. returns 0 on failure. */
 aclspv_vid_t	aclcur_reg_base(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
 /** the pointer VALUE carried by a register — the SPIR-V id holding an
@@ -151,7 +150,8 @@ aclspv_vid_t	aclcur_reg_base(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
  * - ALIAS2 view: the view *is* an address (it owns no storage), so its
  *   m_addr hook is the value: one appended OpAccessChain. EMIT-TIME,
  *   APPENDING, NON-IDEMPOTENT by contract.
- * - ghost: the held pointer value m_base (identity, no opcode).
+ * - DEREF view: its address is the pointer value itself (the chain walk
+ *   appends no instruction for the DEREF step).
  * - any other register: aclcur_load_reg decides between emitting an OpLoad
  *   (a memory variable) and handing back the tracked value (a value / a
  *   function parameter, whose id is already the pointer in logical
@@ -179,10 +179,11 @@ aclspv_bool_t	aclcur_reg_needs_memory(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx
  * another register's storage?
  *
  * THIS IS THE OWNED/VIEW SPLIT, in one place: a register owns storage exactly
- * when the box it names is ACLCUR_BOX_KIND_VAR. a ghost names a
- * ACLCUR_BOX_KIND_GHOST box (a pointer VALUE it does not own) and a parameter
- * a ACLCUR_BOX_KIND_PARAM box (its value, not its storage). false when the
- * node is not a register or cannot be resolved. */
+ * when it is not a view and the box it names is ACLCUR_BOX_KIND_VAR. a DEREF
+ * view names a ACLCUR_BOX_KIND_PTR box (the storage a pointer VALUE names,
+ * which the function does not own), and a parameter a ACLCUR_BOX_KIND_PARAM
+ * box (its value, not its storage). false when the node is not a register or
+ * cannot be resolved. */
 ae2f_ccpure aclspv_bool_t	aclcur_reg_owns_storage(
 		aclcur_regid_t		c_reg,
 		h_aclspv_ctx_t	h_ctx);
@@ -193,8 +194,8 @@ ae2f_ccpure aclspv_bool_t	aclcur_reg_owns_storage(
  * the answer is its PARENT LINK: aclcur_reg_alias2 is the only producer of a
  * view, and it always records the parent.
  *
- * false for an owner (no parent) and for a ghost (a chain anchor on a pointer
- * VALUE, which has no parent register either). */
+ * a DEREF view is a view too: its parent is the register holding the pointer
+ * VALUE it dereferences. */
 ae2f_ccpure aclspv_bool_t	aclcur_reg_is_view(
 		aclcur_regid_t			c_reg,
 		const x_aclspv_ctx* ae2f_restrict	h_ctx);
@@ -202,13 +203,13 @@ ae2f_ccpure aclspv_bool_t	aclcur_reg_is_view(
 /** the VAR c_reg writes into (the register whose box is ACLCUR_BOX_KIND_VAR),
  * or 0 when it names none.
  *
- * a variable answers with itself, a view with its root, and a ghost with the
- * variable its held pointer value names. that is the identity a store
- * invalidates by, and the reason the value flow needs no type or
- * storage-class guess: two registers name the same object exactly when their
- * var is the same id.
+ * a variable answers with itself, a view with its root, and a DEREF view with
+ * the var of the pointer's target (when that is a var the function can name).
+ * that is the identity a store invalidates by, and the reason the value flow
+ * needs no type or storage-class guess: two registers name the same object
+ * exactly when their var is the same id.
  *
- * 0 means "no object this compiler can name": a ghost over a pointer
+ * 0 means "no object this compiler can name": a DEREF view over a pointer
  * parameter, a pointer read back from memory, a value with no storage at all.
  * a write through one of those has to be treated conservatively. */
 aclspv_vid_t	aclcur_reg_var(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
@@ -306,8 +307,9 @@ typedef struct aclcur_reg {
 	} m_d;
 
 	/** the value tracker of THIS register: a root tracker (ACLCUR_VTRACK) for
-	 * a register that owns storage, a ghost, or a parameter, the sub-path
-	 * tracker under its parent's for a view. stamped at CREATION
+	 * a register that owns storage, a value register, or a parameter, the
+	 * sub-path tracker under its parent's for a view (a DEREF view's tracker is
+	 * its PTR box's root tracker). stamped at CREATION
 	 * (aclcur_cfg_reg1 / aclcur_reg_alias2), so aclcur_reg_tracker is a pure
 	 * field read: O(1), never allocates, and therefore safe to call from
 	 * inside a carve walk. the memo itself lives on the tracker, never here. */
@@ -365,24 +367,11 @@ typedef struct aclcur_reg {
 	 * (an Input/Output argument, or any plain register). */
 	aclspv_vid_t	m_id_native;
 
-	/** the pointer a register is anchored on, read by the chain walk
-	 * (aclcur_regview_addr / aclcur_reg_base) in place of the register's
-	 * own id.
-	 *
-	 * - real register (var / parameter / plain): 0, an identity sentinel
-	 *   meaning "the register's own id (m_id) IS its base". it is stored as
-	 *   a sentinel rather than a copy because m_id is reassigned to a
-	 *   shared OpVariable result id by the entry-point argument idiom
-	 *   (aclemit/fndecl/entp/args.c); a copy would go stale.
-	 * - ghost register (a ACLCUR_BOX_KIND_GHOST box): nonzero, the held pointer
-	 *   VALUE this register is a view over; distinct from m_id.
-	 *
-	 * see aclcur_reg_base(). */
-	aclspv_vid_t	m_base;
 
 	/** the PHYSICAL INDEX of the storage object this register names (its box).
 	 * every register names one — an owned register its own box, a view its
-	 * parent's, a ghost the box for the pointer VALUE it holds. ACLCUR_IDX_INVAL
+	 * parent's, a DEREF view the PTR box for the pointer VALUE it dereferences.
+	 * ACLCUR_IDX_INVAL
 	 * only before the box is stamped (and never for a configured register).
 	 *
 	 * an INDEX, not an id: the box is a node of this same cursor buffer, and

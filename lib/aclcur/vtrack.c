@@ -97,7 +97,7 @@ aclcur_vtrackid_t	aclcur_reg_tracker(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx)
 		return 0;
 
 	/** stamped at creation: a root for an owned register, the sub-tracker for
-	 * a view. 0 for a ghost or a register that owns nothing. */
+	 * a view. 0 for a register that owns nothing. */
 	return p->m_d.m_reg.m_id_tracker;
 }
 

@@ -104,7 +104,8 @@ static aclspv_bool_t s_emit_one(const acldtor_t* c_rec, h_aclspv_ctx_t h_ctx) {
 	unless(p_reg->m_flag0 & aclcur_flag0_reg(ACLCUR_FLAG0_REG_DTOR))
 		return 1;
 
-	aclexpr_ptr_taken(c_rec->m_reg, h_ctx);
+	unless(aclexpr_ptr_taken(c_rec->m_reg, h_ctx))
+		return 0;
 
 	ae2f_ifezerr(id_obj = aclcur_reg_addr(c_rec->m_reg, h_ctx))
 		return 0;

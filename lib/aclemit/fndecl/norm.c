@@ -39,6 +39,7 @@
 
 #include <aclty.h>
 #include <aclty/fn/arg.h>
+#include <aclcfg/ptr.h>
 
 #include <aclutil/emitx.h>
 #include <aclctx/capability.h>
@@ -207,6 +208,7 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 		aclspv_id_t		id_reg;
 		aclcur_t* ae2f_restrict	p_reg;
 		aclspv_bool_t	c_opaque_value;
+		aclspv_bool_t	c_ptr_var_ok;
 		enum SpvStorageClass_	c_param_storage = SpvStorageClassFunction;
 
 		/** the parameter type is taken from the interned signature, so the
@@ -275,6 +277,17 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 							, SpvCapabilityVariablePointersStorageBuffer))
 					return CXChildVisit_Break;
 			}
+
+			/** a pointer can be copied into a Function variable only where the
+			 * addressing model allows one (see aclcfg_ptr_in_var_ok): Physical
+			 * models always, Logical only for a StorageBuffer/Workgroup pointee
+			 * with the variable-pointers capability. where it is allowed the
+			 * pointer parameter takes the ordinary variable route below (so a
+			 * feature can read the pointer back from the variable); where it is
+			 * not, the parameter stays a value-only register. */
+			c_ptr_var_ok = (aclspv_bool_t)(
+					p_pty && p_pty->m_class == ACLTY_PTR
+					&& aclcfg_ptr_in_var_ok(c_param_storage, ctx));
 		}
 
 		id_parm = ctx->m_id_rsvd++;
@@ -346,7 +359,8 @@ enum CXChildVisitResult aclemit_fndecl_norm(
 		if(c_ref_param
 				|| c_opaque_value
 				|| (c_param_storage != SpvStorageClassFunction
-					&& !clang_Cursor_isNull(c_parm))) {
+					&& !clang_Cursor_isNull(c_parm)
+					&& !c_ptr_var_ok)) {
 			p_reg->m_cur = c_parm;
 			continue;
 		}

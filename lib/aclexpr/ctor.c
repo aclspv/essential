@@ -142,7 +142,8 @@ static aclspv_bool_t s_arg_addr(
 				p_reg->m_ty, SpvStorageClassFunction, h_ctx))
 		return 0;
 
-	aclexpr_ptr_taken(REG, h_ctx);
+	unless(aclexpr_ptr_taken(REG, h_ctx))
+		return 0;
 
 	ae2f_ifezerr(*wr_id = aclcur_reg_addr(REG, h_ctx))
 		return 0;
@@ -198,7 +199,8 @@ static aclspv_bool_t s_call_copy_ctor(
 		return 1;
 	}
 
-	aclexpr_ptr_taken(c_dest, h_ctx);
+	unless(aclexpr_ptr_taken(c_dest, h_ctx))
+		return 1;
 
 	ae2f_ifezerr(id_dest = aclcur_reg_addr(c_dest, h_ctx)) {
 		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
@@ -480,7 +482,8 @@ aclspv_bool_t aclexpr_varinit(
 		return 1;
 	}
 
-	aclexpr_ptr_taken(c_obj, h_ctx);
+	unless(aclexpr_ptr_taken(c_obj, h_ctx))
+		return 1;
 
 	ae2f_ifezerr(args[0] = aclcur_reg_addr(c_obj, h_ctx)) {
 		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);

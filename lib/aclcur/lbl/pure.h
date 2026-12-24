@@ -86,15 +86,15 @@ aclspv_bool_t aclcur_lbl_is_pure(aclcur_lblid_t c_lbl, h_aclspv_ctx_t h_ctx);
  * storage owner (as aclcur_reg_needs_memory does). every other storage
  * class (Private, Workgroup, Uniform, StorageBuffer, UniformConstant,
  * Input, Output, PushConstant, ...) is state the function does not own, and
- * so is a ghost (an anchor on a pointer value it does not own). an
- * unresolvable register counts as external.
+ * so is a DEREF view (the storage a pointer value names, which the function
+ * does not own). an unresolvable register counts as external.
  *
  * dead blocks are excluded: the emission sweep powers them off, so their
  * instructions never reach the binary. see aclcur_ssa_lbl_live().
  *
  * a LOAD of an external interface register that names no view is not a read
  * of state: it materializes the resource pointer (`out` / `in` yields the
- * address). reads that count go through a GHOST or an ALIAS2 view. a STORE
+ * address). reads that count go through a DEREF view or an ALIAS2 view. a STORE
  * of any external register is a write.
  *
  * LIFETIME: the answer is a property of the carved graph, and aclemit resets

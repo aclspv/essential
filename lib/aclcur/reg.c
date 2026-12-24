@@ -82,12 +82,8 @@ aclspv_vid_t	aclcur_reg_base(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
 	ae2f_ifnezerr_strict(p->m_class != ACLCUR_REG)
 		return 0;
 
-	/** m_base == 0 means "the register's own ADDRESS is its base", which is the
-	 * OBJECT's address — never m_id, that is the node's identity. a ghost
-	 * carries its held pointer value in m_base instead. */
-	return p->m_d.m_reg.m_base
-		? p->m_d.m_reg.m_base
-		: aclcur_reg_box_addr(c_reg, h_ctx);
+	/** the OBJECT's address — never m_id, that is the node's identity. */
+	return aclcur_reg_box_addr(c_reg, h_ctx);
 }
 
 aclspv_bool_t	aclcur_reg_owns_storage(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx) {
@@ -99,9 +95,9 @@ aclspv_bool_t	aclcur_reg_owns_storage(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx
 	ae2f_ifnezerr_strict(p->m_class != ACLCUR_REG)
 		return 0;
 
-	/** ownership is the OBJECT's kind, asked once: a ghost anchors a chain on a
-	 * pointer VALUE it does not own, a parameter holds an SSA value rather
-	 * than storage, and a view projects its parent's object rather than one of
+	/** ownership is the OBJECT's kind, asked once: a parameter holds an SSA
+	 * value rather than storage, a DEREF view names storage a pointer VALUE
+	 * points at, and a view projects its parent's object rather than one of
 	 * its own. what is left is an owned variable. */
 	return (aclspv_bool_t)(aclcur_reg_box_kind(c_reg, h_ctx)
 			== (aclspv_wrd_t)ACLCUR_BOX_KIND_VAR);
@@ -171,17 +167,59 @@ static aclspv_vid_t s_reg_var_walk(aclspv_vid_t c_reg, h_aclspv_ctx_t h_ctx) {
 			continue;
 		}
 
-		/** a ghost names whatever its held pointer value names. */
-		if(aclcur_reg_box_kind(c, h_ctx) == (aclspv_wrd_t)ACLCUR_BOX_KIND_GHOST)
-			return s_value_var(aclcur_reg_base(c, h_ctx), h_ctx, 0);
-
-		/** a parameter is an SSA value, and anything else that owns no
+		/** a PARAMETER is an SSA value, and anything else that owns no
 		 * storage names no object: neither is something a write can land
-		 * in. */
+		 * in. the view-through-pointer case is answered before the walk —
+		 * see s_reg_ptr_value_view. */
 		return aclcur_reg_owns_storage(c, h_ctx) ? c : 0;
 	}
 
 	return 0;
+}
+
+/** is c_reg a VIEW whose chain roots on a POINTER-typed SCOPED variable whose
+ * pointee is not Function storage? such a view reads/writes the storage the
+ * pointer VALUE names, not the pointer variable, so it shares no var with
+ * the root register. */
+static aclspv_bool_t s_reg_ptr_value_view(aclspv_vid_t c_reg, h_aclspv_ctx_t h_ctx) {
+	aclspv_wrd_t n = h_ctx ? h_ctx->m_num_cursor : 0;
+	aclspv_vid_t c = c_reg;
+	h_aclcur_t p;
+
+	unless(aclcur_reg_is_view(c_reg, h_ctx))
+		return 0;
+
+	while(c && n--) {
+		ae2f_ifezerr(p = aclcur_get_node(c, h_ctx))
+			return 0;
+		ae2f_ifnezerr_strict(p->m_class != ACLCUR_REG)
+			return 0;
+
+		unless(aclcur_reg_is_view(c, h_ctx))
+			break;
+
+		/** a DEREF step already switched to the POINTEE region: the view's
+		 * own box (kind PTR) carries the var cache for it. */
+		if(p->m_d.m_reg.m_step == (aclspv_wrd_t)ACLCUR_REGVIEW_STEP_DEREF)
+			return 0;
+
+		c = p->m_d.m_reg.m_d.m_ref.m_id;
+	}
+
+	ae2f_ifezerr(c)
+		return 0;
+	ae2f_ifezerr(p = aclcur_get_node(c, h_ctx))
+		return 0;
+
+	{
+		const aclty_t* ae2f_restrict p_ty = aclty_find(p->m_ty, h_ctx);
+
+		return (aclspv_bool_t)(p_ty && p_ty->m_class == ACLTY_PTR
+				&& aclcur_reg_owns_storage(c, h_ctx)
+				&& aclcur_reg_box_scoped(c, h_ctx)
+				&& p_ty->m_info.m_ptr.m_storage
+					!= SpvStorageClassFunction);
+	}
 }
 
 aclspv_vid_t	aclcur_reg_var(aclspv_vid_t c_reg, h_aclspv_ctx_t h_ctx) {
@@ -191,8 +229,14 @@ aclspv_vid_t	aclcur_reg_var(aclspv_vid_t c_reg, h_aclspv_ctx_t h_ctx) {
 	ae2f_ifezerr(p) return 0;
 	ae2f_ifnezerr_strict(p->m_class != ACLCUR_REG) return 0;
 
-	/** a view's root and a ghost's held pointer value are fixed at creation:
-	 * resolve once, not on every store, read and needs_memory call.
+	/** a view through a pointer VALUE names the pointee storage, not the
+	 * pointer variable: it shares no var (and no box-level var cache) with
+	 * the root. answer 0 -> the caller takes the memory path. */
+	if(s_reg_ptr_value_view(c_reg, h_ctx))
+		return 0;
+
+	/** a view's root, and the var a DEREF view's pointer names, are fixed at
+	 * creation: resolve once, not on every store, read and needs_memory call.
 	 *
 	 * the cache lives on the OBJECT, so every register projecting it shares
 	 * one answer — which is the point: the answer is a property of the
@@ -465,16 +509,61 @@ aclcur_regid_t	aclcur_reg_alias2(
 	ae2f_ifnezerr_strict(c_reg == c_parent)
 		return 0;
 
-	/** THE VIEW PROJECTS ITS PARENT'S OBJECT. this one assignment is what the
-	 * old ACLCUR_FLAG0_REG_ALIAS2 bit stood for: a view is not a flag on a
-	 * register, it is a register sharing another's box. the parent link is
-	 * kept for the child list (the chain walk and the invalidation sweep read
-	 * it), and the box index is what every "is this the same storage" question
-	 * now reads. */
-	p_reg->m_d.m_reg.m_id_box	= p_parent->m_d.m_reg.m_id_box;
 	p_reg->m_d.m_reg.m_d.m_ref.m_id	= c_parent;
 	p_reg->m_d.m_reg.m_id_child_nxt	= p_parent->m_d.m_reg.m_id_child_head;
 	p_parent->m_d.m_reg.m_id_child_head	= c_reg;
+
+	/** a DEREF view names the storage the parent's POINTER VALUE points at,
+	 * which is not the parent's own object: it gets its own box (kind PTR)
+	 * whose `m_id_var` names what the pointer points at when that is a var
+	 * the function can name. any other view projects its parent's box. */
+	if(p_reg->m_d.m_reg.m_step == (aclspv_wrd_t)ACLCUR_REGVIEW_STEP_DEREF) {
+		const aclcur_idx_t c_box = aclcur_box_mint(
+				(aclspv_wrd_t)ACLCUR_BOX_KIND_PTR
+				, p_reg->m_d.m_reg.m_storage_class, 0, h_ctx);
+		aclcur_vtrackid_t c_track = 0;
+		const aclcur_box_t* p_box;
+		aclspv_vid_t c_ptr = 0;
+
+		ae2f_ifnezerr_strict(c_box == ACLCUR_IDX_INVAL)
+			return 0;
+
+		ae2f_ifezerr(p_reg = aclcur_get_node(c_reg, h_ctx))
+			return 0;
+
+		p_reg->m_d.m_reg.m_id_box = c_box;
+
+		ae2f_ifezerr(p_box = aclcur_box_at(c_box, h_ctx))
+			return 0;
+
+		c_track = p_box->m_id_tracker;
+
+		/** the var the pointer value names, cached on the box. the pointer
+		 * value of the parent may allocate (a load), so re-fetch the nodes
+		 * after reading it. */
+		{
+			aclcur_regid_t c_holder = c_parent;
+			aclspv_vid_t c_val = aclcur_reg_ptrval(c_holder, h_ctx);
+
+			if(c_val)
+				c_ptr = aclcur_value_var(c_val, h_ctx);
+		}
+
+		ae2f_ifezerr(p_reg = aclcur_get_node(c_reg, h_ctx))
+			return 0;
+
+		p_reg->m_d.m_reg.m_id_tracker = c_track;
+
+		aclcur_reg_box_var_set(c_reg, c_ptr, h_ctx);
+
+		return c_reg;
+	}
+
+	/** THE VIEW PROJECTS ITS PARENT'S OBJECT: the parent link and the box
+	 * index say so. the parent link is kept for the child list (the chain
+	 * walk and the invalidation sweep read it), and the box index is what
+	 * every "is this the same storage" question now reads. */
+	p_reg->m_d.m_reg.m_id_box	= p_parent->m_d.m_reg.m_id_box;
 
 	/** the view views the sub-tracker of its parent's tracker, describing the
 	 * hop it adds. minted here, at creation, so the lookup stays a field
@@ -554,9 +643,7 @@ aclcur_regid_t aclcur_cfg_reg1(
 	if(c_in_opt)
 		p->m_d.m_reg.m_in = c_in_opt->m_in;
 
-	/** fresh identity: a real register's base is its own id (sentinel 0);
-	 * m_step only becomes meaningful once the register is an ALIAS2 view. */
-	p->m_d.m_reg.m_base	= 0;
+	/** m_step only becomes meaningful once the register is a view. */
 	p->m_d.m_reg.m_step	= 0;
 
 	/** SCOPED initialisation (the only varied part of the store policy):

@@ -193,7 +193,8 @@ static aclspv_bool_t s_method_object(
 				p_reg->m_ty, SpvStorageClassFunction, h_ctx))
 		return 0;
 
-	aclexpr_ptr_taken(REG, h_ctx);
+	unless(aclexpr_ptr_taken(REG, h_ctx))
+		return 0;
 
 	ae2f_ifezerr(*wr_id = aclcur_reg_addr(REG, h_ctx))
 		return 0;

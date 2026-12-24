@@ -77,10 +77,12 @@ enum ACLCUR_BOX_KIND_ {
 	 * interface variable. this was ACLCUR_FLAG0_REG_VAR. */
 	ACLCUR_BOX_KIND_VAR,
 
-	/** a chain anchor on a pointer VALUE whose storage this function does not
-	 * own: `p.member` / `*p` through a pointer it merely holds. emits no
-	 * storage of its own. this was ACLCUR_FLAG0_REG_GHOST. */
-	ACLCUR_BOX_KIND_GHOST,
+	/** the storage a POINTER VALUE names, which this function does not own:
+	 * `*p` / `p->member` through a pointer it merely holds. the box belongs to
+	 * the DEREF view over the pointer-holding register; it emits no storage
+	 * of its own, and its `m_id_var` names what the pointer points at when
+	 * that is a var the function can name. */
+	ACLCUR_BOX_KIND_PTR,
 
 	/** a function parameter: its id IS the value, it is an SSA value valid in
 	 * every block, and it must never become an OpLoad operand. this was
@@ -180,8 +182,8 @@ typedef struct aclcur_box {
 	aclspv_wrd_t	m_idx_entp_cnt;
 
 	/** the SPIR-V id of this object's ADDRESS: its OpVariable result id, the
-	 * OpFunctionParameter it was bound to, or (for a ghost's anchor) the held
-	 * pointer value. 0 when it owns no address of its own. */
+	 * OpFunctionParameter it was bound to, or (for a PTR box) the held pointer
+	 * value. 0 when it owns no address of its own. */
 	aclcur_boxaddrid_t	m_id_addr;
 
 	/** cached aclcur_reg_var() answer; valid only with
@@ -233,8 +235,8 @@ ae2f_ccpure aclspv_bool_t	aclcur_reg_box_scoped(
 		const x_aclspv_ctx* ae2f_restrict	h_ctx);
 
 /** the SPIR-V id of the OBJECT's address: its OpVariable result id, the
- * OpFunctionParameter it was bound to, or (for a ghost's anchor) the held
- * pointer value. 0 when the object owns none.
+ * OpFunctionParameter it was bound to, or (for a PTR box) the held pointer
+ * value. 0 when the object owns none.
  *
  * this is the ADDRESS OF THE STORAGE, which is a property of the object: an
  * entry point's argument register and the parameter bound to the same

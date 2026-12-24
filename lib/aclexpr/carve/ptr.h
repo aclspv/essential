@@ -101,12 +101,45 @@ ae2f_inline_f static aclspv_id_t aclexpr_opnd_reg(
  * ACLCUR_FLAG0_BOX_ALLOCATED request.
  * taking its address is neither: without this the OpVariable is dropped and
  * the address ends up referencing an id nothing defines.
+ *
+ * a POINTER-typed register is the one case where that storage cannot exist:
+ * the address would be a Function variable holding a pointer, and the
+ * addressing model may forbid it (see aclcfg_ptr_in_var_ok). this is refused
+ * loudly, because the pointer then has no address to take. the pointer
+ * itself stays usable as a VALUE.
+ *
+ * @return 0 when the address cannot be taken (diagnostic raised).
  * */
-ae2f_inline_f static void aclexpr_ptr_taken(
+ae2f_inline_f static aclspv_bool_t aclexpr_ptr_taken(
 		aclspv_id_t	c_reg,
 		h_aclspv_ctx_t	h_ctx
 		) {
+	const h_aclcur_t p_reg = aclcur_get_node(c_reg, h_ctx);
+	const aclty_t* const ae2f_restrict p_ty
+		= p_reg ? aclty_find(p_reg->m_ty, h_ctx) : 0;
+
+	if(p_ty && p_ty->m_class == ACLTY_PTR
+			&& !aclcfg_ptr_in_var_ok(
+				(enum SpvStorageClass_)p_ty->m_info.m_ptr.m_storage
+				, h_ctx)) {
+		const char MSG[] =
+			"[aclexpr] the address of a pointer was taken, but under this "
+			"addressing model a Function variable cannot hold a pointer";
+
+		if(clang_Cursor_isNull(p_reg->m_cur))
+			acldiag_reject(h_ctx
+					, ACLSPV_DIAG_CODE_PTR_VAR_UNSUPPORTED
+					, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+		else
+			acldiag_reject_cursor(h_ctx
+					, p_reg->m_cur
+					, ACLSPV_DIAG_CODE_PTR_VAR_UNSUPPORTED
+					, MSG, (aclspv_wrd_t)(sizeof(MSG) - 1u));
+		return 0;
+	}
+
 	aclcur_reg_box_alloc(c_reg, h_ctx);
+	return 1;
 }
 
 /** the element type of an ARRAY-typed register, 0 when it is not an array.
@@ -320,7 +353,8 @@ ae2f_inline_f static aclspv_id_t aclexpr_ptrval(
 		h_aclspv_ctx_t	h_ctx
 		) {
 	/** D7 unified deref rule, keyed on the register kind: ALIAS2 view ->
-	 * m_addr; ghost -> m_base; any other register -> aclcur_load_reg. */
+	 * m_addr (a DEREF view's address is its pointer value); any other
+	 * register -> aclcur_load_reg. */
 	return aclcur_reg_ptrval(c_reg, h_ctx);
 }
 
@@ -391,13 +425,13 @@ ae2f_inline_f static aclspv_id_t aclexpr_member_base_ptr(
 	return aclexpr_opnd_reg(C, h_ctx);
 }
 
-/** the (ghost-rooted) MEMBER view of a member reference whose base is a
+/** the (DEREF-rooted) MEMBER view of a member reference whose base is a
  * pointer/deref, or 0 when the base is not one.
  *
  * this is the single construction point shared by the member read carve and
  * the member write carve: both call it with the same MemberRefExpr, the
  * member's logical type and its ordinal, so both reach the SAME view node
- * (aclcur_reg_ghost + aclcur_reg_view dedup) — the read and the write of one
+ * (aclcur_reg_deref + aclcur_reg_view dedup) — the read and the write of one
  * region name one l-value.
  *
  * @param c_ty  the member's logical type (the view's m_ty)
@@ -414,7 +448,7 @@ ae2f_inline_f static aclspv_id_t aclexpr_member_view(
 		aclspv_id_t		c_idx,
 		h_aclspv_ctx_t		h_ctx
 		) {
-	aclspv_id_t REG, PTRVAL, GHOST, IDX;
+	aclspv_id_t REG, PTRVAL, DEREF, IDX;
 	aclspv_wrd_t STORAGE;
 
 	ae2f_ifezerr(REG = aclexpr_member_base_ptr(c_mref, h_ctx))
@@ -425,7 +459,7 @@ ae2f_inline_f static aclspv_id_t aclexpr_member_view(
 
 	STORAGE = aclexpr_ptr_storage(REG, h_ctx);
 
-	ae2f_ifezerr(GHOST = aclcur_reg_ghost(PTRVAL, h_ctx))
+	ae2f_ifezerr(DEREF = aclcur_reg_deref(PTRVAL, h_ctx))
 		return 0;
 
 	/** the member ordinal becomes the constant index operand of the view's
@@ -435,7 +469,7 @@ ae2f_inline_f static aclspv_id_t aclexpr_member_view(
 
 	return aclcur_reg_view(
 			c_mref
-			, GHOST
+			, DEREF
 			, c_ty
 			, IDX
 			, STORAGE
@@ -448,7 +482,7 @@ ae2f_inline_f static aclspv_id_t aclexpr_member_view(
  * 0 when the base is not one.
  *
  * this is the value-lane counterpart of aclexpr_member_view: where that one
- * roots a ghost on a pointer base (`p->m`), this one chains the MEMBER view
+ * roots a DEREF view on a pointer base (`p->m`), this one chains the MEMBER view
  * directly on the base register, whose own m_id is already a pointer to the
  * struct. read and write of one region reach the SAME view (aclcur_reg_view
  * dedup on (parent, step, idx, ty)), so a store through the view untracks the

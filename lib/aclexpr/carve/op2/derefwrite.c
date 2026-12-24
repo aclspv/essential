@@ -54,7 +54,7 @@ aclspv_bool_t aclexpr_carve2_derefwrite(
 	aclexpr_opnd_t OPND;
 	aclspv_id_t REG;
 	aclspv_id_t PTR;
-	aclspv_id_t GHOST;
+	aclspv_id_t DEREF;
 
 	rdwr_prv_extra->m_state0 |= (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_NOPURE;
 
@@ -93,23 +93,23 @@ aclspv_bool_t aclexpr_carve2_derefwrite(
 		return ACLEXPR_CARVE_NO;
 	}
 
-	/** D6/D7: store through the ghost the read builds for the same pointer
-	 * (aclcur_reg_ghost dedups on the held pointer value), so a plain deref
+	/** D6/D7: store through the DEREF view the read builds for the same pointer
+	 * (aclcur_reg_deref dedups on the parent register), so a plain deref
 	 * store untracks the tracked value exactly the way any view store
 	 * does. an emitted node, not words appended here: the emit pass runs
 	 * after evaluation, so anything appended during carve would land
 	 * before the instructions this store's operands come from. */
-	ae2f_ifezerr(GHOST = aclcur_reg_ghost(PTR, CTX(rdwr_data))) {
-		err_puts("[carve2::derefwrite] no ghost for the deref operand\n");
+	ae2f_ifezerr(DEREF = aclcur_reg_deref(PTR, CTX(rdwr_data))) {
+		err_puts("[carve2::derefwrite] no deref view for the operand\n");
 		return ACLEXPR_CARVE_NO;
 	}
 
-	ae2f_ifnezerr_strict(aclexpr_carve_cast_to_reg(GHOST, &X, &rdwr_lst_extra[1], CTX(rdwr_data))) {
+	ae2f_ifnezerr_strict(aclexpr_carve_cast_to_reg(DEREF, &X, &rdwr_lst_extra[1], CTX(rdwr_data))) {
 		err_puts("[carve2::derefwrite] RHS cast failed\n");
 		return ACLEXPR_CARVE_NO;
 	}
 
-	ae2f_ifezerr(aclcur_store_reg(GHOST, X, CTX(rdwr_data))) {
+	ae2f_ifezerr(aclcur_store_reg(DEREF, X, CTX(rdwr_data))) {
 		err_puts("[carve2::derefwrite] OpStore failed\n");
 		return ACLEXPR_CARVE_NO;
 	}

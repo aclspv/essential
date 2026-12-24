@@ -131,10 +131,10 @@ aclspv_bool_t aclcur_lbl_is_pure(aclcur_lblid_t c_lbl, h_aclspv_ctx_t h_ctx) {
  *
  * an ALIAS2 view copies no policy (see aclcur_reg_view), so the chain is
  * walked to the storage owner exactly like aclcur_reg_needs_memory does.
- * pure aliases were already resolved by the load/store carving. a ghost
- * anchors on a pointer value, owns no storage, and is not SCOPED: the
- * pointee is external by definition. unknown ids and non-register nodes
- * count as external (conservative).
+ * pure aliases were already resolved by the load/store carving. a DEREF view
+ * names the storage a pointer VALUE points at, owns no storage, and is not
+ * SCOPED: the pointee is external by definition. unknown ids and
+ * non-register nodes count as external (conservative).
  *
  * a POINTER PARAMETER is the same case: the parameter is an owned SSA value,
  * but the storage a view of it reaches is the caller's, not this function's.
@@ -186,8 +186,8 @@ static aclspv_bool_t s_reg_owned(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 
 /** a LOAD of an interface register that names no view is address
  * materialization: reading `out` / `in` yields the resource pointer, not
- * its contents. the value-flow reads that count go through a GHOST or an
- * ALIAS2 view. */
+ * its contents. the value-flow reads that count go through a DEREF view or
+ * an ALIAS2 view. */
 static aclspv_bool_t s_load_is_addr(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	h_aclcur_t p;
 
@@ -197,10 +197,7 @@ static aclspv_bool_t s_load_is_addr(aclspv_id_t c_reg, h_aclspv_ctx_t h_ctx) {
 	if(p->m_class != ACLCUR_REG)
 		return 0;
 
-	return (aclspv_bool_t)!(
-			aclcur_reg_box_kind(c_reg, h_ctx) == (aclspv_wrd_t)ACLCUR_BOX_KIND_GHOST
-			|| aclcur_reg_is_view(p->m_id, h_ctx)
-			);
+	return (aclspv_bool_t)!aclcur_reg_is_view(p->m_id, h_ctx);
 }
 
 aclspv_compile_t aclcur_fn_cfg_pure(h_aclspv_ctx_t h_ctx) {

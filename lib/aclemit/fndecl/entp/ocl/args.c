@@ -34,6 +34,7 @@
 #include <aclctx/capability.h>
 
 #include <aclcfg/ocl.h>
+#include <aclcfg/ptr.h>
 #include <acldiag/loc.h>
 
 #include <aclcur/common.h>
@@ -597,10 +598,16 @@ enum CXChildVisitResult aclemit_fndecl_entp_arg_ocl(
 	}
 
 	/** a pointer into storage this function does not own, or an opaque handle,
-	 * is the parameter value itself. a by-value scalar / vector / struct is a
-	 * live object in this function: give it Function storage and seed it from
-	 * the parameter. */
-	if(c_opaque_value || storage_class != SpvStorageClassFunction) {
+	 * is the parameter value itself — UNLESS the addressing model allows a
+	 * Function variable to hold that pointer (see aclcfg_ptr_in_var_ok): then
+	 * it takes the ordinary variable route, so a feature can read the pointer
+	 * back from the variable. a by-value scalar / vector / struct is a live
+	 * object in this function either way. */
+	if(c_opaque_value
+			|| (storage_class != SpvStorageClassFunction
+				&& !(p_ty && p_ty->m_class == ACLTY_PTR
+					&& aclcfg_ptr_in_var_ok(
+						(enum SpvStorageClass_)storage_class, CTX)))) {
 		p_reg->m_cur = h_cur;
 	} else {
 		const aclcur_reg_t REGIN = aclcur_regvar_in();

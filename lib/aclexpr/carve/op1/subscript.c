@@ -505,7 +505,7 @@ static aclspv_id_t s_mat_member_view(
 	unless(ORD.m_found)
 		return 0;
 
-	/** a pointer-rooted member becomes a ghost view, an addressable one a
+	/** a pointer-rooted member becomes a DEREF view, an addressable one a
 	 * member view over the base's storage: the same lanes the read takes. */
 	if(aclexpr_member_base_ptr(MREF, h_ctx))
 		return aclexpr_member_view(MREF, c_ty_mat, ORD.m_idx, h_ctx);
@@ -548,7 +548,8 @@ static aclspv_id_t s_subscript_idx_val(
 	ae2f_ifezerr(IREG = aclexpr_opnd_reg(C_IDX, h_ctx))
 		return 0;
 
-	aclexpr_ptr_taken(IREG, h_ctx);
+	unless(aclexpr_ptr_taken(IREG, h_ctx))
+		return 0;
 
 	{
 		const aclspv_id_t R = aclcur_load_reg(IREG, h_ctx, 0);
@@ -855,7 +856,7 @@ static aclspv_bool_t s_mat_ptr_col_write(
 	aclspv_id_t		REG;
 	aclspv_id_t		TY_MAT;
 	aclspv_id_t		PTR;
-	aclspv_id_t		GHOST;
+	aclspv_id_t		DEREF;
 	aclspv_id_t		MAT;
 	aclspv_id_t		COL_TY;
 	aclspv_id_t		NEW;
@@ -898,10 +899,10 @@ static aclspv_bool_t s_mat_ptr_col_write(
 	ae2f_ifezerr(PTR = aclexpr_ptrval(REG, h_ctx))
 		return 0;
 
-	ae2f_ifezerr(GHOST = aclcur_reg_ghost(PTR, h_ctx))
+	ae2f_ifezerr(DEREF = aclcur_reg_deref(PTR, h_ctx))
 		return 0;
 
-	ae2f_ifezerr(MAT = aclcur_load_reg(GHOST, h_ctx, 0))
+	ae2f_ifezerr(MAT = aclcur_load_reg(DEREF, h_ctx, 0))
 		return 0;
 
 	ae2f_ifezerr(COL_TY = aclty_mk_vec(
@@ -930,7 +931,7 @@ static aclspv_bool_t s_mat_ptr_col_write(
 				, h_ctx))
 		return 0;
 
-	ae2f_ifezerr(aclcur_store_reg(GHOST, NEW, h_ctx))
+	ae2f_ifezerr(aclcur_store_reg(DEREF, NEW, h_ctx))
 		return 0;
 
 	*r_idval = NEW;
@@ -1008,7 +1009,8 @@ static aclspv_id_t s_subscript_index_of(CXCursor c_sub, h_aclspv_ctx_t h_ctx) {
 				unless(IREG)
 					return 0;
 
-				aclexpr_ptr_taken(IREG, h_ctx);
+				unless(aclexpr_ptr_taken(IREG, h_ctx))
+					return 0;
 
 				ae2f_ifezerr(IDX = aclcur_load_reg(IREG, h_ctx, 0))
 					return 0;
@@ -1524,7 +1526,7 @@ aclspv_bool_t aclexpr_carve2_subscript(
 		aclspv_id_t	VEC_VAL;
 		aclspv_id_t	ELEM_VAL;
 
-		/** resolve the vector register to its value. a view / ghost names
+		/** resolve the vector register to its value. a view / DEREF view names
 		 * an address, so this must LOAD the vector, not hand the address to
 		 * OpVectorExtractDynamic. */
 		ae2f_ifezerr(VEC_VAL = aclcur_load_reg(REG, CTX(rdwr_data), 0))
@@ -1892,7 +1894,7 @@ aclspv_bool_t aclexpr_carve2_subscriptwrite(
 		aclspv_id_t	VEC_VAL;
 		aclspv_id_t	NEW_VEC;
 
-		/** resolve the vector register to its value. a view / ghost names
+		/** resolve the vector register to its value. a view / DEREF view names
 		 * an address, so this must LOAD the vector, not hand the address to
 		 * OpVectorExtractDynamic. */
 		ae2f_ifezerr(VEC_VAL = aclcur_load_reg(REG, CTX(rdwr_data), 0))

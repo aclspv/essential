@@ -863,8 +863,8 @@ static aclspv_id_t s_ssa_block_store(
 		return 0;
 
 	/** only a Function-storage variable whose value lives entirely in SSA
-	 * can be served from its own store. an address-taken register, a ghost
-	 * (a dereference), a view or an interface variable has memory as its
+	 * can be served from its own store. an address-taken register, a DEREF
+	 * view, a view or an interface variable has memory as its
 	 * authority: its last syntactic store may already have been overwritten
 	 * through an alias the SSA walk cannot name. */
 	if(!aclcur_reg_owns_storage(c_reg, h_ctx)
@@ -1654,7 +1654,7 @@ static aclspv_id_t	s_load_without_phi(
 					"[aclcur::load] a variable is read before it "
 					"is assigned, and no value reaches this branch";
 
-				/** a view, a pure alias and a ghost pointer all name their
+				/** a view, a pure alias and a DEREF view all name their
 				 * storage through a root variable register. use that root's
 				 * declaration cursor, not the cursors of the view or the
 				 * read expression. */
@@ -1847,7 +1847,7 @@ static aclspv_id_t	s_load_reg(
 	 * TRACKED flag and m_val directly, which after the memo migration left
 	 * the tracker empty — every later read of a seeded register missed the
 	 * memo and re-resolved instead of reusing (a fresh seed node per read,
-	 * which in turn broke ghost dedup on the pointer value). */
+	 * which in turn broke the holder dedup on the pointer value). */
 	{
 		acltrl_t L = {0, };
 

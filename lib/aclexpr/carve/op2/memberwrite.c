@@ -103,7 +103,7 @@ static enum CXChildVisitResult s_memberwrite_cnt(
 
 			/** a base whose EXPRESSION is a pointer (`(p + 1)->x = v`): an
 			 * l-value operand is not cascaded, so nothing evaluated the base on
-			 * the way in — and there is no value to ghost over. it is a value
+			 * the way in — and there is no value to deref over. it is a value
 			 * of its own, so it is EVALUATED here, and the member view is then
 			 * rooted on the address it gives, exactly as for a named pointer. */
 			{
@@ -135,12 +135,12 @@ static enum CXChildVisitResult s_memberwrite_cnt(
 					aclspv_id_t	TY_CB_ID;
 					aclspv_id_t	V_B;
 					acltrl_t	LIT;
-					aclspv_id_t	GHOST;
+					aclspv_id_t	DEREF;
 					aclspv_id_t	IDX0;
 					aclspv_id_t	TY_M;
 					aclspv_id_t	VIEW;
 					aclspv_id_t	X;
-					h_aclcur_t	p_ghost;
+					h_aclcur_t	p_deref;
 
 					ae2f_ifezerr(TY_CB_ID = aclty_mk_by_cursor_default(
 								CB, TY_CB, rdwr_data->m_ctx))
@@ -170,7 +170,7 @@ static enum CXChildVisitResult s_memberwrite_cnt(
 						return ACLEXPR_CARVE_NO;
 					}
 
-					ae2f_ifezerr(GHOST = aclcur_reg_ghost(V_B, rdwr_data->m_ctx))
+					ae2f_ifezerr(DEREF = aclcur_reg_deref(V_B, rdwr_data->m_ctx))
 						return ACLEXPR_CARVE_NO;
 
 					ae2f_ifezerr(IDX0 = aclutil_mk_constant_val_id(
@@ -182,24 +182,24 @@ static enum CXChildVisitResult s_memberwrite_cnt(
 								, rdwr_data->m_ctx))
 						return ACLEXPR_CARVE_NO;
 
-					ae2f_ifezerr(p_ghost = aclcur_get_node(
-								GHOST, rdwr_data->m_ctx))
+					ae2f_ifezerr(p_deref = aclcur_get_node(
+								DEREF, rdwr_data->m_ctx))
 						return ACLEXPR_CARVE_NO;
 
 					{
 						/** read the storage class BEFORE the view is
 						 * carved: aclcur_reg_view appends nodes (and
 						 * mints a tracker), which may reallocate the
-						 * cursor buffer and leave p_ghost dangling. */
+						 * cursor buffer and leave p_deref dangling. */
 						const aclspv_wrd_t c_sc
-							= p_ghost->m_d.m_reg.m_storage_class;
+							= p_deref->m_d.m_reg.m_storage_class;
 
-						(void)p_ghost;
-						p_ghost = 0;
+						(void)p_deref;
+						p_deref = 0;
 
 						ae2f_ifezerr(VIEW = aclcur_reg_view(
 									MREF
-									, GHOST
+									, DEREF
 									, TY_M
 									, IDX0
 									, c_sc
@@ -243,7 +243,7 @@ static enum CXChildVisitResult s_memberwrite_cnt(
 				}
 			}
 
-			/** ghost view lane (D6/D7): `p->b = x` / `(*p).b = x` is a store
+			/** DEREF view lane (D6/D7): `p->b = x` / `(*p).b = x` is a store
 			 * into the storage the pointer names. build the SAME view the member
 			 * read builds and store through it (aclcur_store_reg), instead of
 			 * inserting into a loaded composite. this retires the former

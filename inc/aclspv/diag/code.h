@@ -192,8 +192,15 @@ enum ACLSPV_DIAG_CODE_ {
 
 	/** `aclspv_execute_callable` in an entry point that is not
 	 * RayGenerationKHR, ClosestHitKHR, MissKHR or CallableKHR. */
-	ACLSPV_DIAG_CODE_RAY_CALLABLE_STAGE_INVAL
+	ACLSPV_DIAG_CODE_RAY_CALLABLE_STAGE_INVAL,
+
+	/** the address of a POINTER VALUE was taken, but under this addressing
+	 * model a Function variable cannot hold a pointer (SPIR-V Logical
+	 * addressing without the variable-pointers capability; Physical and
+	 * PhysicalStorageBuffer64 do allow it). */
+	ACLSPV_DIAG_CODE_PTR_VAR_UNSUPPORTED
 };
+
 
 typedef aclspv_wrd_t	aclspv_diag_code_t;
 

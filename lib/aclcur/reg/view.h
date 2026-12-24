@@ -71,24 +71,19 @@ aclcur_regid_t aclcur_reg_view(
 		h_aclspv_ctx_t		h_ctx
 		);
 
-/**
- * create (or reuse) a GHOST register anchored on the pointer VALUE c_base
- * (D6): a parentless DEREF view. its m_ty is the pointee of c_base's
- * pointer type, its storage class that of the pointer; its m_base is the
- * held pointer value, and its own m_id is a fresh compile-time handle.
- * no storage is emitted (m_emit_reg == 0, like a view); all address work is
- * forwarded through m_base (see aclcur_reg_base).
- *
- * dedup key (P3 open item): (m_base, m_ty) — a held pointer value plus a
- * pointee type names one region, so two member accesses through the same
- * pointer share one ghost (and, with aclcur_reg_view's dedup, one view).
- *
- * the held pointer value is kept referenced (an unreferenced op is elided
- * by the emit pass, and the ghost's chain names it later).
- *
- * @return the ghost register id, or 0 on failure (c_base is not a pointer).
- * */
-aclcur_regid_t aclcur_reg_ghost(aclspv_vid_t c_base, h_aclspv_ctx_t h_ctx);
+/** a DEREF view: the storage the pointer VALUE c_base names. its parent is
+ * the register holding that pointer value (a fresh SSA value register is made
+ * for a computed pointer value), its type the pointee, its storage class the
+ * pointer's. the address of the view is the pointer value itself (`&*p` is p). */
+aclcur_regid_t aclcur_reg_deref(aclspv_vid_t c_base, h_aclspv_ctx_t h_ctx);
+
+/** the register that holds the pointer VALUE c_val, minting an SSA value
+ * register when none does. c_ty_ptr is c_val's pointer type. */
+aclcur_regid_t aclcur_reg_ptrval_reg(
+		aclspv_vid_t	c_val,
+		aclspv_wrd_t	c_ty_ptr,
+		h_aclspv_ctx_t	h_ctx
+		);
 
 /**
  * stock "view" register interface: parent-relative access.
@@ -111,38 +106,11 @@ aclspv_compile_t aclcur_regview_emit_load_explicit(aclcur_regid_t c_id, h_aclspv
 aclspv_compile_t aclcur_regview_emit_store(aclcur_regid_t c_id, h_aclspv_ctx_t h_ctx);
 aclspv_compile_t aclcur_regview_emit_store_explicit(aclcur_regid_t c_id, h_aclspv_ctx_t h_ctx);
 
-/**
- * stock "ghost" register interface: a chain root anchored on a held pointer
- * value, not on any storage the register owns.
- *
- * - m_addr: aclcur_regghost_addr, the held pointer value (m_base) by
- *   identity — `&*p` is `p`; side-effect free, idempotent;
- * - m_size: aclcur_regview_size, the byte size of the pointee type;
- * - no m_emit_reg: a ghost owns no storage, nothing is allocated;
- * - m_emit_load / m_emit_store (and their explicit variants): emit the
- *   OpLoad / OpStore with m_base as the memory operand.
- * */
-aclspv_vid_t aclcur_regghost_addr(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
-aclspv_compile_t aclcur_regghost_emit_load(aclcur_regid_t c_id, h_aclspv_ctx_t h_ctx);
-aclspv_compile_t aclcur_regghost_emit_load_explicit(aclcur_regid_t c_id, h_aclspv_ctx_t h_ctx);
-aclspv_compile_t aclcur_regghost_emit_store(aclcur_regid_t c_id, h_aclspv_ctx_t h_ctx);
-aclspv_compile_t aclcur_regghost_emit_store_explicit(aclcur_regid_t c_id, h_aclspv_ctx_t h_ctx);
-
-ae2f_inline_f static ae2f_ccconst aclcur_reg_t aclcur_regghost_in(void) {
-	const aclcur_reg_t in = {
-		{ 0, 0, aclcur_regghost_addr, aclcur_regview_size, 0, aclcur_regghost_emit_load, aclcur_regghost_emit_load_explicit, aclcur_regghost_emit_store, aclcur_regghost_emit_store_explicit },
-		{ { 0 } },
-		0, 0, 0, 0, 0, 0, 0, 0,
-		ACLCUR_IDX_INVAL
-	};
-	return in;
-}
-
 ae2f_inline_f static ae2f_ccconst aclcur_reg_t aclcur_regview_in(void) {
 	const aclcur_reg_t in = {
 		{ 0, 0, aclcur_regview_addr, aclcur_regview_size, 0, aclcur_regview_emit_load, aclcur_regview_emit_load_explicit, aclcur_regview_emit_store, aclcur_regview_emit_store_explicit },
 		{ { 0 } },
-		0, 0, 0, 0, 0, 0, 0, 0,
+		0, 0, 0, 0, 0, 0, 0,
 		ACLCUR_IDX_INVAL
 	};
 	return in;

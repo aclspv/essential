@@ -49,12 +49,12 @@
 		const aclspv_id_t REG = aclexpr_opnd_reg(DC, CTX(rdwr_data));
 		aclspv_id_t TY_POI;
 		aclspv_id_t PTR;
-		aclspv_id_t GHOST;
+		aclspv_id_t DEREF;
 
 		/** the operand may name no readable POINTER register: an EXPRESSION
 		 * whose value is one (`*(q + 1)`, `*(&a[i])`), where the register the
 		 * cursor resolves to is the object, not the address. the value and
-		 * type the cascade collected are what the deref wants, and a ghost
+		 * type the cascade collected are what the deref wants, and a DEREF view
 		 * over that value is the same l-value a named pointer would give. */
 		{
 			const aclspv_id_t		TY_OPND
@@ -95,7 +95,7 @@
 
 				TY_POI = p_opnd->m_info.m_ptr.m_type;
 
-				goto LBL_GHOST;
+				goto LBL_DEREF;
 			}
 		}
 
@@ -109,20 +109,19 @@
 			return ACLEXPR_CARVE_NO;
 		}
 
-LBL_GHOST:
+LBL_DEREF:
 
-		/** D6/D7: a bare dereference is a ghost, a parentless DEREF view
-		 * rooted on the pointer value (aclcur_reg_ghost). its load goes
-		 * through the ghost's m_base, and the SAME node is what a compound
+		/** D6/D7: a bare dereference is a DEREF view over the register that
+		 * holds the pointer value. the SAME node is what a compound
 		 * assignment stores back through, so compound-assign and plain
-		 * assign name one l-value (the ghost's pointee is TY_POI by
+		 * assign name one l-value (the view's pointee is TY_POI by
 		 * construction). */
-		ae2f_ifezerr(GHOST = aclcur_reg_ghost(PTR, CTX(rdwr_data))) {
-			err_puts("[carve1::deref] no ghost for the deref operand");
+		ae2f_ifezerr(DEREF = aclcur_reg_deref(PTR, CTX(rdwr_data))) {
+			err_puts("[carve1::deref] no deref view for the operand");
 			return ACLEXPR_CARVE_NO;
 		}
 
-		ae2f_ifezerr(*rdwr_prv_idval = aclcur_load_reg(GHOST, CTX(rdwr_data), 0)) {
+		ae2f_ifezerr(*rdwr_prv_idval = aclcur_load_reg(DEREF, CTX(rdwr_data), 0)) {
 			err_puts("[carve1::deref] OpLoad failed");
 			return ACLEXPR_CARVE_NO;
 		}
@@ -131,9 +130,9 @@ LBL_GHOST:
 		rdwr_prv_extra->m_type_original = TY_POI;
 		/** a load is never a compile-time literal. */
 		rdwr_prv_extra->m_mask_literal = 0;
-		/** this l-value is the ghost view: a compound assignment through it
+		/** this l-value is the DEREF view: a compound assignment through it
 		 * stores back through exactly this node (aclcur_store_reg). */
-		rdwr_prv_extra->m_extra.m_view.m_reg = GHOST;
+		rdwr_prv_extra->m_extra.m_view.m_reg = DEREF;
 		rdwr_prv_extra->m_state0 |= (aclspv_wrd_t)ACLEXPR_OPCFGX_STATE0_LVALUE_VIEW;
 
 		return ACLEXPR_CARVE_OK;
@@ -188,7 +187,8 @@ LBL_GHOST:
 			/** the storage we are about to hand out an address for must be
 			 * materialised, or the OpVariable is dropped and the address
 			 * references an id nothing defines. */
-			aclexpr_ptr_taken(REG, CTX(rdwr_data));
+			unless(aclexpr_ptr_taken(REG, CTX(rdwr_data)))
+				return ACLEXPR_CARVE_NO;
 
 			/** never cached, never twice: for a view this appends a second
 			 * OpAccessChain for a single use. */
