@@ -152,8 +152,7 @@ aclcur_vtrackid_t	aclcur_reg_tracker(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx)
  * of its own. */
 aclspv_vid_t	aclcur_reg_memo_val(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
-/** is c_reg's memo live (the old ACLCUR_FLAG0_REG_TRACKED, read through the
- * tracker)? */
+/** is c_reg's memo live? */
 aclspv_bool_t	aclcur_reg_memo_tracked(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
 
 /** the alias watermark the memo was taken at. */
@@ -183,41 +182,6 @@ void		aclcur_reg_memo_set_lit(
 
 /** record c_reg's memo as untracked (value 0). */
 void		aclcur_reg_memo_untrack(aclcur_regid_t c_reg, h_aclspv_ctx_t h_ctx);
-
-/** the state a tracker memoizes. these were the aclcur_t fields a register
- * used to carry directly. */
-typedef struct aclcur_vtrack_state {
-	/** the tracked value id (0 when nothing is tracked). */
-	aclspv_vid_t	m_val;
-
-	/** the literal it was folded to, when m_mask says so. */
-	acltrl_t	m_lit;
-
-	/** see enum ACLUTIL_LITERAL_. */
-	aclspv_wrd_t	m_mask;
-
-	/** the var generation the memo was taken at. */
-	aclspv_wrd_t	m_gen;
-
-	/** the alias watermark the memo was taken at. */
-	aclspv_wrd_t	m_alias;
-
-	/** the memo is live (the old ACLCUR_FLAG0_REG_TRACKED). */
-	aclspv_bool_t	m_tracked;
-} aclcur_vtrack_state_t;
-
-/** read the memo of the tracker of c_reg. false when c_reg owns no storage or
- * nothing is tracked there. */
-aclspv_bool_t	aclcur_reg_memo_get(
-		aclcur_regid_t		c_reg,
-		aclcur_vtrack_state_t*	wr_out,
-		h_aclspv_ctx_t		h_ctx);
-
-/** write the memo of the tracker of c_reg. no-op when c_reg owns no storage. */
-void		aclcur_reg_memo_set(
-		aclcur_regid_t		c_reg,
-		const aclcur_vtrack_state_t*	rd_in,
-		h_aclspv_ctx_t		h_ctx);
 
 /** clear the memo of c_reg's tracker and of every sub-path of it. this is the
  * whole invalidation of a register: one subtree walk, replacing the ancestor +
