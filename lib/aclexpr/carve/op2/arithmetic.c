@@ -224,18 +224,18 @@ ae2f_inline_f static ae2f_ccconst struct acltrl_eval	s_eval2_ltrl(
 				EXPR_TWO(-, m_api_uintmax, SpvOpISub); return RET;
 				EXPR_TWO(*, m_api_uintmax, SpvOpIMul); return RET;
 				EXPR_TWO(/, m_api_uintmax, SpvOpUDiv); return RET;
-				EXPR_TWO(%, m_api_uintmax, SpvOpSRem); return RET;
+				EXPR_TWO(%, m_api_uintmax, SpvOpUMod); return RET;
 
-				case SpvOpSLessThan:
+				case SpvOpULessThan:
 				RET.m_ret.m_api_uintmax = c_oprndA.m_api_uintmax < c_oprndB.m_api_uintmax;
 				RET.m_found = 1; return RET;
-				case SpvOpSLessThanEqual:
+				case SpvOpULessThanEqual:
 				RET.m_ret.m_api_uintmax = c_oprndA.m_api_uintmax <= c_oprndB.m_api_uintmax;
 				RET.m_found = 1; return RET;
-				case SpvOpSGreaterThan:
+				case SpvOpUGreaterThan:
 				RET.m_ret.m_api_uintmax = c_oprndA.m_api_uintmax > c_oprndB.m_api_uintmax;
 				RET.m_found = 1; return RET;
-				case SpvOpSGreaterThanEqual:
+				case SpvOpUGreaterThanEqual:
 				RET.m_ret.m_api_uintmax = c_oprndA.m_api_uintmax >= c_oprndB.m_api_uintmax;
 				RET.m_found = 1; return RET;
 				case SpvOpIEqual:
@@ -315,7 +315,17 @@ static aclspv_wrd_t s_decide_cast(aclspv_id_t c_id0, aclspv_id_t c_id1, const h_
 		return 0;
 	}
 
-	/** shape is same */
+	/** shape is same. C's usual arithmetic conversions: when the two
+	 * integer types have the SAME rank (width) and one is unsigned, the
+	 * result is the UNSIGNED type. the enum order puts the unsigned spelling
+	 * below the signed one (`U32` < `I32`), so the plain `cls0 < cls1 ? c_id1 :
+	 * c_id0` would pick the SIGNED one — `u32 % 7` would become `OpSRem %int`
+	 * instead of `OpUMod %uint`. */
+	if(aclty_get_sclr_width(cls0) == aclty_get_sclr_width(cls1)) {
+		if(aclty_is_sclr_uint(cls0) != aclty_is_sclr_uint(cls1))
+			return aclty_is_sclr_uint(cls0) ? c_id0 : c_id1;
+	}
+
 	return cls0 < cls1 ? c_id1 : c_id0;
 }
 
@@ -324,15 +334,18 @@ static aclspv_wrd_t s_decide_cast(aclspv_id_t c_id0, aclspv_id_t c_id1, const h_
 static aclspv_bool_t s_negate(
 		aclexpr_opbincfg_extra		ae2fcc_arg_sarr_restrict(r_extra, 1),
 		aclspv_id_t			ae2fcc_arg_sarr_restrict(r_id, 1),
-		const aclexpr_opbincfg_extra	ae2fcc_arg_sarr_restrict(rd_extra, 2),
+		ae2f_unused const aclexpr_opbincfg_extra	ae2fcc_arg_sarr_restrict(rd_extra, 2),
 		aclspv_wrd_t ae2fcc_arg_sarr_restrict(rdwr_lst_scale_buf, ACLEXPR_OPBINCFG_END + 2),
 		h_aclspv_ctx_t			h_ctx
 		)
 {
 	const aclspv_wrd_t opcode_old = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_OPCODE];
 
+	/** compare the zero operand against the nil of the RESULT type: the
+	 * operand extras keep their pre-cast type, so `0 - u` with an unsigned
+	 * `u` has result type uint while operand 0's extra is still I32. */
 	unless(aclval_cfg_nil(
-				rd_extra[0].m_type_original
+				rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_RESTYID]
 				, h_ctx) == rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_END]) {
 		*r_id = 0;
 		return 0;

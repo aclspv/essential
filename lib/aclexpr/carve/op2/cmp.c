@@ -67,6 +67,14 @@ static aclspv_wrd_t s_decide_cast(aclspv_id_t c_id0, aclspv_id_t c_id1, const h_
 		else	return 0;
 	}
 
+	/** same width, one unsigned: C's usual arithmetic conversions pick the
+	 * UNSIGNED type (`u32 < i32` compares unsigned). the enum order puts the
+	 * unsigned spelling first, so the plain `cls0 < cls1 ?` would pick signed. */
+	if(aclty_get_sclr_width(cls0) == aclty_get_sclr_width(cls1)) {
+		if(aclty_is_sclr_uint(cls0) != aclty_is_sclr_uint(cls1))
+			return aclty_is_sclr_uint(cls0) ? c_id0 : c_id1;
+	}
+
 	return cls0 < cls1 ? c_id1 : c_id0;
 }
 
@@ -123,28 +131,36 @@ ae2f_inline_f static ae2f_ccpure aclspv_opcode_t s_cmp_to_spv(
 			return 0;
 
 		case ACLEXPR_OP2_SLT:
-			if(aclty_is_sclr_int(ID))
+			if(aclty_is_sclr_uint(ID))
+				return SpvOpULessThan;
+			else if(aclty_is_sclr_sint(ID))
 				return SpvOpSLessThan;
 			else if(aclty_is_sclr_flt(ID))
 				return SpvOpFOrdLessThan;
 			else return 0;
 
 		case ACLEXPR_OP2_SLE:
-			if(aclty_is_sclr_int(ID))
+			if(aclty_is_sclr_uint(ID))
+				return SpvOpULessThanEqual;
+			else if(aclty_is_sclr_sint(ID))
 				return SpvOpSLessThanEqual;
 			else if(aclty_is_sclr_flt(ID))
 				return SpvOpFOrdLessThanEqual;
 			else return 0;
 
 		case ACLEXPR_OP2_SGT:
-			if(aclty_is_sclr_int(ID))
+			if(aclty_is_sclr_uint(ID))
+				return SpvOpUGreaterThan;
+			else if(aclty_is_sclr_sint(ID))
 				return SpvOpSGreaterThan;
 			else if(aclty_is_sclr_flt(ID))
 				return SpvOpFOrdGreaterThan;
 			else return 0;
 
 		case ACLEXPR_OP2_SGE:
-			if(aclty_is_sclr_int(ID))
+			if(aclty_is_sclr_uint(ID))
+				return SpvOpUGreaterThanEqual;
+			else if(aclty_is_sclr_sint(ID))
 				return SpvOpSGreaterThanEqual;
 			else if(aclty_is_sclr_flt(ID))
 				return SpvOpFOrdGreaterThanEqual;

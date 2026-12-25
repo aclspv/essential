@@ -75,6 +75,26 @@ ae2f_inline_f static ae2f_ccconst aclspv_bool_t s_is_assign(const aclspv_wrd_t c
 	}
 }
 
+/** `&&` and `||` are the LOGICAL operators: they take bool operands and
+ * yield a bool. `& | ^` (and their compound-assign forms) are BITWISE:
+ * the operands keep the integer type `s_decide_cast` decides. */
+ae2f_inline_f static ae2f_ccconst aclspv_bool_t s_is_logical(const aclspv_wrd_t c) {
+	switch(c) {
+		case ACLEXPR_OP2_AND_L:
+		case ACLEXPR_OP2_OR_L:
+			return 1;
+
+		case ACLEXPR_OP2_AND_A:
+		case ACLEXPR_OP2_OR_A:
+		case ACLEXPR_OP2_XOR_A:
+		case ACLEXPR_OP2_AND:
+		case ACLEXPR_OP2_OR:
+		case ACLEXPR_OP2_XOR:
+		default:
+			return 0;
+	}
+}
+
 #include <aclty/sclr.h>
 
 static aclspv_id_t s_decide_cast(aclspv_id_t c_id0, aclspv_id_t c_id1, const h_aclspv_ctx_t h_ctx) {
@@ -113,7 +133,16 @@ static aclspv_id_t s_decide_cast(aclspv_id_t c_id0, aclspv_id_t c_id1, const h_a
 		return 0;
 	}
 
-	return aclty_is_sclr_sint(cls0) ? c_id0 : c_id1;
+	/** same width, one unsigned: C's usual arithmetic conversions pick the
+	 * UNSIGNED type (`u32 & i32` is unsigned). the enum order puts the
+	 * unsigned spelling below the signed one, so the plain `cls0 < cls1 ?`
+	 * would pick signed. */
+	if(aclty_get_sclr_width(cls0) == aclty_get_sclr_width(cls1)) {
+		if(aclty_is_sclr_uint(cls0) != aclty_is_sclr_uint(cls1))
+			return aclty_is_sclr_uint(cls0) ? c_id0 : c_id1;
+	}
+
+	return cls0 < cls1 ? c_id1 : c_id0;
 }
 
 static aclspv_bool_t s_iter(
@@ -166,16 +195,21 @@ static aclspv_bool_t s_iter(
 
 ae2f_inline_f static aclspv_id_t	s_ty_oprnd(
 		aclspv_id_t	c_ty_origin,
+		aclspv_bool_t	c_is_logical,
 		h_aclspv_ctx_t	h_ctx
 		) {
+	unless(c_is_logical)
+		return c_ty_origin;
+
 	return aclty_simd_chxg_sclr(c_ty_origin, ACLSPV_ID_BOOL, h_ctx);
 }
 
 ae2f_inline_f static aclspv_id_t	s_ty_out(
 		aclspv_id_t	c_ty_origin,
+		aclspv_bool_t	c_is_logical,
 		h_aclspv_ctx_t	h_ctx
 		) { 
-	return s_ty_oprnd(c_ty_origin, h_ctx);
+	return s_ty_oprnd(c_ty_origin, c_is_logical, h_ctx);
 }
 
 ae2f_inline_f static ae2f_ccconst struct acltrl_eval	s_eval2_ltrl(
@@ -260,12 +294,30 @@ aclspv_bool_t aclexpr_carve2_bool0(
 		) {
 	aclspv_wrd_t OPNATIVE = s_opcvrt(rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_OPCODE]);
 	const aclspv_bool_t ISASS = s_is_assign(rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_OPCODE]);
+	const aclspv_bool_t IS_LOGICAL = s_is_logical(rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_OPCODE]);
 
-	const aclspv_id_t TY_OPRND = s_ty_oprnd(s_decide_cast(
-				rdwr_lst_extra[0].m_type_original
-				, rdwr_lst_extra[1].m_type_original
-				, (rdwr_data)->m_ctx
-				)
+	/** the type the bitwise/logical operand pair promotes to. a BITWISE op
+	 * on bool operands is an INTEGER operation in C (integer promotion):
+	 * `(bool) & (bool)` is `int`, and its SPIR-V instruction is
+	 * `OpBitwiseAnd %int`, never `OpBitwiseAnd %bool` (which is invalid). */
+	aclspv_id_t TY_DECIDED = s_decide_cast(
+			rdwr_lst_extra[0].m_type_original
+			, rdwr_lst_extra[1].m_type_original
+			, (rdwr_data)->m_ctx);
+
+	unless(IS_LOGICAL) {
+		if(aclty_get_simd_sclr(TY_DECIDED, rdwr_data->m_ctx) == ACLSPV_ID_BOOL
+				&& TY_DECIDED) {
+			TY_DECIDED = aclty_simd_chxg_sclr(
+					TY_DECIDED
+					, ACLSPV_ID_I32
+					, rdwr_data->m_ctx);
+		}
+	}
+
+	const aclspv_id_t TY_OPRND = s_ty_oprnd(
+			TY_DECIDED
+			, IS_LOGICAL
 			, rdwr_data->m_ctx);
 
 	if(ISASS)
@@ -274,11 +326,9 @@ aclspv_bool_t aclexpr_carve2_bool0(
 	rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_RESID] = *rdwr_prv_idval = (rdwr_data)->m_ctx->m_id_rsvd++;
 
 	rdwr_prv_extra->m_type_original = rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_RESTYID]
-		= s_ty_out(s_decide_cast(
-					rdwr_lst_extra[0].m_type_original
-					, rdwr_lst_extra[1].m_type_original
-					, (rdwr_data)->m_ctx
-					)
+		= s_ty_out(
+				TY_DECIDED
+				, IS_LOGICAL
 				, rdwr_data->m_ctx);
 
 	rdwr_prv_extra->m_mask_literal = rdwr_lst_extra[0].m_mask_literal & rdwr_lst_extra[1].m_mask_literal;
