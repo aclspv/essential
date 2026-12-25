@@ -433,6 +433,14 @@ An identifier directly after the tag, such as `aclspv_specidgarbage`, is still
 | `lib/aclemit/body.c`
 | none; structural fix only
 
+| `ACLSPV_DIAG_CODE_NOIMPL_BODY_STMT`
+| a body statement kind this compiler does not implement (e.g. `do`/`while`,
+  `asm`, a stray `case`/`default` label); the body emitter used to log it
+  and recurse past it, and now refuses it instead of silently dropping the
+  statement
+| `lib/aclemit/body.c`
+| none; the statement must be rewritten by hand
+
 | `ACLSPV_DIAG_CODE_MET_INVAL_GOTO_NOT_LABEL`
 | a `goto` target is not a label
 | `lib/aclemit/body.c`

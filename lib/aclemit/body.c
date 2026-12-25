@@ -539,20 +539,38 @@ enum CXChildVisitResult aclemit_body(CXCursor h_cur, ae2f_unused CXCursor h_pare
 
 			ctxcheck(CTX) else goto LBL_DONE;
 
-		case CXCursor_DoStmt:
+		/** transparent statement wrappers: they carry no effect of their own,
+		 * the child cursor holds the actual statement or declaration, so the
+		 * walk keeps descending. a block-local `int x;` arrives as a DeclStmt
+		 * over its VarDecl, and `;` as an empty NullStmt. */
+		case CXCursor_DeclStmt:
+		case CXCursor_NullStmt:
+			goto LBL_RECURSE;
 
+		/** statement kinds this emitter has no lane for (`do`/`while`,
+		 * `asm`, a stray `case`/`default` label, or any statement kind
+		 * libclang grows by a newer version). logging and recursing past a
+		 * statement like that let the construct vanish from the module
+		 * while the compile reported success; it is a source rejection
+		 * now. non-statement children (expressions, declarations,
+		 * attributes reached through recursion) stay transparent. */
+		case CXCursor_DoStmt:
 		case CXCursor_CaseStmt:
+		case CXCursor_DefaultStmt:
 		case CXCursor_AsmStmt: case CXCursor_MSAsmStmt:
 
 		default:
-			break;
+			if(clang_isStatement(KIND)) {
+				err_prefix(i);
+				err_call(fprintf, (stderr
+							, "Met unprocessed spell(%s) in kind(%s) [NOIMPL, BODY]\n"
+							, (const char*)SPELL.data
+							, (const char*)KINDSPELL.data));
+				jmpfail_reject(ACLSPV_DIAG_CODE_NOIMPL_BODY_STMT
+					, "this body statement kind is not implemented by this compiler");
+			}
+			goto LBL_RECURSE;
 	}
-
-
-	warn_prefix(i);
-	warn_call(fprintf, (stderr, "Met unprocessed spell(%s) in kind(%s) [NOIMPL, BODY]\n"
-				, (const char*)SPELL.data
-				, (const char*)KINDSPELL.data));
 
 LBL_RECURSE:
 	clang_disposeString(SPELL);

@@ -198,7 +198,14 @@ enum ACLSPV_DIAG_CODE_ {
 	 * model a Function variable cannot hold a pointer (SPIR-V Logical
 	 * addressing without the variable-pointers capability; Physical and
 	 * PhysicalStorageBuffer64 do allow it). */
-	ACLSPV_DIAG_CODE_PTR_VAR_UNSUPPORTED
+	ACLSPV_DIAG_CODE_PTR_VAR_UNSUPPORTED,
+
+	/** a body statement kind this compiler does not implement (`do`/`while`,
+	 * `asm`, a stray `case`/`default` label, or any statement kind outside
+	 * the ones the emitter lowers). the body emitter used to log it and
+	 * recurse past it; it is refused now instead of silently dropping the
+	 * statement's effect. */
+	ACLSPV_DIAG_CODE_NOIMPL_BODY_STMT
 };
 
 
