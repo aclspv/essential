@@ -22,6 +22,7 @@
 #include <aclattr/execmodel.h>
 #include <aclattr/pure.h>
 #include <aclattr/export.h>
+#include <aclattr/fnctrl.h>
 #include <aclmem.h>
 #include <acldiag/loc.h>
 
@@ -612,6 +613,18 @@ static aclspv_compile_t s_add(
 			p_sym->m_flag0 |= aclsym_fn_flag0(ACLSYM_FN_FLAG0_DECL_EXPORT);
 		if(EXP.m_hidden)
 			p_sym->m_flag0 |= aclsym_fn_flag0(ACLSYM_FN_FLAG0_DECL_HIDDEN);
+	}
+
+	/** the inline policy is the declaration's too: a function the module
+	 * inlines is not emitted as an OpFunction at all, so the body scheduler
+	 * needs that answer without a cursor. a definition supersedes a
+	 * prototype, so it decides again; a body-less declaration is never
+	 * inlined away (its import would have no body to carve). */
+	if(p_sym->m_flag0 & aclsym_fn_flag0(ACLSYM_FN_FLAG0_DEFINED)) {
+		p_sym->m_flag0 &= (aclspv_wrd_t)~aclsym_fn_flag0(ACLSYM_FN_FLAG0_INLINED);
+
+		if(aclattr_is_inlined(c_fn, h_ctx))
+			p_sym->m_flag0 |= aclsym_fn_flag0(ACLSYM_FN_FLAG0_INLINED);
 	}
 
 	return ACLSPV_COMPILE_OK;

@@ -31,6 +31,10 @@
  * stays an OpFunctionCall. a return nested in a loop that is *mandatory*
  * (always_inline) is a rejection, not a silent fallback.
  *
+ * a body the module inlines has no OpFunction of its own: the module carries
+ * only the carved copies, so the always_inline bodies (pick, both, sw) do not
+ * appear as OpFunction at all.
+ *
  * also covers the inline policy: a plain `i32 f()` must still emit
  * `Inline` function control (only `noinline` opts out).
  * */
@@ -63,9 +67,10 @@ static int s_count_fnctrl(const aclspv_wrd_t* rd, aclspv_wrdcount_t c) {
 
 	printf("fnctrl: inline=%u dontinline=%u none=%u\n", n_inline, n_dont, n_none);
 
-	/** pick/both/sw/loopret/plain say Inline, ni says DontInline (the one
-	 * opting out), and the entry point is not a call target: no policy. */
-	return (n_inline == 4 && n_dont == 2 && n_none == 1) ? 0 : 1;
+	/** loopret (noinline, its body is not carvable) and ni (noinline) remain
+	 * calls; the always_inline bodies are carved into the entry and have no
+	 * OpFunction of their own, and the plain one was not asked to inline. */
+	return (n_inline == 1 && n_dont == 2 && n_none == 1) ? 0 : 1;
 }
 
 int main(void) {
@@ -103,9 +108,10 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	/** the control mask: `noinline` opts out, every other callable
-	 * function (always_inline, and the plain one nobody asked about)
-	 * says Inline, and the entry point carries none. */
+	/** the control mask: `noinline` opts out and stays emitted, the plain
+	 * function says Inline (a downstream inliner may take it), the three
+	 * always_inline bodies are carved and not emitted, and the entry point
+	 * carries none. */
 	if(s_count_fnctrl(spirv, count) != 0) {
 		fputs("[inline-multiret] unexpected OpFunction control\n", stderr);
 		free(spirv);

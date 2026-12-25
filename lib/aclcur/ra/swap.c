@@ -41,9 +41,15 @@
 #include <aclmem.h>
 #include <util/log.h>
 
-/** drop one vec. */
-static void s_swap_vec(x_aclspv_vec* ae2f_restrict v) {
+/** drop one vec and keep it bound to the context it belongs to.
+ *
+ * the swap is the function boundary's operation: the caches are emptied, not
+ * unbound. a later fill grows the vec through its own m_ctx — `aclmem_fini`
+ * clears that binding, and the next grow would deref a null context (the
+ * m_cursors_out buffer is reused the same way and keeps its binding too). */
+static void s_swap_vec(x_aclspv_vec* ae2f_restrict v, h_aclspv_ctx_t h_ctx) {
 	aclmem_fini(v);
+	v->m_ctx = h_ctx;
 }
 
 aclspv_compile_t	aclcur_ra_swap_cursors(h_aclspv_ctx_t h_ctx) {
@@ -86,46 +92,46 @@ aclspv_compile_t	aclcur_ra_swap_cursors(h_aclspv_ctx_t h_ctx) {
 	 * cursor-derived caches, never the emitted module state. */
 	h_ctx->m_cur_idmap.m_cap = 0;
 	h_ctx->m_cur_idmap.m_num = 0;
-	s_swap_vec(&h_ctx->m_cur_idmap.m_slot);
+	s_swap_vec(&h_ctx->m_cur_idmap.m_slot, h_ctx);
 
 	h_ctx->m_ssa_branch.m_num = 0;
-	s_swap_vec(&h_ctx->m_ssa_branch.m_idx);
+	s_swap_vec(&h_ctx->m_ssa_branch.m_idx, h_ctx);
 
 	h_ctx->m_ssa_pred_cache.m_num = 0;
-	s_swap_vec(&h_ctx->m_ssa_pred_cache.m_slot);
-	s_swap_vec(&h_ctx->m_ssa_pred_blk);
+	s_swap_vec(&h_ctx->m_ssa_pred_cache.m_slot, h_ctx);
+	s_swap_vec(&h_ctx->m_ssa_pred_blk, h_ctx);
 	h_ctx->m_ssa_pred_cap = 0;
 
-	s_swap_vec(&h_ctx->m_ssa_live);
+	s_swap_vec(&h_ctx->m_ssa_live, h_ctx);
 	h_ctx->m_ssa_live_num = 0;
 
-	s_swap_vec(&h_ctx->m_ssa_preds);
+	s_swap_vec(&h_ctx->m_ssa_preds, h_ctx);
 	h_ctx->m_ssa_preds_cap = 0;
 	h_ctx->m_ssa_preds_num = 0;
 
-	s_swap_vec(&h_ctx->m_ssa_mslot);
+	s_swap_vec(&h_ctx->m_ssa_mslot, h_ctx);
 	h_ctx->m_ssa_mslot_cap = 0;
 
-	s_swap_vec(&h_ctx->m_ssa_cov);
+	s_swap_vec(&h_ctx->m_ssa_cov, h_ctx);
 
 	h_ctx->m_ssa_phi.m_num = 0;
-	s_swap_vec(&h_ctx->m_ssa_phi.m_slot);
+	s_swap_vec(&h_ctx->m_ssa_phi.m_slot, h_ctx);
 
 	h_ctx->m_ssa_entry.m_cap = 0;
 	h_ctx->m_ssa_entry.m_num = 0;
-	s_swap_vec(&h_ctx->m_ssa_entry.m_slot);
+	s_swap_vec(&h_ctx->m_ssa_entry.m_slot, h_ctx);
 
-	s_swap_vec(&h_ctx->m_ssa_visit);
+	s_swap_vec(&h_ctx->m_ssa_visit, h_ctx);
 	h_ctx->m_ssa_visit_num = 0;
 
-	s_swap_vec(&h_ctx->m_opdedup);
+	s_swap_vec(&h_ctx->m_opdedup, h_ctx);
 	h_ctx->m_opdedup_num = 0;
 	/** drops the bucket index built over those records. */
-	s_swap_vec(&h_ctx->m_opdedup_bkt);
+	s_swap_vec(&h_ctx->m_opdedup_bkt, h_ctx);
 	h_ctx->m_opdedup_bkt_cap = 0;
 
-	s_swap_vec(&h_ctx->m_cur_lbl_dfs);
-	s_swap_vec(&h_ctx->m_cur_lbl_dfs_visit);
+	s_swap_vec(&h_ctx->m_cur_lbl_dfs, h_ctx);
+	s_swap_vec(&h_ctx->m_cur_lbl_dfs_visit, h_ctx);
 
 	/** REBUILD THE ID MAP. it was just dropped, and it is NOT rebuilt on
 	 * demand: aclcur_get_node resolves an id through it and answers "no such

@@ -28,10 +28,13 @@
  * `OpFunction` function control, read from the declaration when the function
  * is emitted.
  *
- * only an explicit `noinline` says DontInline; every other emitted function
+ * only an explicit `noinline` says DontInline; every other EMITTED function
  * says Inline, so a downstream inliner decides for itself.
  *
- * inl:   `always_inline` -> Inline (and carved at the call site)
+ * a function the module inlines has no OpFunction at all: its body is carved
+ * at every call site.
+ *
+ * inl:   `always_inline` -> not emitted (carved at the call site)
  * never: `noinline`      -> DontInline
  * plain:                 -> Inline
  * t_ctrl, entry point    -> None (not a call target)
@@ -125,16 +128,17 @@ int main(void) {
 			, c_fn, ctrl.m_inline, ctrl.m_dont, ctrl.m_none);
 
 	/** the entry point is not a call target and carries no inline policy;
-	 * every other function says Inline unless it is `noinline`. */
-	if(c_fn != 4 || ctrl.m_inline != 2
+	 * `inl` is carved and not emitted; every other emitted function says
+	 * Inline unless it is `noinline`. */
+	if(c_fn != 3 || ctrl.m_inline != 1
 			|| ctrl.m_dont != 1 || ctrl.m_none != 1) {
 		fputs("[norm-inline] function control mismatch\n", stderr);
 		free(spirv);
 		return EXIT_FAILURE;
 	}
 
-	/** always_inline is now inlined at the call site: only `never` and
-	 * `plain` remain as OpFunctionCall. */
+	/** always_inline is now inlined at the call site and has no OpFunction:
+	 * only `never` and `plain` remain as OpFunctionCall. */
 	if(acltest_spirv_count_op(spirv, count, (unsigned)ACLTEST_SPV_OP_FUNCTION_CALL) != 2) {
 		fputs("[norm-inline] always_inline call was not inlined\n", stderr);
 		free(spirv);

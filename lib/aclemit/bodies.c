@@ -34,6 +34,7 @@
 #include <aclutil/wrdemit.h>
 #include <aclutil/fn.h>
 #include <aclutil/builtin.h>
+#include <aclemit/inline.h>
 #include <ae2f/cc/tail.h>
 
 #include <string.h>
@@ -230,6 +231,13 @@ static aclspv_compile_t s_collect_deferred(
 			continue;
 		}
 
+		/** a body the module inlines is never emitted: nothing is owed. */
+		if((p_sym->m_flag0 & aclsym_fn_flag0(ACLSYM_FN_FLAG0_INLINED))
+				&& aclemit_inline_supported(p_sym->m_fn)) {
+			p_sym->m_body = clang_getNullCursor();
+			continue;
+		}
+
 		/** this walk may already have queued it (the source re-defines the
 		 * body, or the cursor came from this very pass). */
 		{
@@ -302,6 +310,16 @@ static enum CXChildVisitResult s_collect_visit(
 		if(p_sym->m_flag0 & aclsym_fn_flag0(ACLSYM_FN_FLAG0_EMITTED))
 			return CXChildVisit_Continue;
 
+		/** a body the module inlines has no OpFunction to emit: its call
+		 * sites carved it. this is the only place that knows the body is
+		 * defined, so it is where a deferred cursor on such a symbol is
+		 * dropped too. */
+		if((p_sym->m_flag0 & aclsym_fn_flag0(ACLSYM_FN_FLAG0_INLINED))
+				&& aclemit_inline_supported(c_par)) {
+			p_sym->m_body = clang_getNullCursor();
+			return CXChildVisit_Continue;
+		}
+
 		ITEM.m_entry = 0;
 	}
 	else {
@@ -354,6 +372,52 @@ static aclspv_compile_t s_emit(struct s_pending* c_it, h_aclspv_ctx_t h_ctx) {
 	return h_ctx->m_err;
 }
 
+static aclsym_fn_t* s_sym(
+		const struct s_pending*	c_it,
+		h_aclspv_ctx_t		h_ctx
+		);
+
+/** is this pending body one the module INLINES instead of emitting?
+ *
+ * every call site carves the body, so an OpFunction for it would only be a
+ * second copy nothing calls. the answer is the call-site policy the gather
+ * pass recorded on the symbol (ACLSYM_FN_FLAG0_INLINED), where the declaration
+ * was still alive. a body the inliner cannot carve is NOT one of these: the
+ * call site rejects it (always_inline) or falls back to a call (the `inline`
+ * key word), so its body is emitted as usual. */
+static aclspv_bool_t s_inlined_away(
+		const struct s_pending*	c_it,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	aclsym_fn_t* ae2f_restrict p_sym;
+
+	if(c_it->m_entry)
+		return 0;
+
+	p_sym = s_sym(c_it, h_ctx);
+
+	unless(p_sym)
+		return 0;
+
+	if(!(p_sym->m_flag0 & aclsym_fn_flag0(ACLSYM_FN_FLAG0_INLINED)))
+		return 0;
+
+	return aclemit_inline_supported(c_it->m_fn);
+}
+
+/** drop one item: the module carries it, or it is one the module inlines. */
+static void s_drop(
+		struct s_pending*	c_it,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	aclsym_fn_t* ae2f_restrict p_sym = s_sym(c_it, h_ctx);
+
+	if(p_sym)
+		p_sym->m_body = clang_getNullCursor();
+
+	c_it->m_done = 1;
+}
+
 /** can this body be emitted now? every callee must already be nameable. */
 static aclspv_bool_t s_ready(
 		const struct s_pending*	c_it,
@@ -370,6 +434,15 @@ static aclspv_bool_t s_ready(
 
 	return aclutil_body_calls_ready(c_it->m_fn, h_ctx);
 }
+
+static aclsym_fn_t* s_sym(
+		const struct s_pending*	c_it,
+		h_aclspv_ctx_t		h_ctx
+		);
+static aclspv_bool_t s_inlined_away(
+		const struct s_pending*	c_it,
+		h_aclspv_ctx_t		h_ctx
+		);
 
 /** the symbol this item emits a body for, or 0 for an entry point. */
 static aclsym_fn_t* s_sym(
@@ -597,6 +670,15 @@ static enum CXChildVisitResult s_edge_visit(
 			, clang_getCursorReferenced(c_cur)
 			, p->m_ctx);
 
+	/** a call the module inlines is not an OpFunctionCall: the body is
+	 * carved in place and the module has no callee for it, so it is no
+	 * edge of the emitted call graph. */
+	if(c_to < p->m_num && p->m_syms[c_to]
+			&& (p->m_syms[c_to]->m_flag0
+				& aclsym_fn_flag0(ACLSYM_FN_FLAG0_INLINED))
+			&& aclemit_inline_supported(clang_getCursorReferenced(c_cur)))
+		return CXChildVisit_Recurse;
+
 	if(c_to < p->m_num)
 		p->m_adj[p->m_from * p->m_num + c_to] = 1;
 
@@ -741,6 +823,12 @@ static aclspv_compile_t s_reserve_ids(
 		 * declares it. reserving an id for it here would promise a definition
 		 * this module does not have. */
 		if(!(p_sym->m_flag0 & aclsym_fn_flag0(ACLSYM_FN_FLAG0_DEFINED)))
+			continue;
+
+		/** a body the module inlines is never emitted, so it never gets
+		 * an id to reserve. */
+		if((p_sym->m_flag0 & aclsym_fn_flag0(ACLSYM_FN_FLAG0_INLINED))
+				&& aclemit_inline_supported(items[i].m_fn))
 			continue;
 
 		if(aclemit_fndecl_reserve(p_sym, h_ctx))
@@ -893,11 +981,19 @@ ae2f_inline_f static aclspv_compile_t s_run(
 			unless(items[i].m_done) {
 				aclspv_bool_t c_done;
 
+				/** a body the module inlines has no OpFunction to emit:
+				 * the call sites carve it. */
+				if(s_inlined_away(&items[i], h_ctx)) {
+					s_drop(&items[i], h_ctx);
+					c_progress = 1;
+					continue;
+				}
+
 				/** a body an earlier pass emitted, or an import this module
 				 * already declares: neither has anything to emit. */
 				if(s_settled(&items[i], h_ctx, &c_done)) {
 					if(c_done) {
-						items[i].m_done = 1;
+						s_drop(&items[i], h_ctx);
 						c_progress = 1;
 					}
 
@@ -919,7 +1015,7 @@ ae2f_inline_f static aclspv_compile_t s_run(
 					return h_ctx->m_err;
 				}
 
-				items[i].m_done = 1;
+				s_drop(&items[i], h_ctx);
 				c_progress = 1;
 			}
 		}

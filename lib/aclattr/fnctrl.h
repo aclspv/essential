@@ -30,6 +30,10 @@
  *					   ACLSPV_CTX_FLAG0_INLINE_BY_DEFAULT
  *   anything else / `noinline`			-> call
  *
+ * a callee this policy decides to carve is NEVER emitted as an OpFunction: the
+ * module carries only the carved copies, so the policy also says whether the
+ * body is emitted as a function at all (aclattr_is_inlined_away).
+ *
  * - the `OpFunction` control mask, which is what the module tells a
  *   downstream inliner about the declaration we emitted:
  *
@@ -150,15 +154,17 @@ ae2f_unused static aclspv_bool_t aclattr_is_noinline(CXCursor c_fn) {
  * this is NOT the C++ class-body implicit inline: a member function defined
  * in its class is implicitly inline in C++, but that is a linkage property
  * with no attribute attached, and inlining it at every call site would be
- * the opposite of what the source asked for. */
+ * the opposite of what the source asked for.
+ *
+ * a declaration that also carries `always_inline` still says yes here (the
+ * key word is its own question); `noinline` says no, because `noinline`
+ * always wins. */
 ae2f_unused static aclspv_bool_t aclattr_is_kw_inline(CXCursor c_fn) {
 	struct aclattr_fnctrl r;
 
 	aclattr_fnctrl_read(c_fn, &r);
 
-	/** `noinline` / `always_inline` are decided by their own rules; the
-	 * `inline` key word only matters on its own. */
-	if(r.m_always || r.m_noinline)
+	if(r.m_noinline)
 		return 0;
 
 	return (aclspv_bool_t)clang_Cursor_isFunctionInlined(c_fn);
@@ -187,6 +193,20 @@ ae2f_unused static aclspv_bool_t aclattr_wants_inlining(
 	return (aclspv_bool_t)(clang_Cursor_isFunctionInlined(c_fn)
 			&& (h_ctx->m_usrcfg.m_flag0
 				& ACLSPV_CTX_FLAG0_INLINE_BY_DEFAULT));
+}
+
+/** is the declaration one this module INLINES rather than emits?
+ *
+ * the same call-site policy as aclattr_wants_inlining, asked of the
+ * declaration alone so the body scheduler can drop it before any call site is
+ * carved. one predicate answers both, so a function the scheduler drops is
+ * exactly one every call site carves. an entry point is never inlined away:
+ * it is not a call target. */
+ae2f_unused static aclspv_bool_t aclattr_is_inlined(
+		CXCursor		c_fn,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	return aclattr_wants_inlining(c_fn, h_ctx);
 }
 
 /** the `OpFunction` control mask for c_fn (a non-entry-point function).

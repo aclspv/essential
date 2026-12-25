@@ -154,6 +154,26 @@ static enum CXChildVisitResult s_aclutil_call_ready_visit(
 	return CXChildVisit_Recurse;
 }
 
+/** is c_fn a function the module INLINES instead of emitting?
+ *
+ * every call site carves its body, so the module has no OpFunction for it:
+ * no id to call, and no body to put out. the answer is the gather pass's
+ * policy bit, OR the declaration's attributes when the cursor is one the
+ * gather did not see (a free function defined inside a body, an implicit
+ * member). a body the inliner cannot carve is NOT one of these: its call
+ * sites reject it or fall back to a call, so it is emitted as usual. */
+ae2f_inline_f static aclspv_bool_t aclutil_fn_is_inlined_away(
+		CXCursor		c_fn,
+		h_aclspv_ctx_t		h_ctx
+		) {
+	aclsym_fn_t* ae2f_restrict p_sym = aclsym_fn_find(c_fn, h_ctx);
+
+	if(p_sym && (p_sym->m_flag0 & aclsym_fn_flag0(ACLSYM_FN_FLAG0_INLINED)))
+		return 1;
+
+	return aclattr_is_inlined(c_fn, h_ctx);
+}
+
 ae2f_inline_f static aclspv_bool_t aclutil_body_calls_ready(
 		CXCursor	c_body,
 		h_aclspv_ctx_t	h_ctx

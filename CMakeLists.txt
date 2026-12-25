@@ -400,6 +400,9 @@ aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_MATH_NR_RSQRTF_MAGIC"	0x5f3
 aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_MATH_NR_IT"		2)
 aclspv_predef_switch(aclspv-aclcur	PRIVATE		"ACLSPV_MAX_OPRND"		"0x100")
 aclspv_predef_switch(aclspv-aclexpr	PRIVATE		"ACLSPV_MAX_OPRND"		"${ACLSPV_MAX_OPRND}")
+# the dead-block sweep in the aclcur RA pipeline (lib/aclcur/ra/deadblk.c).
+# off removes the pass from the RA pass table and compiles its body out.
+aclspv_predef_switch(aclspv-aclcur	PRIVATE		"ACLSPV_RA_DEADBLK"		1)
 
 aclspv_predef_switch(aclspv-essential-test INTERFACE	"ACLSPV_RSC_DIR"	"\"${PROJECT_SOURCE_DIR}/rsc\"")
 # the build's generated includes: the SPIR-V headers a shader may include as

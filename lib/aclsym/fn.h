@@ -105,6 +105,15 @@ enum ACLSYM_FN_FLAG0_ {
 	 * one function, and one function carries one linkage decoration. */
 	ACLSYM_FN_FLAG0_EXPORTED,
 
+	/** the declaration is one the module INLINES: every call site carves its
+	 * body, so no OpFunction is emitted for it at all.
+	 *
+	 * recorded while the translation unit is alive (the attribute policy is
+	 * the declaration's), so the body scheduler can skip it without a cursor.
+	 * a body-less declaration never carries it; a definition supersedes a
+	 * prototype and decides it again. */
+	ACLSYM_FN_FLAG0_INLINED,
+
 	ACLSYM_FN_FLAG0_MAX
 };
 

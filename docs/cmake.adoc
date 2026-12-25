@@ -539,6 +539,16 @@ the spelling is the one the build uses (`DEFUALT`, not `DEFAULT`); it is kept as
 * a call or a construct that needs more is refused rather than split, so it is a limit on the SOURCE shape — a call with this many arguments — not on the module.
 * the two libraries read the same value on purpose: the carve fills the array the cursor emits from.
 
+[[ACLSPV_RA_DEADBLK]]
+=== ACLSPV_RA_DEADBLK
+
+[quote]
+`ACLSPV_RA_DEADBLK` : `1` | target `aclspv-aclcur` | `PRIVATE`
+
+* enables the dead-block sweep in the RA pass pipeline (`lib/aclcur/ra/deadblk.c`, the first row of the pass table): a block nothing reaches from the function root is tombstoned with its members, and the recount takes whatever only it reached with it — the empty selection merge of an `always_inline` body whose arms all returned, for one. a selection whose merge dies gets a fresh dead block (a label and an `OpUnreachable`) as its merge target.
+* with it off the pass is not in the RA pass table and its body is compiled out: the emitter still skips dead labels on its own (it always did), so the emitted module stays valid, only the unreachable blocks are no longer removed earlier. the compiler is then a little smaller.
+* it is `PRIVATE` to `aclspv-aclcur`: the switch is read where the pass and its table row live, and nowhere else.
+
 == test helpers
 
 [NOTE]

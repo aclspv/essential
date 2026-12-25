@@ -38,6 +38,7 @@
 #include <aclcur/reg/view.h>
 
 #include <aclutil/scale.h>
+#include <aclutil/fn.h>
 #include <aclemit/inline.h>
 #include <aclattr/fnctrl.h>
 
@@ -116,13 +117,11 @@ static aclspv_bool_t s_emit_one(const acldtor_t* c_rec, h_aclspv_ctx_t h_ctx) {
 	ae2f_ifezerr(p_reg = aclcur_get_node(c_rec->m_reg, h_ctx))
 		return 0;
 
-	/** a subobject is an OpAccessChain view; SPIR-V rejects it as an
-	 * OpFunctionCall pointer argument, so the destructor body has to be
-	 * carved here. an explicitly `inline` (or `always_inline`) destructor is
-	 * carved; `noinline` is a hard rejection, since the required pointer
-	 * argument cannot be formed. a destructor declared neither way cannot be
-	 * carved, and so cannot be used on a subobject. */
-	if(aclcur_reg_is_view(c_rec->m_reg, h_ctx)) {
+	/** a destructor the module inlines has no OpFunction: every use carves
+	 * the body there, so an object's own destructor takes the inline path
+	 * just as a subobject's does. */
+	if((aclcur_reg_is_view(c_rec->m_reg, h_ctx)
+				|| aclutil_fn_is_inlined_away(c_rec->m_cur, h_ctx))) {
 		if(aclattr_is_noinline(c_rec->m_cur)
 				|| !(aclattr_is_always_inline(c_rec->m_cur)
 					|| clang_Cursor_isFunctionInlined(c_rec->m_cur))) {
@@ -331,7 +330,11 @@ static aclspv_bool_t s_reserve_own(
 		return 1;
 	}
 
-	if(!(p_sym->m_flag0 & ACLSYM_FN_FLAG0_CALLABLE)) {
+	/** a destructor the module inlines has no OpFunction to call: its
+	 * body is carved at every use, so the id is not needed. a subobject's
+	 * destructor is carved in s_emit_one in any case; see below. */
+	if(!(p_sym->m_flag0 & ACLSYM_FN_FLAG0_CALLABLE)
+			&& !(p_sym->m_flag0 & aclsym_fn_flag0(ACLSYM_FN_FLAG0_INLINED))) {
 		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 0;
 	}

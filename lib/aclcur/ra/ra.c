@@ -27,6 +27,14 @@
 #include "./term.h"
 #include "../lbl/dom.h"
 
+#ifndef	__ACLSPV_RA_DEADBLK
+#define	__ACLSPV_RA_DEADBLK	1
+#endif
+
+#if	__ACLSPV_RA_DEADBLK
+#include "./deadblk.h"
+#endif
+
 #include "../util.h"
 #include "../common.h"
 
@@ -206,6 +214,14 @@ aclspv_compile_t	aclcur_ra_run(h_aclspv_ctx_t h_ctx) {
 	 * state, and keeping it in this scope is what lets a row be ordered
 	 * relative to this driver's own analysis instead of only after it. */
 	const aclcur_ra_pass_t ra_passes[] = {
+#if	__ACLSPV_RA_DEADBLK
+		/** the dead-block sweep. always runs, FIRST: every pass after it
+		 * sees the graph without its unreachable blocks. a rewriting pass
+		 * — it stages a buffer with the dead blocks tombstoned and
+		 * publishes nothing when nothing is dead. */
+		{ "deadblk", 1, 1, 0, aclcur_ra_deadblk_run },
+#endif
+
 		/** copy coalescing. always runs: the analysis bundle is always
 		 * built, and the pass refuses anything it cannot prove. */
 		{ "coal", 1, 0, 0, aclcur_ra_coal_run },

@@ -349,6 +349,8 @@ ____
 * `always_inline` that the inliner cannot carve is a diagnosed rejection
   (`ACLSPV_COMPILE_UNHANDLED`), never a silent `OpFunctionCall`: the attribute
   is a requirement, and the call site is the only place that can report it.
+* a body the module inlines is not emitted as an `OpFunction`: every call site
+  carves it, so the module carries only the carved copies.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -499,8 +501,8 @@ It is a hint for a downstream inliner; this compiler emits the declaration as wr
 ____
 
 * `__attribute__((noinline))` emits `DontInline`. it always wins, and it is the only way to opt out: every other function this compiler emits says `Inline`, so a downstream inliner is never told "do not".
-* `__attribute__((always_inline))` (and its spellings `__always_inline__`, `__forceinline__`) emits `Inline` **and** is carved at every call site by this compiler.
-* the `inline` key word (C `inline`, C++ `inline`/`__inline__`) emits `Inline`. it is carved at the call site only when `ACLSPV_CTX_FLAG0_INLINE_BY_DEFAULT` is set; otherwise the call stays.
+* `__attribute__((always_inline))` (and its spellings `__always_inline__`, `__forceinline__`) is carved at every call site by this compiler and is **not emitted** as an `OpFunction`: the module carries only the carved copies.
+* the `inline` key word (C `inline`, C++ `inline`/`__inline__`) emits `Inline`. it is carved at the call site only when `ACLSPV_CTX_FLAG0_INLINE_BY_DEFAULT` is set — and then it is not emitted either; otherwise the function is emitted and the call stays.
 * an entry point is not a call target: it carries `None`.
 * a defined body is analysed: one that writes no state it does not own emits `Pure`, and one that also reads none emits `Const` (`Const` implies `Pure`).
 * a body-less declaration has nothing to analyse: its `__attribute__((pure))` / `__attribute__((const))` is what the declaration carries.
@@ -509,13 +511,14 @@ ____
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
 <pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit">typedef int i32;
 __attribute__((always_inline))
-i32 inl(i32 x) { return x + 1; }    /* OpFunction ... Inline, carved at the call */
+i32 inl(i32 x) { return x + 1; }    /* carved at the call; no OpFunction */
 
 __attribute__((noinline))
 i32 never(i32 x) { return x + 2; }  /* OpFunction ... DontInline */
 
 inline i32 kwd(i32 x) { return x + 3; }
-                    /* OpFunction ... Inline; carved only under the flag */
+                    /* OpFunction ... Inline; carved and not emitted
+                       only under the flag */
 
 i32 plain(i32 x) { return x + 4; }  /* OpFunction ... Inline */</pre>
 </div>
