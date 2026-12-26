@@ -85,7 +85,6 @@ aclspv_bool_t aclexpr_beforevisit2_bool1(
 			, rdwr_data->m_ctx
 			)) {
 		case ACLEXPR_RET_SUCCESS_LITERAL:
-			ae2f_fallthrough;
 		case ACLEXPR_RET_SUCCESS_CONSTANT:
 			LST_EXTRA[0].m_mask_literal = ACLEXPR_RET_SUCCESS_CONSTANT;
 			break;
