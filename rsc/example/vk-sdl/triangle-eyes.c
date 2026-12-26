@@ -16,152 +16,152 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/decor.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/execmode.h>
-#include <aclspv/flt.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
+#include <aclspv-dev/decor.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/execmode.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
 
 typedef __vec(f32, 4) f32x4;
 typedef __vec(f32, 3) f32x3;
 typedef __vec(f32, 2) f32x2;
 
 struct PushData {
-    f32 mx;
-    f32 my;
-    f32 aspect;
-    f32 pad;
+	f32 mx;
+	f32 my;
+	f32 aspect;
+	f32 pad;
 };
 
 _Vertex
 void vs_main(
-    _PushConstant
-    struct PushData* pc,
+	_PushConstant
+	struct PushData* pc,
 
-    _Input
-    _VertexIndex
-    int* in_vertidx,
+	_Input
+	_VertexIndex
+	int* in_vertidx,
 
-    _Input
-    _InstanceIndex
-    int* in_instidx,
+	_Input
+	_InstanceIndex
+	int* in_instidx,
 
-    _Output
-    _Position
-    f32x4* out_pos,
+	_Output
+	_Position
+	f32x4* out_pos,
 
-    _Location0
-    _Output
-    f32x3* out_color,
+	_Location0
+	_Output
+	f32x3* out_color,
 
-    _Location1
-    _Output
-    f32x2* out_uv,
+	_Location1
+	_Output
+	f32x2* out_uv,
 
-    _Location2
-    _Output
-    _Flat
-    int* out_inst
+	_Location2
+	_Output
+	_Flat
+	int* out_inst
 ) {
-    int vid = *in_vertidx;
-    int iid = *in_instidx;
-    *out_inst = iid;
+	int vid = *in_vertidx;
+	int iid = *in_instidx;
+	*out_inst = iid;
 
-    if (iid == 0) {
-        f32x3 body_clr = { 0.98f, 0.78f, 0.20f };
-        *out_color = body_clr;
-        f32x2 uv0 = { 0.0f, 0.0f };
-        *out_uv = uv0;
-        if (vid == 0) {
-            f32x4 p = { 0.0f, -0.55f, 0.0f, 1.0f };
-            *out_pos = p;
-        } else if (vid == 1) {
-            f32x4 p = { 0.55f, 0.45f, 0.0f, 1.0f };
-            *out_pos = p;
-        } else {
-            f32x4 p = { -0.55f, 0.45f, 0.0f, 1.0f };
-            *out_pos = p;
-        }
-        return;
-    }
+	if (iid == 0) {
+		f32x3 body_clr = { 0.98f, 0.78f, 0.20f };
+		*out_color = body_clr;
+		f32x2 uv0 = { 0.0f, 0.0f };
+		*out_uv = uv0;
+		if (vid == 0) {
+			f32x4 p = { 0.0f, -0.55f, 0.0f, 1.0f };
+			*out_pos = p;
+		} else if (vid == 1) {
+			f32x4 p = { 0.55f, 0.45f, 0.0f, 1.0f };
+			*out_pos = p;
+		} else {
+			f32x4 p = { -0.55f, 0.45f, 0.0f, 1.0f };
+			*out_pos = p;
+		}
+		return;
+	}
 
-    f32 cx = -0.14f;
-    if (iid == 2 || iid == 4) {
-        cx = 0.14f;
-    }
-    f32 cy = 0.05f;
-    f32 radius = 0.11f;
+	f32 cx = -0.14f;
+	if (iid == 2 || iid == 4) {
+		cx = 0.14f;
+	}
+	f32 cy = 0.05f;
+	f32 radius = 0.11f;
 
-    if (iid >= 3) {
-        radius = 0.05f;
-        f32 dx = pc->mx - cx;
-        f32 dy = pc->my - cy;
-        f32 ax = dx < 0.0f ? -dx : dx;
-        f32 ay = dy < 0.0f ? -dy : dy;
-        f32 m = ax > ay ? ax : ay;
-        if (m > 0.045f) {
-            f32 scale = 0.045f / m;
-            dx = dx * scale;
-            dy = dy * scale;
-        }
-        cx = cx + dx;
-        cy = cy + dy;
-        f32x3 pupil_clr = { 0.12f, 0.12f, 0.15f };
-        *out_color = pupil_clr;
-    } else {
-        f32x3 sclera_clr = { 1.0f, 1.0f, 1.0f };
-        *out_color = sclera_clr;
-    }
+	if (iid >= 3) {
+		radius = 0.05f;
+		f32 dx = pc->mx - cx;
+		f32 dy = pc->my - cy;
+		f32 ax = dx < 0.0f ? -dx : dx;
+		f32 ay = dy < 0.0f ? -dy : dy;
+		f32 m = ax > ay ? ax : ay;
+		if (m > 0.045f) {
+			f32 scale = 0.045f / m;
+			dx = dx * scale;
+			dy = dy * scale;
+		}
+		cx = cx + dx;
+		cy = cy + dy;
+		f32x3 pupil_clr = { 0.12f, 0.12f, 0.15f };
+		*out_color = pupil_clr;
+	} else {
+		f32x3 sclera_clr = { 1.0f, 1.0f, 1.0f };
+		*out_color = sclera_clr;
+	}
 
-    f32 lx = 0.0f;
-    f32 ly = 0.0f;
-    if (vid == 0) {
-        lx = 0.0f; ly = -2.0f;
-    } else if (vid == 1) {
-        lx = 1.732f; ly = 1.0f;
-    } else {
-        lx = -1.732f; ly = 1.0f;
-    }
+	f32 lx = 0.0f;
+	f32 ly = 0.0f;
+	if (vid == 0) {
+		lx = 0.0f; ly = -2.0f;
+	} else if (vid == 1) {
+		lx = 1.732f; ly = 1.0f;
+	} else {
+		lx = -1.732f; ly = 1.0f;
+	}
 
-    f32x2 uv = { lx, ly };
-    *out_uv = uv;
+	f32x2 uv = { lx, ly };
+	*out_uv = uv;
 
-    f32x4 eye_pos = { cx + (lx * radius) / pc->aspect, cy + (ly * radius), 0.0f, 1.0f };
-    *out_pos = eye_pos;
+	f32x4 eye_pos = { cx + (lx * radius) / pc->aspect, cy + (ly * radius), 0.0f, 1.0f };
+	*out_pos = eye_pos;
 }
 
 __execmode0("7")
 _Fragment
 void fs_main(
-    _Location0
-    _Input
-    f32x3* in_color,
+	_Location0
+	_Input
+	f32x3* in_color,
 
-    _Location1
-    _Input
-    f32x2* in_uv,
+	_Location1
+	_Input
+	f32x2* in_uv,
 
-    _Location2
-    _Input
-    _Flat
-    int* in_inst,
+	_Location2
+	_Input
+	_Flat
+	int* in_inst,
 
-    _Location0
-    _Output
-    f32x4* out_color
+	_Location0
+	_Output
+	f32x4* out_color
 ) {
-    f32x3 clr = *in_color;
-    f32 alpha = 1.0f;
+	f32x3 clr = *in_color;
+	f32 alpha = 1.0f;
 
-    if (*in_inst > 0) {
-        f32x2 uv = *in_uv;
-        f32 d2 = uv[0] * uv[0] + uv[1] * uv[1];
-        if (d2 > 1.0f) {
-            alpha = 0.0f;
-        }
-    }
+	if (*in_inst > 0) {
+		f32x2 uv = *in_uv;
+		f32 d2 = uv[0] * uv[0] + uv[1] * uv[1];
+		if (d2 > 1.0f) {
+			alpha = 0.0f;
+		}
+	}
 
-    f32x4 out = { clr[0], clr[1], clr[2], alpha };
-    *out_color = out;
+	f32x4 out = { clr[0], clr[1], clr[2], alpha };
+	*out_color = out;
 }

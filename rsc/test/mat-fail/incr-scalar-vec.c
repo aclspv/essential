@@ -16,24 +16,24 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef i32 __attribute__((ext_vector_type(4))) i4;
 
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _Input f32* in,
-    _Output f32* out
+	_Input f32* in,
+	_Output f32* out
 ) {
-    f32 f = *in;
-    i4 v;
-    *out = 0.0f;
-    v = v;
-    ++v;
+	f32 f = *in;
+	i4 v;
+	*out = 0.0f;
+	v = v;
+	++v;
 }

@@ -16,9 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
 
 /** a task entry point that states no workgroup size. the mesh stages, like
  * GLCompute, must state one; spir-v has no default for it, so the module is
@@ -26,7 +26,7 @@
 
 _TaskEXT
 void t_no_worksize(
-    _TaskPayloadWorkgroupEXT i32* payload
+	_TaskPayloadWorkgroupEXT i32* payload
 ) {
-    *payload = 1;
+	*payload = 1;
 }

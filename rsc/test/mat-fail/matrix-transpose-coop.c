@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/mat.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/mat.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef f32 __attribute__((ext_vector_type(4))) f4;
 typedef f32 __attribute__((ext_vector_type(3))) f3;
@@ -34,9 +34,9 @@ __worksize("#1", "#1", "#1")
 typedef __mat_coop_a __col_major struct { f4 c[4]; } coop_row;
 __attribute__((overloadable)) coop_row aclspv_mat_transpose(coop_row m);
 void t(
-    _Output f4* out
+	_Output f4* out
 ) {
-    coop_row a;
-    a = aclspv_mat_transpose(a);
-    *out = a.c[0];
+	coop_row a;
+	a = aclspv_mat_transpose(a);
+	*out = a.c[0];
 }

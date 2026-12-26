@@ -16,19 +16,19 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_bool_assign(
-    _Input i32* in,
-    _Output i32* out
+	_Input i32* in,
+	_Output i32* out
 ) {
-    _Bool r = *in != 0;
-    i32 x = 0;
-    x = r;
-    *out = r;
+	_Bool r = *in != 0;
+	i32 x = 0;
+	x = r;
+	*out = r;
 }

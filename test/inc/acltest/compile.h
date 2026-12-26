@@ -82,7 +82,7 @@ ae2f_unused static aclspv_compile_t  dbg_aclspv_compile(
 	goto LBL_CLEANUP;
 
 LBL_ERRCLEANUP:
-	CTX.m_err = 
+	CTX.m_err =
 		CTX.m_err
 		? CTX.m_err
 		: ae2f_static_cast(aclspv_compile_t, ACLSPV_COMPILE_UNHANDLED)
@@ -99,7 +99,7 @@ LBL_CLEANUP:
  * reads it. `build3` is called with a null unsaved table, which the library
  * now accepts.
  *
- * the include path carries TWO directories: `rsc/inc` for the device headers,
+ * the include path carries TWO directories: `rsc/inc` for the device headers (included as `<aclspv-dev/...>`),
  * and `3rdinc` for what the build generated — the SPIR-V headers a shader may
  * include as `<spirv/unified1/spirv.h>`.
  * */

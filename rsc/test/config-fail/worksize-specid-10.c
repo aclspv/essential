@@ -17,7 +17,7 @@
  */
 
 /**
- * `aclspv/worksize.h` with a `&` operand, at SPIR-V 1.0.
+ * `aclspv-dev/worksize.h` with a `&` operand, at SPIR-V 1.0.
  *
  * the `&` sigil makes the operand a specialization-constant id, which puts the
  * declaration behind the "workgroup size id is for spirv 1.2" guard. this test
@@ -25,15 +25,15 @@
  * compiler must refuse at 1.0.
  * */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 _GLCompute
 __worksize("&1", "&2", "&4")
 void t(
-    _StorageBuffer u32* out
+	_StorageBuffer u32* out
 ) {
-    out[0] = 1;
+	out[0] = 1;
 }

@@ -16,9 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
 
 inline i32 kwd(i32 x) { return x + 1; }
 __attribute__((always_inline)) i32 aif(i32 x) { i32 y=x; if(x>0){y=x+1;} return y; }

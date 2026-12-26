@@ -16,20 +16,20 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/img.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 typedef __img2d struct { f32 m_sampled[1][1]; } aclspv_img2d;
 u32 aclspv_img_query_levels(aclspv_img2d);
 __worksize("#1", "#1", "#1")
 _GLCompute
 void main_rt(
-    _UniformConstant aclspv_img2d texs[],
-    _Workgroup u32* out
+	_UniformConstant aclspv_img2d texs[],
+	_Workgroup u32* out
 ) {
-    *out = aclspv_img_query_levels(texs[0]);
+	*out = aclspv_img_query_levels(texs[0]);
 }

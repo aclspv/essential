@@ -16,16 +16,16 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/storage_class.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/storage_class.h>
 
-#include <aclspv/worksize.h>
+#include <aclspv-dev/worksize.h>
 
 typedef fp4_e2m1 f4;
 
 f4 shrink(f32 x) {
-    return (f4)x;
+	return (f4)x;
 }
 
 _GLCompute

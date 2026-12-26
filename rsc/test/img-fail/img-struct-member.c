@@ -16,10 +16,10 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/img.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/worksize.h>
 
 typedef __img2d struct { f32 m_sampled[1][1]; } aclspv_img2d;
 struct holder { aclspv_img2d tex; };

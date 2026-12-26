@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/img.h>
-#include <aclspv/int.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef f32 __attribute__((ext_vector_type(2))) f32x2;
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
@@ -33,12 +33,12 @@ aclspv_img2d aclspv_img_from_u_nv(u64);
 u64 aclspv_img_to_u_nv(aclspv_img2d);
 void aclspv_img_sampler_addressing_mode_nv(u32);
 void t_nv(aclspv_sampled_img2d si, u64 h) {
-    f32x2 c = { 0.0f, 0.0f };
-    aclspv_img_sampler_addressing_mode_nv(64);
-    f32x4 footprint = aclspv_img_sample_footprint_nv(si, c, c, 0, 0);
-    u64 back = aclspv_img_to_u_nv(aclspv_img_from_u_nv(h));
-    if(back == 0) { }
-    if(footprint[0] == 0.0f) { }
+	f32x2 c = { 0.0f, 0.0f };
+	aclspv_img_sampler_addressing_mode_nv(64);
+	f32x4 footprint = aclspv_img_sample_footprint_nv(si, c, c, 0, 0);
+	u64 back = aclspv_img_to_u_nv(aclspv_img_from_u_nv(h));
+	if(back == 0) { }
+	if(footprint[0] == 0.0f) { }
 }
 __worksize("#1", "#1", "#1")
 _GLCompute

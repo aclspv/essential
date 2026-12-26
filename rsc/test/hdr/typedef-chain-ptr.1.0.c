@@ -28,10 +28,10 @@
  * refused outright — that is what makes this a real check, not just a shape.
  * */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 /* a pointer typedef, then a second layer over it */
 typedef _StorageBuffer u32* sbo_t;
@@ -40,9 +40,9 @@ typedef sbo_t               my_sbo;
 __worksize("#1", "#1", "#1")
 _GLCompute
 void t(
-    my_sbo p,
-    my_sbo q,
-    _StorageBuffer u32* out
+	my_sbo p,
+	my_sbo q,
+	_StorageBuffer u32* out
 ) {
-    out[0] = p[0] + q[1];
+	out[0] = p[0] + q[1];
 }

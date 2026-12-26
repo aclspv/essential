@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/mat.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/mat.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef f32 __attribute__((ext_vector_type(4))) f4;
 typedef f32 __attribute__((ext_vector_type(3))) f3;
@@ -39,18 +39,18 @@ a34 aclspv_mat_transpose(acc43 m) __attribute__((overloadable));
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _StorageBuffer f4* in,
-    _StorageBuffer f4* out,
-    _StorageBuffer f3* out3
+	_StorageBuffer f4* in,
+	_StorageBuffer f4* out,
+	_StorageBuffer f3* out3
 ) {
-    acc4 m;
-    acc43 n;
-    a4 a;
-    a34 b;
-    m = aclspv_coopload_acc(in);
-    a = aclspv_mat_transpose(m);
-    aclspv_coopstore_a(out, a);
-    n = aclspv_coopload_acc43(in);
-    b = aclspv_mat_transpose(n);
-    aclspv_coopstore_a34(out3, b);
+	acc4 m;
+	acc43 n;
+	a4 a;
+	a34 b;
+	m = aclspv_coopload_acc(in);
+	a = aclspv_mat_transpose(m);
+	aclspv_coopstore_a(out, a);
+	n = aclspv_coopload_acc43(in);
+	b = aclspv_mat_transpose(n);
+	aclspv_coopstore_a34(out3, b);
 }

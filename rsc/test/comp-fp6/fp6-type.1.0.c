@@ -16,21 +16,21 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/storage_class.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/storage_class.h>
 
-#include <aclspv/worksize.h>
+#include <aclspv-dev/worksize.h>
 
 typedef fp6_e2m3 f6a;
 typedef fp6_e3m2 f6b;
 
 f6a shrink_a(f32 x) {
-    return (f6a)x;
+	return (f6a)x;
 }
 
 f6b shrink_b(f32 x) {
-    return (f6b)x;
+	return (f6b)x;
 }
 
 _GLCompute

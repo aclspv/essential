@@ -16,31 +16,31 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 u16 aclspv_atom_load(u16* p, u32 s, u32 m) __attribute__((overloadable));
 void aclspv_atom_store(u16* p, u32 s, u32 m, u16 v) __attribute__((overloadable));
 u16 aclspv_atom_exchange(u16* p, u32 s, u32 m, u16 v) __attribute__((overloadable));
 u16 aclspv_atom_compare_exchange(u16* p, u32 s, u32 me, u32 mu, u16 v, u16 c)
-    __attribute__((overloadable));
+	__attribute__((overloadable));
 u16 aclspv_atom_add(u16* p, u32 s, u32 m, u16 v) __attribute__((overloadable));
 u16 aclspv_atom_min(u16* p, u32 s, u32 m, u16 v) __attribute__((overloadable));
 i16 aclspv_atom_max(i16* p, u32 s, u32 m, i16 v) __attribute__((overloadable));
 __worksize("#1", "#1", "#1")
 _GLCompute
 void t(
-    _Workgroup u16* w,
-    _Workgroup i16* wi
+	_Workgroup u16* w,
+	_Workgroup i16* wi
 ) {
-    u16 v = aclspv_atom_load(w, 2, 0x102);
-    aclspv_atom_store(w, 2, 0x104, v);
-    u16 x = aclspv_atom_exchange(w, 2, 0x108, v);
-    u16 c = aclspv_atom_compare_exchange(w, 2, 0x108, 0x102, v, x);
-    u16 a = aclspv_atom_add(w, 2, 0x108, v);
-    u16 mn = aclspv_atom_min(w, 2, 0x108, v);
-    i16 mx = aclspv_atom_max(wi, 2, 0x108, (i16)v);
-    *w = c + a + mn + (u16)mx;
+	u16 v = aclspv_atom_load(w, 2, 0x102);
+	aclspv_atom_store(w, 2, 0x104, v);
+	u16 x = aclspv_atom_exchange(w, 2, 0x108, v);
+	u16 c = aclspv_atom_compare_exchange(w, 2, 0x108, 0x102, v, x);
+	u16 a = aclspv_atom_add(w, 2, 0x108, v);
+	u16 mn = aclspv_atom_min(w, 2, 0x108, v);
+	i16 mx = aclspv_atom_max(wi, 2, 0x108, (i16)v);
+	*w = c + a + mn + (u16)mx;
 }

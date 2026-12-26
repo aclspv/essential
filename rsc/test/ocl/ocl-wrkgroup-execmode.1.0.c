@@ -16,20 +16,20 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/decor.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/execmode.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
+#include <aclspv-dev/decor.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/execmode.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
 
 #define AC(a) __attribute__((annotate(a)))
-#include <aclspv/vec.h>
+#include <aclspv-dev/vec.h>
 
 typedef u64 __attribute__((ext_vector_type(3))) u64x3;
 _Kernel
 __execmode3("17", "#2", "#1", "#1")
 void k(
-    _Input _WorkgroupSize u64x3 lsize,
-    _CrossWorkgroup u64 *out) {
-    out[0] = lsize[0];
+	_Input _WorkgroupSize u64x3 lsize,
+	_CrossWorkgroup u64 *out) {
+	out[0] = lsize[0];
 }

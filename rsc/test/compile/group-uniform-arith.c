@@ -16,11 +16,11 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 u32 aclspv_grp_iadd(u32 e, u32 op, u32 x);
 f32 aclspv_grp_fadd(u32 e, u32 op, f32 x);
@@ -33,17 +33,17 @@ i32 aclspv_grp_smax(u32 e, u32 op, i32 x);
 __worksize("#1", "#1", "#1")
 _GLCompute
 void t_grp_arith(
-    _Workgroup u32* w
+	_Workgroup u32* w
 ) {
-    u32 v = *w;
-    u32 d = aclspv_grp_iadd(2, 0, v);
-    f32 e = aclspv_grp_fadd(2, 0, (f32)v);
-    f32 f = aclspv_grp_fmin(2, 0, (f32)v);
-    u32 g = aclspv_grp_umin(2, 1, v);
-    i32 h = aclspv_grp_smin(2, 1, (i32)v);
-    f32 i = aclspv_grp_fmax(2, 2, (f32)v);
-    u32 j = aclspv_grp_umax(2, 2, v);
-    i32 k = aclspv_grp_smax(2, 2, (i32)v);
-    *w = d + g + j + (u32)h + (u32)k
-        + (u32)e + (u32)f + (u32)i;
+	u32 v = *w;
+	u32 d = aclspv_grp_iadd(2, 0, v);
+	f32 e = aclspv_grp_fadd(2, 0, (f32)v);
+	f32 f = aclspv_grp_fmin(2, 0, (f32)v);
+	u32 g = aclspv_grp_umin(2, 1, v);
+	i32 h = aclspv_grp_smin(2, 1, (i32)v);
+	f32 i = aclspv_grp_fmax(2, 2, (f32)v);
+	u32 j = aclspv_grp_umax(2, 2, v);
+	i32 k = aclspv_grp_smax(2, 2, (i32)v);
+	*w = d + g + j + (u32)h + (u32)k
+		+ (u32)e + (u32)f + (u32)i;
 }

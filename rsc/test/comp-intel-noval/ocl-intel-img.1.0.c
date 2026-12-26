@@ -16,10 +16,10 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/img.h>
-#include <aclspv/int.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/worksize.h>
 
 #define AC(a) __attribute__((annotate(a)))
 typedef __kimg2d_rw struct { u32 m_sampled[1][1]; } aclspv_img2d;
@@ -28,6 +28,6 @@ void aclspv_img_subgrp_blk_write_intel(aclspv_img2d, u32, u32);
 _Kernel
 __worksize("#1", "#1", "#1")
 void k(aclspv_img2d img) {
-    u32 v = aclspv_img_subgrp_blk_read_intel(img, 0);
-    aclspv_img_subgrp_blk_write_intel(img, 0, v);
+	u32 v = aclspv_img_subgrp_blk_read_intel(img, 0);
+	aclspv_img_subgrp_blk_write_intel(img, 0, v);
 }

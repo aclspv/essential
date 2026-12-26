@@ -19,7 +19,7 @@
 #ifndef	aclspv_stdint_h
 #define aclspv_stdint_h
 
-#include "./aclspv/int.h"
+#include "./int.h"
 
 typedef i8	int8_t;
 typedef i16	int16_t;

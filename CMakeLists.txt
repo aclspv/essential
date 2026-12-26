@@ -420,7 +420,7 @@ aclspv_test_cxx(aclspv-essential-test ./test/compile)
 # environment-specific lowering: OpenCL physical addressing and Kernel rules
 aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/ocl)
 
-# the device headers under rsc/inc: a shader includes them by name and the
+# the device headers under rsc/inc/aclspv-dev: a shader includes them by name and the
 # module must carry the declarations those names promise.
 aclspv_CoreTestTentVerbose(aclspv-essential-test ./test/hdr)
 

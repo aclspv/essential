@@ -16,11 +16,11 @@
  * See the LICENSE file, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 /* a loop whose TRIP COUNT IS NOT A MULTIPLE OF THE WIDTH: six iterations, four
  * lanes. pass 3 (guard) turns the loop into the guarded vector loop and saves
@@ -34,11 +34,11 @@
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_vec(
-    _StorageBuffer f32* in,
-    _StorageBuffer f32* out
+	_StorageBuffer f32* in,
+	_StorageBuffer f32* out
 ) {
-    int i;
-    for(i = 0; i < 6; ++i) {
-        out[i] = in[i] * 2.0f;
-    }
+	int i;
+	for(i = 0; i < 6; ++i) {
+		out[i] = in[i] * 2.0f;
+	}
 }

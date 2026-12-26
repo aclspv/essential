@@ -714,7 +714,7 @@ second. the compiler reads it per stage, so one name serves both.
 default (counter-clockwise, no point output) and the compiler states nothing
 when the source does not.
 
-the modes are named by `aclspv/geomode.h` — see
+the modes are named by `aclspv-dev/geomode.h` — see
 the link:headers.adoc#geomode[device headers] — and they sit next to the
 `aclspv_execmodel` that names the stage, above the function declaration:
 
@@ -771,14 +771,14 @@ extension is written against SPIR-V 1.0, so there is no version bound. the
 compiler adds both at the entry point.
 
 the ray generation stage reads its launch index and size through the
-`_LaunchIdKHR` and `_LaunchSizeKHR` built-ins (`aclspv/decor.h`).
+`_LaunchIdKHR` and `_LaunchSizeKHR` built-ins (`aclspv-dev/decor.h`).
 
 the intersection stage reports a candidate hit with
 <<aclspv_report_intersection,`aclspv_report_intersection`>>
 (`OpReportIntersectionKHR`), which returns whether the candidate reaches the
 any-hit stage. it reads the ray through `_WorldRayOriginKHR`,
 `_WorldRayDirectionKHR`, `_RayTminKHR` and the other ray built-ins
-(`aclspv/decor.h`).
+(`aclspv-dev/decor.h`).
 
 the any-hit stage ends its invocation with
 <<aclspv_ray_term,`aclspv_ignore_intersection`>> or
@@ -795,7 +795,7 @@ the closest hit stage reads its incoming payload (`_IncomingRayPayloadKHR`),
 its hit attribute (`_HitAttributeKHR`) and the shader record
 (`_ShaderRecordBufferKHR`), and writes the payload back; it reads the hit
 built-ins `_HitKindKHR`, `_InstanceCustomIndexKHR`, `_RayTmaxKHR`, the object
-ray built-ins and the rest (`aclspv/decor.h`). the miss stage reads
+ray built-ins and the rest (`aclspv-dev/decor.h`). the miss stage reads
 `_IncomingRayPayloadKHR` and the ray built-ins and may trace again. the
 callable stage reads `_IncomingCallableDataKHR`, writes `_CallableDataKHR` and
 may call another callable.
@@ -1984,7 +1984,7 @@ void write(f32x3 xyz, f32 w, _Output f32x4* out) {
 * the numeric rule is the one `OpBitcast` has: both types are a scalar or vector of a numerical type, the total bit widths match, and when the component counts differ the larger count is a whole multiple of the smaller. that is what lets `f32x2 <-> u64` cross dimensions.
 * a cooperative matrix may be re-typed to another cooperative matrix with the same scope, shape and use; its component may change because the bits are preserved.
 * pointers and ordinary matrices are not lowered here: this lane has no storage-class or matrix-encoding rule for them.
-* `__bitcast` in `aclspv/bitcast.h` is a different, older spelling: it is an annotation on a variable declaration, not a call.
+* `__bitcast` in `aclspv-dev/bitcast.h` is a different, older spelling: it is an annotation on a variable declaration, not a call.
 
 [source,c]
 ----
@@ -3425,7 +3425,7 @@ the shader-friendly family is <<aclspv_subgrp,`aclspv_subgrp_*`>>, the non-unifo
 * because nothing is added for those calls, the `Operation` operand's own requirement is the caller's too: it must be satisfied either by `Kernel` — which keeps the module at SPIR-V 1.0 — or by `GroupNonUniformArithmetic`, which is what the non-vendor forms get added for them.
 * a group instruction is not deduplicated into an equal one and is emitted even when its result is unused: `elect` is non-deterministic and the quad forms control convergence.
 * the KHR uniform arithmetic forms — `aclspv_grp_imul`, `aclspv_grp_fmul`, the bitwise and the logical forms — lower `OpGroup*KHR` and add `SPV_KHR_uniform_group_instructions` together with `GroupUniformArithmeticKHR` IMPLICITLY. their `Operation` operand also needs `Kernel` or `GroupNonUniformArithmetic` / `GroupNonUniformBallot`, exactly as the plain forms do.
-* `aclspv_grp_async_copy(scope, dst, src, num_elements, stride, event)` and `aclspv_grp_wait_events(scope, num_events, events_list)` are the `Kernel`-only pair: `OpGroupAsyncCopy` / `OpGroupWaitEvents` plus `OpCapability Kernel`. the event carrier is `__event_t` (`aclspv/barrier.h`), an `OpTypeEvent` object; the null `Event` operand is the integer literal `0`.
+* `aclspv_grp_async_copy(scope, dst, src, num_elements, stride, event)` and `aclspv_grp_wait_events(scope, num_events, events_list)` are the `Kernel`-only pair: `OpGroupAsyncCopy` / `OpGroupWaitEvents` plus `OpCapability Kernel`. the event carrier is `__event_t` (`aclspv-dev/barrier.h`), an `OpTypeEvent` object; the null `Event` operand is the integer literal `0`.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
@@ -3617,7 +3617,7 @@ ____
 * all are GENERIC: the operand type fixes the result type and width, so a scalar stays scalar and a vector stays a vector. `f16` is not accepted; the operand is cast to the result type like the rows above.
 * `smoothstep` is an `OpExtInst` and follows the math lane's literal fold: a scalar literal `(edge0, edge1, x)` folds on the host. the derivatives have no host fold — a derivative has no compile-time value — so they are always a plain instruction.
 * the derivatives are NOT extinsts. they share the math lane only for the operand cast and the 16/32-bit width policy; the carve emits the plain instruction and imports no extension.
-* clang has a spelling only for the plain `fwidth` (`__builtin_spirv_fwidth`). every other derivative is THIS project's `aclspv_` builtin: the user DECLARES it for its signature (see <<aclspv_deriv,`<aclspv/deriv.h>`>>), and the call lowers in place. an `aclspv_` name tolerates a suffix the declaration pastes on (`aclspv_fwidth_fine_v1` names the same lowering).
+* clang has a spelling only for the plain `fwidth` (`__builtin_spirv_fwidth`). every other derivative is THIS project's `aclspv_` builtin: the user DECLARES it for its signature (see <<aclspv_deriv,`<aclspv-dev/deriv.h>`>>), and the call lowers in place. an `aclspv_` name tolerates a suffix the declaration pastes on (`aclspv_fwidth_fine_v1` names the same lowering).
 * a derivative instruction is valid only in a fragment stage. `spirv-val` rejects `OpFwidth` under another execution model, so declare the entry point `_Fragment`.
 
 [[__builtin_spirv_smoothstep]]
@@ -3669,7 +3669,7 @@ ____
 
 [quote]
 ____
-the `dx` / `dy` derivatives and the FINE / COARSE forms clang has no spelling for. each is THIS project's `aclspv_` builtin: `<aclspv/deriv.h>` DECLARES them (there is no body — the call lowers in place), and the user picks the shape it calls. +
+the `dx` / `dy` derivatives and the FINE / COARSE forms clang has no spelling for. each is THIS project's `aclspv_` builtin: `<aclspv-dev/deriv.h>` DECLARES them (there is no body — the call lowers in place), and the user picks the shape it calls. +
 the plain `fwidth` also has clang's `__builtin_spirv_fwidth`, see <<__builtin_spirv_fwidth,__builtin_spirv_fwidth>>. +
 these live in the `GLSL.std.450` lane for their operand cast and width policy, but emit a CORE instruction and import no extension.
 ____
@@ -3679,11 +3679,11 @@ ____
 * the FINE / COARSE forms add the `DerivativeControl` capability at the use; the plain forms do not.
 * no host fold: a derivative is a runtime, screen-space quantity.
 * valid only in a FRAGMENT stage (`spirv-val` rejects a derivative under another execution model).
-* `<aclspv/deriv.h>` provides a macro per instruction: `__aclspv_ddx(T, post)`, `__aclspv_ddy(T, post)`, `__aclspv_ddx_fine(T, post)`, `__aclspv_ddy_fine(T, post)`, `__aclspv_fwidth_fine(T, post)`, `__aclspv_ddx_coarse(T, post)`, `__aclspv_ddy_coarse(T, post)`, `__aclspv_fwidth_coarse(T, post)`. `T` is the value type, `post` is pasted onto the name so a shader may declare two shapes side by side.
+* `<aclspv-dev/deriv.h>` provides a macro per instruction: `__aclspv_ddx(T, post)`, `__aclspv_ddy(T, post)`, `__aclspv_ddx_fine(T, post)`, `__aclspv_ddy_fine(T, post)`, `__aclspv_fwidth_fine(T, post)`, `__aclspv_ddx_coarse(T, post)`, `__aclspv_ddy_coarse(T, post)`, `__aclspv_fwidth_coarse(T, post)`. `T` is the value type, `post` is pasted onto the name so a shader may declare two shapes side by side.
 
 ++++
 <div class="listingblock" style="background-color:#1c171b;color:#d8ccd3;padding:0.8em 1em;overflow-x:auto;border-radius:4px">
-<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#857780">#</span><span style="color:#c47791;font-weight:bold">include</span> <span style="color:#857780">&lt;</span><span style="color:#d8ccd3">aclspv/deriv.h</span><span style="color:#857780">&gt;</span>
+<pre style="font-family:'Source Code Pro','DejaVu Sans Mono','Courier New',monospace;font-size:14px;line-height:1.3;margin:0;background:transparent;color:inherit"><span style="color:#857780">#</span><span style="color:#c47791;font-weight:bold">include</span> <span style="color:#857780">&lt;</span><span style="color:#d8ccd3">aclspv-dev/deriv.h</span><span style="color:#857780">&gt;</span>
 
 <span style="color:#c47791;font-weight:bold">typedef</span> <span style="color:#d0aa68">float</span> <span style="color:#d0aa68;font-weight:bold">f32</span><span style="color:#857780">;</span>
 

@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
 
 #define AC(a) __attribute__((annotate(a)))
 f32 aclspv_atom_add(f32*, f32, u32, f32) __attribute__((overloadable));
 void f(__storage_class("5") f32 *p) {
-    *p = aclspv_atom_add(p, 1, 264, 1.0f);
+	*p = aclspv_atom_add(p, 1, 264, 1.0f);
 }

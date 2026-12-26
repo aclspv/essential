@@ -16,10 +16,10 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/ray.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/ray.h>
+#include <aclspv-dev/worksize.h>
 
 /** a GLCompute entry point calling `aclspv_report_intersection`. the
  * instruction is declared for the IntersectionKHR stage only, so the module
@@ -28,5 +28,5 @@
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_wrong_stage(void) {
-    if (aclspv_report_intersection(1.0f, 0)) { }
+	if (aclspv_report_intersection(1.0f, 0)) { }
 }

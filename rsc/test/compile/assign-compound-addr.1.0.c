@@ -16,17 +16,17 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/worksize.h>
 
 i32 a(i32*);
 i32 b(i32* v) { *v += 2; return a(v); }
 __worksize("#1", "#1", "#1")
 _GLCompute
 void main(void) {
-    i32 aa = 0;
-    i32 pa = b(&aa);
-    aa += 34;
+	i32 aa = 0;
+	i32 pa = b(&aa);
+	aa += 34;
 }
 i32 a(i32* p) { return *p + '0'; }

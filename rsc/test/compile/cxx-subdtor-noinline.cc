@@ -16,7 +16,7 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
+#include <aclspv-dev/entrypoint.h>
 
 struct A { int x; A(); ~A(); };
 A::A(){x=1;} A::~A(){x=0;}

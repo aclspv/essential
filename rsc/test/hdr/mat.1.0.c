@@ -17,7 +17,7 @@
  */
 
 /**
- * `aclspv/mat.h`: the matrix marker names.
+ * `aclspv-dev/mat.h`: the matrix marker names.
  *
  * an ordinary matrix carries only its major order; a cooperative matrix
  * carries its scope and use, each with its `#` / `&` marker. the driver checks
@@ -27,12 +27,12 @@
  * apart.
  * */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/mat.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/mat.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef __vec(f32, 4) f4;
 
@@ -50,34 +50,34 @@ void aclspv_coopstore_a(f4* p, coop_a m) __attribute__((overloadable));
  * cooperative matrix's only transpose. the ordinary transpose is the
  * `aclspv_mat_transpose` builtin, which is a call. */
 coop_a aclspv_mat_coop_cvrtuse_t(coop_acc m)
-    __attribute__((overloadable))
-    __mat_coop_transpose;
+	__attribute__((overloadable))
+	__mat_coop_transpose;
 
 __worksize("#1", "#1", "#1")
 _GLCompute
 void t(
-    _StorageBuffer f4* in,
-    _StorageBuffer f4* out
+	_StorageBuffer f4* in,
+	_StorageBuffer f4* out
 ) {
-    m4x4 plain;
-    m4x4r plain_r;
+	m4x4 plain;
+	m4x4r plain_r;
 
-    plain.m_col[0] = in[0];
-    plain_r.m_row[1] = in[1];
-    out[1] = plain.m_col[0] + plain_r.m_row[1][0];
+	plain.m_col[0] = in[0];
+	plain_r.m_row[1] = in[1];
+	out[1] = plain.m_col[0] + plain_r.m_row[1][0];
 }
 
 __worksize("#1", "#1", "#1")
 _GLCompute
 void u(
-    _StorageBuffer f4* in,
-    _StorageBuffer f4* out
+	_StorageBuffer f4* in,
+	_StorageBuffer f4* out
 ) {
-    coop_acc acc;
-    coop_a a;
+	coop_acc acc;
+	coop_a a;
 
-    acc = aclspv_coopload_acc(in);
-    a = aclspv_coopload_a(in);
-    a = aclspv_mat_coop_cvrtuse_t(acc);
-    aclspv_coopstore_a(out, a);
+	acc = aclspv_coopload_acc(in);
+	a = aclspv_coopload_a(in);
+	a = aclspv_mat_coop_cvrtuse_t(acc);
+	aclspv_coopstore_a(out, a);
 }

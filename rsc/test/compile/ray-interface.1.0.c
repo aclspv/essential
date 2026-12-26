@@ -16,11 +16,11 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/decor.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
+#include <aclspv-dev/decor.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
 
 /** the ray tracing interface storage classes on entry-point arguments.
  *
@@ -34,15 +34,15 @@ typedef __vec(u32, 3) u32x3;
 
 _RayGenerationKHR
 void t_raygen(
-    _Input _LaunchIdKHR u32x3* launch_id,
-    _RayPayloadKHR i32* payload,
-    _CallableDataKHR i32* callable,
-    _ShaderRecordBufferKHR i32* sbt,
-    _StorageBuffer u32* out
+	_Input _LaunchIdKHR u32x3* launch_id,
+	_RayPayloadKHR i32* payload,
+	_CallableDataKHR i32* callable,
+	_ShaderRecordBufferKHR i32* sbt,
+	_StorageBuffer u32* out
 ) {
-    u32x3 id = *launch_id;
+	u32x3 id = *launch_id;
 
-    *payload = sbt[0];
-    *callable = (i32)id[0];
-    out[0] = (u32)sbt[0];
+	*payload = sbt[0];
+	*callable = (i32)id[0];
+	out[0] = (u32)sbt[0];
 }

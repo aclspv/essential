@@ -16,16 +16,16 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 i32 ext_add(i32 a, i32 b);
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_import(
-    _Output i32* out
+	_Output i32* out
 ) {
-    *out = ext_add(2, 3);
+	*out = ext_add(2, 3);
 }

@@ -16,47 +16,47 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _Output f32* out
+	_Output f32* out
 ) {
-    *out = __builtin_roundf(0.5f);
-    *out = __builtin_roundevenf(0.5f);
-    *out = __builtin_truncf(0.5f);
-    *out = __builtin_fabsf(-0.5f);
-    *out = __builtin_floorf(0.5f);
-    *out = __builtin_ceilf(0.5f);
-    *out = __builtin_sinf(0.5f);
-    *out = __builtin_cosf(0.5f);
-    *out = __builtin_tanf(0.5f);
-    *out = __builtin_asinf(0.5f);
-    *out = __builtin_acosf(0.5f);
-    *out = __builtin_atanf(0.5f);
-    *out = __builtin_sinhf(0.5f);
-    *out = __builtin_coshf(0.5f);
-    *out = __builtin_tanhf(0.5f);
-    *out = __builtin_asinhf(0.5f);
-    *out = __builtin_acoshf(1.5f);
-    *out = __builtin_atanhf(0.5f);
-    *out = __builtin_atan2f(0.5f, 0.25f);
-    *out = __builtin_powf(0.5f, 0.5f);
-    *out = __builtin_expf(0.5f);
-    *out = __builtin_logf(0.5f);
-    *out = __builtin_exp2f(0.5f);
-    *out = __builtin_log2f(0.5f);
-    *out = __builtin_sqrtf(0.5f);
-    *out = __builtin_fminf(0.5f, 0.25f);
-    *out = __builtin_fmaxf(0.5f, 0.25f);
-    *out = __builtin_fminimum_numf(0.5f, 0.25f);
-    *out = __builtin_fmaximum_numf(0.5f, 0.25f);
-    *out = __builtin_fmaf(0.5f, 0.5f, 0.25f);
-    *out = __builtin_elementwise_sin(0.5f);
-    *out = __builtin_elementwise_pow(0.5f, 0.5f);
-    *out = __builtin_elementwise_fma(0.5f, 0.5f, 0.25f);
+	*out = __builtin_roundf(0.5f);
+	*out = __builtin_roundevenf(0.5f);
+	*out = __builtin_truncf(0.5f);
+	*out = __builtin_fabsf(-0.5f);
+	*out = __builtin_floorf(0.5f);
+	*out = __builtin_ceilf(0.5f);
+	*out = __builtin_sinf(0.5f);
+	*out = __builtin_cosf(0.5f);
+	*out = __builtin_tanf(0.5f);
+	*out = __builtin_asinf(0.5f);
+	*out = __builtin_acosf(0.5f);
+	*out = __builtin_atanf(0.5f);
+	*out = __builtin_sinhf(0.5f);
+	*out = __builtin_coshf(0.5f);
+	*out = __builtin_tanhf(0.5f);
+	*out = __builtin_asinhf(0.5f);
+	*out = __builtin_acoshf(1.5f);
+	*out = __builtin_atanhf(0.5f);
+	*out = __builtin_atan2f(0.5f, 0.25f);
+	*out = __builtin_powf(0.5f, 0.5f);
+	*out = __builtin_expf(0.5f);
+	*out = __builtin_logf(0.5f);
+	*out = __builtin_exp2f(0.5f);
+	*out = __builtin_log2f(0.5f);
+	*out = __builtin_sqrtf(0.5f);
+	*out = __builtin_fminf(0.5f, 0.25f);
+	*out = __builtin_fmaxf(0.5f, 0.25f);
+	*out = __builtin_fminimum_numf(0.5f, 0.25f);
+	*out = __builtin_fmaximum_numf(0.5f, 0.25f);
+	*out = __builtin_fmaf(0.5f, 0.5f, 0.25f);
+	*out = __builtin_elementwise_sin(0.5f);
+	*out = __builtin_elementwise_pow(0.5f, 0.5f);
+	*out = __builtin_elementwise_fma(0.5f, 0.5f, 0.25f);
 }

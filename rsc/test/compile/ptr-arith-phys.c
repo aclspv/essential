@@ -16,37 +16,37 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(_StorageBuffer i32* io) {
-    i32 a[4];
-    i32* q;
-    i32* r;
-    int i;
-    i = io[0];
-    a[0] = 1; a[1] = 2; a[2] = 3;
-    q = &a[0];
-    io[1] = *(q + 1);
-    io[2] = *(1 + q);
-    io[3] = *(q + i);
-    io[4] = *(q + 2 - 1);
-    q += 1;
-    io[5] = q[0];
-    q -= 1;
-    ++q;
-    --q;
-    r = &a[2];
-    io[6] = r - q;
-    io[7] = (q == r);
-    io[8] = (q != r);
-    io[9] = (q < r);
-    io[10] = (q >= r);
-    io[11] = (q != 0);
-    io[12] = (q == 0);
-    io[13] = (0 != q);
+	i32 a[4];
+	i32* q;
+	i32* r;
+	int i;
+	i = io[0];
+	a[0] = 1; a[1] = 2; a[2] = 3;
+	q = &a[0];
+	io[1] = *(q + 1);
+	io[2] = *(1 + q);
+	io[3] = *(q + i);
+	io[4] = *(q + 2 - 1);
+	q += 1;
+	io[5] = q[0];
+	q -= 1;
+	++q;
+	--q;
+	r = &a[2];
+	io[6] = r - q;
+	io[7] = (q == r);
+	io[8] = (q != r);
+	io[9] = (q < r);
+	io[10] = (q >= r);
+	io[11] = (q != 0);
+	io[12] = (q == 0);
+	io[13] = (0 != q);
 }

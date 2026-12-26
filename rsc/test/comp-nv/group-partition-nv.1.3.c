@@ -16,16 +16,16 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 u32 aclspv_subgrp_partition(u32 v);
 __worksize("#1", "#1", "#1")
 _GLCompute
 void t_partition(
-    _Workgroup u32* w
+	_Workgroup u32* w
 ) {
-    *w = aclspv_subgrp_partition(*w);
+	*w = aclspv_subgrp_partition(*w);
 }

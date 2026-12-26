@@ -16,10 +16,10 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/decor.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/storage_class.h>
+#include <aclspv-dev/decor.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/storage_class.h>
 
 /** a straight run of selections: each merge is the next one's single
  * predecessor, so the value-flow chain is far longer than one block's

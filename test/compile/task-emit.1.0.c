@@ -27,7 +27,7 @@
 /**
  * the task stage's emit: `aclspv_emit_mesh_tasks` -> `OpEmitMeshTasksEXT`.
  *
- * the source declares the builtin through `<aclspv/mesh.h>`, but it has no
+ * the source declares the builtin through `<aclspv-dev/mesh.h>`, but it has no
  * body: the call is recognised by spelling and lowered in place. the checks:
  *
  *   - one `OpEmitMeshTasksEXT` per entry point, with the right operand count:

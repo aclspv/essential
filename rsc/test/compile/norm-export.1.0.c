@@ -16,10 +16,10 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 __attribute__((visibility("default")))
 i32 exported(i32 x) { return x + 1; }
@@ -31,8 +31,8 @@ i32 imported_only(i32 x);
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_export(
-    _Output i32* out
+	_Output i32* out
 ) {
-    *out = exported(1) + hidden_fn(2) + plain(3)
-        + imported_only(4);
+	*out = exported(1) + hidden_fn(2) + plain(3)
+		+ imported_only(4);
 }

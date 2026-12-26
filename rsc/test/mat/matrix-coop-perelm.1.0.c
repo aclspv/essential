@@ -16,13 +16,13 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/mat.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/mat.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
 
@@ -30,24 +30,24 @@ typedef __mat_coop_acc struct { f32x4 c[4]; } coop_acc;
 coop_acc aclspv_coopload_acc(const f32* p) __attribute__((overloadable));
 void aclspv_coopstore_acc(f32* p, coop_acc m) __attribute__((overloadable));
 coop_acc aclspv_mat_coop_perelm(coop_acc m, f32 (*f)(i32, i32, f32))
-    __attribute__((overloadable));
+	__attribute__((overloadable));
 coop_acc aclspv_mat_coop_perelm(coop_acc m, f32 (*f)(i32, i32, f32, f32), f32 w)
-    __attribute__((overloadable));
+	__attribute__((overloadable));
 f32 weight(i32 row, i32 col, f32 v);
 f32 scaled(i32 row, i32 col, f32 v, f32 w);
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _StorageBuffer f32* in,
-    _StorageBuffer f32* out
+	_StorageBuffer f32* in,
+	_StorageBuffer f32* out
 ) {
-    coop_acc m;
-    coop_acc r;
-    m = aclspv_coopload_acc(in);
-    r = aclspv_mat_coop_perelm(m, weight);
-    aclspv_coopstore_acc(out, r);
-    r = aclspv_mat_coop_perelm(m, scaled, in[1]);
-    aclspv_coopstore_acc(out, r);
+	coop_acc m;
+	coop_acc r;
+	m = aclspv_coopload_acc(in);
+	r = aclspv_mat_coop_perelm(m, weight);
+	aclspv_coopstore_acc(out, r);
+	r = aclspv_mat_coop_perelm(m, scaled, in[1]);
+	aclspv_coopstore_acc(out, r);
 }
 f32 weight(i32 row, i32 col, f32 v) { return v + (f32)(row + col); }
 f32 scaled(i32 row, i32 col, f32 v, f32 w) { return v * w; }

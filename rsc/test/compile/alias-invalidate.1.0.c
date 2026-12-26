@@ -16,19 +16,19 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
 
 _Vertex
 void entry(_Output i32* out)
 {
-    i32 t = 0;
-    i32* p = &t;
-    i32 first = *p;
-    *p = 3;
-    i32 second = *p;
-    t = 7;
-    i32 third = *p;
-    *out = first + second + third;
+	i32 t = 0;
+	i32* p = &t;
+	i32 first = *p;
+	*p = 3;
+	i32 second = *p;
+	t = 7;
+	i32 third = *p;
+	*out = first + second + third;
 }

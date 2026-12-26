@@ -22,17 +22,17 @@
  * applies to (`0x106` would be AcquireRelease | WorkgroupMemory).
  * */
 
-#include <aclspv/atom.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/atom.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 __aclspv_atom_load(u32, );
 
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _Workgroup u32* w
+	_Workgroup u32* w
 ) {
-    *w = aclspv_atom_load(w, 2, 0x6);
+	*w = aclspv_atom_load(w, 2, 0x6);
 }

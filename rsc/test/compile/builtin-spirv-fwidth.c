@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/decor.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/execmode.h>
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
+#include <aclspv-dev/decor.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/execmode.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
 
 /** `__builtin_spirv_fwidth`, undeclared, on an f32 fragment input. it lowers
  * to a core `OpFwidth` (never an extinst), which a fragment stage allows.
@@ -31,9 +31,9 @@
 __execmode0("7")
 _Fragment
 void t(
-    _Location0
-    _Input f32* in,
-    _Output f32* out
+	_Location0
+	_Input f32* in,
+	_Output f32* out
 ) {
-    *out = __builtin_spirv_fwidth(*in);
+	*out = __builtin_spirv_fwidth(*in);
 }

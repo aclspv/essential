@@ -16,10 +16,10 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 #define AC(a) __attribute__((annotate(a)))
 typedef AC("aclspv_img(2, 0, 1, 0, 0, 0, 0)")
@@ -27,5 +27,5 @@ struct { u32 m_sampled[1][1][1][1]; } aclspv_img3da;
 _Kernel
 __worksize("#1", "#1", "#1")
 void k(aclspv_img3da img, _CrossWorkgroup u32 *out) {
-    out[0] = 1;
+	out[0] = 1;
 }

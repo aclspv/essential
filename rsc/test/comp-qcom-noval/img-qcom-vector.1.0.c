@@ -16,10 +16,10 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/flt.h>
-#include <aclspv/img.h>
-#include <aclspv/int.h>
-#include <aclspv/vec.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/vec.h>
 
 typedef f32 __attribute__((ext_vector_type(2))) f32x2;
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
@@ -30,13 +30,13 @@ typedef __sampled_image
 struct { aclspv_img2d m_img; } aclspv_sampled_img2d;
 f32x4 aclspv_img_vector_read_qcom(aclspv_sampled_img2d, f32x2, i32, u32);
 void aclspv_img_vector_write_qcom(
-    aclspv_img2d_storage, f32x2, u32, u32, f32x4, f32x4);
+	aclspv_img2d_storage, f32x2, u32, u32, f32x4, f32x4);
 f32x4 aclspv_img_gather_qcom(
-    aclspv_sampled_img2d, f32x2, i32, i32, u32);
+	aclspv_sampled_img2d, f32x2, i32, i32, u32);
 void t_qcom_vector(aclspv_sampled_img2d si, aclspv_img2d_storage simg) {
-    f32x2 c = { 0.0f, 0.0f };
-    f32x4 v = { 0.0f, 0.0f, 0.0f, 0.0f };
-    aclspv_img_vector_read_qcom(si, c, 0, 0);
-    aclspv_img_vector_write_qcom(simg, c, 0, 1, v, v);
-    aclspv_img_gather_qcom(si, c, 0, 0, 0);
+	f32x2 c = { 0.0f, 0.0f };
+	f32x4 v = { 0.0f, 0.0f, 0.0f, 0.0f };
+	aclspv_img_vector_read_qcom(si, c, 0, 0);
+	aclspv_img_vector_write_qcom(simg, c, 0, 1, v, v);
+	aclspv_img_gather_qcom(si, c, 0, 0, 0);
 }

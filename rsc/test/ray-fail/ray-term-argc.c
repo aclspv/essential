@@ -16,7 +16,7 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
+#include <aclspv-dev/entrypoint.h>
 
 /** an any-hit entry point calling the ray terminator with an argument. the
  * builtins take no operand, so the call is refused. */
@@ -25,5 +25,5 @@ void aclspv_terminate_ray(void);
 
 _AnyHitKHR
 void t_bad_argc(void) {
-    aclspv_terminate_ray(1);
+	aclspv_terminate_ray(1);
 }

@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/mat.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/mat.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef u32 __attribute__((ext_vector_type(4))) u32x4;
 typedef i16 __attribute__((ext_vector_type(4))) i16x4;
@@ -34,12 +34,12 @@ a_i16 aclspv_matcvrt(acc_u32 m) __attribute__((overloadable));
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _StorageBuffer u32* in,
-    _StorageBuffer i16* out
+	_StorageBuffer u32* in,
+	_StorageBuffer i16* out
 ) {
-    acc_u32 m;
-    a_i16 a;
-    m = aclspv_coopload_acc(in);
-    a = aclspv_matcvrt(m);
-    aclspv_coopstore_a(out, a);
+	acc_u32 m;
+	a_i16 a;
+	m = aclspv_coopload_acc(in);
+	a = aclspv_matcvrt(m);
+	aclspv_coopstore_a(out, a);
 }

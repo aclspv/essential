@@ -16,32 +16,32 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 void setv(
-    _StorageBuffer i32* p,
-    i32 v
+	_StorageBuffer i32* p,
+	i32 v
 ) { *p = v; }
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_impure(
-    _StorageBuffer i32* in,
-    _Output i32* out
+	_StorageBuffer i32* in,
+	_Output i32* out
 ) {
-    i32 before = *in;
-    setv(in, 7);
-    *out = before + *in;
+	i32 before = *in;
+	setv(in, 7);
+	*out = before + *in;
 }
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_dead(
-    _StorageBuffer i32* in,
-    _Output i32* out
+	_StorageBuffer i32* in,
+	_Output i32* out
 ) {
-    i32 unused = *in;
-    setv(in, 7);
-    *out = 1;
+	i32 unused = *in;
+	setv(in, 7);
+	*out = 1;
 }

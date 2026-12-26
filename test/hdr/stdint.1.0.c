@@ -25,7 +25,7 @@
 #include <acltest/spirv.h>
 
 /**
- * `rsc/inc/stdint.h`: the standard spellings resolve through `aclspv/int.h`
+ * `rsc/inc/aclspv-dev/stdint.h`: the standard spellings resolve through `aclspv-dev/int.h`
  * and reach the same OpTypeInt/OpTypeFloat declarations.
  * */
 

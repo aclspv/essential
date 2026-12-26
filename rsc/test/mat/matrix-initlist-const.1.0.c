@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/mat.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/mat.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef f32 __attribute__((ext_vector_type(4))) f4;
 
@@ -29,13 +29,13 @@ typedef __col_major struct { f4 c[4]; } m4;
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _Output f4* out
+	_Output f4* out
 ) {
-    m4 m = {
-        { 1.0f, 2.0f, 3.0f, 4.0f },
-        { 5.0f, 6.0f, 7.0f, 8.0f },
-        { 9.0f, 10.0f, 11.0f, 12.0f },
-        { 13.0f, 14.0f, 15.0f, 16.0f }
-    };
-    *out = m.c[0] + m.c[3];
+	m4 m = {
+		{ 1.0f, 2.0f, 3.0f, 4.0f },
+		{ 5.0f, 6.0f, 7.0f, 8.0f },
+		{ 9.0f, 10.0f, 11.0f, 12.0f },
+		{ 13.0f, 14.0f, 15.0f, 16.0f }
+	};
+	*out = m.c[0] + m.c[3];
 }

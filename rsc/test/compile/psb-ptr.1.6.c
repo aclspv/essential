@@ -16,17 +16,17 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 #define AC(a) __attribute__((annotate(a)))
 u32 second(_PhysicalStorageBuffer u32 *p) {
-    return p[1];
+	return p[1];
 }
 void third(_PhysicalStorageBuffer u32 *p, u32 v) {
-    p[1] = v;
+	p[1] = v;
 }
 _GLCompute
 __worksize("#1", "#1", "#1")

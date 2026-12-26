@@ -16,13 +16,13 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/execmode.h>
-#include <aclspv/flt.h>
-#include <aclspv/img.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/execmode.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
 
 typedef f32 __attribute__((ext_vector_type(2))) f32x2;
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
@@ -50,25 +50,25 @@ u32x2 aclspv_img_query_size(aclspv_img2d_u);
 __execmode0("7")
 _Fragment
 void main_img(
-    _UniformConstant aclspv_img2d img,
-    _UniformConstant aclspv_img2d_u simg,
-    _UniformConstant aclspv_sampler smp,
-    _UniformConstant aclspv_sampled_img2d comb,
-    _UniformConstant aclspv_img2d texs[4],
-    _Output f32x4* out
+	_UniformConstant aclspv_img2d img,
+	_UniformConstant aclspv_img2d_u simg,
+	_UniformConstant aclspv_sampler smp,
+	_UniformConstant aclspv_sampled_img2d comb,
+	_UniformConstant aclspv_img2d texs[4],
+	_Output f32x4* out
 ) {
-    f32x2 coord = { 0.0f, 0.0f };
-    i32x2 icoord = { 0, 0 };
-    f32x4 c0 = aclspv_img_sample_implicit_lod(comb, coord, 0);
-    f32x4 c1 = aclspv_img_sample_implicit_lod(
-        aclspv_img_sampled(img, smp), coord, 0);
-    f32x4 c2 = aclspv_img_sample_explicit_lod(comb, coord, 2, 0.0f);
-    f32x4 c3 = aclspv_img_fetch(img, icoord, 0);
-    f32x4 c4 = aclspv_img_gather(comb, coord, 0, 0);
-    f32x4 c5 = aclspv_img_read(simg, icoord, 0);
-    aclspv_img_write(simg, icoord, c0, 0);
-    u32 lv = aclspv_img_query_levels(img);
-    u32x2 sz = aclspv_img_query_size(simg);
-    *out = c0 + c1 + c2 + c3 + c4 + c5
-        + (f32x4){ (f32)lv, (f32)sz[0], 0.0f, 0.0f };
+	f32x2 coord = { 0.0f, 0.0f };
+	i32x2 icoord = { 0, 0 };
+	f32x4 c0 = aclspv_img_sample_implicit_lod(comb, coord, 0);
+	f32x4 c1 = aclspv_img_sample_implicit_lod(
+		aclspv_img_sampled(img, smp), coord, 0);
+	f32x4 c2 = aclspv_img_sample_explicit_lod(comb, coord, 2, 0.0f);
+	f32x4 c3 = aclspv_img_fetch(img, icoord, 0);
+	f32x4 c4 = aclspv_img_gather(comb, coord, 0, 0);
+	f32x4 c5 = aclspv_img_read(simg, icoord, 0);
+	aclspv_img_write(simg, icoord, c0, 0);
+	u32 lv = aclspv_img_query_levels(img);
+	u32x2 sz = aclspv_img_query_size(simg);
+	*out = c0 + c1 + c2 + c3 + c4 + c5
+		+ (f32x4){ (f32)lv, (f32)sz[0], 0.0f, 0.0f };
 }

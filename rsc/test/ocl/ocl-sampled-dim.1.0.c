@@ -16,13 +16,13 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/img.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef f32 __attribute__((ext_vector_type(3))) f32x3;
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
@@ -43,18 +43,18 @@ f32x4 aclspv_img_sample_explicit_lod(si3d, f32x3, u32, ...) __attribute__((overl
 f32x4 aclspv_img_sample_explicit_lod(si2da, f32x3, u32, ...) __attribute__((overloadable));
 _Kernel __worksize("#1", "#1", "#1")
 void k1(img1d img, sampler_t smp, _CrossWorkgroup u32 *out) {
-    f32x4 v = aclspv_img_sample_explicit_lod(aclspv_img_sampled(img, smp), 0.0f, 0x2, 0.0f);
-    out[0] = (u32)v[0];
+	f32x4 v = aclspv_img_sample_explicit_lod(aclspv_img_sampled(img, smp), 0.0f, 0x2, 0.0f);
+	out[0] = (u32)v[0];
 }
 _Kernel __worksize("#1", "#1", "#1")
 void k3(img3d img, sampler_t smp, _CrossWorkgroup u32 *out) {
-    f32x3 c = { 0.0f, 0.0f, 0.0f };
-    f32x4 v = aclspv_img_sample_explicit_lod(aclspv_img_sampled(img, smp), c, 0x2, 0.0f);
-    out[0] = (u32)v[0];
+	f32x3 c = { 0.0f, 0.0f, 0.0f };
+	f32x4 v = aclspv_img_sample_explicit_lod(aclspv_img_sampled(img, smp), c, 0x2, 0.0f);
+	out[0] = (u32)v[0];
 }
 _Kernel __worksize("#1", "#1", "#1")
 void ka(img2da img, sampler_t smp, _CrossWorkgroup u32 *out) {
-    f32x3 c = { 0.0f, 0.0f, 0.0f };
-    f32x4 v = aclspv_img_sample_explicit_lod(aclspv_img_sampled(img, smp), c, 0x2, 0.0f);
-    out[0] = (u32)v[0];
+	f32x3 c = { 0.0f, 0.0f, 0.0f };
+	f32x4 v = aclspv_img_sample_explicit_lod(aclspv_img_sampled(img, smp), c, 0x2, 0.0f);
+	out[0] = (u32)v[0];
 }

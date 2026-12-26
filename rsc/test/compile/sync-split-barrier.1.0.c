@@ -16,19 +16,19 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/barrier.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/barrier.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 __worksize("#1", "#1", "#1")
 _GLCompute
 void t_split(
-    _Output u32* out
+	_Output u32* out
 ) {
-    u32 v = *out;
-    aclspv_ctlbar_arrive(2, 2, 264);
-    *out = v;
-    aclspv_ctlbar_wait(2, 2, 264);
+	u32 v = *out;
+	aclspv_ctlbar_arrive(2, 2, 264);
+	*out = v;
+	aclspv_ctlbar_wait(2, 2, 264);
 }

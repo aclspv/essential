@@ -24,7 +24,7 @@
 #include <acltest/srcdir.h>
 #include <acltest/spirv.h>
 
-/** `aclspv/img.h` in the VULKAN lane: a sampled 2D image, a sampler, and the
+/** `aclspv-dev/img.h` in the VULKAN lane: a sampled 2D image, a sampler, and the
  * sampled image the two make. the module must declare an `OpTypeImage` for the
  * carrier and an `OpTypeSampledImage` for the pair. */
 static unsigned s_count_op(

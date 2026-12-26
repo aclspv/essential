@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/storage_class.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/storage_class.h>
 
 /**
- * `aclspv/flt.h`: the core floating-point aliases.
+ * `aclspv-dev/flt.h`: the core floating-point aliases.
  *
  * `f32` and `f64` are unconditional (the narrower encodings are gated by the
  * build switches and have their own families under `comp-f16`, `comp-bf16`
@@ -29,18 +29,18 @@
  * OpTypeFloat.
  * */
 
-#include <aclspv/worksize.h>
+#include <aclspv-dev/worksize.h>
 
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _Workgroup f32* p_f32,
-    _Workgroup f64* p_f64
+	_Workgroup f32* p_f32,
+	_Workgroup f64* p_f64
 ) {
-    *p_f32 = (f32)1.0f;
-    *p_f64 = (f64)2.0;
+	*p_f32 = (f32)1.0f;
+	*p_f64 = (f64)2.0;
 
-    *p_f32 = *p_f32 + *p_f32;
-    *p_f64 = *p_f64 + *p_f64;
-    *p_f64 = (f64)*p_f32;
+	*p_f32 = *p_f32 + *p_f32;
+	*p_f64 = *p_f64 + *p_f64;
+	*p_f64 = (f64)*p_f32;
 }

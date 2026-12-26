@@ -25,7 +25,7 @@
 #include <acltest/spirv.h>
 
 /**
- * `aclspv/atom.h` through a real shader: every macro is declared with an empty
+ * `aclspv-dev/atom.h` through a real shader: every macro is declared with an empty
  * `post`, so each call still lowers from the unsuffixed spelling. the module
  * must carry one instruction per atomic shape and no import for any of them.
  * */

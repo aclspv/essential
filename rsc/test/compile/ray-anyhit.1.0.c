@@ -16,11 +16,11 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/decor.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/ray.h>
-#include <aclspv/storage_class.h>
+#include <aclspv-dev/decor.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/ray.h>
+#include <aclspv-dev/storage_class.h>
 
 /** the any-hit stage.
  *
@@ -33,12 +33,12 @@
 
 _AnyHitKHR
 void t_anyhit(
-    _IncomingRayPayloadKHR i32* payload,
-    _HitAttributeKHR i32* attrib
+	_IncomingRayPayloadKHR i32* payload,
+	_HitAttributeKHR i32* attrib
 ) {
-    if (*attrib == 0)
-        aclspv_ignore_intersection();
+	if (*attrib == 0)
+		aclspv_ignore_intersection();
 
-    *payload = *attrib;
-    aclspv_terminate_ray();
+	*payload = *attrib;
+	aclspv_terminate_ray();
 }

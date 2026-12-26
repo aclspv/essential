@@ -17,39 +17,39 @@
  */
 
 /**
- * `aclspv/decor.h`: the interface decorations.
+ * `aclspv-dev/decor.h`: the interface decorations.
  *
  * a location, a built-in, and an interpolation qualifier, all from the
  * reserved names. the driver checks that each reaches the module as the
  * decoration it names.
  * */
 
-#include <aclspv/decor.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/storage_class.h>
+#include <aclspv-dev/decor.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/storage_class.h>
 
 _Vertex
 void vs(
-    _Input
-    _VertexIndex
-    i32* in_vertidx,
+	_Input
+	_VertexIndex
+	i32* in_vertidx,
 
-    _Output
-    _Position
-    f32* out_pos,
+	_Output
+	_Position
+	f32* out_pos,
 
-    _Location0
-    _Output
-    _Flat
-    i32* out_flat,
+	_Location0
+	_Output
+	_Flat
+	i32* out_flat,
 
-    _Location1
-    _Output
-    _NoPerspective
-    f32* out_np
+	_Location1
+	_Output
+	_NoPerspective
+	f32* out_np
 ) {
-    *out_pos = (f32)*in_vertidx;
-    *out_flat = *in_vertidx;
-    *out_np = *out_pos;
+	*out_pos = (f32)*in_vertidx;
+	*out_flat = *in_vertidx;
+	*out_np = *out_pos;
 }

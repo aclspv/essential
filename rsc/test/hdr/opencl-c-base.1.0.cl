@@ -16,7 +16,8 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/worksize.h>
+#include <aclspv-dev/opencl-c-base.h>
+#include <aclspv-dev/worksize.h>
 
 /**
  * `opencl-c-base.h`: the OpenCL-C dialect surface.
@@ -37,16 +38,16 @@
 __kernel
 __worksize("#1", "#1", "#1")
 void k(
-    __global u32* in,
-    __global u32* out,
-    __local u32* tmp
+	__global u32* in,
+	__global u32* out,
+	__local u32* tmp
 ) {
-    tmp[0] = in[0];
-    tmp[1] = in[1];
+	tmp[0] = in[0];
+	tmp[1] = in[1];
 
-    aclspv_ctlbar(2, 2, 0x110);
+	aclspv_ctlbar(2, 2, 0x110);
 
-    out[0] = tmp[0] + tmp[1];
+	out[0] = tmp[0] + tmp[1];
 
-    aclspv_membar(2, 0x110);
+	aclspv_membar(2, 0x110);
 }

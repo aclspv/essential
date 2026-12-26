@@ -16,11 +16,11 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/mesh.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/mesh.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 /** a GLCompute entry point calling `aclspv_emit_mesh_tasks`. the instruction
  * is declared for the TaskEXT stage only, so the module is refused. */
@@ -28,5 +28,5 @@
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_wrong_stage(_StorageBuffer u32* buf) {
-    aclspv_emit_mesh_tasks(buf[0], 1, 1);
+	aclspv_emit_mesh_tasks(buf[0], 1, 1);
 }

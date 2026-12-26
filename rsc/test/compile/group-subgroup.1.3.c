@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef u32 __attribute__((ext_vector_type(4))) u32x4;
 
@@ -68,49 +68,49 @@ u32 aclspv_subgrp_partition(u32 v);
 __worksize("#1", "#1", "#1")
 _GLCompute
 void t_subgrp(
-    _Workgroup u32* w
+	_Workgroup u32* w
 ) {
-    u32 v = *w;
-    b32 p = v != 0;
-    u32x4 m = aclspv_subgrp_ballot(3, p);
-    u32 acc = 0;
-    acc += (u32)aclspv_subgrp_elect(3);
-    acc += (u32)aclspv_subgrp_all(3, p);
-    acc += (u32)aclspv_subgrp_any(3, p);
-    acc += (u32)aclspv_subgrp_all_equal(3, v);
-    acc += (u32)aclspv_subgrp_inverse_ballot(3, m);
-    acc += (u32)aclspv_subgrp_ballot_bit_extract(3, m, v);
-    acc += aclspv_subgrp_ballot_bit_count(3, 0, m);
-    acc += aclspv_subgrp_ballot_find_lsb(3, m);
-    acc += aclspv_subgrp_ballot_find_msb(3, m);
-    acc += aclspv_subgrp_broadcast(3, v, 0);
-    acc += aclspv_subgrp_broadcast_first(3, v);
-    acc += aclspv_subgrp_shuffle(3, v, 0);
-    acc += aclspv_subgrp_shuffle_xor(3, v, 1);
-    acc += aclspv_subgrp_shuffle_up(3, v, 1);
-    acc += aclspv_subgrp_shuffle_down(3, v, 1);
-    acc += aclspv_subgrp_iadd(3, 0, v);
-    acc += (u32)aclspv_subgrp_fadd(3, 0, (f32)v);
-    acc += aclspv_subgrp_imul(3, 0, v);
-    acc += (u32)aclspv_subgrp_fmul(3, 0, (f32)v);
-    acc += (u32)aclspv_subgrp_smin(3, 0, (i32)v);
-    acc += aclspv_subgrp_umin(3, 0, v);
-    acc += (u32)aclspv_subgrp_fmin(3, 0, (f32)v);
-    acc += (u32)aclspv_subgrp_smax(3, 0, (i32)v);
-    acc += aclspv_subgrp_umax(3, 0, v);
-    acc += (u32)aclspv_subgrp_fmax(3, 0, (f32)v);
-    acc += aclspv_subgrp_bitwise_and(3, 0, v);
-    acc += aclspv_subgrp_bitwise_or(3, 0, v);
-    acc += aclspv_subgrp_bitwise_xor(3, 0, v);
-    acc += (u32)aclspv_subgrp_logical_and(3, 0, p);
-    acc += (u32)aclspv_subgrp_logical_or(3, 0, p);
-    acc += (u32)aclspv_subgrp_logical_xor(3, 0, p);
-    acc += aclspv_subgrp_quad_broadcast(3, v, 0);
-    acc += aclspv_subgrp_quad_swap(3, v, 0);
-    acc += (u32)aclspv_subgrp_quad_all(p);
-    acc += (u32)aclspv_subgrp_quad_any(p);
-    acc += aclspv_subgrp_rotate(3, v, 1);
-    acc += aclspv_subgrp_rotate_cl(3, v, 1, 2);
-    acc += aclspv_subgrp_partition(v);
-    *w = acc + m[0] + m[1] + m[2] + m[3];
+	u32 v = *w;
+	b32 p = v != 0;
+	u32x4 m = aclspv_subgrp_ballot(3, p);
+	u32 acc = 0;
+	acc += (u32)aclspv_subgrp_elect(3);
+	acc += (u32)aclspv_subgrp_all(3, p);
+	acc += (u32)aclspv_subgrp_any(3, p);
+	acc += (u32)aclspv_subgrp_all_equal(3, v);
+	acc += (u32)aclspv_subgrp_inverse_ballot(3, m);
+	acc += (u32)aclspv_subgrp_ballot_bit_extract(3, m, v);
+	acc += aclspv_subgrp_ballot_bit_count(3, 0, m);
+	acc += aclspv_subgrp_ballot_find_lsb(3, m);
+	acc += aclspv_subgrp_ballot_find_msb(3, m);
+	acc += aclspv_subgrp_broadcast(3, v, 0);
+	acc += aclspv_subgrp_broadcast_first(3, v);
+	acc += aclspv_subgrp_shuffle(3, v, 0);
+	acc += aclspv_subgrp_shuffle_xor(3, v, 1);
+	acc += aclspv_subgrp_shuffle_up(3, v, 1);
+	acc += aclspv_subgrp_shuffle_down(3, v, 1);
+	acc += aclspv_subgrp_iadd(3, 0, v);
+	acc += (u32)aclspv_subgrp_fadd(3, 0, (f32)v);
+	acc += aclspv_subgrp_imul(3, 0, v);
+	acc += (u32)aclspv_subgrp_fmul(3, 0, (f32)v);
+	acc += (u32)aclspv_subgrp_smin(3, 0, (i32)v);
+	acc += aclspv_subgrp_umin(3, 0, v);
+	acc += (u32)aclspv_subgrp_fmin(3, 0, (f32)v);
+	acc += (u32)aclspv_subgrp_smax(3, 0, (i32)v);
+	acc += aclspv_subgrp_umax(3, 0, v);
+	acc += (u32)aclspv_subgrp_fmax(3, 0, (f32)v);
+	acc += aclspv_subgrp_bitwise_and(3, 0, v);
+	acc += aclspv_subgrp_bitwise_or(3, 0, v);
+	acc += aclspv_subgrp_bitwise_xor(3, 0, v);
+	acc += (u32)aclspv_subgrp_logical_and(3, 0, p);
+	acc += (u32)aclspv_subgrp_logical_or(3, 0, p);
+	acc += (u32)aclspv_subgrp_logical_xor(3, 0, p);
+	acc += aclspv_subgrp_quad_broadcast(3, v, 0);
+	acc += aclspv_subgrp_quad_swap(3, v, 0);
+	acc += (u32)aclspv_subgrp_quad_all(p);
+	acc += (u32)aclspv_subgrp_quad_any(p);
+	acc += aclspv_subgrp_rotate(3, v, 1);
+	acc += aclspv_subgrp_rotate_cl(3, v, 1, 2);
+	acc += aclspv_subgrp_partition(v);
+	*w = acc + m[0] + m[1] + m[2] + m[3];
 }

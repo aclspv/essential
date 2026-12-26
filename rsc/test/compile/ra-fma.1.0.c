@@ -16,11 +16,11 @@
  * See the LICENSE file, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 /** the shader behind test/compile/ra-fma.1.0.c.
  *
@@ -35,34 +35,34 @@
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_fma(
-    _StorageBuffer f32* in,
-    _StorageBuffer f32* out
+	_StorageBuffer f32* in,
+	_StorageBuffer f32* out
 ) {
-    f32 a = in[0];
-    f32 b = in[1];
-    f32 c = in[2];
+	f32 a = in[0];
+	f32 b = in[1];
+	f32 c = in[2];
 
-    f32 m = a * b;
-    f32 r = m + c;
+	f32 m = a * b;
+	f32 r = m + c;
 
-    out[0] = r;
+	out[0] = r;
 }
 
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_fma_shared(
-    _StorageBuffer f32* in,
-    _StorageBuffer f32* out
+	_StorageBuffer f32* in,
+	_StorageBuffer f32* out
 ) {
-    f32 a = in[0];
-    f32 b = in[1];
-    f32 c = in[2];
-    f32 d = in[3];
+	f32 a = in[0];
+	f32 b = in[1];
+	f32 c = in[2];
+	f32 d = in[3];
 
-    f32 m = a * b;
-    f32 r = m + c;
-    f32 s = m + d;
+	f32 m = a * b;
+	f32 r = m + c;
+	f32 s = m + d;
 
-    out[0] = r;
-    out[1] = s;
+	out[0] = r;
+	out[1] = s;
 }

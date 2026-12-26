@@ -16,11 +16,11 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/mat.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/mat.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef f32 __attribute__((ext_vector_type(4))) f4;
 
@@ -30,6 +30,6 @@ f4 peek(f32x4x4* p);
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(void) {
-    f32x4x4_row r;
-    peek((f32x4x4*)&r);
+	f32x4x4_row r;
+	peek((f32x4x4*)&r);
 }

@@ -48,13 +48,13 @@
  * across a band one pixel wide, taken from `fwidth`.
  */
 
-#include <aclspv/decor.h>
-#include <aclspv/execmode.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
+#include <aclspv-dev/decor.h>
+#include <aclspv-dev/execmode.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
 
 typedef __vec(f32, 4) f32x4;
 typedef __vec(f32, 2) f32x2;

@@ -27,11 +27,11 @@
  * `OpMemoryNamedBarrier`. the module needs SPIR-V 1.1 for a named barrier.
  * */
 
-#include <aclspv/barrier.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/barrier.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 /* ONE LAYER OF WRAPPING over the marked carrier */
 typedef __named_barrier_t	my_barrier;
@@ -41,13 +41,13 @@ my_barrier aclspv_nbar_init(u32 n);
 __worksize("#1", "#1", "#1")
 _GLCompute
 void k(
-    _Output u32* res
+	_Output u32* res
 ) {
-    u32 n = *res;
-    my_barrier b = aclspv_nbar_init(n);
+	u32 n = *res;
+	my_barrier b = aclspv_nbar_init(n);
 
-    aclspv_nmembar(b, 2, 0x108);
-    aclspv_nmembar(aclspv_nbar_init(n), 2, 0x108);
+	aclspv_nmembar(b, 2, 0x108);
+	aclspv_nmembar(aclspv_nbar_init(n), 2, 0x108);
 
-    *res = n;
+	*res = n;
 }

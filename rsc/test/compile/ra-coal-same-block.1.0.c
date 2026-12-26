@@ -16,9 +16,9 @@
  * See the LICENSE file, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
 
 /** the shader behind test/compile/ra-coal-same-block.1.0.c.
  *
@@ -32,11 +32,11 @@
 _Vertex
 void entry(_Input i32* in, _Output i32* out)
 {
-    i32 x = in[0];
-    i32 t = x;
-    i32 y = t + 1;
-    i32 u = y;
-    i32 z = u + 2;
+	i32 x = in[0];
+	i32 t = x;
+	i32 y = t + 1;
+	i32 u = y;
+	i32 z = u + 2;
 
-    *out = z;
+	*out = z;
 }

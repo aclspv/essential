@@ -16,13 +16,13 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/flt.h>
-#include <aclspv/img.h>
-#include <aclspv/int.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/int.h>
 
 typedef __kimg2d struct { f32 m_sampled[1][1]; } aclspv_img2d;
 u32 aclspv_img_query_format(aclspv_img2d);
 u32 aclspv_img_query_order(aclspv_img2d);
 u32 t_query(aclspv_img2d img) {
-    return aclspv_img_query_format(img) + aclspv_img_query_order(img);
+	return aclspv_img_query_format(img) + aclspv_img_query_order(img);
 }

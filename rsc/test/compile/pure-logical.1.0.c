@@ -16,23 +16,23 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_pure_logical(
-    _Input i32* a,
-    _Input i32* b,
-    _Output i32* out
+	_Input i32* a,
+	_Input i32* b,
+	_Output i32* out
 ) {
-    _Bool ba = *a;
-    _Bool bb = *b;
-    i32 x = ba && bb;
-    i32 y = ba || bb;
-    i32 z = 1 && 2;
-    i32 w = 1 || 0;
-    *out = x + y + z + w;
+	_Bool ba = *a;
+	_Bool bb = *b;
+	i32 x = ba && bb;
+	i32 y = ba || bb;
+	i32 z = 1 && 2;
+	i32 w = 1 || 0;
+	*out = x + y + z + w;
 }

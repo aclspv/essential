@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/img.h>
-#include <aclspv/int.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef f32 __attribute__((ext_vector_type(2))) f32x2;
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
@@ -31,9 +31,9 @@ typedef __sampled_image
 struct { aclspv_img2d m_img; } aclspv_sampled_img2d;
 f32x4 aclspv_img_box_filter_qcom(aclspv_sampled_img2d, f32x2, f32x2);
 void t_qcom(aclspv_sampled_img2d si) {
-    f32x2 c = { 0.0f, 0.0f };
-    f32x4 r = aclspv_img_box_filter_qcom(si, c, c);
-    if(r[0] == 0.0f) { }
+	f32x2 c = { 0.0f, 0.0f };
+	f32x4 r = aclspv_img_box_filter_qcom(si, c, c);
+	if(r[0] == 0.0f) { }
 }
 __worksize("#1", "#1", "#1")
 _GLCompute

@@ -75,8 +75,8 @@ static aclspv_compile_t s_build(
 	return RET;
 }
 
-#define	S_HDR	"#include <aclspv/int.h>\n" \
-		"#include <aclspv/storage_class.h>\n"
+#define	S_HDR	"#include <aclspv-dev/int.h>\n" \
+		"#include <aclspv-dev/storage_class.h>\n"
 
 int main(void) {
 	x_aclspv_ctx*		ctx;

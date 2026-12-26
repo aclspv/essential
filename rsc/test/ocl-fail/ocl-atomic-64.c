@@ -16,11 +16,11 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/storage_class.h>
+#include <aclspv-dev/storage_class.h>
 
 #define AC(a) __attribute__((annotate(a)))
-#include <aclspv/int.h>
+#include <aclspv-dev/int.h>
 u64 aclspv_atom_add(u64*, u64, u64, u64) __attribute__((overloadable));
 void f(__storage_class("5") u64 *p) {
-    *p = aclspv_atom_add(p, 1, 264, 1);
+	*p = aclspv_atom_add(p, 1, 264, 1);
 }

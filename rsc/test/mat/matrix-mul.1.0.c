@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/mat.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/mat.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef f32 __attribute__((ext_vector_type(4))) f4;
 
@@ -34,17 +34,17 @@ f32x4x4 aclspv_matdiag(float) __attribute__((overloadable));
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _Input f4* in,
-    _Output f4* out
+	_Input f4* in,
+	_Output f4* out
 ) {
-    f32x4x4 a;
-    f32x4x4 b;
-    f32x4x4 c;
-    f4 v;
-    a = aclspv_matdiag(*in);
-    b = aclspv_matdiag(1.0f);
-    v = aclspv_matmul(a, *in);
-    v = v + aclspv_matmul(*in, b);
-    c = aclspv_matmul(a, b);
-    *out = v + c.m_col[1];
+	f32x4x4 a;
+	f32x4x4 b;
+	f32x4x4 c;
+	f4 v;
+	a = aclspv_matdiag(*in);
+	b = aclspv_matdiag(1.0f);
+	v = aclspv_matmul(a, *in);
+	v = v + aclspv_matmul(*in, b);
+	c = aclspv_matmul(a, b);
+	*out = v + c.m_col[1];
 }

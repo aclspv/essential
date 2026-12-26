@@ -25,7 +25,7 @@
 #include <acltest/spirv.h>
 
 /**
- * `aclspv/decor.h` + `aclspv/entrypoint.h` for the ray generation stage.
+ * `aclspv-dev/decor.h` + `aclspv-dev/entrypoint.h` for the ray generation stage.
  *
  * `_LaunchIdKHR` and `_LaunchSizeKHR` must reach the module as the built-ins
  * they name.

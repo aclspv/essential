@@ -26,11 +26,11 @@
 
 #include <spirv/unified1/spirv.h>
 
-#include <aclspv/atom.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/atom.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 __aclspv_atom_add(u32, );
 __aclspv_atom_load(u32, );
@@ -38,15 +38,15 @@ __aclspv_atom_load(u32, );
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _Workgroup u32* w
+	_Workgroup u32* w
 ) {
-    u32 v = aclspv_atom_load(w
-            , SpvScopeWorkgroup
-            , SpvMemorySemanticsWorkgroupMemoryMask);
+	u32 v = aclspv_atom_load(w
+			, SpvScopeWorkgroup
+			, SpvMemorySemanticsWorkgroupMemoryMask);
 
-    *w = aclspv_atom_add(w
-            , SpvScopeWorkgroup
-            , SpvMemorySemanticsAcquireReleaseMask
-                | SpvMemorySemanticsWorkgroupMemoryMask
-            , v);
+	*w = aclspv_atom_add(w
+			, SpvScopeWorkgroup
+			, SpvMemorySemanticsAcquireReleaseMask
+				| SpvMemorySemanticsWorkgroupMemoryMask
+			, v);
 }

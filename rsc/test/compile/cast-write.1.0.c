@@ -16,24 +16,24 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 struct S { i32 c; };
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_cast_write(
-    _Input i32* in,
-    _StorageBuffer struct S* p,
-    _Output i32* out
+	_Input i32* in,
+	_StorageBuffer struct S* p,
+	_Output i32* out
 ) {
-    _Bool r = *in != 0;
-    i32 a[2];
-    a[0] = r;
-    p->c = r;
-    struct S s;
-    s.c = r;
-    *out = a[0] + p->c + s.c;
+	_Bool r = *in != 0;
+	i32 a[2];
+	a[0] = r;
+	p->c = r;
+	struct S s;
+	s.c = r;
+	*out = a[0] + p->c + s.c;
 }

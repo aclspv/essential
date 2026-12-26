@@ -16,7 +16,7 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
+#include <aclspv-dev/entrypoint.h>
 
 struct S { int x; S(){x=1;} S(S&& o){x=o.x;} ~S(){x=0;} int get() const { return x; } };
 namespace std { S&& move(S& o) { return static_cast<S&&>(o); } }

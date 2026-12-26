@@ -16,11 +16,11 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/mesh.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/mesh.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 /** a task entry point passing a pointer as a group count. the count must be
  * a 32-bit UNSIGNED integer, so the call is refused. */
@@ -28,5 +28,5 @@
 _TaskEXT
 __worksize("#32", "#1", "#1")
 void t_bad_count(_StorageBuffer u32* buf) {
-    aclspv_emit_mesh_tasks(buf, 1, 1);
+	aclspv_emit_mesh_tasks(buf, 1, 1);
 }

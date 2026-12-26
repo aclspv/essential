@@ -16,9 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/flt.h>
-#include <aclspv/mat.h>
-#include <aclspv/vec.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/mat.h>
+#include <aclspv-dev/vec.h>
 
 typedef f32 __attribute__((ext_vector_type(3))) f3;
 typedef f32 __attribute__((ext_vector_type(4))) f4;
@@ -26,12 +26,12 @@ typedef f32 __attribute__((ext_vector_type(4))) f4;
 typedef __col_major struct { f3 c[3]; } m3;
 typedef __col_major struct { f4 c[4]; } m4;
 struct block {
-    m3 a;
-    float pad;
-    m4 b;
+	m3 a;
+	float pad;
+	m4 b;
 };
 union ublock {
-    m3 a;
-    f4 b;
+	m3 a;
+	f4 b;
 };
 void t(struct block* p, union ublock* u, f3* o3);

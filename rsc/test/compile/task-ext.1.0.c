@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/decor.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/decor.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 /** a task stage that writes its workgroup's payload.
  *
@@ -36,11 +36,11 @@ typedef __vec(u32, 3) u32x3;
 _TaskEXT
 __worksize("#32", "#1", "#1")
 void t_task(
-    _TaskPayloadWorkgroupEXT i32* payload,
-    _Input _WorkgroupId u32x3* gid,
-    _Input _LocalInvocationIndex u32* lid
+	_TaskPayloadWorkgroupEXT i32* payload,
+	_Input _WorkgroupId u32x3* gid,
+	_Input _LocalInvocationIndex u32* lid
 ) {
-    u32x3 g = *gid;
+	u32x3 g = *gid;
 
-    *payload = (i32)(g[0] + *lid);
+	*payload = (i32)(g[0] + *lid);
 }

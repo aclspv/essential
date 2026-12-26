@@ -16,14 +16,14 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 u32 aclspv_subgrp_iadd(u32 e, u32 op, u32 x, u32 n);
 __worksize("#1", "#1", "#1")
 _GLCompute
 void t(_Workgroup u32* w) {
-    *w = aclspv_subgrp_iadd(3, 0, *w, 4);
+	*w = aclspv_subgrp_iadd(3, 0, *w, 4);
 }

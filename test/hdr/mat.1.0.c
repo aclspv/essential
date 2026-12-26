@@ -25,7 +25,7 @@
 #include <acltest/spirv.h>
 
 /**
- * `aclspv/mat.h` through a real shader.
+ * `aclspv-dev/mat.h` through a real shader.
  *
  * `__col_major` / `__row_major` must stay an ordinary `OpTypeMatrix`, and
  * `__mat_coop_a` / `__mat_coop_acc` must become `OpTypeCooperativeMatrixKHR`.

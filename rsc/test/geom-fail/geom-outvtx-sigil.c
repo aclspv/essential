@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/decor.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/geomode.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
+#include <aclspv-dev/decor.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/geomode.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
 
 /** `OutputVertices` takes a `LiteralInteger` and spir-v defines no id form of
  * it, so an `&` operand asks for something no instruction can carry. the
@@ -34,8 +34,8 @@ _OutputTriangleStrip
 __attribute__((annotate("aclspv_num_outvtx(\"&1\")")))
 _Geometry
 void t_sigil(
-    _Input _Position f32x4* in_pos,
-    _Output _Position f32x4* out_pos
+	_Input _Position f32x4* in_pos,
+	_Output _Position f32x4* out_pos
 ) {
-    *out_pos = *in_pos;
+	*out_pos = *in_pos;
 }

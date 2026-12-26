@@ -16,13 +16,13 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/execmode.h>
-#include <aclspv/flt.h>
-#include <aclspv/img.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/execmode.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
 
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
 
@@ -36,14 +36,14 @@ u32 aclspv_img_stencil_attachment_read_sample(u32);
 __execmode0("7")
 _Fragment
 void main_ext(
-    _UniformConstant aclspv_img_tile tile,
-    _Output f32x4* out
+	_UniformConstant aclspv_img_tile tile,
+	_Output f32x4* out
 ) {
-    f32x4 c0 = aclspv_img_color_attachment_read(tile);
-    f32x4 c1 = aclspv_img_color_attachment_read_sample(tile, 0);
-    f32 d0 = aclspv_img_depth_attachment_read();
-    f32 d1 = aclspv_img_depth_attachment_read_sample(0);
-    u32 s0 = aclspv_img_stencil_attachment_read();
-    u32 s1 = aclspv_img_stencil_attachment_read_sample(0);
-    *out = c0 + c1 + (f32x4){ d0 + d1, (f32)(s0 + s1), 0.0f, 0.0f };
+	f32x4 c0 = aclspv_img_color_attachment_read(tile);
+	f32x4 c1 = aclspv_img_color_attachment_read_sample(tile, 0);
+	f32 d0 = aclspv_img_depth_attachment_read();
+	f32 d1 = aclspv_img_depth_attachment_read_sample(0);
+	u32 s0 = aclspv_img_stencil_attachment_read();
+	u32 s1 = aclspv_img_stencil_attachment_read_sample(0);
+	*out = c0 + c1 + (f32x4){ d0 + d1, (f32)(s0 + s1), 0.0f, 0.0f };
 }

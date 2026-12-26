@@ -16,11 +16,11 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
 typedef f32 __attribute__((ext_vector_type(2))) f32x2;
@@ -28,13 +28,13 @@ typedef f32 __attribute__((ext_vector_type(2))) f32x2;
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _Input f32x4* a,
-    _Input f32x4* b,
-    _Output f32x4* out4,
-    _Output f32x2* out2
+	_Input f32x4* a,
+	_Input f32x4* b,
+	_Output f32x4* out4,
+	_Output f32x2* out2
 ) {
-    *out4 = __builtin_shufflevector(*a, *b, 0, 5, 2, 7);
-    *out4 = __builtin_shufflevector(__builtin_shufflevector(*a, *b, 0, 5, 2, 7), *a, 1, 6, 2, 0);
-    *out4 = __builtin_shufflevector(*a, *b, 0, 5, 2, 7) + *a;
-    *out2 = __builtin_shufflevector(*a, *b, 1, 6);
+	*out4 = __builtin_shufflevector(*a, *b, 0, 5, 2, 7);
+	*out4 = __builtin_shufflevector(__builtin_shufflevector(*a, *b, 0, 5, 2, 7), *a, 1, 6, 2, 0);
+	*out4 = __builtin_shufflevector(*a, *b, 0, 5, 2, 7) + *a;
+	*out2 = __builtin_shufflevector(*a, *b, 1, 6);
 }

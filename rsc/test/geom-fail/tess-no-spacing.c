@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/decor.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/geomode.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
+#include <aclspv-dev/decor.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/geomode.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
 
 /** a tessellation evaluation entry point that names its primitive but no
  * spacing. spir-v has no default for it, so the module is refused. */
@@ -32,14 +32,14 @@ typedef __vec(f32, 4) f32x4;
 _Quads
 _TessellationEvaluation
 void t_no_spacing(
-    _Input _TessCoord f32x3* coord,
-    _Output _Position f32x4* pos
+	_Input _TessCoord f32x3* coord,
+	_Output _Position f32x4* pos
 ) {
-    f32x3 c = *coord;
-    f32x4 p = {0.0f, 0.0f, 0.0f, 1.0f};
+	f32x3 c = *coord;
+	f32x4 p = {0.0f, 0.0f, 0.0f, 1.0f};
 
-    p[0] = c[0];
-    p[1] = c[1];
+	p[0] = c[0];
+	p[1] = c[1];
 
-    *pos = p;
+	*pos = p;
 }

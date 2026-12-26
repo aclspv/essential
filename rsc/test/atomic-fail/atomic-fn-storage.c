@@ -16,16 +16,16 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 u32 aclspv_atom_add(u32* p, u32 s, u32 m, u32 v)
-    __attribute__((overloadable));
+	__attribute__((overloadable));
 __worksize("#1", "#1", "#1")
 _GLCompute
 void t(_Workgroup u32* w) {
-    u32 local = 0;
-    *w = aclspv_atom_add(&local, 2, 0x108, 1);
+	u32 local = 0;
+	*w = aclspv_atom_add(&local, 2, 0x108, 1);
 }

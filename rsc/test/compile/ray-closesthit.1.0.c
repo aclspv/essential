@@ -17,14 +17,14 @@
  */
 
 
-#include <aclspv/decor.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/mat.h>
-#include <aclspv/ray.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
+#include <aclspv-dev/decor.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/mat.h>
+#include <aclspv-dev/ray.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
 
 /** the closest hit stage.
  *
@@ -44,19 +44,19 @@ typedef __col_major struct { f32x3 c[4]; } f32m43;
 
 _ClosestHitKHR
 void t_closesthit(
-    _Input _HitKindKHR u32* hit_kind,
-    _Input _InstanceCustomIndexKHR u32* inst,
-    _Input _ObjectRayOriginKHR f32x3* oo,
-    _Input _RayTmaxKHR f32* tmax,
-    _Input _ObjectToWorldKHR f32m43* o2w,
-    _Input _WorldToObjectKHR f32m43* w2o,
-    _IncomingRayPayloadKHR f32x4* payload,
-    _HitAttributeKHR f32x3* attrib,
-    _ShaderRecordBufferKHR i32* sbt
+	_Input _HitKindKHR u32* hit_kind,
+	_Input _InstanceCustomIndexKHR u32* inst,
+	_Input _ObjectRayOriginKHR f32x3* oo,
+	_Input _RayTmaxKHR f32* tmax,
+	_Input _ObjectToWorldKHR f32m43* o2w,
+	_Input _WorldToObjectKHR f32m43* w2o,
+	_IncomingRayPayloadKHR f32x4* payload,
+	_HitAttributeKHR f32x3* attrib,
+	_ShaderRecordBufferKHR i32* sbt
 ) {
-    f32x3 a = *attrib;
+	f32x3 a = *attrib;
 
-    *payload = o2w->c[0] + w2o->c[1]
-             + a + (f32)(*hit_kind + *inst + (u32)(*oo)[0] + (u32)*tmax)
-             + (f32)sbt[0];
+	*payload = o2w->c[0] + w2o->c[1]
+			 + a + (f32)(*hit_kind + *inst + (u32)(*oo)[0] + (u32)*tmax)
+			 + (f32)sbt[0];
 }

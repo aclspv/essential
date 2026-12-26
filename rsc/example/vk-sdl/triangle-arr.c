@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/decor.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/execmode.h>
-#include <aclspv/flt.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
+#include <aclspv-dev/decor.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/execmode.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
 
 
 typedef __vec(f32, 4) f32x4;
@@ -53,7 +53,7 @@ void vs_main(
 		/* color output (no location — defaults to 0) */
 		_Output
 		f32x3* out_color
-		) 
+		)
 {
 	int idx = *in_vertidx + pc->offset;
 	*out_pos = (in_pos[idx]);

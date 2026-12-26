@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/mat.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/mat.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef short __attribute__((ext_vector_type(4))) i16x4;
 
@@ -39,18 +39,18 @@ coop_acc aclspv_mat_coop_fma(coop_a a, coop_b b, coop_acc c, i32 operand) __attr
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _StorageBuffer i16* in,
-    _StorageBuffer i16* out
+	_StorageBuffer i16* in,
+	_StorageBuffer i16* out
 ) {
-    coop_a a;
-    coop_b b;
-    coop_acc c;
-    coop_acc r;
-    a = aclspv_mat_coopload_a(in, 4);
-    b = aclspv_mat_coopload_b(out, 4);
+	coop_a a;
+	coop_b b;
+	coop_acc c;
+	coop_acc r;
+	a = aclspv_mat_coopload_a(in, 4);
+	b = aclspv_mat_coopload_b(out, 4);
     /* the optional operand is a literal mask word of the instruction: omitted
      * here, and SaturatingAccumulationKHR there. */
-    r = aclspv_mat_coop_fma(a, b, c);
-    r = aclspv_mat_coop_fma(a, b, c, 16);
-    aclspv_mat_coopstore(out, r, 4);
+	r = aclspv_mat_coop_fma(a, b, c);
+	r = aclspv_mat_coop_fma(a, b, c, 16);
+	aclspv_mat_coopstore(out, r, 4);
 }

@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/decor.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/decor.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef f32 __attribute__((ext_vector_type(2))) f32x2;
 
@@ -30,10 +30,10 @@ typedef struct { f32 x; f32 a; f32x2 b; } block430_t;
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _Layout("1")
-    _StorageBuffer block140_t* u140,
-    _StorageBuffer block430_t* u430,
-    _Output f32x2* o
+	_Layout("1")
+	_StorageBuffer block140_t* u140,
+	_StorageBuffer block430_t* u430,
+	_Output f32x2* o
 ) {
-    *o = u140->b + u430->b;
+	*o = u140->b + u430->b;
 }

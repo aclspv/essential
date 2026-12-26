@@ -16,23 +16,23 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 void swap(i32* a, i32* b) {
-    i32 tmp = *a;
-    *a = *b;
-    *b = tmp;
+	i32 tmp = *a;
+	*a = *b;
+	*b = tmp;
 }
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_swap(
-    _Output i32* out
+	_Output i32* out
 ) {
-    i32 a = 10;
-    i32 b = 20;
-    swap(&a, &b);
-    *out = a;
+	i32 a = 10;
+	i32 b = 20;
+	swap(&a, &b);
+	*out = a;
 }

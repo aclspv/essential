@@ -16,8 +16,8 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/execmode.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/execmode.h>
 
 __execmode3("17", "#4", "#2", "#1")
 _GLCompute

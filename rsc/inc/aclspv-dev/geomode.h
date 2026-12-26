@@ -20,7 +20,7 @@
 #define aclspv_geomode_h
 
 /** every name here is built on the raw `__execmode0` … `__execmode3`. */
-#include <aclspv/execmode.h>
+#include <aclspv-dev/execmode.h>
 
 /** @file geomode.h
  *
@@ -28,7 +28,7 @@
  * without, one name per `SpvExecutionMode_`.
  *
  * every name here pastes the mode's number into the raw
- * `aclspv_execmode0` … `aclspv_execmode3` of `aclspv/execmode.h`, so the two
+ * `aclspv_execmode0` … `aclspv_execmode3` of `aclspv-dev/execmode.h`, so the two
  * spellings are the same attribute and a shader may mix them.
  *
  * a geometry entry point names ONE input topology, ONE output topology and

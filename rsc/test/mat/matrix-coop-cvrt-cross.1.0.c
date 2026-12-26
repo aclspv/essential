@@ -16,13 +16,13 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/mat.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/mat.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
 typedef i16 __attribute__((ext_vector_type(4))) i16x4;
@@ -41,18 +41,18 @@ a_f32 aclspv_matcvrt(acc_i16 m) __attribute__((overloadable));
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _StorageBuffer f32* in,
-    _StorageBuffer i16* out,
-    _StorageBuffer f32* outf
+	_StorageBuffer f32* in,
+	_StorageBuffer i16* out,
+	_StorageBuffer f32* outf
 ) {
-    acc_f32 f;
-    a_i16 a;
-    acc_i16 s;
-    a_f32 af;
-    f = aclspv_coopload_acc(in);
-    a = aclspv_matcvrt(f);
-    aclspv_coopstore_a(out, a);
-    s = aclspv_matcvrt(a);
-    af = aclspv_matcvrt(s);
-    aclspv_coopstore_f(outf, af);
+	acc_f32 f;
+	a_i16 a;
+	acc_i16 s;
+	a_f32 af;
+	f = aclspv_coopload_acc(in);
+	a = aclspv_matcvrt(f);
+	aclspv_coopstore_a(out, a);
+	s = aclspv_matcvrt(a);
+	af = aclspv_matcvrt(s);
+	aclspv_coopstore_f(outf, af);
 }

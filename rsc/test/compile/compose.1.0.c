@@ -16,12 +16,12 @@
  * See the License for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/mat.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/mat.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef f32 __attribute__((ext_vector_type(2))) f2;
 typedef f32 __attribute__((ext_vector_type(3))) f3;
@@ -41,16 +41,16 @@ __attribute__((overloadable)) pair aclspv_compose_pair(f4 a, f2 b);
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _Input f4* in,
-    _Output f4* out
+	_Input f4* in,
+	_Output f4* out
 ) {
-    f2 lo = __builtin_shufflevector(*in, *in, 0, 1);
-    f3 xyz = __builtin_shufflevector(*in, *in, 0, 1, 2);
-    f4 a = aclspv_compose_f32x4(xyz, 1.0f);
-    f4 b = aclspv_compose_f32x4(lo, lo);
-    f4 c = aclspv_compose_f32x4(1.0f, 2.0f, 3.0f, 4.0f);
-    m4 m = aclspv_compose_m4(a, b, c, aclspv_compose_f32x4(xyz, 0.0f));
-    pair p = aclspv_compose_pair(m.m_col[0], lo);
+	f2 lo = __builtin_shufflevector(*in, *in, 0, 1);
+	f3 xyz = __builtin_shufflevector(*in, *in, 0, 1, 2);
+	f4 a = aclspv_compose_f32x4(xyz, 1.0f);
+	f4 b = aclspv_compose_f32x4(lo, lo);
+	f4 c = aclspv_compose_f32x4(1.0f, 2.0f, 3.0f, 4.0f);
+	m4 m = aclspv_compose_m4(a, b, c, aclspv_compose_f32x4(xyz, 0.0f));
+	pair p = aclspv_compose_pair(m.m_col[0], lo);
 
-    *out = a + b + c + m.m_col[1] + p.m_a;
+	*out = a + b + c + m.m_col[1] + p.m_a;
 }

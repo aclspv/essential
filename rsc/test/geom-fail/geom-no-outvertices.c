@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/decor.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/geomode.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
+#include <aclspv-dev/decor.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/geomode.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
 
 /** a geometry entry point that states no output vertex count. spir-v has no
  * default for it, so the module is refused. */
@@ -32,8 +32,8 @@ _Triangles
 _OutputTriangleStrip
 _Geometry
 void t_no_ovtx(
-    _Input _Position f32x4* in_pos,
-    _Output _Position f32x4* out_pos
+	_Input _Position f32x4* in_pos,
+	_Output _Position f32x4* out_pos
 ) {
-    *out_pos = *in_pos;
+	*out_pos = *in_pos;
 }

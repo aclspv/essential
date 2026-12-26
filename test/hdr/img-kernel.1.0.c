@@ -24,7 +24,7 @@
 #include <acltest/srcdir.h>
 #include <acltest/spirv.h>
 
-/** `aclspv/img.h` in the OPENCL KERNEL lane: the SAME operand numbers mean a
+/** `aclspv-dev/img.h` in the OPENCL KERNEL lane: the SAME operand numbers mean a
  * different image — the sampled type is Void and the access
  * qualifier is required. the module must declare an `OpTypeImage`. */
 static unsigned s_count_op(

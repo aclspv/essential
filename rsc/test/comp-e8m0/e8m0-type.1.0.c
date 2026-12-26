@@ -16,18 +16,18 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/storage_class.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/storage_class.h>
 
-#include <aclspv/worksize.h>
+#include <aclspv-dev/worksize.h>
 
 typedef fp8_e8m0 f8s;
 _GLCompute
 __worksize("#2", "#2", "#2")
 void t(
-    _Input f32* in,
-    _Output f8s* out
+	_Input f32* in,
+	_Output f8s* out
 ) {
-    *out = (f8s)(*in);
+	*out = (f8s)(*in);
 }

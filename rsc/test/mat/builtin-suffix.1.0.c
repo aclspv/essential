@@ -16,17 +16,17 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 f32 __builtin_elementwise_fma_x(f32 a, f32 b, f32 c);
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _Input f32* in,
-    _Output f32* out
+	_Input f32* in,
+	_Output f32* out
 ) {
-    *out = __builtin_elementwise_fma_x(*in, *in, *in);
+	*out = __builtin_elementwise_fma_x(*in, *in, *in);
 }

@@ -16,53 +16,53 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
 
-#include <aclspv/worksize.h>
+#include <aclspv-dev/worksize.h>
 
 typedef f16 __attribute__((ext_vector_type(4))) f16x4;
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _Input f16* in,
-    _Input f16x4* vin,
-    _Output f16* out,
-    _Output f16x4* vout
+	_Input f16* in,
+	_Input f16x4* vin,
+	_Output f16* out,
+	_Output f16x4* vout
 ) {
-    int e;
-    *out = __builtin_roundf16(*in);
-    *out = __builtin_roundevenf16(*in);
-    *out = __builtin_truncf16(*in);
-    *out = __builtin_fabsf16(*in);
-    *out = __builtin_floorf16(*in);
-    *out = __builtin_ceilf16(*in);
-    *out = __builtin_sinf16(*in);
-    *out = __builtin_cosf16(*in);
-    *out = __builtin_tanf16(*in);
-    *out = __builtin_asinf16(*in);
-    *out = __builtin_acosf16(*in);
-    *out = __builtin_atanf16(*in);
-    *out = __builtin_sinhf16(*in);
-    *out = __builtin_coshf16(*in);
-    *out = __builtin_tanhf16(*in);
-    *out = __builtin_atan2f16(*in, *in);
-    *out = __builtin_powf16(*in, *in);
-    *out = __builtin_expf16(*in);
-    *out = __builtin_logf16(*in);
-    *out = __builtin_exp2f16(*in);
-    *out = __builtin_log2f16(*in);
-    *out = __builtin_sqrtf16(*in);
-    *out = __builtin_fminf16(*in, *in);
-    *out = __builtin_fmaxf16(*in, *in);
-    *out = __builtin_fminimum_numf16(*in, *in);
-    *out = __builtin_fmaximum_numf16(*in, *in);
-    *out = __builtin_fmaf16(*in, *in, *in);
-    *out = __builtin_ldexpf16(*in, 2);
-    *out = __builtin_frexpf16(*in, &e);
-    *vout = __builtin_elementwise_sin(*vin);
-    *vout = __builtin_elementwise_sqrt(*vin);
-    *vout = __builtin_elementwise_fma(*vin, *vin, *vin);
+	int e;
+	*out = __builtin_roundf16(*in);
+	*out = __builtin_roundevenf16(*in);
+	*out = __builtin_truncf16(*in);
+	*out = __builtin_fabsf16(*in);
+	*out = __builtin_floorf16(*in);
+	*out = __builtin_ceilf16(*in);
+	*out = __builtin_sinf16(*in);
+	*out = __builtin_cosf16(*in);
+	*out = __builtin_tanf16(*in);
+	*out = __builtin_asinf16(*in);
+	*out = __builtin_acosf16(*in);
+	*out = __builtin_atanf16(*in);
+	*out = __builtin_sinhf16(*in);
+	*out = __builtin_coshf16(*in);
+	*out = __builtin_tanhf16(*in);
+	*out = __builtin_atan2f16(*in, *in);
+	*out = __builtin_powf16(*in, *in);
+	*out = __builtin_expf16(*in);
+	*out = __builtin_logf16(*in);
+	*out = __builtin_exp2f16(*in);
+	*out = __builtin_log2f16(*in);
+	*out = __builtin_sqrtf16(*in);
+	*out = __builtin_fminf16(*in, *in);
+	*out = __builtin_fmaxf16(*in, *in);
+	*out = __builtin_fminimum_numf16(*in, *in);
+	*out = __builtin_fmaximum_numf16(*in, *in);
+	*out = __builtin_fmaf16(*in, *in, *in);
+	*out = __builtin_ldexpf16(*in, 2);
+	*out = __builtin_frexpf16(*in, &e);
+	*vout = __builtin_elementwise_sin(*vin);
+	*vout = __builtin_elementwise_sqrt(*vin);
+	*vout = __builtin_elementwise_fma(*vin, *vin, *vin);
 }

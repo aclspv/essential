@@ -31,7 +31,7 @@
 #if 1
 int main(void);
 int main(void) {
-	/* the source includes <aclspv/...>, so the device headers are on the
+	/* the source includes <aclspv-dev/...>, so the device headers are on the
 	 * libclang include path here too. */
 	const char *ARG[] = {
 		__ACLSPV_RSC_DIR "/test/compile/gl-simple.c",

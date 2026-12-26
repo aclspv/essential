@@ -17,11 +17,11 @@
  */
 
 
-#include <aclspv/decor.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/ray.h>
-#include <aclspv/storage_class.h>
+#include <aclspv-dev/decor.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/ray.h>
+#include <aclspv-dev/storage_class.h>
 
 /** the callable stage.
  *
@@ -33,10 +33,10 @@
 
 _CallableKHR
 void t_callable(
-    _IncomingCallableDataKHR i32* in_cd,
-    _CallableDataKHR i32* out_cd,
-    _ShaderRecordBufferKHR i32* sbt
+	_IncomingCallableDataKHR i32* in_cd,
+	_CallableDataKHR i32* out_cd,
+	_ShaderRecordBufferKHR i32* sbt
 ) {
-    *out_cd = *in_cd + sbt[0];
-    aclspv_execute_callable(0, out_cd);
+	*out_cd = *in_cd + sbt[0];
+	aclspv_execute_callable(0, out_cd);
 }

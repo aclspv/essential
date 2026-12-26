@@ -14,10 +14,10 @@
  * See the License for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 u32 aclspv_grp_shuffle_intel(u32 v, u32 i);
 u32 aclspv_grp_shuffle_down_intel(u32 a, u32 b, u32 d);
@@ -27,10 +27,10 @@ u32 aclspv_grp_shuffle_xor_intel(u32 v, u32 m);
 __worksize("#1", "#1", "#1")
 _GLCompute
 void t_intel_shuffle(_Workgroup u32* w) {
-    u32 v = *w;
-    u32 a = aclspv_grp_shuffle_intel(v, 0);
-    u32 b = aclspv_grp_shuffle_down_intel(v, v, 1);
-    u32 c = aclspv_grp_shuffle_up_intel(v, v, 1);
-    u32 d = aclspv_grp_shuffle_xor_intel(v, 1);
-    *w = a + b + c + d;
+	u32 v = *w;
+	u32 a = aclspv_grp_shuffle_intel(v, 0);
+	u32 b = aclspv_grp_shuffle_down_intel(v, v, 1);
+	u32 c = aclspv_grp_shuffle_up_intel(v, v, 1);
+	u32 d = aclspv_grp_shuffle_xor_intel(v, 1);
+	*w = a + b + c + d;
 }

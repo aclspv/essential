@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/mat.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/mat.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef f32 __attribute__((ext_vector_type(4))) f4;
 
@@ -31,15 +31,15 @@ __attribute__((overloadable)) m4 aclspv_matsub(m4 a, m4 b);
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _Input f4* in,
-    _Output f4* out
+	_Input f4* in,
+	_Output f4* out
 ) {
-    m4 x;
-    m4 y;
-    m4 z;
-    x.c[0] = *in;
-    y.c[1] = *in;
-    z = aclspv_matadd(x, y);
-    z = aclspv_matsub(z, y);
-    *out = z.c[0];
+	m4 x;
+	m4 y;
+	m4 z;
+	x.c[0] = *in;
+	y.c[1] = *in;
+	z = aclspv_matadd(x, y);
+	z = aclspv_matsub(z, y);
+	*out = z.c[0];
 }

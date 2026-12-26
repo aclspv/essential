@@ -16,7 +16,7 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
+#include <aclspv-dev/entrypoint.h>
 
 struct S { int x; S(){x=1;} S(const S& o){x=o.x+1;} ~S(){x=0;} int get() const { return x; } };
 void byval(S s) { int z=s.get(); }

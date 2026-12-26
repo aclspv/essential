@@ -27,12 +27,12 @@
  * SPIR-V types, and the shape match now says so.
  * */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/mat.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/mat.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef __vec(f32, 4) f4;
 
@@ -46,18 +46,18 @@ coop_acc aclspv_mat_coop_cvrtuse(coop_a m) __attribute__((overloadable));
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _StorageBuffer f4* in,
-    _StorageBuffer f4* out
+	_StorageBuffer f4* in,
+	_StorageBuffer f4* out
 ) {
-    coop_a a;
-    coop_acc acc;
-    m4x4 plain;
+	coop_a a;
+	coop_acc acc;
+	m4x4 plain;
 
     /* the ordinary matrix: subscriptable columns */
-    plain.m_col[0] = in[0];
-    out[1] = plain.m_col[0];
+	plain.m_col[0] = in[0];
+	out[1] = plain.m_col[0];
 
     /* the cooperative ones: whole objects only */
-    a = aclspv_coopload_a(in);
-    acc = aclspv_mat_coop_cvrtuse(a);
+	a = aclspv_coopload_a(in);
+	acc = aclspv_mat_coop_cvrtuse(a);
 }

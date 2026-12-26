@@ -16,10 +16,10 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 /** a bit-field extract whose base is not WIDER than its result.
  *
@@ -32,8 +32,8 @@ __attribute__((overloadable)) u8 aclspv_bitcast_extract_bad(u8 base, u32 off);
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _Input u8* in,
-    _Output u8* out
+	_Input u8* in,
+	_Output u8* out
 ) {
-    *out = aclspv_bitcast_extract_bad(*in, 0u);
+	*out = aclspv_bitcast_extract_bad(*in, 0u);
 }

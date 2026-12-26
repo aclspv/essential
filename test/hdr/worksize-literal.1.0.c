@@ -24,7 +24,7 @@
 #include <acltest/srcdir.h>
 #include <acltest/spirv.h>
 
-/** `aclspv/worksize.h`, all literal, at SPIR-V 1.0.
+/** `aclspv-dev/worksize.h`, all literal, at SPIR-V 1.0.
  *
  * a literal `aclspv_wrkgroup_size_id` is not bounded by the SPIR-V version: the
  * declaration must compile and emit a LocalSize execution mode.

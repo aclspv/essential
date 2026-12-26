@@ -16,18 +16,18 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 u32 aclspv_grp_iadd_nonuniform(u32 e, u32 op, u32 x);
 u32 aclspv_grp_umax_nonuniform(u32 e, u32 op, u32 x);
 __worksize("#1", "#1", "#1")
 _GLCompute
 void t_grp_amd(
-    _Workgroup u32* w
+	_Workgroup u32* w
 ) {
-    *w = aclspv_grp_iadd_nonuniform(2, 0, *w)
-        + aclspv_grp_umax_nonuniform(2, 0, *w);
+	*w = aclspv_grp_iadd_nonuniform(2, 0, *w)
+		+ aclspv_grp_umax_nonuniform(2, 0, *w);
 }

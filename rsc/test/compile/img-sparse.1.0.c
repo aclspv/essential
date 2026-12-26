@@ -16,13 +16,13 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/execmode.h>
-#include <aclspv/flt.h>
-#include <aclspv/img.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/execmode.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
 
 typedef f32 __attribute__((ext_vector_type(2))) f32x2;
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
@@ -32,19 +32,19 @@ typedef __sampled_image
 struct { aclspv_img2d m_img; } aclspv_sampled_img2d;
 typedef struct { u32 m_residency; f32x4 m_value; } sparse4;
 sparse4 aclspv_img_sparse_sample_implicit_lod(
-    aclspv_sampled_img2d, f32x2, u32, ...);
+	aclspv_sampled_img2d, f32x2, u32, ...);
 _Bool aclspv_img_sparse_texels_resident(u32);
 __execmode0("7")
 _Fragment
 void main_sparse(
-    _UniformConstant aclspv_sampled_img2d si,
-    _Output f32x4* out
+	_UniformConstant aclspv_sampled_img2d si,
+	_Output f32x4* out
 ) {
-    f32x2 coord = { 0.0f, 0.0f };
-    sparse4 r = aclspv_img_sparse_sample_implicit_lod(si, coord, 0);
-    if(aclspv_img_sparse_texels_resident(r.m_residency)) {
-        *out = r.m_value;
-    } else {
-        *out = (f32x4){ 0.0f, 0.0f, 0.0f, 0.0f };
-    }
+	f32x2 coord = { 0.0f, 0.0f };
+	sparse4 r = aclspv_img_sparse_sample_implicit_lod(si, coord, 0);
+	if(aclspv_img_sparse_texels_resident(r.m_residency)) {
+		*out = r.m_value;
+	} else {
+		*out = (f32x4){ 0.0f, 0.0f, 0.0f, 0.0f };
+	}
 }

@@ -16,11 +16,11 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/decor.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
+#include <aclspv-dev/decor.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
 
 typedef __vec(f32, 4) f32x4;
 typedef __vec(f32, 3) f32x3;
@@ -28,32 +28,32 @@ typedef __vec(f32, 2) f32x2;
 
 _Vertex
 void vs_main(
-    _Input
-    _VertexIndex
-    int* in_vertidx,
+	_Input
+	_VertexIndex
+	int* in_vertidx,
 
-    _Output
-    _Position
-    f32x4* out_pos,
+	_Output
+	_Position
+	f32x4* out_pos,
 
-    _Location0
-    _Output
-    f32x3* out_color
+	_Location0
+	_Output
+	f32x3* out_color
 ) {
-    if( *in_vertidx == 0 ) {
-        f32x4 pos4 = { 0.f, -0.5f, 0.f, 1.f };
-        f32x3 clr = { 1.f, 0.f, 0.f };
-        *out_pos = pos4;
-        *out_color = clr;
-    } else if( *in_vertidx == 1 ) {
-        f32x4 pos4 = { 0.5f, 0.5f, 0.f, 1.f };
-        f32x3 clr = { 0.f, 1.f, 0.f };
-        *out_pos = pos4;
-        *out_color = clr;
-    } else if( *in_vertidx == 2 ) {
-        f32x4 pos4 = { 0.f - 0.5, 0.5f, 0.f, 1.f };
-        f32x3 clr = { 0.f, 0.f, 1.f };
-        *out_pos = pos4;
-        *out_color = clr;
-    }
+	if( *in_vertidx == 0 ) {
+		f32x4 pos4 = { 0.f, -0.5f, 0.f, 1.f };
+		f32x3 clr = { 1.f, 0.f, 0.f };
+		*out_pos = pos4;
+		*out_color = clr;
+	} else if( *in_vertidx == 1 ) {
+		f32x4 pos4 = { 0.5f, 0.5f, 0.f, 1.f };
+		f32x3 clr = { 0.f, 1.f, 0.f };
+		*out_pos = pos4;
+		*out_color = clr;
+	} else if( *in_vertidx == 2 ) {
+		f32x4 pos4 = { 0.f - 0.5, 0.5f, 0.f, 1.f };
+		f32x3 clr = { 0.f, 0.f, 1.f };
+		*out_pos = pos4;
+		*out_color = clr;
+	}
 }

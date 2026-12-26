@@ -16,13 +16,13 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/decor.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
+#include <aclspv-dev/decor.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
 
-#include <aclspv/worksize.h>
+#include <aclspv-dev/worksize.h>
 
 typedef u64 __attribute__((ext_vector_type(3))) u64x3;
 #define AC(a) __attribute__((annotate(a)))
@@ -30,31 +30,31 @@ struct S { u32 a; };
 _Kernel
 __worksize("#2", "#1", "#1")
 void k(
-    _Input _GlobalInvocationId u64x3 *gid,
-    _Input _LocalInvocationId u64x3 *lid,
-    _Input _GlobalSize u64x3 *gsize,
-    _Input _NumWorkgroups u64x3 *nwg,
-    _Input _WorkgroupId u64x3 *wgid,
-    _Input _GlobalOffset u64x3 *goff,
-    _Input _WorkDim u32 *wd,
-    _Input _GlobalLinearId u64 *glin,
-    _Input _LocalInvocationIndex u64 *lidx,
-    _Input _WorkgroupSize u64x3 lsize,
-    _CrossWorkgroup u32 *out,
-    _CrossWorkgroup u32 *in,
-    _UniformConstant u32 *cst,
-    _Workgroup u32 *local,
-    u32 n,
-    struct S s
+	_Input _GlobalInvocationId u64x3 *gid,
+	_Input _LocalInvocationId u64x3 *lid,
+	_Input _GlobalSize u64x3 *gsize,
+	_Input _NumWorkgroups u64x3 *nwg,
+	_Input _WorkgroupId u64x3 *wgid,
+	_Input _GlobalOffset u64x3 *goff,
+	_Input _WorkDim u32 *wd,
+	_Input _GlobalLinearId u64 *glin,
+	_Input _LocalInvocationIndex u64 *lidx,
+	_Input _WorkgroupSize u64x3 lsize,
+	_CrossWorkgroup u32 *out,
+	_CrossWorkgroup u32 *in,
+	_UniformConstant u32 *cst,
+	_Workgroup u32 *local,
+	u32 n,
+	struct S s
 ) {
-    out[0] = (u32)(*gid)[0] + (u32)(*lid)[1] + (u32)(*gsize)[2]
-        + (u32)(*nwg)[0] + (u32)(*wgid)[0]
-        + (u32)(*goff)[0] + *wd + (u32)*glin + (u32)*lidx
-        + (u32)lsize[0] + in[0] + cst[0] + local[0] + n + s.a;
-    out[1] = (u32)gid[0][0];
-    lsize[0] = 7;
-    {
-        u64x3 *lp = &lsize;
-        out[2] = (u32)(*lp)[0] + (u32)lsize[1];
-    }
+	out[0] = (u32)(*gid)[0] + (u32)(*lid)[1] + (u32)(*gsize)[2]
+		+ (u32)(*nwg)[0] + (u32)(*wgid)[0]
+		+ (u32)(*goff)[0] + *wd + (u32)*glin + (u32)*lidx
+		+ (u32)lsize[0] + in[0] + cst[0] + local[0] + n + s.a;
+	out[1] = (u32)gid[0][0];
+	lsize[0] = 7;
+	{
+		u64x3 *lp = &lsize;
+		out[2] = (u32)(*lp)[0] + (u32)lsize[1];
+	}
 }

@@ -177,11 +177,11 @@ static enum ACLEXPR_RET_ s_cast_arithmetic(
 		} else {
 			ae2f_ifezerr(*r_newid = aclcur_cfg_op1(
 						aclctx_newid(h_ctx)
-					, SpvOpFConvert
-					, c_new_type
-					, c_old_id
-					, h_ctx
-					))
+						, SpvOpFConvert
+						, c_new_type
+						, c_old_id
+						, h_ctx
+						))
 				return ACLEXPR_RET_FAILURE;
 			return ACLEXPR_RET_SUCCESS;
 		}
@@ -830,23 +830,23 @@ static enum ACLEXPR_RET_ s_cast_to_mat(
 			return ACLEXPR_RET_FAILURE;
 
 		ae2f_ifezerr(COL = aclcur_cfg_op2i(
-						0
-						, SpvOpCompositeInsert
-						, TY_COL
-						, COMP
-						, COL
-						, i
-						, h_ctx))
+					0
+					, SpvOpCompositeInsert
+					, TY_COL
+					, COMP
+					, COL
+					, i
+					, h_ctx))
 			return ACLEXPR_RET_FAILURE;
 
 		ae2f_ifezerr(MAT = aclcur_cfg_op2i(
-						0
-						, SpvOpCompositeInsert
-						, c_new_type
-						, COL
-						, MAT
-						, i
-						, h_ctx))
+					0
+					, SpvOpCompositeInsert
+					, c_new_type
+					, COL
+					, MAT
+					, i
+					, h_ctx))
 			return ACLEXPR_RET_FAILURE;
 	}
 

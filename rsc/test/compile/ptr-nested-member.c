@@ -16,19 +16,19 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 typedef struct { i32 m[3][3]; } blk;
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _StorageBuffer blk* bp,
-    _StorageBuffer i32* io
+	_StorageBuffer blk* bp,
+	_StorageBuffer i32* io
 ) {
-    i32* r;
-    r = &bp->m[1][2];
-    io[0] = r[0];
+	i32* r;
+	r = &bp->m[1][2];
+	io[0] = r[0];
 }

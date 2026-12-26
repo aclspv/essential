@@ -16,7 +16,7 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/flt.h>
+#include <aclspv-dev/flt.h>
 f16 a(f16 c) {
 	return c + c;
 }

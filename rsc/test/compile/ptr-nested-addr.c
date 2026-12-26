@@ -16,31 +16,31 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _StorageBuffer i32* io
+	_StorageBuffer i32* io
 ) {
-    i32 a[3][3];
-    i32 c[2][2][2];
-    i32* p;
-    int i;
-    i = io[0];
-    a[1][2] = 3;
-    p = &a[1][2];
-    io[1] = p[0];
-    p[0] = 7;
-    io[2] = a[1][2];
-    p = &a[i][1];
-    io[3] = p[0];
-    p = &a[i][i];
-    io[4] = p[0];
-    c[1][0][1] = 5;
-    p = &c[1][0][1];
-    io[5] = p[0];
+	i32 a[3][3];
+	i32 c[2][2][2];
+	i32* p;
+	int i;
+	i = io[0];
+	a[1][2] = 3;
+	p = &a[1][2];
+	io[1] = p[0];
+	p[0] = 7;
+	io[2] = a[1][2];
+	p = &a[i][1];
+	io[3] = p[0];
+	p = &a[i][i];
+	io[4] = p[0];
+	c[1][0][1] = 5;
+	p = &c[1][0][1];
+	io[5] = p[0];
 }

@@ -16,11 +16,11 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 typedef _Bool b32;
 b32 aclspv_grp_all(u32 e, b32 p);
@@ -29,11 +29,11 @@ u32 aclspv_grp_broadcast(u32 e, u32 v, u32 l);
 __worksize("#1", "#1", "#1")
 _GLCompute
 void t_grp_uniform(
-    _Workgroup u32* w
+	_Workgroup u32* w
 ) {
-    u32 v = *w;
-    b32 a = aclspv_grp_all(2, v != 0);
-    b32 b = aclspv_grp_any(2, v == 0);
-    u32 c = aclspv_grp_broadcast(2, v, 0);
-    *w = c + (u32)a + (u32)b;
+	u32 v = *w;
+	b32 a = aclspv_grp_all(2, v != 0);
+	b32 b = aclspv_grp_any(2, v == 0);
+	u32 c = aclspv_grp_broadcast(2, v, 0);
+	*w = c + (u32)a + (u32)b;
 }

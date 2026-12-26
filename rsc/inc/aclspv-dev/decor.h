@@ -25,7 +25,7 @@
  * shader reads and writes it, and how two shader stages hand it over.
  *
  * every macro here is a declaration marker. it says nothing about the storage
- * class — that is `aclspv/storage_class.h` — and nothing about the type.
+ * class — that is `aclspv-dev/storage_class.h` — and nothing about the type.
  * */
 
 /** @name location

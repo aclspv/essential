@@ -16,10 +16,10 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/flt.h>
-#include <aclspv/img.h>
-#include <aclspv/int.h>
-#include <aclspv/vec.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/vec.h>
 
 typedef f32 __attribute__((ext_vector_type(2))) f32x2;
 typedef __img2d struct { f32 m_sampled[1][1]; } aclspv_img2d;
@@ -35,15 +35,15 @@ u32 aclspv_img_subgrp_blk_read_intel(aclspv_img2d_storage, u32);
 void aclspv_img_subgrp_blk_write_intel(aclspv_img2d_storage, u32, u32);
 u32 aclspv_img_subgrp_media_blk_read_intel(aclspv_img2d_storage, u32, u32, u32);
 void aclspv_img_subgrp_media_blk_write_intel(
-    aclspv_img2d_storage, u32, u32, u32, u32);
+	aclspv_img2d_storage, u32, u32, u32, u32);
 void t_take(aclspv_img2d a, aclspv_sampler b, aclspv_sampled_img2d c) {}
 void t_take_u32(u32 a) {}
 void t_intel(aclspv_img2d_storage simg, u64 h) {
-    t_take(aclspv_img_from_handle(h)
-        , aclspv_img_sampler_from_handle(h)
-        , aclspv_img_sampled_from_handle(h));
-    t_take_u32(aclspv_img_subgrp_blk_read_intel(simg, 0));
-    aclspv_img_subgrp_blk_write_intel(simg, 0, 0);
-    t_take_u32(aclspv_img_subgrp_media_blk_read_intel(simg, 0, 1, 1));
-    aclspv_img_subgrp_media_blk_write_intel(simg, 0, 1, 1, 0);
+	t_take(aclspv_img_from_handle(h)
+		, aclspv_img_sampler_from_handle(h)
+		, aclspv_img_sampled_from_handle(h));
+	t_take_u32(aclspv_img_subgrp_blk_read_intel(simg, 0));
+	aclspv_img_subgrp_blk_write_intel(simg, 0, 0);
+	t_take_u32(aclspv_img_subgrp_media_blk_read_intel(simg, 0, 1, 1));
+	aclspv_img_subgrp_media_blk_write_intel(simg, 0, 1, 1, 0);
 }

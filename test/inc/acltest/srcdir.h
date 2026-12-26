@@ -30,8 +30,8 @@
 
 #include <string.h>
 
-/** device-only library headers live under rsc/inc; every shader compile gets
- * it on the libclang include path so a shader may `#include <aclspv/...>`. */
+/** device-only library headers live under rsc/inc/aclspv-dev; `rsc/inc` goes on
+ * the libclang include path so a shader may `#include <aclspv-dev/...>`. */
 #define	ACLTEST_DEV_INC	"-I", __ACLSPV_RSC_DIR "/inc"
 
 /** the build's generated includes, so a shader may `#include

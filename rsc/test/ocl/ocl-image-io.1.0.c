@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/img.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef i32 __attribute__((ext_vector_type(2))) i32x2;
 typedef u32 __attribute__((ext_vector_type(2))) u32x2;
@@ -36,11 +36,11 @@ u32 aclspv_img_query_levels(aclspv_img2d);
 _Kernel
 __worksize("#1", "#1", "#1")
 void k(aclspv_img2d img,
-    _CrossWorkgroup u32 *out) {
-    i32x2 c = { 0, 0 };
-    u32x4 v = aclspv_img_read(img, c, 0x1000);
-    aclspv_img_write(img, c, v, 0x2000);
-    u32x2 sz = aclspv_img_query_size(img);
-    u32 lv = aclspv_img_query_levels(img);
-    out[0] = v[0] + sz[0] + lv;
+	_CrossWorkgroup u32 *out) {
+	i32x2 c = { 0, 0 };
+	u32x4 v = aclspv_img_read(img, c, 0x1000);
+	aclspv_img_write(img, c, v, 0x2000);
+	u32x2 sz = aclspv_img_query_size(img);
+	u32 lv = aclspv_img_query_levels(img);
+	out[0] = v[0] + sz[0] + lv;
 }

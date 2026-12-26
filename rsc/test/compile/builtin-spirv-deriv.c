@@ -16,13 +16,13 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/decor.h>
-#include <aclspv/deriv.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/execmode.h>
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
+#include <aclspv-dev/decor.h>
+#include <aclspv-dev/deriv.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/execmode.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
 
 /** the screen-space derivative family, DECLARED by the user (via deriv.h)
  * and lowered in place to core instructions. `fwidth` itself uses clang's
@@ -44,36 +44,36 @@ __aclspv_fwidth_fine(f32, _v1);
 __execmode0("7")
 _Fragment
 void t(
-    _Location0
-    _Input f32* in,
+	_Location0
+	_Input f32* in,
 
-    _Location0
-    _Output f32* o_fwidth,
-    _Location1
-    _Output f32* o_ddx,
-    _Location2
-    _Output f32* o_ddy,
-    _Location("3")
-    _Output f32* o_ddx_fine,
-    _Location("4")
-    _Output f32* o_fwidth_fine,
-    _Location("5")
-    _Output f32* o_fwidth_coarse,
-    _Location("6")
-    _Output f32* o_fwidth_fine_v1
+	_Location0
+	_Output f32* o_fwidth,
+	_Location1
+	_Output f32* o_ddx,
+	_Location2
+	_Output f32* o_ddy,
+	_Location("3")
+	_Output f32* o_ddx_fine,
+	_Location("4")
+	_Output f32* o_fwidth_fine,
+	_Location("5")
+	_Output f32* o_fwidth_coarse,
+	_Location("6")
+	_Output f32* o_fwidth_fine_v1
 ) {
-    f32 x = *in;
+	f32 x = *in;
 
     /** one plain derivative through clang's spelling, then each aclspv_
      * form for the fine / coarse instructions. */
-    *o_fwidth         = __builtin_spirv_fwidth(x);
-    *o_ddx            = aclspv_ddx(x);
-    *o_ddy            = aclspv_ddy(x);
-    *o_ddx_fine       = aclspv_ddx_fine(x);
-    *o_fwidth_fine    = aclspv_fwidth_fine(x);
-    *o_fwidth_coarse  = aclspv_fwidth_coarse(x);
+	*o_fwidth         = __builtin_spirv_fwidth(x);
+	*o_ddx            = aclspv_ddx(x);
+	*o_ddy            = aclspv_ddy(x);
+	*o_ddx_fine       = aclspv_ddx_fine(x);
+	*o_fwidth_fine    = aclspv_fwidth_fine(x);
+	*o_fwidth_coarse  = aclspv_fwidth_coarse(x);
 
     /** the postfixed spelling lowers to the same `OpFwidthFine`, on its own
      * operand so identical-instruction folding cannot hide it. */
-    *o_fwidth_fine_v1 = aclspv_fwidth_fine_v1(x + 1.0f);
+	*o_fwidth_fine_v1 = aclspv_fwidth_fine_v1(x + 1.0f);
 }

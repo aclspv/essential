@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/mat.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/mat.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
 typedef f16 __attribute__((ext_vector_type(4))) f16x4;
@@ -32,18 +32,18 @@ typedef __mat_coop_a struct { f32x4 c[4]; } a_sg;
 typedef __mat_coop_a struct { f32x4 c[3]; } a_sg_wide;
 typedef __mat_coop_a struct { f16x4 c[4]; } a_sg_f16;
 acc_sg aclspv_mat_coop_cvrtuse(acc_sg m)
-    __attribute__((overloadable))
-    __mat_coop_transpose;
+	__attribute__((overloadable))
+	__mat_coop_transpose;
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _StorageBuffer f32* in,
-    _StorageBuffer f32* out
+	_StorageBuffer f32* in,
+	_StorageBuffer f32* out
 ) {
-    acc_sg a;
-    acc_sg b;
-    b = aclspv_mat_coop_cvrtuse(a);
-    in[0] = 0.0f;
-    out[0] = 0.0f;
-    b = b;
+	acc_sg a;
+	acc_sg b;
+	b = aclspv_mat_coop_cvrtuse(a);
+	in[0] = 0.0f;
+	out[0] = 0.0f;
+	b = b;
 }

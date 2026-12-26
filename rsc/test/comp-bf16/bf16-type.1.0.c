@@ -16,16 +16,16 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/storage_class.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/storage_class.h>
 
-#include <aclspv/worksize.h>
+#include <aclspv-dev/worksize.h>
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _Input f32* in,
-    _Output bf16* out
+	_Input f32* in,
+	_Output bf16* out
 ) {
-    *out = (bf16)(*in);
+	*out = (bf16)(*in);
 }

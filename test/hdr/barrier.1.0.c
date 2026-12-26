@@ -24,7 +24,7 @@
 #include <acltest/srcdir.h>
 #include <acltest/spirv.h>
 
-/** `aclspv/barrier.h` in the Vulkan lane.
+/** `aclspv-dev/barrier.h` in the Vulkan lane.
  *
  * a barrier is a STATEMENT lowered in place: the module must carry an
  * `OpControlBarrier` and an `OpMemoryBarrier`, and no call for either.

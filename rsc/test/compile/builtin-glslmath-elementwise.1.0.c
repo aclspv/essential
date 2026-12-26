@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
 typedef i32 __attribute__((ext_vector_type(4))) i32x4;
@@ -29,38 +29,38 @@ typedef i32 __attribute__((ext_vector_type(4))) i32x4;
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _Input f32x4* in,
-    _Input i32x4* e,
-    _Output f32x4* out
+	_Input f32x4* in,
+	_Input i32x4* e,
+	_Output f32x4* out
 ) {
-    *out = __builtin_elementwise_abs(*in);
-    *out = __builtin_elementwise_acos(*in);
-    *out = __builtin_elementwise_asin(*in);
-    *out = __builtin_elementwise_atan(*in);
-    *out = __builtin_elementwise_atan2(*in, *in);
-    *out = __builtin_elementwise_ceil(*in);
-    *out = __builtin_elementwise_cos(*in);
-    *out = __builtin_elementwise_cosh(*in);
-    *out = __builtin_elementwise_exp(*in);
-    *out = __builtin_elementwise_exp2(*in);
-    *out = __builtin_elementwise_floor(*in);
-    *out = __builtin_elementwise_fma(*in, *in, *in);
-    *out = __builtin_elementwise_ldexp(*in, *e);
-    *out = __builtin_elementwise_log(*in);
-    *out = __builtin_elementwise_log2(*in);
-    *out = __builtin_elementwise_max(*in, *in);
-    *out = __builtin_elementwise_maximumnum(*in, *in);
-    *out = __builtin_elementwise_maxnum(*in, *in);
-    *out = __builtin_elementwise_min(*in, *in);
-    *out = __builtin_elementwise_minimumnum(*in, *in);
-    *out = __builtin_elementwise_minnum(*in, *in);
-    *out = __builtin_elementwise_pow(*in, *in);
-    *out = __builtin_elementwise_round(*in);
-    *out = __builtin_elementwise_roundeven(*in);
-    *out = __builtin_elementwise_sin(*in);
-    *out = __builtin_elementwise_sinh(*in);
-    *out = __builtin_elementwise_sqrt(*in);
-    *out = __builtin_elementwise_tan(*in);
-    *out = __builtin_elementwise_tanh(*in);
-    *out = __builtin_elementwise_trunc(*in);
+	*out = __builtin_elementwise_abs(*in);
+	*out = __builtin_elementwise_acos(*in);
+	*out = __builtin_elementwise_asin(*in);
+	*out = __builtin_elementwise_atan(*in);
+	*out = __builtin_elementwise_atan2(*in, *in);
+	*out = __builtin_elementwise_ceil(*in);
+	*out = __builtin_elementwise_cos(*in);
+	*out = __builtin_elementwise_cosh(*in);
+	*out = __builtin_elementwise_exp(*in);
+	*out = __builtin_elementwise_exp2(*in);
+	*out = __builtin_elementwise_floor(*in);
+	*out = __builtin_elementwise_fma(*in, *in, *in);
+	*out = __builtin_elementwise_ldexp(*in, *e);
+	*out = __builtin_elementwise_log(*in);
+	*out = __builtin_elementwise_log2(*in);
+	*out = __builtin_elementwise_max(*in, *in);
+	*out = __builtin_elementwise_maximumnum(*in, *in);
+	*out = __builtin_elementwise_maxnum(*in, *in);
+	*out = __builtin_elementwise_min(*in, *in);
+	*out = __builtin_elementwise_minimumnum(*in, *in);
+	*out = __builtin_elementwise_minnum(*in, *in);
+	*out = __builtin_elementwise_pow(*in, *in);
+	*out = __builtin_elementwise_round(*in);
+	*out = __builtin_elementwise_roundeven(*in);
+	*out = __builtin_elementwise_sin(*in);
+	*out = __builtin_elementwise_sinh(*in);
+	*out = __builtin_elementwise_sqrt(*in);
+	*out = __builtin_elementwise_tan(*in);
+	*out = __builtin_elementwise_tanh(*in);
+	*out = __builtin_elementwise_trunc(*in);
 }

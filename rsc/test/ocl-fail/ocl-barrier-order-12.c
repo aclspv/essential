@@ -16,15 +16,15 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 #define AC(a) __attribute__((annotate(a)))
 void aclspv_ctlbar(u32, u32, u32);
 _Kernel
 __worksize("#1", "#1", "#1")
 void k(_CrossWorkgroup u32 *g) {
-    aclspv_ctlbar(2, 2, 264);
+	aclspv_ctlbar(2, 2, 264);
 }

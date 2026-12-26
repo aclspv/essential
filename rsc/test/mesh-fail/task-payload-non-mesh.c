@@ -16,10 +16,10 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 /** a GLCompute entry point naming the task payload storage class. the class
  * belongs to the mesh pipeline (`MeshShadingEXT`), which this stage never
@@ -28,7 +28,7 @@
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_gl_payload(
-    _TaskPayloadWorkgroupEXT i32* payload
+	_TaskPayloadWorkgroupEXT i32* payload
 ) {
-    *payload = 1;
+	*payload = 1;
 }

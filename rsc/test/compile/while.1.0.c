@@ -16,33 +16,33 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_while(
-    _Input i32* in_n,
-    _Output i32* out_sum
+	_Input i32* in_n,
+	_Output i32* out_sum
 ) {
-    i32 i = 0;
-    i32 sum = 0;
-    i32 a = 0;
-    while (i < *in_n) {
-        i = i + 1;
-        if (i == 3) { continue; }
-        if (i == 7) { break; }
-        sum = sum + i;
-    }
-    while (a < 2) {
-        i32 b = 0;
-        while (b < 2) {
-            sum = sum + a + b;
-            b = b + 1;
-        }
-        a = a + 1;
-    }
-    *out_sum = sum + a;
+	i32 i = 0;
+	i32 sum = 0;
+	i32 a = 0;
+	while (i < *in_n) {
+		i = i + 1;
+		if (i == 3) { continue; }
+		if (i == 7) { break; }
+		sum = sum + i;
+	}
+	while (a < 2) {
+		i32 b = 0;
+		while (b < 2) {
+			sum = sum + a + b;
+			b = b + 1;
+		}
+		a = a + 1;
+	}
+	*out_sum = sum + a;
 }

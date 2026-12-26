@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/mat.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/mat.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef f32 __attribute__((ext_vector_type(4))) f4;
 
@@ -32,9 +32,9 @@ struct buf_row { mat_row m; };
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _StorageBuffer struct buf_row* r,
-    _StorageBuffer struct buf_col* c,
-    _Output f4* out
+	_StorageBuffer struct buf_row* r,
+	_StorageBuffer struct buf_col* c,
+	_Output f4* out
 ) {
-    *out = r->m.m_row[0] + c->m.m_col[1];
+	*out = r->m.m_row[0] + c->m.m_col[1];
 }

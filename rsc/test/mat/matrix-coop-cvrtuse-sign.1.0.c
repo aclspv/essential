@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/mat.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/mat.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef i32 __attribute__((ext_vector_type(4))) i32x4;
 typedef u32 __attribute__((ext_vector_type(4))) u32x4;
@@ -37,14 +37,14 @@ a_u32 aclspv_mat_coop_cvrtuse(acc_i32 m) __attribute__((overloadable));
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _StorageBuffer i32* in,
-    _StorageBuffer u32* out
+	_StorageBuffer i32* in,
+	_StorageBuffer u32* out
 ) {
-    acc_i32 r;
-    a_u32 a;
-    a = aclspv_coopload_a(out);
-    r = aclspv_mat_coop_cvrtuse(a);
-    aclspv_coopstore_acc(in, r);
-    a = aclspv_mat_coop_cvrtuse(r);
-    aclspv_coopstore_a(out, a);
+	acc_i32 r;
+	a_u32 a;
+	a = aclspv_coopload_a(out);
+	r = aclspv_mat_coop_cvrtuse(a);
+	aclspv_coopstore_acc(in, r);
+	a = aclspv_mat_coop_cvrtuse(r);
+	aclspv_coopstore_a(out, a);
 }

@@ -16,31 +16,31 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 typedef struct { i32 m[3][3]; } blk;
 i32 half(i32 x) { return x / 2; }
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _StorageBuffer blk* b,
-    _StorageBuffer i32* io
+	_StorageBuffer blk* b,
+	_StorageBuffer i32* io
 ) {
-    i32 f[8];
-    i32 a[2][2][2];
-    int i, j, k;
-    i = io[0];
-    j = io[1];
-    k = io[2];
-    f[i + 1] = 1;
-    f[(i * 2) - 1] = 2;
-    a[i + 1][j * 2][k - 1] = 3;
-    a[i + 1][j * 2][k - 1] += 4;
-    b->m[half(i)][j + 1] = 9;
-    io[3] = f[i + 2];
-    io[4] = a[i + 1][j * 2][k - 1];
-    io[5] = b->m[half(i)][j + 1];
+	i32 f[8];
+	i32 a[2][2][2];
+	int i, j, k;
+	i = io[0];
+	j = io[1];
+	k = io[2];
+	f[i + 1] = 1;
+	f[(i * 2) - 1] = 2;
+	a[i + 1][j * 2][k - 1] = 3;
+	a[i + 1][j * 2][k - 1] += 4;
+	b->m[half(i)][j + 1] = 9;
+	io[3] = f[i + 2];
+	io[4] = a[i + 1][j * 2][k - 1];
+	io[5] = b->m[half(i)][j + 1];
 }

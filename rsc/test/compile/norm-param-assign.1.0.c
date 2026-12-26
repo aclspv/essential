@@ -16,20 +16,20 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 i32 bump(i32 x) { x = x + 1; return x; }
 i32 cond(i32 x) {
-    if (x) { x = 7; }
-    return x;
+	if (x) { x = 7; }
+	return x;
 }
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_param(
-    _Output i32* out
+	_Output i32* out
 ) {
-    *out = bump(4) + cond(1);
+	*out = bump(4) + cond(1);
 }

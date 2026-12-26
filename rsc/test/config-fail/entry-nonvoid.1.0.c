@@ -16,7 +16,7 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
+#include <aclspv-dev/entrypoint.h>
 
 #define AC(a) __attribute__((annotate(a)))
 _Vertex

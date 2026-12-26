@@ -16,17 +16,17 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/flt.h>
-#include <aclspv/img.h>
-#include <aclspv/int.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/int.h>
 
 typedef __img2d struct { f32 m_sampled[1][1]; } aclspv_img2d;
 typedef __sampler
 void* aclspv_sampler;
 struct s_vme_img { aclspv_img2d m_img; }
-    __attribute__((annotate("aclspv_vme_img")));
+	__attribute__((annotate("aclspv_vme_img")));
 struct s_vme_img aclspv_vme_img(aclspv_sampler);
 void t_take_vme(struct s_vme_img v) {}
 void t_vme(aclspv_sampler smp) {
-    t_take_vme(aclspv_vme_img(smp));
+	t_take_vme(aclspv_vme_img(smp));
 }

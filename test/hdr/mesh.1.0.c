@@ -24,7 +24,7 @@
 #include <acltest/srcdir.h>
 #include <acltest/spirv.h>
 
-/** `aclspv/mesh.h` in the Vulkan lane.
+/** `aclspv-dev/mesh.h` in the Vulkan lane.
  *
  * the emit is a STATEMENT lowered in place: the module must carry an
  * `OpEmitMeshTasksEXT` with the payload operand and no call for it; the

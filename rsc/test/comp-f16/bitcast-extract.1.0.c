@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef u32 __attribute__((ext_vector_type(4))) u32x4;
 typedef u8 __attribute__((ext_vector_type(4))) u8x4;
@@ -42,16 +42,16 @@ __attribute__((overloadable)) f16 aclspv_bitcast_extract_f16(u32 base, u32 off);
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _Input u32x4* in,
-    _Output u8* out_scalar,
-    _Output u8x4* out4,
-    _Output f16* out_f16
+	_Input u32x4* in,
+	_Output u8* out_scalar,
+	_Output u8x4* out4,
+	_Output f16* out_f16
 ) {
-    u8 s = aclspv_bitcast_extract_u8((*in)[1], 24u);
-    u8x4 v = aclspv_bitcast_extract_u8x4(*in, 8u);
-    f16 h = aclspv_bitcast_extract_f16((*in)[2], 16u);
+	u8 s = aclspv_bitcast_extract_u8((*in)[1], 24u);
+	u8x4 v = aclspv_bitcast_extract_u8x4(*in, 8u);
+	f16 h = aclspv_bitcast_extract_f16((*in)[2], 16u);
 
-    *out_scalar = s;
-    *out4 = v;
-    *out_f16 = h;
+	*out_scalar = s;
+	*out4 = v;
+	*out_f16 = h;
 }

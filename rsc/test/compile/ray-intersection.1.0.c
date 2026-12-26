@@ -16,13 +16,13 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/decor.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/ray.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
+#include <aclspv-dev/decor.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/ray.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
 
 /** the intersection stage.
  *
@@ -35,15 +35,15 @@ typedef __vec(f32, 3) f32x3;
 
 _IntersectionKHR
 void t_intersection(
-    _Input _WorldRayOriginKHR f32x3* origin,
-    _Input _WorldRayDirectionKHR f32x3* dir,
-    _Input _RayTminKHR f32* tmin,
-    _HitAttributeKHR f32* attrib
+	_Input _WorldRayOriginKHR f32x3* origin,
+	_Input _WorldRayDirectionKHR f32x3* dir,
+	_Input _RayTminKHR f32* tmin,
+	_HitAttributeKHR f32* attrib
 ) {
-    f32x3 o = *origin;
-    f32x3 d = *dir;
-    f32 t = *tmin;
+	f32x3 o = *origin;
+	f32x3 d = *dir;
+	f32 t = *tmin;
 
-    if (aclspv_report_intersection(t + o[0] * d[0], 0))
-        *attrib = o[1];
+	if (aclspv_report_intersection(t + o[0] * d[0], 0))
+		*attrib = o[1];
 }

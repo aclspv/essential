@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/ray.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/ray.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
 
 typedef __accel_structure void* accel_t;
 typedef __vec(f32, 3) f32x3;
@@ -32,10 +32,10 @@ typedef __vec(f32, 3) f32x3;
 
 _RayGenerationKHR
 void t_bad_payload(
-    _UniformConstant accel_t accel,
-    _CallableDataKHR i32* callable
+	_UniformConstant accel_t accel,
+	_CallableDataKHR i32* callable
 ) {
-    f32x3 o = {0.0f, 0.0f, 0.0f};
+	f32x3 o = {0.0f, 0.0f, 0.0f};
 
-    aclspv_trace_ray(accel, 0, 0xff, 0, 0, 0, o, 0.0f, o, 1.0f, callable);
+	aclspv_trace_ray(accel, 0, 0xff, 0, 0, 0, o, 0.0f, o, 1.0f, callable);
 }

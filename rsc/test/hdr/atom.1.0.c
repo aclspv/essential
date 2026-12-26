@@ -17,7 +17,7 @@
  */
 
 /**
- * `aclspv/atom.h`: one macro per atomic instruction.
+ * `aclspv-dev/atom.h`: one macro per atomic instruction.
  *
  * a shader declares only the shapes it calls, and the compiler still lowers
  * each call in place from its spelling.
@@ -29,10 +29,10 @@
  * rejects it.
  * */
 
-#include <aclspv/atom.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/atom.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 __aclspv_atom_load(u32, );
 __aclspv_atom_store(u32, );
@@ -51,24 +51,24 @@ __aclspv_atom_xor(u32, );
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _Workgroup u32* w
+	_Workgroup u32* w
 ) {
-    u32 v = aclspv_atom_load(w, 2, 0x100);
-    aclspv_atom_store(w, 2, 0x100, v);
+	u32 v = aclspv_atom_load(w, 2, 0x100);
+	aclspv_atom_store(w, 2, 0x100, v);
 
-    v = aclspv_atom_exchange(w, 2, 0x100, v);
-    v = aclspv_atom_compare_exchange(w, 2, 0x100, 0x100, v, v);
+	v = aclspv_atom_exchange(w, 2, 0x100, v);
+	v = aclspv_atom_compare_exchange(w, 2, 0x100, 0x100, v, v);
 
-    v = aclspv_atom_increment(w, 2, 0x100);
-    v = aclspv_atom_decrement(w, 2, 0x100);
+	v = aclspv_atom_increment(w, 2, 0x100);
+	v = aclspv_atom_decrement(w, 2, 0x100);
 
-    v = aclspv_atom_add(w, 2, 0x100, v);
-    v = aclspv_atom_sub(w, 2, 0x100, v);
-    v = aclspv_atom_min(w, 2, 0x100, v);
-    v = aclspv_atom_max(w, 2, 0x100, v);
-    v = aclspv_atom_and(w, 2, 0x100, v);
-    v = aclspv_atom_or(w, 2, 0x100, v);
-    v = aclspv_atom_xor(w, 2, 0x100, v);
+	v = aclspv_atom_add(w, 2, 0x100, v);
+	v = aclspv_atom_sub(w, 2, 0x100, v);
+	v = aclspv_atom_min(w, 2, 0x100, v);
+	v = aclspv_atom_max(w, 2, 0x100, v);
+	v = aclspv_atom_and(w, 2, 0x100, v);
+	v = aclspv_atom_or(w, 2, 0x100, v);
+	v = aclspv_atom_xor(w, 2, 0x100, v);
 
-    *w = v;
+	*w = v;
 }

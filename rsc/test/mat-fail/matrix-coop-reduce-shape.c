@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/mat.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/mat.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef f32 __attribute__((ext_vector_type(3))) f32x3;
 
@@ -36,23 +36,23 @@ f32 add3(f32 a, f32 b, f32 c) { return a + b + c; }
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _StorageBuffer f32* in,
-    _StorageBuffer f32* out
+	_StorageBuffer f32* in,
+	_StorageBuffer f32* out
 ) {
-    acc4 m;
-    acc3 n;
-    acc4 r;
-    acc_r3 r3;
-    a4 p;
-    *in = 0.0f;
-    *out = 0.0f;
-    m = m;
-    n = n;
-    p = p;
-    r = r;
-    r3 = r3;
+	acc4 m;
+	acc3 n;
+	acc4 r;
+	acc_r3 r3;
+	a4 p;
+	*in = 0.0f;
+	*out = 0.0f;
+	m = m;
+	n = n;
+	p = p;
+	r = r;
+	r3 = r3;
 acc_r3 aclspv_mat_coop_reduce(acc4 m, int mode, f32 (*c)(f32, f32)) __attribute__((overloadable));
-    r3 = aclspv_mat_coop_reduce(m, 1, add2);
-    *out = 1.0f;
-    r3 = r3;
+	r3 = aclspv_mat_coop_reduce(m, 1, add2);
+	*out = 1.0f;
+	r3 = r3;
 }

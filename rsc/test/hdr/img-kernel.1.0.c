@@ -17,18 +17,18 @@
  */
 
 /**
- * `aclspv/img.h`: the image, sampler and sampled-image names.
+ * `aclspv-dev/img.h`: the image, sampler and sampled-image names.
  *
  * the OpenCL Kernel lane.
  * the driver checks that each carrier reaches the module as the `OpTypeImage`
  * its operand list names — the dimension, and whether it is sampled.
  * */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/img.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 /* OpenCL Kernel lane: the same numbers mean a different image. */
 typedef __kimg2d        struct { u32 m_sampled[1][1]; } kimg2d;
@@ -39,8 +39,8 @@ u32 aclspv_img_query_order(kimg2d);
 _Kernel
 __worksize("#1", "#1", "#1")
 void k(
-    kimg2d in,
-    _CrossWorkgroup u32* res
+	kimg2d in,
+	_CrossWorkgroup u32* res
 ) {
-    *res = aclspv_img_query_format(in) + aclspv_img_query_order(in);
+	*res = aclspv_img_query_format(in) + aclspv_img_query_order(in);
 }

@@ -16,22 +16,22 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/img.h>
-#include <aclspv/int.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/int.h>
 
 struct s_buf { u32 m[4]; }
-    __untyped_ptr("12");
+	__untyped_ptr("12");
 struct s_buf aclspv_untyped_access_chain(struct s_buf, i32);
 struct s_buf aclspv_untyped_inbounds_access_chain(struct s_buf, i32);
 struct s_buf aclspv_untyped_ptr_access_chain(struct s_buf, i32, i32);
 u32 aclspv_atom_add(struct s_buf, u32, u32, u32) __attribute__((overloadable));
 struct s_buf get_buf(struct s_buf p) { return p; }
 u32 t_chain(struct s_buf p) {
-    struct s_buf r = get_buf(p);
-    struct s_buf q = aclspv_untyped_access_chain(r, 0);
-    struct s_buf s = aclspv_untyped_inbounds_access_chain(p, 1);
-    struct s_buf t = aclspv_untyped_ptr_access_chain(p, 0, 2);
-    return aclspv_atom_add(q, 2, 0x108, 1)
-        + aclspv_atom_add(s, 2, 0x108, 1)
-        + aclspv_atom_add(t, 2, 0x108, 1);
+	struct s_buf r = get_buf(p);
+	struct s_buf q = aclspv_untyped_access_chain(r, 0);
+	struct s_buf s = aclspv_untyped_inbounds_access_chain(p, 1);
+	struct s_buf t = aclspv_untyped_ptr_access_chain(p, 0, 2);
+	return aclspv_atom_add(q, 2, 0x108, 1)
+		+ aclspv_atom_add(s, 2, 0x108, 1)
+		+ aclspv_atom_add(t, 2, 0x108, 1);
 }

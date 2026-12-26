@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/img.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef u32 __attribute__((ext_vector_type(3))) u32x3;
 
@@ -35,17 +35,17 @@ u32x3 aclspv_img_query_size_lod(img2da, u32) __attribute__((overloadable));
 _Kernel
 __worksize("#1", "#1", "#1")
 void k1(img1d img, _CrossWorkgroup u32 *out) {
-    out[0] = aclspv_img_query_size_lod(img, 0u);
+	out[0] = aclspv_img_query_size_lod(img, 0u);
 }
 _Kernel
 __worksize("#1", "#1", "#1")
 void k3(img3d img, _CrossWorkgroup u32 *out) {
-    u32x3 s = aclspv_img_query_size_lod(img, 0u);
-    out[0] = s[0] + s[1] + s[2];
+	u32x3 s = aclspv_img_query_size_lod(img, 0u);
+	out[0] = s[0] + s[1] + s[2];
 }
 _Kernel
 __worksize("#1", "#1", "#1")
 void ka(img2da img, _CrossWorkgroup u32 *out) {
-    u32x3 s = aclspv_img_query_size_lod(img, 0u);
-    out[0] = s[0] + s[1] + s[2];
+	u32x3 s = aclspv_img_query_size_lod(img, 0u);
+	out[0] = s[0] + s[1] + s[2];
 }

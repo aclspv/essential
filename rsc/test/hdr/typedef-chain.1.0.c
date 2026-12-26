@@ -27,14 +27,14 @@
  * both carriers below are wrapped once more before use.
  * */
 
-#include <aclspv/barrier.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/img.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/barrier.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef __vec(f32, 2) f32x2;
 typedef __vec(f32, 4) f32x4;
@@ -52,13 +52,13 @@ f32x4 aclspv_img_sample_explicit_lod(sampled2d, f32x2, u32, ...);
 __worksize("#1", "#1", "#1")
 _GLCompute
 void t(
-    _UniformConstant img2d in,
-    _UniformConstant my_smp s,
-    _StorageBuffer f32* out
+	_UniformConstant img2d in,
+	_UniformConstant my_smp s,
+	_StorageBuffer f32* out
 ) {
-    f32x2 coord = { 0.0f, 0.0f };
-    f32x4 c = aclspv_img_sample_explicit_lod(
-            aclspv_img_sampled(in, s), coord, 2, 0.0f);
+	f32x2 coord = { 0.0f, 0.0f };
+	f32x4 c = aclspv_img_sample_explicit_lod(
+			aclspv_img_sampled(in, s), coord, 2, 0.0f);
 
-    out[0] = c[0];
+	out[0] = c[0];
 }

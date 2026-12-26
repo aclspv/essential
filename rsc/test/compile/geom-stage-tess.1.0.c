@@ -16,14 +16,14 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/decor.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/geomode.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/decor.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/geomode.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 /**
  * the tessellation stages.
@@ -31,7 +31,7 @@
  * a control stage writes the patch's tessellation levels and states the
  * patch size; an evaluation stage reads the tessellation coordinate and
  * states its domain and spacing. the four numbers spir-v asks for are the
- * names in `aclspv/geomode.h`.
+ * names in `aclspv-dev/geomode.h`.
  * */
 
 typedef __vec(f32, 4) f32x4;
@@ -42,26 +42,26 @@ _OutVertices("3")
 _TessellationControl
 __worksize("#3", "#1", "#1")
 void t_tcs(
-    _Output _TessLevelOuter f32* lvl,
-    _Input _InvocationId i32* inv,
-    _Input _PatchVertices i32* patch
+	_Output _TessLevelOuter f32* lvl,
+	_Input _InvocationId i32* inv,
+	_Input _PatchVertices i32* patch
 ) {
-    *lvl = (f32)(*inv + *patch);
+	*lvl = (f32)(*inv + *patch);
 }
 
 _Quads
 _SpacingFractionalOdd
 _TessellationEvaluation
 void t_tes(
-    _Input _TessCoord f32x3* coord,
-    _Output _Position f32x4* pos
+	_Input _TessCoord f32x3* coord,
+	_Output _Position f32x4* pos
 ) {
-    f32x3 c = *coord;
-    f32x4 p = {0.0f, 0.0f, 0.0f, 1.0f};
+	f32x3 c = *coord;
+	f32x4 p = {0.0f, 0.0f, 0.0f, 1.0f};
 
-    p[0] = c[0];
-    p[1] = c[1];
-    p[2] = c[2];
+	p[0] = c[0];
+	p[1] = c[1];
+	p[2] = c[2];
 
-    *pos = p;
+	*pos = p;
 }

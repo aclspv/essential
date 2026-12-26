@@ -29,8 +29,8 @@
 	"}"
 
 static enum CXChildVisitResult	s_find_assign_add(
-		CXCursor c_cur, 
-		ae2f_unused CXCursor c_par, 
+		CXCursor c_cur,
+		ae2f_unused CXCursor c_par,
 		ae2f_unused CXClientData unused) {
 	const CXString		SPL		= clang_getCursorSpelling(c_cur);
 	const CXString		KNDSPL		= clang_getCursorKindSpelling(clang_getCursorKind(c_cur));

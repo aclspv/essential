@@ -16,9 +16,9 @@
  * See the LICENSE file, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
 
 /** the shader behind test/compile/ra-coal-escape.1.0.c — the NEGATIVE case.
  *
@@ -33,13 +33,13 @@
 _Vertex
 void entry(_Output i32* out)
 {
-    i32 t = 0;
-    i32* p = &t;
-    i32 first = *p;
-    *p = 3;
-    i32 second = *p;
-    i32 u = first;
-    i32 sum = u + second;
+	i32 t = 0;
+	i32* p = &t;
+	i32 first = *p;
+	*p = 3;
+	i32 second = *p;
+	i32 u = first;
+	i32 sum = u + second;
 
-    *out = sum;
+	*out = sum;
 }

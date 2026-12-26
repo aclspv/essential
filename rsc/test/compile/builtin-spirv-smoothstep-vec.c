@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
 
@@ -32,12 +32,12 @@ typedef f32 __attribute__((ext_vector_type(4))) f32x4;
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _Input f32x4* in,
-    _Output f32x4* out
+	_Input f32x4* in,
+	_Output f32x4* out
 ) {
-    f32x4 x = *in;
-    f32x4 lo = { 0.f, 0.f, 0.f, 0.f };
-    f32x4 hi = { 1.f, 1.f, 1.f, 1.f };
+	f32x4 x = *in;
+	f32x4 lo = { 0.f, 0.f, 0.f, 0.f };
+	f32x4 hi = { 1.f, 1.f, 1.f, 1.f };
 
-    *out = __builtin_spirv_smoothstep(lo, hi, x);
+	*out = __builtin_spirv_smoothstep(lo, hi, x);
 }

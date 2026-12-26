@@ -16,10 +16,10 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/flt.h>
-#include <aclspv/img.h>
-#include <aclspv/int.h>
-#include <aclspv/vec.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/vec.h>
 
 typedef f32 __attribute__((ext_vector_type(2))) f32x2;
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
@@ -29,7 +29,7 @@ void* aclspv_sampler;
 typedef __sampled_image
 struct { aclspv_img2d m_img; } aclspv_sampled_img2d;
 f32x4 aclspv_img_sample_footprint_nv(
-    aclspv_sampled_img2d, f32x2, f32x2, u32, u32);
+	aclspv_sampled_img2d, f32x2, f32x2, u32, u32);
 aclspv_img2d aclspv_img_from_u_nv(u64);
 u64 aclspv_img_to_u_nv(aclspv_img2d);
 aclspv_sampled_img2d aclspv_img_sampled_from_u_nv(u64);
@@ -39,11 +39,11 @@ void t_take_img(aclspv_img2d a) {}
 void t_take_si(aclspv_sampled_img2d a) {}
 void aclspv_img_sampler_addressing_mode_nv(u32);
 void t_nv(aclspv_sampled_img2d si, u64 h) {
-    f32x2 c = { 0.0f, 0.0f };
-    aclspv_img_sampler_addressing_mode_nv(64);
-    aclspv_img_sample_footprint_nv(si, c, c, 0, 0);
-    t_take_u64(aclspv_img_to_u_nv(aclspv_img_from_u_nv(h))
-        , aclspv_img_sampled_to_u_nv(aclspv_img_sampled_from_u_nv(h)));
-    t_take_img(aclspv_img_from_u_nv(h));
-    t_take_si(aclspv_img_sampled_from_u_nv(h));
+	f32x2 c = { 0.0f, 0.0f };
+	aclspv_img_sampler_addressing_mode_nv(64);
+	aclspv_img_sample_footprint_nv(si, c, c, 0, 0);
+	t_take_u64(aclspv_img_to_u_nv(aclspv_img_from_u_nv(h))
+		, aclspv_img_sampled_to_u_nv(aclspv_img_sampled_from_u_nv(h)));
+	t_take_img(aclspv_img_from_u_nv(h));
+	t_take_si(aclspv_img_sampled_from_u_nv(h));
 }

@@ -16,9 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/flt.h>
-#include <aclspv/storage_class.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/storage_class.h>
 
 f32 k_math(_CrossWorkgroup f32 *p) {
-    return __builtin_sinf(*p) + __builtin_cosf(*p);
+	return __builtin_sinf(*p) + __builtin_cosf(*p);
 }

@@ -16,15 +16,15 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 typedef _Bool b32;
 b32 aclspv_subgrp_all(u32 e, b32 p);
 __worksize("#1", "#1", "#1")
 _GLCompute
 void t(_Workgroup u32* w) {
-    *w = (u32)aclspv_subgrp_all(3, *w != 0);
+	*w = (u32)aclspv_subgrp_all(3, *w != 0);
 }

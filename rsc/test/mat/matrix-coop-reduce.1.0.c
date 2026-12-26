@@ -16,13 +16,13 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/mat.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/mat.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
 
@@ -30,20 +30,20 @@ typedef __mat_coop_acc struct { f32x4 c[4]; } coop_acc;
 coop_acc aclspv_coopload_acc(const f32* p) __attribute__((overloadable));
 void aclspv_coopstore_acc(f32* p, coop_acc m) __attribute__((overloadable));
 coop_acc aclspv_mat_coop_reduce(coop_acc m, int mode, f32 (*combine)(f32, f32))
-    __attribute__((overloadable));
+	__attribute__((overloadable));
 f32 coop_add(f32 a, f32 b) { return a + b; }
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _StorageBuffer f32* in,
-    _StorageBuffer f32* out
+	_StorageBuffer f32* in,
+	_StorageBuffer f32* out
 ) {
-    coop_acc m;
-    coop_acc r;
-    m = aclspv_coopload_acc(in);
-    r = aclspv_mat_coop_reduce(m, 1, coop_add);
-    in[1] = coop_add(in[0], in[0]);
-    aclspv_coopstore_acc(out, r);
-    r = aclspv_mat_coop_reduce(m, 3, coop_add);
-    aclspv_coopstore_acc(out, r);
+	coop_acc m;
+	coop_acc r;
+	m = aclspv_coopload_acc(in);
+	r = aclspv_mat_coop_reduce(m, 1, coop_add);
+	in[1] = coop_add(in[0], in[0]);
+	aclspv_coopstore_acc(out, r);
+	r = aclspv_mat_coop_reduce(m, 3, coop_add);
+	aclspv_coopstore_acc(out, r);
 }

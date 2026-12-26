@@ -50,7 +50,7 @@ int main(void) {
 
 	RET = dbg_aclspv_compile_src(ARG[0], &count
 			, &spirv
-			, 0 
+			, 0
 			, ACLSPV_CTX_FLAG0_SYMBOL
 			);
 

@@ -25,7 +25,7 @@
 #include <acltest/spirv.h>
 
 /**
- * `aclspv/int.h` through a real shader: the source only includes the header
+ * `aclspv-dev/int.h` through a real shader: the source only includes the header
  * and names its aliases. the module must then carry one OpTypeInt per
  * width/signedness pair and the capabilities those widths require.
  * */

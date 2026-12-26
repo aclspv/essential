@@ -16,28 +16,28 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_pc(
-    _PushConstant
-    struct { i32 x; i32 pad; i32 y; }* a,
-    _PushConstant
-    struct { i32 z; }* b,
-    _Output i32* out_v
+	_PushConstant
+	struct { i32 x; i32 pad; i32 y; }* a,
+	_PushConstant
+	struct { i32 z; }* b,
+	_Output i32* out_v
 ) {
-    *out_v = a->x + a->y + b->z;
+	*out_v = a->x + a->y + b->z;
 }
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_pc2(
-    _PushConstant
-    struct { i32 pad0; i32 only; }* c,
-    _Output i32* out_v
+	_PushConstant
+	struct { i32 pad0; i32 only; }* c,
+	_Output i32* out_v
 ) {
-    *out_v = c->only;
+	*out_v = c->only;
 }

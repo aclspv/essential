@@ -25,7 +25,7 @@
 #include <acltest/spirv.h>
 
 /**
- * `aclspv/flt.h`: the core (`f32`, `f64`) floating-point aliases through a
+ * `aclspv-dev/flt.h`: the core (`f32`, `f64`) floating-point aliases through a
  * real shader. the narrower encodings have their own conditional families.
  * */
 

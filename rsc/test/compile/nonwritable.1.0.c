@@ -16,19 +16,19 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_nw(
-    _StorageBuffer
-    const i32 in_a[],
-    _StorageBuffer
-    i32 in_b[],
-    _Output i32* out
+	_StorageBuffer
+	const i32 in_a[],
+	_StorageBuffer
+	i32 in_b[],
+	_Output i32* out
 ) {
-    *out = in_a[0] + in_b[0];
+	*out = in_a[0] + in_b[0];
 }

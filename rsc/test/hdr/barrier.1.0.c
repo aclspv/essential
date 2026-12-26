@@ -17,7 +17,7 @@
  */
 
 /**
- * `aclspv/barrier.h`: the C-dialect barrier surface.
+ * `aclspv-dev/barrier.h`: the C-dialect barrier surface.
  *
  * the header only DECLARES the two builtins; the compiler recognises the call
  * by spelling and writes the instruction into the block. a barrier is a
@@ -29,34 +29,34 @@
 
 #include <spirv/unified1/spirv.h>
 
-#include <aclspv/barrier.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/barrier.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _Workgroup u32* w,
-    _Output u32* out
+	_Workgroup u32* w,
+	_Output u32* out
 ) {
-    u32 v = *w;
+	u32 v = *w;
 
     /** OpControlBarrier: the execution scope, then the memory scope, then
      * which memories and which order. both are Workgroup here. */
-    aclspv_ctlbar(
-            SpvScopeWorkgroup
-            , SpvScopeWorkgroup
-            , SpvMemorySemanticsAcquireReleaseMask
-                | SpvMemorySemanticsWorkgroupMemoryMask);
+	aclspv_ctlbar(
+			SpvScopeWorkgroup
+			, SpvScopeWorkgroup
+			, SpvMemorySemanticsAcquireReleaseMask
+				| SpvMemorySemanticsWorkgroupMemoryMask);
 
-    *out = v + *w;
+	*out = v + *w;
 
     /** OpMemoryBarrier: this invocation's accesses ordered against every
      * access in the scope. */
-    aclspv_membar(
-            SpvScopeWorkgroup
-            , SpvMemorySemanticsAcquireReleaseMask
-                | SpvMemorySemanticsWorkgroupMemoryMask);
+	aclspv_membar(
+			SpvScopeWorkgroup
+			, SpvMemorySemanticsAcquireReleaseMask
+				| SpvMemorySemanticsWorkgroupMemoryMask);
 }

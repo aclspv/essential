@@ -16,9 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/ray.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/ray.h>
+#include <aclspv-dev/worksize.h>
 
 /** a GLCompute entry point calling `aclspv_terminate_ray`. the instruction is
  * declared for the AnyHitKHR stage only, so the module is refused. */
@@ -26,5 +26,5 @@
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_wrong_stage(void) {
-    aclspv_terminate_ray();
+	aclspv_terminate_ray();
 }

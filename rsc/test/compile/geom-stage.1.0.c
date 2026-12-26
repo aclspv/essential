@@ -16,13 +16,13 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/decor.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/geomode.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
+#include <aclspv-dev/decor.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/geomode.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
 
 /** a geometry stage that reads a triangle and passes a vertex through. */
 
@@ -33,14 +33,14 @@ _OutputTriangleStrip
 _OutVertices("3")
 _Geometry
 void t_geom(
-    _Input _Position f32x4* a,
-    _Input _PrimitiveId i32* prim,
-    _Input _InvocationId i32* inv,
-    _Output _Position f32x4* out_pos
+	_Input _Position f32x4* a,
+	_Input _PrimitiveId i32* prim,
+	_Input _InvocationId i32* inv,
+	_Output _Position f32x4* out_pos
 ) {
-    f32x4 p = *a;
+	f32x4 p = *a;
 
-    p[0] = p[0] + (f32)*prim + (f32)*inv;
+	p[0] = p[0] + (f32)*prim + (f32)*inv;
 
-    *out_pos = p;
+	*out_pos = p;
 }

@@ -16,11 +16,11 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 #define ACQ (2 | 0x100)
 #define REL (4 | 0x100)
@@ -46,29 +46,29 @@ f16 aclspv_atom_max(f16* p, u32 s, u32 m, f16 v) __attribute__((overloadable));
 __worksize("#1", "#1", "#1")
 _GLCompute
 void t_atom_float(
-    _Workgroup f32* wf32,
-    _Workgroup f64* wf64,
-    _Workgroup f16* wf16
+	_Workgroup f32* wf32,
+	_Workgroup f64* wf64,
+	_Workgroup f16* wf16
 ) {
-    f32 v32 = aclspv_atom_load(wf32, 2, ACQ);
-    aclspv_atom_store(wf32, 2, REL, v32);
-    f32 x32 = aclspv_atom_exchange(wf32, 2, AR, v32);
-    f32 a32 = aclspv_atom_add(wf32, 2, AR, v32);
-    f32 mn32 = aclspv_atom_min(wf32, 2, AR, v32);
-    f32 mx32 = aclspv_atom_max(wf32, 2, AR, v32);
-    f64 v64 = aclspv_atom_load(wf64, 2, ACQ);
-    aclspv_atom_store(wf64, 2, REL, v64);
-    f64 x64 = aclspv_atom_exchange(wf64, 2, AR, v64);
-    f64 a64 = aclspv_atom_add(wf64, 2, AR, v64);
-    f64 mn64 = aclspv_atom_min(wf64, 2, AR, v64);
-    f64 mx64 = aclspv_atom_max(wf64, 2, AR, v64);
-    f16 v16 = aclspv_atom_load(wf16, 2, ACQ);
-    aclspv_atom_store(wf16, 2, REL, v16);
-    f16 x16 = aclspv_atom_exchange(wf16, 2, AR, v16);
-    f16 a16 = aclspv_atom_add(wf16, 2, AR, v16);
-    f16 mn16 = aclspv_atom_min(wf16, 2, AR, v16);
-    f16 mx16 = aclspv_atom_max(wf16, 2, AR, v16);
-    *wf32 = x32 + a32 + mn32 + mx32;
-    *wf64 = x64 + a64 + mn64 + mx64;
-    *wf16 = x16 + a16 + mn16 + mx16;
+	f32 v32 = aclspv_atom_load(wf32, 2, ACQ);
+	aclspv_atom_store(wf32, 2, REL, v32);
+	f32 x32 = aclspv_atom_exchange(wf32, 2, AR, v32);
+	f32 a32 = aclspv_atom_add(wf32, 2, AR, v32);
+	f32 mn32 = aclspv_atom_min(wf32, 2, AR, v32);
+	f32 mx32 = aclspv_atom_max(wf32, 2, AR, v32);
+	f64 v64 = aclspv_atom_load(wf64, 2, ACQ);
+	aclspv_atom_store(wf64, 2, REL, v64);
+	f64 x64 = aclspv_atom_exchange(wf64, 2, AR, v64);
+	f64 a64 = aclspv_atom_add(wf64, 2, AR, v64);
+	f64 mn64 = aclspv_atom_min(wf64, 2, AR, v64);
+	f64 mx64 = aclspv_atom_max(wf64, 2, AR, v64);
+	f16 v16 = aclspv_atom_load(wf16, 2, ACQ);
+	aclspv_atom_store(wf16, 2, REL, v16);
+	f16 x16 = aclspv_atom_exchange(wf16, 2, AR, v16);
+	f16 a16 = aclspv_atom_add(wf16, 2, AR, v16);
+	f16 mn16 = aclspv_atom_min(wf16, 2, AR, v16);
+	f16 mx16 = aclspv_atom_max(wf16, 2, AR, v16);
+	*wf32 = x32 + a32 + mn32 + mx32;
+	*wf64 = x64 + a64 + mn64 + mx64;
+	*wf16 = x16 + a16 + mn16 + mx16;
 }

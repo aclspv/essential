@@ -16,49 +16,49 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_for(
-    _Input i32* in_n,
-    _Output i32* out_sum
+	_Input i32* in_n,
+	_Output i32* out_sum
 ) {
-    i32 sum = 0;
-    i32 k = 0;
+	i32 sum = 0;
+	i32 k = 0;
 
-    for (i32 i = 0; i < *in_n; i = i + 1) {
-        if (i == 3) { continue; }
-        if (i == 7) { break; }
-        sum = sum + i;
-    }
+	for (i32 i = 0; i < *in_n; i = i + 1) {
+		if (i == 3) { continue; }
+		if (i == 7) { break; }
+		sum = sum + i;
+	}
 
-    for (k = 0; ; ) {
-        if (k > 0) { break; }
-        k = k + 1;
-    }
+	for (k = 0; ; ) {
+		if (k > 0) { break; }
+		k = k + 1;
+	}
 
-    for (; k < 2; ) { k = k + 1; }
+	for (; k < 2; ) { k = k + 1; }
 
-    for (; ; k = k + 1) {
-        if (k > 3) { break; }
-    }
+	for (; ; k = k + 1) {
+		if (k > 3) { break; }
+	}
 
-    for (;;) {
-        if (k == 0) { break; }
-        k = k - 1;
-    }
+	for (;;) {
+		if (k == 0) { break; }
+		k = k - 1;
+	}
 
-    for (i32 a = 0; a < 2; a = a + 1) {
-        for (i32 b = 0; b < 2; b = b + 1) {
-            sum = sum + a + b;
-        }
-    }
+	for (i32 a = 0; a < 2; a = a + 1) {
+		for (i32 b = 0; b < 2; b = b + 1) {
+			sum = sum + a + b;
+		}
+	}
 
-    for (i32 d = 0; d < 2; d = d + 1) { break; }
+	for (i32 d = 0; d < 2; d = d + 1) { break; }
 
-    *out_sum = sum + k;
+	*out_sum = sum + k;
 }

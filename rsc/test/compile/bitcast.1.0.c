@@ -16,12 +16,12 @@
  * See the License for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef f32 __attribute__((ext_vector_type(2))) f32x2;
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
@@ -39,20 +39,20 @@ __attribute__((overloadable)) f32x2 aclspv_bitcast_f32x2(u64 x);
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _Input f32x4* in,
-    _Output f32* out_scalar,
-    _Output f32x2* out2,
-    _Output f32x4* out4
+	_Input f32x4* in,
+	_Output f32* out_scalar,
+	_Output f32x2* out2,
+	_Output f32x4* out4
 ) {
-    f32x2 lo = __builtin_shufflevector(*in, *in, 0, 1);
-    u32 s = aclspv_bitcast_u32((*in)[0]);
-    f32 back = aclspv_bitcast_f32(s);
-    u32x4 iv = aclspv_bitcast_u32x4(*in);
-    f32x4 fv = aclspv_bitcast_f32x4(iv);
-    u64 w = aclspv_bitcast_u64(lo);
-    f32x2 l2 = aclspv_bitcast_f32x2(w);
+	f32x2 lo = __builtin_shufflevector(*in, *in, 0, 1);
+	u32 s = aclspv_bitcast_u32((*in)[0]);
+	f32 back = aclspv_bitcast_f32(s);
+	u32x4 iv = aclspv_bitcast_u32x4(*in);
+	f32x4 fv = aclspv_bitcast_f32x4(iv);
+	u64 w = aclspv_bitcast_u64(lo);
+	f32x2 l2 = aclspv_bitcast_f32x2(w);
 
-    *out_scalar = back + l2[0];
-    *out2 = l2;
-    *out4 = fv + *in;
+	*out_scalar = back + l2[0];
+	*out2 = l2;
+	*out4 = fv + *in;
 }

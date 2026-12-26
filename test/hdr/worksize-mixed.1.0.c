@@ -24,7 +24,7 @@
 #include <acltest/srcdir.h>
 #include <acltest/spirv.h>
 
-/** `aclspv/worksize.h` with MIXED operands, at SPIR-V 1.2.
+/** `aclspv-dev/worksize.h` with MIXED operands, at SPIR-V 1.2.
  *
  * one `&` and two `#` in one call: each operand is decided on its own, so the
  * module carries a spec constant for the first and plain constants for the

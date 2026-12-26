@@ -16,13 +16,13 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/mat.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/mat.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef f32 __attribute__((ext_vector_type(4))) f32x4;
 
@@ -37,17 +37,17 @@ u32 aclspv_mat_coop_len(coop_acc m) __attribute__((overloadable));
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _StorageBuffer f32* in,
-    _StorageBuffer f32* out,
-    _Output u32* n
+	_StorageBuffer f32* in,
+	_StorageBuffer f32* out,
+	_Output u32* n
 ) {
-    coop_a a;
-    coop_b b;
-    coop_acc c;
-    coop_acc r;
-    a = aclspv_mat_coopload_a(in);
-    b = aclspv_mat_coopload_b(out);
-    r = aclspv_mat_coop_fma(a, b, c);
-    *n = aclspv_mat_coop_len(r);
-    aclspv_mat_coopstore(out, r);
+	coop_a a;
+	coop_b b;
+	coop_acc c;
+	coop_acc r;
+	a = aclspv_mat_coopload_a(in);
+	b = aclspv_mat_coopload_b(out);
+	r = aclspv_mat_coop_fma(a, b, c);
+	*n = aclspv_mat_coop_len(r);
+	aclspv_mat_coopstore(out, r);
 }

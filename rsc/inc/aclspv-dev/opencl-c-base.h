@@ -22,15 +22,15 @@
 #ifndef ACLSPV_OCLBASE_H
 #define ACLSPV_OCLBASE_H
 
-#include "./aclspv/int.h"
-#include "./aclspv/flt.h"
-#include "./aclspv/vec.h"
-#include "./aclspv/storage_class.h"
-#include "./aclspv/specid.h"
-#include "./aclspv/entrypoint.h"
-#include "./aclspv/atom.h"
-#include "./aclspv/bitcast.h"
-#include "./aclspv/barrier.h"
+#include "./int.h"
+#include "./flt.h"
+#include "./vec.h"
+#include "./storage_class.h"
+#include "./specid.h"
+#include "./entrypoint.h"
+#include "./atom.h"
+#include "./bitcast.h"
+#include "./barrier.h"
 
 #define	aclattr(a)	__attribute__((annotate(a)))
 

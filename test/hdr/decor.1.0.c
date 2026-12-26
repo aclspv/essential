@@ -25,7 +25,7 @@
 #include <acltest/spirv.h>
 
 /**
- * `aclspv/decor.h` through a real shader.
+ * `aclspv-dev/decor.h` through a real shader.
  *
  * each reserved name must reach the module as the decoration it names:
  * `_Location0`, `_Location1`, `_Position`, `_VertexIndex`, `_Flat` and

@@ -17,7 +17,7 @@
  */
 
 /**
- * `aclspv/worksize.h` with MIXED operands: one `&` and two `#`.
+ * `aclspv-dev/worksize.h` with MIXED operands: one `&` and two `#`.
  *
  * each operand is decided on its own — a `&` becomes a specialization constant
  * and a `#` stays a plain constant — so one `aclspv_wrkgroup_size_id` produces
@@ -32,15 +32,15 @@
  * this is compiled at 1.2.
  * */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 _GLCompute
 __worksize("&1", "#2", "#4")
 void t(
-    _StorageBuffer u32* out
+	_StorageBuffer u32* out
 ) {
-    out[0] = 1;
+	out[0] = 1;
 }

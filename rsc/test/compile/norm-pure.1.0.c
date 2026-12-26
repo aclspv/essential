@@ -16,10 +16,10 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 i32 add3(i32 a) { return a + 3; }
 __attribute__((pure)) i32 ext(i32 x);
@@ -28,8 +28,8 @@ i32 fwd(i32* p) { return readp(p); }
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_pure(
-    _Output i32* out
+	_Output i32* out
 ) {
-    i32 x = 0;
-    *out = add3(1) + ext(2) + fwd(&x);
+	i32 x = 0;
+	*out = add3(1) + ext(2) + fwd(&x);
 }

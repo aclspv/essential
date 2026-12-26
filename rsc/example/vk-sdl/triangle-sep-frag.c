@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/decor.h>
-#include <aclspv/entrypoint.h>
-#include <aclspv/execmode.h>
-#include <aclspv/flt.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
+#include <aclspv-dev/decor.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/execmode.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
 
 typedef __vec(f32, 4) f32x4;
 typedef __vec(f32, 3) f32x3;
@@ -29,15 +29,15 @@ typedef __vec(f32, 3) f32x3;
 __execmode0("7")
 _Fragment
 void fs_main(
-    _Location0
-    _Input
-    f32x3* in_color,
+	_Location0
+	_Input
+	f32x3* in_color,
 
-    _Location0
-    _Output
-    f32x4* out_color
+	_Location0
+	_Output
+	f32x4* out_color
 ) {
-    f32x3 clr = *in_color;
-    f32x4 out = { clr[0], clr[1], clr[2], 1.0f };
-    *out_color = out;
+	f32x3 clr = *in_color;
+	f32x4 out = { clr[0], clr[1], clr[2], 1.0f };
+	*out_color = out;
 }

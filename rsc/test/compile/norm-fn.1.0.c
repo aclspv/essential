@@ -16,14 +16,14 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/worksize.h>
 
 int add3(i32 a, i32 b, i32 c) { return a + b + c; }
 int pick(i32 x) {
-    if (x) { return 1; }
-    return 0;
+	if (x) { return 1; }
+	return 0;
 }
 _GLCompute
 __worksize("#1", "#1", "#1")

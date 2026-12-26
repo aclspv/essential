@@ -16,56 +16,56 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_switch(
-    _Input i32* in_n,
-    _Input i32* in_k,
-    _Output i32* out_r
+	_Input i32* in_n,
+	_Input i32* in_k,
+	_Output i32* out_r
 ) {
-    i32 n = *in_n;
-    i32 k = *in_k;
-    i32 r = 0;
-    i32 j = 0;
-    switch (k) {
-    case 0:
-        r = n;
-        break;
-    case 1:
-    case 2:
-        r = n + 1;
-        break;
-    case 3:
-        r = n + 2;
-    case 4:
-        r = r + 3;
-        break;
-    default:
-        r = 0 - 1;
-        break;
-    }
-    switch (n) {
-    case 5:
-        r = r + 5;
-    }
-    while (j < n) {
-        switch (j) {
-        case 6:
-            j = j + 1;
-            continue;
-        case 7:
-            break;
-        default:
-            j = j + 1;
-            break;
-        }
-        j = j + 1;
-    }
-    r = r + j;
-    *out_r = r;
+	i32 n = *in_n;
+	i32 k = *in_k;
+	i32 r = 0;
+	i32 j = 0;
+	switch (k) {
+	case 0:
+		r = n;
+		break;
+	case 1:
+	case 2:
+		r = n + 1;
+		break;
+	case 3:
+		r = n + 2;
+	case 4:
+		r = r + 3;
+		break;
+	default:
+		r = 0 - 1;
+		break;
+	}
+	switch (n) {
+	case 5:
+		r = r + 5;
+	}
+	while (j < n) {
+		switch (j) {
+		case 6:
+			j = j + 1;
+			continue;
+		case 7:
+			break;
+		default:
+			j = j + 1;
+			break;
+		}
+		j = j + 1;
+	}
+	r = r + j;
+	*out_r = r;
 }

@@ -16,9 +16,9 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
 
 i32 second(i32* p _StorageBuffer) {
-    return p[1];
+	return p[1];
 }

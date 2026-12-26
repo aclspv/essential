@@ -16,11 +16,11 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/storage_class.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/storage_class.h>
 
-#include <aclspv/worksize.h>
+#include <aclspv-dev/worksize.h>
 
 #define aattr(a)	__attribute__((annotate(a)))
 typedef fp8_e4m3 f8a;
@@ -28,10 +28,10 @@ typedef fp8_e5m2 f8b;
 _GLCompute
 __worksize("#2", "#2", "#2")
 void t(
-    _Input f32* in,
-    _Output f8a* outa,
-    _Output f8b* outb
+	_Input f32* in,
+	_Output f8a* outa,
+	_Output f8b* outb
 ) {
-    *outa = (f8a)(*in);
-    *outb = (f8b)(*in);
+	*outa = (f8a)(*in);
+	*outb = (f8b)(*in);
 }

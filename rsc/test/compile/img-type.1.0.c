@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/img.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 typedef __img2d struct { f32 m_sampled[1][1]; } aclspv_img2d;
 typedef __sampler
@@ -31,9 +31,9 @@ struct { aclspv_img2d m_img; } aclspv_sampled_img2d;
 __worksize("#1", "#1", "#1")
 _GLCompute
 void main_img(
-    _UniformConstant aclspv_img2d tex,
-    _UniformConstant aclspv_sampler smp,
-    _UniformConstant aclspv_sampled_img2d comb,
-    _UniformConstant aclspv_img2d texs[4]
+	_UniformConstant aclspv_img2d tex,
+	_UniformConstant aclspv_sampler smp,
+	_UniformConstant aclspv_sampled_img2d comb,
+	_UniformConstant aclspv_img2d texs[4]
 ) {
 }

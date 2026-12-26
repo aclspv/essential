@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/img.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 #define AC(a) __attribute__((annotate(a)))
 typedef __kimg2d struct { f32 m_sampled[1][1]; } aclspv_img2d;
@@ -31,6 +31,6 @@ u32 aclspv_img_query_order(aclspv_img2d);
 _Kernel
 __worksize("#1", "#1", "#1")
 void k(aclspv_img2d img, aclspv_sampler_t smp,
-    _CrossWorkgroup u32 *out) {
-    out[0] = aclspv_img_query_format(img) + aclspv_img_query_order(img);
+	_CrossWorkgroup u32 *out) {
+	out[0] = aclspv_img_query_format(img) + aclspv_img_query_order(img);
 }

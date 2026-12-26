@@ -17,20 +17,20 @@
  */
 
 /**
- * `aclspv/img.h`: the image, sampler and sampled-image names.
+ * `aclspv-dev/img.h`: the image, sampler and sampled-image names.
  *
  * the Vulkan lane in the first function, the OpenCL Kernel lane in the second.
  * the driver checks that each carrier reaches the module as the `OpTypeImage`
  * its operand list names — the dimension, and whether it is sampled.
  * */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/img.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef __vec(f32, 2) f32x2;
 typedef __vec(f32, 4) f32x4;
@@ -48,14 +48,14 @@ f32x4 aclspv_img_sample_explicit_lod(sampled2d, f32x2, u32, ...);
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _UniformConstant img2d in,
-    _UniformConstant sampler_t smp,
-    _StorageBuffer f32* out
+	_UniformConstant img2d in,
+	_UniformConstant sampler_t smp,
+	_StorageBuffer f32* out
 ) {
-    f32x2 coord = { 0.0f, 0.0f };
+	f32x2 coord = { 0.0f, 0.0f };
 
-    f32x4 c = aclspv_img_sample_explicit_lod(
-        aclspv_img_sampled(in, smp), coord, 2, 0.0f);
+	f32x4 c = aclspv_img_sample_explicit_lod(
+		aclspv_img_sampled(in, smp), coord, 2, 0.0f);
 
-    *out = c[0];
+	*out = c[0];
 }

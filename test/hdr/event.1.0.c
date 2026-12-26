@@ -22,7 +22,7 @@
 #include <acltest/srcdir.h>
 #include <acltest/spirv.h>
 
-/** `aclspv/barrier.h`'s `__event_t` carrier in the Kernel lane. */
+/** `aclspv-dev/barrier.h`'s `__event_t` carrier in the Kernel lane. */
 
 int main(void) {
 	const char*		ARG[] = {

@@ -17,7 +17,7 @@
  */
 
 /**
- * `aclspv/worksize.h`, ALL LITERAL, in the Vulkan lane.
+ * `aclspv-dev/worksize.h`, ALL LITERAL, in the Vulkan lane.
  *
  * `__worksize` maps to `aclspv_wrkgroup_size_id`, whose version guard is
  * `if(m_flag_specid)` — so a call whose three operands are `#` literals takes
@@ -28,15 +28,15 @@
  * is what the annotation text holds.
  * */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 _GLCompute
 __worksize("#1", "#2", "#4")
 void t(
-    _StorageBuffer u32* out
+	_StorageBuffer u32* out
 ) {
-    out[0] = 1;
+	out[0] = 1;
 }

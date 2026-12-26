@@ -16,20 +16,20 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 void aclspv_ctlbar(u32 e, u32 m, u32 s);
 void aclspv_membar(u32 m, u32 s);
 __worksize("#1", "#1", "#1")
 _GLCompute
 void t_sync(
-    _Output u32* out
+	_Output u32* out
 ) {
-    u32 v = *out;
-    aclspv_ctlbar(2, 2, 264);
-    *out = v;
-    aclspv_membar(2, 264);
+	u32 v = *out;
+	aclspv_ctlbar(2, 2, 264);
+	*out = v;
+	aclspv_membar(2, 264);
 }

@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/execmode.h>
-#include <aclspv/img.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/execmode.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
 
 typedef i32 __attribute__((ext_vector_type(2))) i32x2;
 
@@ -31,9 +31,9 @@ u32 aclspv_atom_add(u32*, u32, u32, u32) __attribute__((overloadable));
 __execmode0("7")
 _Fragment
 void main_texel(
-    _UniformConstant aclspv_img2d_storage img,
-    _Output u32* out
+	_UniformConstant aclspv_img2d_storage img,
+	_Output u32* out
 ) {
-    i32x2 t = { 0, 0 };
-    *out = aclspv_atom_add(aclspv_img_texel_pointer(img, t, 0), 2, 0x108, 1);
+	i32x2 t = { 0, 0 };
+	*out = aclspv_atom_add(aclspv_img_texel_pointer(img, t, 0), 2, 0x108, 1);
 }

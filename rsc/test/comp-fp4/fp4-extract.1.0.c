@@ -16,11 +16,11 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 /** one field of a packed word read back as an fp4 E2M1.
  *
@@ -34,10 +34,10 @@ __attribute__((overloadable)) fp4_e2m1 aclspv_bitcast_extract_f4(u32 base, u32 o
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t(
-    _Input u32* in,
-    _Output f32* out
+	_Input u32* in,
+	_Output f32* out
 ) {
-    fp4_e2m1 v = aclspv_bitcast_extract_f4(*in, 4u);
+	fp4_e2m1 v = aclspv_bitcast_extract_f4(*in, 4u);
 
-    *out = (f32)v;
+	*out = (f32)v;
 }

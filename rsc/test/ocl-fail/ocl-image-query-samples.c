@@ -16,12 +16,12 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/img.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/vec.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/img.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/vec.h>
+#include <aclspv-dev/worksize.h>
 
 typedef i32 __attribute__((ext_vector_type(2))) i32x2;
 typedef u32 __attribute__((ext_vector_type(4))) u32x4;
@@ -32,5 +32,5 @@ u32 aclspv_img_query_samples(aclspv_img2d);
 _Kernel
 __worksize("#1", "#1", "#1")
 void k(aclspv_img2d img, _CrossWorkgroup u32 *out) {
-    out[0] = aclspv_img_query_samples(img);
+	out[0] = aclspv_img_query_samples(img);
 }

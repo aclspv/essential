@@ -16,11 +16,11 @@
  * See the LICENSE file, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/flt.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/flt.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 /* a loop whose trip count (six) four lanes do NOT divide: pass 2 leaves it,
  * pass 3 guards it and pass 4 builds its scalar remainder loop.
@@ -28,11 +28,11 @@
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_vec_guard(
-    _StorageBuffer f32* in,
-    _StorageBuffer f32* out
+	_StorageBuffer f32* in,
+	_StorageBuffer f32* out
 ) {
-    int i;
-    for(i = 0; i < 6; ++i) {
-        out[i] = in[i] * 2.0f;
-    }
+	int i;
+	for(i = 0; i < 6; ++i) {
+		out[i] = in[i] * 2.0f;
+	}
 }

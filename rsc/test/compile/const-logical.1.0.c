@@ -16,17 +16,17 @@
  * See the LICENSE file for the full text, including LLVM Exceptions.
  */
 
-#include <aclspv/entrypoint.h>
-#include <aclspv/int.h>
-#include <aclspv/storage_class.h>
-#include <aclspv/worksize.h>
+#include <aclspv-dev/entrypoint.h>
+#include <aclspv-dev/int.h>
+#include <aclspv-dev/storage_class.h>
+#include <aclspv-dev/worksize.h>
 
 _GLCompute
 __worksize("#1", "#1", "#1")
 void t_const(
-    _Output i32* out
+	_Output i32* out
 ) {
-    _Bool a = 1 && 0;
-    _Bool b = a && a;
-    _Bool c = b || a;
+	_Bool a = 1 && 0;
+	_Bool b = a && a;
+	_Bool c = b || a;
 }

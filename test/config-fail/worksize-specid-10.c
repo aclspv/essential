@@ -24,7 +24,7 @@
 #include <acltest/srcdir.h>
 
 /**
- * `aclspv/worksize.h` with a `&` operand, at SPIR-V 1.0.
+ * `aclspv-dev/worksize.h` with a `&` operand, at SPIR-V 1.0.
  *
  * the `&` makes an operand a specialization-constant id, and a spec-id
  * workgroup size is declared from SPIR-V 1.2 on. the compiler must refuse this
