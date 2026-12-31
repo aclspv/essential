@@ -57,12 +57,14 @@ static aclspv_compile_t s_build_src(
 		aclspv_wrd_t	c_flag0,
 		x_aclspv_ctx*	wr_ctx) {
 	aclspv_usrcfg_t		cfg;
-	const char*		ARG[] = {
-		c_src
-		, "-I", __ACLSPV_RSC_DIR "/inc"
-		, "-I", __ACLSPV_BUILD_DIR "/3rdinc"
-	};
+	const char*		ARG[5];
 	aclspv_compile_t	e;
+
+	ARG[0] = c_src;
+	ARG[1] = "-I";
+	ARG[2] = __ACLSPV_RSC_DIR "/inc";
+	ARG[3] = "-I";
+	ARG[4] = __ACLSPV_BUILD_DIR "/3rdinc";
 
 	memset(&cfg, 0, sizeof(cfg));
 	cfg.m_flag0		= c_flag0 | ACLSPV_CTX_FLAG0_DUMP_DIAGNOSTICS;

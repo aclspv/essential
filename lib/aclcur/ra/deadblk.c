@@ -388,6 +388,7 @@ aclspv_compile_t aclcur_ra_deadblk_run(h_aclspv_ctx_t h_ctx) {
 		aclspv_wrd_t*	cnt;
 		aclspv_wrd_t	c_cap;
 		aclspv_wrd_t	c_lbl;
+		aclspv_wrd_t	c_n_orig;
 		aclspv_bool_t	c_changed;
 
 		aclmem_init(&id_v, h_ctx);
@@ -424,7 +425,7 @@ aclspv_compile_t aclcur_ra_deadblk_run(h_aclspv_ctx_t h_ctx) {
 
 		/** the label table's cap is fixed at the labels the buffer came with:
 		 * a fresh dead merge appended below is not a block the sweep judges. */
-		aclspv_wrd_t c_n_orig = c_n;
+		c_n_orig = c_n;
 
 		do {
 			aclspv_wrd_t k;

@@ -295,6 +295,7 @@ aclspv_bool_t aclexpr_carve2_bool0(
 	aclspv_wrd_t OPNATIVE = s_opcvrt(rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_OPCODE]);
 	const aclspv_bool_t ISASS = s_is_assign(rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_OPCODE]);
 	const aclspv_bool_t IS_LOGICAL = s_is_logical(rdwr_lst_scale_buf[ACLEXPR_OPBINCFG_OPCODE]);
+	aclspv_id_t TY_OPRND;
 
 	/** the type the bitwise/logical operand pair promotes to. a BITWISE op
 	 * on bool operands is an INTEGER operation in C (integer promotion):
@@ -315,7 +316,7 @@ aclspv_bool_t aclexpr_carve2_bool0(
 		}
 	}
 
-	const aclspv_id_t TY_OPRND = s_ty_oprnd(
+	TY_OPRND = s_ty_oprnd(
 			TY_DECIDED
 			, IS_LOGICAL
 			, rdwr_data->m_ctx);
