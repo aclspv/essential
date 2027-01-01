@@ -66,6 +66,9 @@ static aclspv_compile_t s_run(
 		};
 	aclspv_compile_t	RET;
 
+	*wr_d = 0;
+	*wr_ctx = 0;
+
 	file.Filename = "main.c";
 	file.Contents = c_src;
 	file.Length = (unsigned long)strlen(c_src);
@@ -90,8 +93,8 @@ static aclspv_compile_t s_run(
 }
 
 int main(void) {
-	x_aclspv_ctx*		ctx;
-	x_aclspv_diag*		d;
+	x_aclspv_ctx*		ctx = 0;
+	x_aclspv_diag*		d = 0;
 	aclspv_compile_t	RET;
 
 	/** a `do`/`while` loop is a statement kind the body emitter has no lane
@@ -107,6 +110,7 @@ int main(void) {
 
 		RET = s_run(src, &d, &ctx);
 
+		CHECK(ctx && d);
 		CHECK(RET != ACLSPV_COMPILE_OK);
 		CHECK(aclspv_compile_is_abort(RET) || aclspv_compile_is_reject(RET));
 		CHECK(s_count_code(d, ACLSPV_DIAG_CLASS_REJECT
@@ -131,6 +135,7 @@ int main(void) {
 
 		RET = s_run(src, &d, &ctx);
 
+		CHECK(ctx && d);
 		CHECK(RET == ACLSPV_COMPILE_OK);
 		CHECK(s_count_code(d, ACLSPV_DIAG_CLASS_REJECT
 					, ACLSPV_DIAG_CODE_NOIMPL_BODY_STMT)
