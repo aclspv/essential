@@ -134,7 +134,7 @@ static aclspv_bool_t s_payload(
 			break;
 	}
 
-	ae2f_ifezerr_strict(p_ty = aclty_find(ty, h_ctx)) {
+	ae2f_ifezerr_strict((p_ty = aclty_find(ty, h_ctx)) != 0) {
 		err_puts("[aclemit::mesh] the payload operand has no type");
 		_aclctx_err(h_ctx, ACLSPV_COMPILE_UNHANDLED);
 		return 1;

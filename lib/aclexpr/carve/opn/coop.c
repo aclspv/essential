@@ -431,7 +431,7 @@ aclspv_bool_t aclexpr_carve_opn_coop(
 
 		P = aclcur_get_node(ID_ST, CTX(rdwr_data));
 
-		ae2f_ifnezerr(P)
+		ae2f_ifnezerr(P != 0)
 			P->m_flag0 |= aclcur_flag0(ACLCUR_FLAG0_EFFECT);
 	}
 
