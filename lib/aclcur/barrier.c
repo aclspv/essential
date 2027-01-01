@@ -27,6 +27,8 @@
 #include <aclval.h>
 #include <acldiag/loc.h>
 
+#include <ae2f/cc/tail.h>
+
 /** build one result-less OPX node over already-resolved operand ids.
  *
  * the node is an ACLCUR_OPX with a zero type and a zero value — i.e. not a
@@ -285,5 +287,5 @@ aclcur_id_t aclcur_cfg_opx_none_n(
 		const unsigned char*		c_is_val,
 		h_aclspv_ctx_t			h_ctx
 		) {
-	return s_cfg_none(c_op, c_ids, c_num, c_is_val, h_ctx);
+	ae2fcc_tail_f return s_cfg_none(c_op, c_ids, c_num, c_is_val, h_ctx);
 }

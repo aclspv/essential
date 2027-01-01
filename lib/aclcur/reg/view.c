@@ -33,6 +33,7 @@
 #include <aclcfg/ptr.h>
 #include <acldiag/loc.h>
 #include <ae2f/Cxx/Constexpr.h>
+#include <ae2f/cc/tail.h>
 
 /** OpAccessChain index-chain depth cap (fixed-size accumulator). */
 #define	ACLCUR_REGVIEW_CHAIN_MAX		__ACLSPV_OPACC_IDX_MAX
@@ -727,7 +728,7 @@ aclcur_regid_t aclcur_reg_ptrval_reg(
 			c_anchor = c_o;
 	}
 	if(c_anchor != c_val)
-		return aclcur_reg_ptrval_reg(c_anchor, c_ty_ptr, h_ctx);
+		ae2fcc_tail_f return aclcur_reg_ptrval_reg(c_anchor, c_ty_ptr, h_ctx);
 
 	/** a computed pointer value: mint an SSA value register for it. dedup on
 	 * (value, ty) so the same computed value gets one holder. */

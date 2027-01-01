@@ -19,6 +19,8 @@
 #include "./term.h"
 #include "./common.h"
 
+#include <ae2f/cc/tail.h>
+
 aclspv_wrd_t	aclcur_term_of(const struct aclcur* p_node) {
 	if(!p_node)
 		return (aclspv_wrd_t)ACLCUR_TERM_NONE;
@@ -111,7 +113,7 @@ struct aclcur*	aclcur_lbl_tail1(struct aclcur* p_lbl) {
 }
 
 const struct aclcur*	aclcur_lbl_tail1_c(const struct aclcur* p_lbl) {
-	return s_tail(p_lbl);
+	ae2fcc_tail_f return s_tail(p_lbl);
 }
 
 aclspv_bool_t	aclcur_lbl_terminated(const struct aclcur* p_lbl) {

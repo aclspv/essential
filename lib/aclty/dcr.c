@@ -21,6 +21,7 @@
 #include "./implutil.h"
 
 #include <ae2f/pat/dbg.h>
+#include <ae2f/cc/tail.h>
 
 ae2f_ccpure aclty_t* aclty_get_dcr(
 		aclty_t* ae2f_restrict rd_dcr,
@@ -71,7 +72,7 @@ ae2f_ccpure static aclspv_bool_t s_same_dcr_help(
 	rd0 = &__get_type_uniques(h_ctx)[rd0->m_info.m_dcr.m_nxt];
 	rd1 = &__get_type_uniques(h_ctx)[rd1->m_info.m_dcr.m_nxt];
 
-	return s_same_dcr_help(rd0, rd1, h_ctx);
+	ae2fcc_tail_f return s_same_dcr_help(rd0, rd1, h_ctx);
 }
 
 ae2f_ccpure aclspv_bool_t aclty_is_dcr_same(
@@ -79,7 +80,7 @@ ae2f_ccpure aclspv_bool_t aclty_is_dcr_same(
 		aclty_t* ae2f_restrict rd1,
 		h_aclspv_ctx_t		h_ctx
 		) {
-	return s_same_dcr_help(rd0, rd1, h_ctx);
+	ae2fcc_tail_f return s_same_dcr_help(rd0, rd1, h_ctx);
 }
 
 void aclty_free_dcr(aclty_t* ae2f_restrict fini, h_aclspv_ctx_t h_ctx) {

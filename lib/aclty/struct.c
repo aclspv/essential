@@ -23,6 +23,7 @@
 #include <aclmem.h>
 #include <aclctx/capability.h>
 #include <.aclspv/util/u32_to_hex8.h>
+#include <ae2f/cc/tail.h>
 
 /*** STRUCT CONFIGURATION ***/
 aclspv_id_t aclty_cfg_struct(h_aclspv_ctx_t h_ctx) {
@@ -77,7 +78,7 @@ static ae2f_ccpure aclspv_bool_t	s_is_struct_mbr_same(
 	rd0 = &__get_type_uniques(h_ctx)[rd0->m_info.m_struct_mbr.m_nxt];
 	rd1 = &__get_type_uniques(h_ctx)[rd1->m_info.m_struct_mbr.m_nxt];
 
-	return s_is_struct_mbr_same(rd0, rd1, h_ctx);
+	ae2fcc_tail_f return s_is_struct_mbr_same(rd0, rd1, h_ctx);
 }
 
 static ae2f_ccpure aclspv_bool_t	s_is_struct_same(

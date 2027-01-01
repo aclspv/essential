@@ -45,7 +45,7 @@ static x_aclspv_ctx* s_cache(h_aclspv_ctx_t h_ctx) {
 }
 
 x_aclspv_ctx* aclsym_fn_cache(h_aclspv_ctx_t h_ctx) {
-	return s_cache(h_ctx);
+	ae2fcc_tail_f return s_cache(h_ctx);
 }
 
 /** the symbol name of c_cur: mangled when clang has one, spelled
@@ -911,7 +911,9 @@ aclspv_bool_t aclsym_fn_needs_import(CXCursor c_fn, h_aclspv_ctx_t h_ctx) {
 				& aclsym_fn_flag0(ACLSYM_FN_FLAG0_DEFINED)))
 		return 0;
 
-	{ ae2fcc_tail_f return aclsym_body_needs_import(c_fn, h_ctx); }
+	/** CXCursor is passed by value and is not a supported tail-call
+	 * parameter on every ABI (e.g. MinGW x64). */
+	return aclsym_body_needs_import(c_fn, h_ctx);
 }
 
 struct s_body_import {
@@ -1047,5 +1049,7 @@ aclspv_bool_t aclsym_fn_ready(CXCursor c_fn, h_aclspv_ctx_t h_ctx) {
 
 	/** the same predicate as aclsym_body_ready, asked from the function
 	 * cursor: every callee must already have an id in the module. */
-	{ ae2fcc_tail_f return aclsym_body_ready(c_fn, h_ctx); }
+	/** CXCursor is passed by value and is not a supported tail-call
+	 * parameter on every ABI (e.g. MinGW x64). */
+	return aclsym_body_ready(c_fn, h_ctx);
 }

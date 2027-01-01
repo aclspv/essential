@@ -17,6 +17,7 @@
  */
 
 #include "./util.h"
+#include <ae2f/cc/tail.h>
 
 #include <aclty.h>
 
@@ -155,5 +156,5 @@ aclspv_bool_t aclexpr_carve_cast_to_reg(
 	ae2f_ifezerr(c_reg)				return 1;
 	ae2f_ifezerr(p = aclcur_get_node(c_reg, h_ctx))	return 1;
 
-	return aclexpr_carve_cast_to_ty(p->m_ty, rw_val, rw_extra, h_ctx);
+	ae2fcc_tail_f return aclexpr_carve_cast_to_ty(p->m_ty, rw_val, rw_extra, h_ctx);
 }
